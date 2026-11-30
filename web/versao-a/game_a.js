@@ -223,6 +223,14 @@
   }
 
   function makeBox(w, h, d, mat, x, y, z, collide = false, editName = null, camBlock = false) {
+    if (window.SurfaceLayers) {
+      const safe = window.SurfaceLayers.enforceBoxNoOverlap({
+        w, h, d, x, y, z,
+        matId: (mat && mat.uuid) || "mat",
+        label: editName || "box"
+      });
+      x = safe.x; y = safe.y; z = safe.z;
+    }
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);
     m.castShadow = h > 0.3 && h < 16;
@@ -283,60 +291,90 @@
     waterMesh.position.y = -2.2;
     scene.add(waterMesh);
 
-    // Base da Península (cais de pedra + terra)
+    // Registo central da regra anti-sobreposição (Zero Z-Fighting)
+    const SL = window.SurfaceLayers;
+    const SY = SL ? SL.Y : { PENINSULA_TOP: 0, BUILDING_BASE: 0.02, ROAD_MAIN: 0.04, ROTUNDA_TOP: 0.065, ROAD_MARKINGS: 0.08, TEST_PARK_TOP: 0.14, SIDEWALK_TOP: 0.18, KERB_TOP: 0.20 };
+    if (SL) {
+      SL.reset();
+      SL.addReservedFootprint(-22.8, 22.8, -195, 180, "Avenida + Passeios");
+      SL.addReservedCircle(0, 72, 27.5, "Rotunda Saldanha");
+      SL.addReservedFootprint(-43.5, 43.5, -126, 36, "Edificios Herois");
+      SL.addReservedFootprint(62, 138, 44, 100, "Parque de Testes");
+      [-102, -63, -17, 0, 72].forEach(rz => SL.addReservedFootprint(-160, 160, rz - 6.4, rz + 6.4, "Rua Transversal " + rz));
+    }
+
+    // Base da Península (cais de pedra + terra, topo exato em y = 0.00)
     const landMat = makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 60, 65, { roughness: 0.9, color: 0xaeb0b5 });
     const land = new THREE.Mesh(new THREE.BoxGeometry(360, 4.4, 390), landMat);
-    land.position.set(0, -2.2, -10);
+    land.position.set(0, SY.PENINSULA_TOP - 2.2, -10);
     land.receiveShadow = true;
     scene.add(land);
+    if (SL) SL.enforceBoxNoOverlap({ w: 360, h: 4.4, d: 390, x: 0, y: SY.PENINSULA_TOP - 2.2, z: -10, matId: landMat.uuid, label: "Base Peninsula", skipCheck: true });
 
-    // Avenida da República com ASFALTO FOTORREALISTA CC0 (Asphalt010)!
-    const asphaltMat = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 45, { roughness: 0.66, metalness: 0.14, color: 0xc8cdd4 });
-    const ave = new THREE.Mesh(new THREE.PlaneGeometry(22, 365), asphaltMat);
-    ave.rotation.x = -Math.PI / 2;
-    ave.position.set(0, 0.03, -7.5);
-    ave.receiveShadow = true;
-    scene.add(ave);
+    // Avenida da República (cortada antes/depois da Rotunda — ZERO sobreposição com Rotunda nem ruas transversais!)
+    const asphaltMatN = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 30, { roughness: 0.66, metalness: 0.14, color: 0xc8cdd4 });
+    const aveNorth = new THREE.Mesh(new THREE.PlaneGeometry(21.7, 241.5), asphaltMatN);
+    aveNorth.rotation.x = -Math.PI / 2;
+    aveNorth.position.set(0, SY.ROAD_MAIN, -69.25); // z: -190 .. +51.5
+    aveNorth.receiveShadow = true;
+    scene.add(aveNorth);
 
-    const crossMat = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 34, 2, { roughness: 0.68, color: 0xc0c5cc });
-    [-102, -63, -17, 0, 72].forEach(rz => {
-      const road = new THREE.Mesh(new THREE.PlaneGeometry(310, 11), crossMat);
+    const asphaltMatS = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 10, { roughness: 0.66, metalness: 0.14, color: 0xc8cdd4 });
+    const aveSouth = new THREE.Mesh(new THREE.PlaneGeometry(21.7, 82.5), asphaltMatS);
+    aveSouth.rotation.x = -Math.PI / 2;
+    aveSouth.position.set(0, SY.ROAD_MAIN, 133.75); // z: +92.5 .. +175
+    aveSouth.receiveShadow = true;
+    scene.add(aveSouth);
+
+    // Estradas transversais: apenas nos troços livres (NUNCA passam por dentro de prédios, passeios nem Parque de Testes!)
+    const crossMat = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 12, 2, { roughness: 0.68, color: 0xc0c5cc });
+    const crossSegments = [
+      { z: -102, x0: -155, x1: -22.2 }, { z: -102, x0: 42.4, x1: 155 },
+      { z: -63,  x0: -155, x1: -42.4 }, { z: -63,  x0: 38.4, x1: 155 },
+      { z: -17,  x0: -155, x1: -22.2 }, { z: -17,  x0: 38.4, x1: 155 },
+      { z: 0,    x0: -155, x1: -38.4 }, { z: 0,    x0: 22.2, x1: 155 },
+      { z: 72,   x0: -155, x1: -22.5 }, { z: 72,   x0: 22.5, x1: 67.6 }, { z: 72, x0: 132.4, x1: 155 }
+    ];
+    crossSegments.forEach(seg => {
+      const segW = seg.x1 - seg.x0;
+      const road = new THREE.Mesh(new THREE.PlaneGeometry(segW, 11), crossMat);
       road.rotation.x = -Math.PI / 2;
-      road.position.set(0, 0.025, rz);
+      road.position.set((seg.x0 + seg.x1) / 2, SY.ROAD_MAIN, seg.z);
       road.receiveShadow = true;
       scene.add(road);
     });
 
-    // Passadeiras fotográficas de zebra + marcações das 4 faixas
+    // Passadeiras fotográficas de zebra + marcações das 4 faixas (4 cm acima do asfalto — zero z-fighting!)
     const crossTex = loadImgTex(PBR_BASE + "road_marking_crossing.png", 6, 1, true);
-    const zebraMat = new THREE.MeshBasicMaterial({ map: crossTex, transparent: true, opacity: 0.85 });
+    const zebraMat = new THREE.MeshBasicMaterial({ map: crossTex, transparent: true, opacity: 0.85, depthWrite: false });
     [-90, -50, -10, 26].forEach(zz => {
       const zMesh = new THREE.Mesh(new THREE.PlaneGeometry(20.5, 3.6), zebraMat);
       zMesh.rotation.x = -Math.PI / 2;
-      zMesh.position.set(0, 0.05, zz);
+      zMesh.position.set(0, SY.ROAD_MARKINGS, zz);
       scene.add(zMesh);
     });
 
     const lineWhite = new THREE.MeshBasicMaterial({ color: 0xd9dee6 });
     const lineYellow = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
     for (let z = -182; z <= 165; z += 9) {
-      if (Math.abs(z - 72) < 23) continue;
+      if (Math.abs(z - 72) < 25) continue;
       const mid = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 4.5), lineYellow);
-      mid.rotation.x = -Math.PI / 2; mid.position.set(0, 0.045, z); scene.add(mid);
+      mid.rotation.x = -Math.PI / 2; mid.position.set(0, SY.ROAD_MARKINGS, z); scene.add(mid);
       [-5.5, 5.5].forEach(lx => {
         const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 3.6), lineWhite);
-        dash.rotation.x = -Math.PI / 2; dash.position.set(lx, 0.045, z); scene.add(dash);
+        dash.rotation.x = -Math.PI / 2; dash.position.set(lx, SY.ROAD_MARKINGS, z); scene.add(dash);
       });
     }
 
-    // Passeios amplos em Calçada Portuguesa com lancil de granito
+    // Passeios em Calçada Portuguesa (x: 11.16..22.0) separados do lancil de granito (x: 10.90..11.14) — ZERO sobreposição!
     const calcadaMat = makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 4, 95, { roughness: 0.88 });
     const kerbMat = new THREE.MeshStandardMaterial({ color: 0x7c7e85, roughness: 0.85 });
-    [-16.5, 16.5].forEach(sx => {
-      const sw = new THREE.Mesh(new THREE.BoxGeometry(11, 0.18, 360), calcadaMat);
-      sw.position.set(sx, 0.09, -7.5); sw.receiveShadow = true; scene.add(sw);
-      const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.2, 360), kerbMat);
-      kerb.position.set(sx < 0 ? -11.0 : 11.0, 0.1, -7.5); scene.add(kerb);
+    [-1, 1].forEach(side => {
+      const swX = side * 16.58; // largura 10.84 -> [11.16, 22.00]
+      const sw = new THREE.Mesh(new THREE.BoxGeometry(10.84, 0.17, 360), calcadaMat);
+      sw.position.set(swX, SY.SIDEWALK_TOP - 0.085, -7.5); sw.receiveShadow = true; scene.add(sw);
+      const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.19, 360), kerbMat);
+      kerb.position.set(side * 11.02, SY.KERB_TOP - 0.095, -7.5); scene.add(kerb);
     });
 
     // Árvores reais ao longo da Avenida da República (folhagem real arbaro_tree_broad_leaved.png!)
@@ -369,22 +407,22 @@
       });
     }
 
-    // Praça Duque de Saldanha (z = 72)
-    const rotAsphalt = new THREE.Mesh(new THREE.CylinderGeometry(23, 23, 0.06, 40), makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 6, 6));
-    rotAsphalt.position.set(0, 0.02, 72); rotAsphalt.receiveShadow = true; scene.add(rotAsphalt);
-    const rotIsland = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 12.2, 0.35, 36), makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 5, 5));
-    rotIsland.position.set(0, 0.17, 72); rotIsland.receiveShadow = true; scene.add(rotIsland);
+    // Praça Duque de Saldanha (z = 72) — disco separado verticalmente (topo y = 0.065) sem piscar contra a avenida (0.04)
+    const rotAsphalt = new THREE.Mesh(new THREE.CylinderGeometry(23, 23, 0.055, 44), makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 6, 6));
+    rotAsphalt.position.set(0, SY.ROTUNDA_TOP - 0.0275, 72); rotAsphalt.receiveShadow = true; scene.add(rotAsphalt);
+    const rotIsland = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 12.2, 0.32, 36), makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 5, 5));
+    rotIsland.position.set(0, SY.ROTUNDA_TOP + 0.16, 72); rotIsland.receiveShadow = true; scene.add(rotIsland);
     addCollider(-10.5, 10.5, 61.5, 82.5, 0, 18);
 
     const marbleStone = makePBR(PBR_BASE + "Marble001_Color.jpg", PBR_BASE + "Marble001_Normal.jpg", 2, 4, { color: 0xe6e0d4, roughness: 0.55 });
     const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.5, 9.5, 16), marbleStone);
-    ped.position.set(0, 4.9, 72); scene.add(ped);
+    ped.position.set(0, 5.15, 72); scene.add(ped);
     const statue = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.9, 3.8, 12), new THREE.MeshStandardMaterial({ color: 0x3b4a42, metalness: 0.65, roughness: 0.35 }));
-    statue.position.set(0, 11.4, 72); scene.add(statue);
+    statue.position.set(0, 11.82, 72); scene.add(statue);
     const rotLight = new THREE.PointLight(0xffb45c, 2.2, 48);
     rotLight.position.set(0, 10, 72); scene.add(rotLight);
 
-    // Skyline perimetral (prédios altos a fechar o horizonte da península)
+    // Skyline perimetral (base em y = 0.02, nunca coplanar com o chão, e registado contra sobreposição OSM!)
     const skylineSpecs = [
       { x: -165, z: -185, w: 28, d: 22, h: 54, st: 0 }, { x: -110, z: -192, w: 34, d: 20, h: 66, st: 1 },
       { x: -45,  z: -194, w: 30, d: 20, h: 50, st: 2 }, { x: 48,   z: -194, w: 32, d: 20, h: 60, st: 3 },
@@ -397,7 +435,8 @@
       const mat = makePBR(TEX_BASE + `facade_${b.st}.png`, TEX_BASE + `facade_${b.st}_normal.png`, Math.max(2, Math.round(b.w / 7)), Math.max(3, Math.round(b.h / 8)), {
         emissiveMap: TEX_BASE + `facade_${b.st}_emission.png`, emissiveColor: 0xffc97a, emissiveIntensity: 0.78
       });
-      osmBuildingMeshes.push(makeBox(b.w, b.h, b.d, mat, b.x, b.h / 2, b.z, true, `Torre Skyline ${i + 1}`));
+      osmBuildingMeshes.push(makeBox(b.w, b.h, b.d, mat, b.x, b.h / 2 + SY.BUILDING_BASE, b.z, true, `Torre Skyline ${i + 1}`));
+      if (SL) SL.addReservedFootprint(b.x - b.w / 2, b.x + b.w / 2, b.z - b.d / 2, b.z + b.d / 2, `Skyline ${i + 1}`);
     });
   }
 
@@ -414,10 +453,18 @@
       );
       const roofMat = makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 0.25, 0.25, { roughness: 0.9 });
 
+      const SL = window.SurfaceLayers;
+      const baseY = SL ? SL.Y.BUILDING_BASE : 0.02;
       for (const b of data.buildings || []) {
-        if (Math.abs(b.x) < 42 && b.z > -126 && b.z < 36) continue;
-        if (b.x > 56 && b.x < 142 && b.z > 40 && b.z < 104) continue; // Área reservada ao Parque de Testes Saldanha
         if (!b.ring || b.ring.length < 3) continue;
+        let minX = 999, maxX = -999, minZ = 999, maxZ = -999;
+        for (const pt of b.ring) {
+          if (pt[0] < minX) minX = pt[0]; if (pt[0] > maxX) maxX = pt[0];
+          if (pt[1] < minZ) minZ = pt[1]; if (pt[1] > maxZ) maxZ = pt[1];
+        }
+        const x0 = b.x + minX, x1 = b.x + maxX, z0 = b.z + minZ, z1 = b.z + maxZ;
+        if (SL && !SL.isFootprintClear(x0, x1, z0, z1, 0.8)) continue;
+
         const shape = new THREE.Shape();
         b.ring.forEach((pt, idx) => idx === 0 ? shape.moveTo(pt[0], -pt[1]) : shape.lineTo(pt[0], -pt[1]));
         shape.closePath();
@@ -425,18 +472,13 @@
         const geom = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
         geom.rotateX(-Math.PI / 2);
         const mesh = new THREE.Mesh(geom, [roofMat, facadeMats[(b.style || 0) % 4]]);
-        mesh.position.set(b.x, 0, b.z);
+        mesh.position.set(b.x, baseY, b.z);
         mesh.receiveShadow = true;
         scene.add(mesh);
         osmBuildingMeshes.push(mesh);
         cameraWallMeshes.push(mesh);
-
-        let minX = 999, maxX = -999, minZ = 999, maxZ = -999;
-        for (const pt of b.ring) {
-          if (pt[0] < minX) minX = pt[0]; if (pt[0] > maxX) maxX = pt[0];
-          if (pt[1] < minZ) minZ = pt[1]; if (pt[1] > maxZ) maxZ = pt[1];
-        }
-        addCollider(b.x + minX, b.x + maxX, b.z + minZ, b.z + maxZ, 0, height);
+        if (SL) SL.addReservedFootprint(x0, x1, z0, z1, "OSM");
+        addCollider(x0, x1, z0, z1, 0, height);
       }
 
       // Candeeiros de sódio com feixe volumétrico de luz noturna (ASSINATURA VISUAL estilo clássico urbano!)
@@ -492,24 +534,24 @@
     const azulejo = makePBR(TEX_BASE + "azulejo_blue.png", TEX_BASE + "azulejo_blue_normal.png", 4, 3, { roughness: 0.38 });
     const glassDoorMat = new THREE.MeshStandardMaterial({ map: createLisbonGlassDoorTexture(), roughness: 0.42 });
 
-    // Andares superiores fechados (y = 8.1 até 21.4) + telhado terracota real
-    makeBox(16.4, 13.4, 34.4, extMat, -30.0, 14.8, 7.0, false, "Prédio Saldanha (Pisos 2-4)");
-    makeBox(16.8, 0.8, 34.8, makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 5, 8), -30.0, 21.9, 7.0, false);
+    // Andares superiores fechados (y = 8.26 até 21.66) + telhado terracota (ZERO sobreposição com teto 8.00..8.24!)
+    makeBox(16.4, 13.4, 34.4, extMat, -30.0, 14.96, 7.0, false, "Prédio Saldanha (Pisos 2-4)");
+    makeBox(16.8, 0.8, 34.8, makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 5, 8), -30.0, 22.08, 7.0, false);
 
-    // R/C fechado fora da caixa de escadas
-    makeBox(16.0, 4.2, 19.5, extMat, -30.0, 2.1, 14.0, true, null, true);
-    makeBox(16.0, 4.2, 6.0, extMat, -30.0, 2.1, -7.2, true, null, true);
+    // R/C fechado fora da caixa de escadas — termina em y = 3.96 (24 cm abaixo do chão taco 4.20 do 1.º Direito!)
+    makeBox(15.76, 3.94, 19.4, extMat, -30.0, 1.99, 14.0, true, null, true);
+    makeBox(15.76, 4.14, 5.8, extMat, -30.0, 2.09, -7.25, true, null, true);
 
-    // Átrio R/C em Mármore Real
-    makeBox(12.2, 0.18, 8.6, marbleMat, -28.0, 0.09, 0, false);
-    makeBox(0.35, 8.4, 8.8, wallMat, -34.0, 4.2, 0, true, null, true);
-    makeBox(12.0, 4.2, 0.3, wallMat, -28.0, 2.1, -4.2, true, null, true);
-    makeBox(12.0, 4.2, 0.3, wallMat, -28.0, 2.1, 4.2, true, null, true);
-    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.18, -4.02, false);
-    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.18, 4.02, false);
-    makeBox(0.35, 4.2, 2.8, extMat, -22.0, 2.1, -3.0, true, null, true);
-    makeBox(0.35, 4.2, 2.8, extMat, -22.0, 2.1, 3.0, true, null, true);
-    makeBox(0.35, 1.2, 3.2, extMat, -22.0, 3.6, 0, false, null, true);
+    // Átrio R/C em Mármore Real (y: 0.02..0.18, contido nas paredes, sem invadir passeio x >= -22.0!)
+    makeBox(11.6, 0.16, 8.0, marbleMat, -28.0, 0.10, 0, false);
+    makeBox(0.35, 7.96, 8.0, wallMat, -34.0, 4.00, 0, true, null, true);
+    makeBox(11.6, 4.14, 0.3, wallMat, -28.0, 2.09, -4.15, true, null, true);
+    makeBox(11.6, 4.14, 0.3, wallMat, -28.0, 2.09, 4.15, true, null, true);
+    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.28, -3.92, false);
+    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.28, 3.92, false);
+    makeBox(0.35, 4.14, 2.6, extMat, -22.02, 2.09, -2.9, true, null, true);
+    makeBox(0.35, 4.14, 2.6, extMat, -22.02, 2.09, 2.9, true, null, true);
+    makeBox(0.35, 1.16, 3.2, extMat, -22.02, 3.58, 0, false, null, true);
     const lobbyLight = new THREE.PointLight(0xffcb80, 1.35, 11, 2);
     lobbyLight.position.set(-24.2, 3.5, 0); scene.add(lobbyLight);
 
@@ -539,10 +581,10 @@
       scene.add(tread);
     }
 
-    // Patamar do 1.º Andar (pé-direito alto clássico 3,8m: y=4.2 até 8.0!)
-    makeBox(3.4, 0.2, 8.4, parquet, -23.8, 4.1, 0, false);
-    makeBox(1.2, 2.4, 0.16, darkTrim, -23.8, 5.4, -4.05, true);
-    makeBox(0.3, 3.8, 8.4, wallMat, -22.1, 6.1, 0, true, null, true);
+    // Patamar do 1.º Andar (termina em z = 3.62, sem sobrepor o chão do 1.º Direito que começa em z = 3.65!)
+    makeBox(3.25, 0.2, 7.6, parquet, -23.88, 4.10, -0.18, false);
+    makeBox(1.2, 2.4, 0.16, darkTrim, -23.8, 5.42, -3.95, true);
+    makeBox(0.3, 3.78, 7.6, wallMat, -22.1, 6.10, -0.18, true, null, true);
     const landLight = new THREE.PointLight(0xffcf8b, 1.1, 9, 2);
     landLight.position.set(-23.8, 7.4, 0); scene.add(landLight);
 
@@ -551,24 +593,24 @@
     // =========================================================================
     const Y0 = 4.2;
     const H = 3.8;
-    makeBox(16.0, 0.22, 20.4, parquet, -30.0, Y0 - 0.11, 13.8, false);
-    makeBox(16.0, 0.24, 20.4, wallMat, -30.0, Y0 + H + 0.12, 13.8, false, null, true);
+    makeBox(15.5, 0.22, 20.1, parquet, -30.0, Y0 - 0.11, 13.70, false);
+    makeBox(15.8, 0.24, 20.2, wallMat, -30.0, Y0 + H + 0.12, 13.75, false, null, true);
 
-    // 4 Paredes Exteriores + Janela emoldurada na Sala a dar para a Avenida da República
-    makeBox(0.32, 1.0, 20.4, wallMat, -22.1, Y0 + 0.5, 13.8, true, null, true);
-    makeBox(0.32, 1.0, 20.4, wallMat, -22.1, Y0 + 3.3, 13.8, false, null, true);
-    makeBox(0.32, 1.8, 2.0, wallMat, -22.1, Y0 + 1.9, 4.6, true, null, true);
-    makeBox(0.32, 1.8, 14.5, wallMat, -22.1, Y0 + 1.9, 16.75, true, null, true);
+    // 4 Paredes Exteriores (cantos limpos sem sobreposição!) + Janela panorâmica na Sala
+    makeBox(0.32, 1.0, 20.2, wallMat, -22.1, Y0 + 0.5, 13.75, true, null, true);
+    makeBox(0.32, 1.0, 20.2, wallMat, -22.1, Y0 + 3.3, 13.75, false, null, true);
+    makeBox(0.32, 1.8, 1.95, wallMat, -22.1, Y0 + 1.9, 4.62, true, null, true);
+    makeBox(0.32, 1.8, 14.35, wallMat, -22.1, Y0 + 1.9, 16.68, true, null, true);
     // Caixilho de madeira + vidro da janela panorâmica da Sala
     makeBox(0.16, 0.1, 3.9, darkTrim, -22.1, Y0 + 1.02, 7.55, false);
     makeBox(0.16, 0.1, 3.9, darkTrim, -22.1, Y0 + 2.8, 7.55, false);
     makeBox(0.16, 1.8, 0.08, darkTrim, -22.1, Y0 + 1.9, 7.55, false);
     makeBox(0.04, 1.75, 3.85, new THREE.MeshStandardMaterial({ color: 0x8bb9d9, transparent: true, opacity: 0.22, roughness: 0.1 }), -22.1, Y0 + 1.9, 7.55, false);
 
-    makeBox(0.32, H, 20.4, wallMat, -37.9, Y0 + H / 2, 13.8, true, null, true);
-    makeBox(16.0, H, 0.32, wallMat, -30.0, Y0 + H / 2, 23.9, true, null, true);
-    makeBox(12.2, H, 0.32, wallMat, -31.8, Y0 + H / 2, 3.8, true, null, true);
-    makeBox(1.5, H, 0.32, wallMat, -22.8, Y0 + H / 2, 3.8, true, null, true);
+    makeBox(0.32, H, 20.2, wallMat, -37.9, Y0 + H / 2, 13.75, true, null, true);
+    makeBox(15.46, H, 0.32, wallMat, -30.0, Y0 + H / 2, 23.9, true, null, true);
+    makeBox(11.9, H, 0.32, wallMat, -31.78, Y0 + H / 2, 3.8, true, null, true);
+    makeBox(1.3, H, 0.32, wallMat, -22.92, Y0 + H / 2, 3.8, true, null, true);
 
     // Divisória Corredor Estreito + Rodapés de madeira escura + Portas brancas com vidro martelado abertas
     makeBox(0.22, H, 2.0, wallMat, -28.0, Y0 + H / 2, 4.9, true, null, true);
@@ -604,7 +646,7 @@
       normalMap: loadImgTex(PBR_BASE + "Fabric032_Normal.jpg", 3, 4, false),
       roughness: 0.94
     });
-    makeBox(3.6, 0.03, 4.6, rugMat, -25.3, Y0 + 0.018, 7.6, false, "Tapete Persa Sala");
+    makeBox(3.6, 0.03, 4.6, rugMat, -25.3, Y0 + 0.02, 7.6, false, "Tapete Persa Sala");
 
     // Sofá de verga/madeira real com almofadas de tecido verde-floresta (Fabric023!)
     const greenFabric = makePBR(PBR_BASE + "Fabric023_Color.jpg", PBR_BASE + "Fabric023_Normal.jpg", 3, 2, { color: 0x2d6644, roughness: 0.88 });
@@ -697,7 +739,7 @@
     createRedObjectArrow(-23.2, Y0 + 2.45, 10.4);
 
     // --- COZINHA (Tiles036 + Armários Wood026 + Granito Preto + Ventoinha Dourada) ---
-    makeBox(5.6, 0.06, 5.3, kitchenTile, -25.1, Y0 + 0.03, 15.25, false);
+    makeBox(5.45, 0.054, 5.15, kitchenTile, -25.1, Y0 + 0.033, 15.25, false);
     makeBox(0.75, 0.9, 4.6, darkTrim, -22.7, Y0 + 0.45, 15.2, true, "Armários Cozinha");
     makeBox(0.8, 0.08, 4.65, new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.2, metalness: 0.25 }), -22.7, Y0 + 0.93, 15.2, false);
     ceilingFanBlades = new THREE.Group();
@@ -714,7 +756,7 @@
     kitchenLight.position.set(-25.1, Y0 + 3.15, 15.2); scene.add(kitchenLight);
 
     // --- CASA DE BANHO (Azulejo Azul Lisboa) ---
-    makeBox(5.6, 0.06, 5.6, azulejo, -25.1, Y0 + 0.03, 20.9, false);
+    makeBox(5.45, 0.054, 5.45, azulejo, -25.1, Y0 + 0.033, 20.9, false);
     makeBox(1.8, 0.55, 0.85, new THREE.MeshStandardMaterial({ color: 0xeef2f5, roughness: 0.2 }), -23.4, Y0 + 0.28, 22.9, true);
     const wcLight = new THREE.PointLight(0xd4e8ff, 0.95, 7.0, 2);
     wcLight.position.set(-25.1, Y0 + 3.1, 20.8); scene.add(wcLight);
@@ -736,19 +778,19 @@
 
   // ---------- HERÓIS 2, 3, 4: MUSIC BOX + BARES + ELECUENTE + GARAGEM (PORTA REAL!) ----------
   function buildVenues() {
-    // 1. Bar Music Box + Esplanada
+    // 1. Bar Music Box + Esplanada (pisos, paredes, teto e andares superiores sem qualquer face coplanar!)
     const ext1 = makePBR(PBR_BASE + "Bricks029_Color.jpg", PBR_BASE + "Bricks029_Normal.jpg", 3, 2, { color: 0x9c7b68 });
     const woodW = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 2, { color: 0x4d2e1e });
     const floorW = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 4, { color: 0x6b4c35 });
-    makeBox(16.0, 0.2, 18.0, floorW, 30, 0.1, -17, false);
-    makeBox(16.0, 0.3, 18.0, ext1, 30, 4.4, -17, false, null, true);
-    makeBox(16.0, 12.0, 18.0, makePBR(TEX_BASE + "facade_1.png", TEX_BASE + "facade_1_normal.png", 3, 2, { emissiveMap: TEX_BASE + "facade_1_emission.png", emissiveIntensity: 0.6 }), 30, 10.5, -17, false, "Prédio Music Box");
-    makeBox(0.35, 4.4, 18.0, woodW, 37.9, 2.2, -17, true, null, true);
-    makeBox(16.0, 4.4, 0.35, woodW, 30, 2.2, -25.9, true, null, true);
-    makeBox(16.0, 4.4, 0.35, woodW, 30, 2.2, -8.1, true, null, true);
-    makeBox(0.35, 4.4, 7.0, ext1, 22.1, 2.2, -22.5, true, null, true);
-    makeBox(0.35, 4.4, 7.0, ext1, 22.1, 2.2, -11.5, true, null, true);
-    makeBox(0.35, 1.3, 4.0, ext1, 22.1, 3.75, -17.0, false, null, true);
+    makeBox(15.4, 0.18, 17.4, floorW, 30, 0.11, -17, false);
+    makeBox(16.0, 0.3, 18.0, ext1, 30, 4.40, -17, false, null, true);
+    makeBox(16.0, 12.0, 18.0, makePBR(TEX_BASE + "facade_1.png", TEX_BASE + "facade_1_normal.png", 3, 2, { emissiveMap: TEX_BASE + "facade_1_emission.png", emissiveIntensity: 0.6 }), 30, 10.56, -17, false, "Prédio Music Box");
+    makeBox(0.35, 4.22, 18.0, woodW, 37.9, 2.13, -17, true, null, true);
+    makeBox(15.4, 4.22, 0.35, woodW, 30, 2.13, -25.9, true, null, true);
+    makeBox(15.4, 4.22, 0.35, woodW, 30, 2.13, -8.1, true, null, true);
+    makeBox(0.35, 4.22, 7.0, ext1, 22.1, 2.13, -22.5, true, null, true);
+    makeBox(0.35, 4.22, 7.0, ext1, 22.1, 2.13, -11.5, true, null, true);
+    makeBox(0.35, 1.24, 4.0, ext1, 22.1, 3.62, -17.0, false, null, true);
     makeBox(0.25, 0.7, 5.2, new THREE.MeshBasicMaterial({ color: 0xff6b35 }), 21.85, 3.85, -17.0, false, "Néon Music Box");
     makeBox(1.1, 1.15, 8.5, woodW, 32.8, 0.58, -17.0, true, "Balcão Music Box");
 
@@ -775,22 +817,22 @@
       { name: "Bar do Arco", x: 30, z: -62, color: 0x2ed573, st: 1 }
     ].forEach(b => {
       const m = makePBR(TEX_BASE + `facade_${b.st}.png`, TEX_BASE + `facade_${b.st}_normal.png`, 3, 3, { emissiveMap: TEX_BASE + `facade_${b.st}_emission.png`, emissiveIntensity: 0.75 });
-      makeBox(16, 15, 16, m, b.x, 7.5, b.z, true, b.name, true);
+      makeBox(16, 15, 16, m, b.x, 7.52, b.z, true, b.name, true);
       makeBox(0.25, 0.6, 4.2, new THREE.MeshBasicMaterial({ color: b.color }), b.x > 0 ? 21.8 : -22.8, 3.6, b.z, false);
     });
 
-    // 2. Discoteca «Elecuente»
+    // 2. Discoteca «Elecuente» (zero faces coplanares entre chão, pista, palco, paredes e teto!)
     const darkClub = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 3, 2, { color: 0x1e1928, roughness: 0.85 });
     const ext2 = makePBR(TEX_BASE + "facade_2.png", TEX_BASE + "facade_2_normal.png", 3, 3, { color: 0x453b52, emissiveMap: TEX_BASE + "facade_2_emission.png", emissiveIntensity: 0.45 });
-    makeBox(20.0, 0.2, 26.0, new THREE.MeshStandardMaterial({ color: 0x16141f, roughness: 0.4 }), -32, 0.1, -63, false);
-    makeBox(20.0, 0.35, 26.0, darkClub, -32, 5.2, -63, false, null, true);
-    makeBox(20.0, 12.0, 26.0, ext2, -32, 11.4, -63, false, "Prédio Elecuente");
-    makeBox(0.4, 5.2, 26.0, darkClub, -41.8, 2.6, -63, true, null, true);
-    makeBox(20.0, 5.2, 0.4, darkClub, -32, 2.6, -75.8, true, null, true);
-    makeBox(20.0, 5.2, 0.4, darkClub, -32, 2.6, -50.2, true, null, true);
-    makeBox(0.4, 5.2, 11.0, ext2, -22.2, 2.6, -70.5, true, null, true);
-    makeBox(0.4, 5.2, 11.0, ext2, -22.2, 2.6, -55.5, true, null, true);
-    makeBox(0.4, 1.5, 4.0, ext2, -22.2, 4.45, -63.0, false, null, true);
+    makeBox(19.2, 0.18, 25.2, new THREE.MeshStandardMaterial({ color: 0x16141f, roughness: 0.4 }), -32, 0.11, -63, false);
+    makeBox(20.0, 0.35, 26.0, darkClub, -32, 5.205, -63, false, null, true);
+    makeBox(20.0, 12.0, 26.0, ext2, -32, 11.40, -63, false, "Prédio Elecuente");
+    makeBox(0.4, 5.0, 26.0, darkClub, -41.8, 2.52, -63, true, null, true);
+    makeBox(19.2, 5.0, 0.4, darkClub, -32, 2.52, -75.8, true, null, true);
+    makeBox(19.2, 5.0, 0.4, darkClub, -32, 2.52, -50.2, true, null, true);
+    makeBox(0.4, 5.0, 11.0, ext2, -22.2, 2.52, -70.5, true, null, true);
+    makeBox(0.4, 5.0, 11.0, ext2, -22.2, 2.52, -55.5, true, null, true);
+    makeBox(0.4, 1.4, 4.0, ext2, -22.2, 4.32, -63.0, false, null, true);
     makeBox(0.28, 0.85, 6.4, new THREE.MeshBasicMaterial({ color: 0xc850ff }), -21.85, 4.2, -63.0, false, "Néon Elecuente");
     const entL = new THREE.PointLight(0xc850ff, 2.4, 22, 1.8); entL.position.set(-20.2, 3.8, -63.0); scene.add(entL);
 
@@ -799,11 +841,11 @@
     for (let ix = 0; ix < 6; ix++) {
       for (let iz = 0; iz < 8; iz++) {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), (ix + iz) % 2 === 0 ? tL : tD);
-        m.rotation.x = -Math.PI / 2; m.position.set(-24.5 - ix * 2.0, 0.22, -56 - iz * 2.0); scene.add(m);
+        m.rotation.x = -Math.PI / 2; m.position.set(-24.5 - ix * 2.0, 0.24, -56 - iz * 2.0); scene.add(m);
       }
     }
-    makeBox(5.2, 0.65, 11.5, new THREE.MeshStandardMaterial({ color: 0x1a1626, roughness: 0.5 }), -38.6, 0.32, -63.0, false, "Palco DJ Elecuente");
-    makeBox(1.0, 1.1, 3.2, new THREE.MeshStandardMaterial({ color: 0x0d0e14, emissive: 0xec4899, emissiveIntensity: 0.6 }), -37.2, 1.15, -63.0, true, "Mesa DJ Elecuente");
+    makeBox(5.2, 0.44, 11.5, new THREE.MeshStandardMaterial({ color: 0x1a1626, roughness: 0.5 }), -38.6, 0.43, -63.0, false, "Palco DJ Elecuente");
+    makeBox(1.0, 1.1, 3.2, new THREE.MeshStandardMaterial({ color: 0x0d0e14, emissive: 0xec4899, emissiveIntensity: 0.6 }), -37.2, 1.21, -63.0, true, "Mesa DJ Elecuente");
     createRedObjectArrow(-36.5, 2.6, -63.0);
 
     [0xc850ff, 0xec4899, 0x38bdf8].forEach((col, i) => {
@@ -816,15 +858,15 @@
     // 3. Garagem do Videoclip (Betão PBR + PORTA METÁLICA FOTOGRÁFICA REAL!)
     const conc = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 4, 2, { color: 0x525660, roughness: 0.92 });
     const ext3 = makePBR(PBR_BASE + "Facade005_Color.jpg", PBR_BASE + "Facade005_Normal.jpg", 3, 2, { color: 0x999895 });
-    makeBox(20.0, 0.16, 20.0, makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 3, { roughness: 0.58 }), 32, 0.08, -102, false);
-    makeBox(20.0, 0.35, 20.0, conc, 32, 4.8, -102, false, null, true);
+    makeBox(19.2, 0.14, 19.2, makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 3, { roughness: 0.58 }), 32, 0.09, -102, false);
+    makeBox(20.0, 0.35, 20.0, conc, 32, 4.805, -102, false, null, true);
     makeBox(20.0, 10.0, 20.0, ext3, 32, 10.0, -102, false, "Prédio Garagem Videoclip");
-    makeBox(0.4, 4.8, 20.0, conc, 41.8, 2.4, -102, true, null, true);
-    makeBox(20.0, 4.8, 0.4, conc, 32, 2.4, -111.8, true, null, true);
-    makeBox(20.0, 4.8, 0.4, conc, 32, 2.4, -92.2, true, null, true);
-    makeBox(0.4, 4.8, 7.0, ext3, 22.2, 2.4, -108.5, true, null, true);
-    makeBox(0.4, 4.8, 7.0, ext3, 22.2, 2.4, -95.5, true, null, true);
-    makeBox(0.4, 1.0, 6.2, ext3, 22.2, 4.3, -102.0, false, null, true);
+    makeBox(0.4, 4.6, 20.0, conc, 41.8, 2.32, -102, true, null, true);
+    makeBox(19.2, 4.6, 0.4, conc, 32, 2.32, -111.8, true, null, true);
+    makeBox(19.2, 4.6, 0.4, conc, 32, 2.32, -92.2, true, null, true);
+    makeBox(0.4, 4.6, 7.0, ext3, 22.2, 2.32, -108.5, true, null, true);
+    makeBox(0.4, 4.6, 7.0, ext3, 22.2, 2.32, -95.5, true, null, true);
+    makeBox(0.4, 0.9, 6.2, ext3, 22.2, 4.17, -102.0, false, null, true);
 
     // PORTA AUTOMÁTICA COM TEXTURA REAL DE PORTÃO DE GARAGEM (DE20F1GarageDoor00001.jpg!)
     const doorMat = makePBR(PBR_BASE + "DE20F1GarageDoor00001.jpg", PBR_BASE + "CorrugatedSteel005_Normal.jpg", 1, 1, { metalness: 0.5, roughness: 0.48 });
@@ -970,7 +1012,7 @@
   // ---------- PARQUE DE TESTES IN-WORLD (ESTE DA ROTUNDA SALDANHA, z=72) ----------
   function buildInWorldTestPark() {
     const padMat = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 12, 10, { color: 0x767c88, roughness: 0.86 });
-    makeBox(64, 0.14, 48, padMat, 100, 0.07, 72, false, "Piso Parque de Testes");
+    makeBox(64, 0.13, 48, padMat, 100, 0.075, 72, false, "Piso Parque de Testes");
     // Pórtico luminoso de entrada
     const neonGreen = new THREE.MeshBasicMaterial({ color: 0x2ed573 });
     makeBox(0.35, 4.6, 0.35, new THREE.MeshStandardMaterial({ color: 0x1d222c }), 69, 2.3, 66.5, true);
