@@ -1186,19 +1186,18 @@ kbd.keycap {
 }
 
 .album-load-wordmark-wrap {
-  width: min(74%, 410px);
-  max-height: 68%;
+  width: min(76%, 430px);
+  max-height: 74%;
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: albumLogoPulse 4.6s ease-in-out infinite alternate;
 }
 
+.album-load-canvas,
 .album-load-svg {
   width: 100%;
   height: auto;
-  max-height: 54vh;
-  overflow: visible;
+  max-height: 58vh;
   display: block;
 }
 
