@@ -156,7 +156,10 @@ Inspirado em **GTA San Andreas** (ginga/swagger), **GTA IV Euphoria** (peso, in�
 
 ### Correr a Edição Web Localmente & Sincronizar Entre 2 PCs
 - **Local no Windows (zero dependências):** duplo clique em [web/abrir_jogo.bat](web/abrir_jogo.bat) e abrir `http://127.0.0.1:8080/`.
-- **Sincronizar entre os 2 PCs (Antigravity):** fazer `git pull` neste repositório (`TomasRosario1/Games-reprosit-rio`) e consultar [web/PROJECT_CONTEXT.md](web/PROJECT_CONTEXT.md). Qualquer `git push` em `main` atualiza automaticamente o site 24/7 em https://tomasrosario1.github.io/Games-reprosit-rio/.
+- **Sincronizar automaticamente entre os 2 PCs (Antigravity + GitHub):**
+  - **1 clique manual:** duplo clique em [web/sincronizar_agora.bat](web/sincronizar_agora.bat).
+  - **Automático de 5 em 5 minutos (100% silencioso em segundo plano):** duplo clique em [web/ativar_sync_automatica.bat](web/ativar_sync_automatica.bat) nos dois PCs (para parar: [web/desativar_sync_automatica.bat](web/desativar_sync_automatica.bat)).
+  - Consultar [web/PROJECT_CONTEXT.md](web/PROJECT_CONTEXT.md) no Antigravity. Qualquer sincronização para `main` atualiza também automaticamente o site 24/7 em https://tomasrosario1.github.io/Games-reprosit-rio/.
 
 ---
 ---
