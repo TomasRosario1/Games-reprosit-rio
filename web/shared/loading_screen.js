@@ -89,38 +89,27 @@ window.LoadingScreen = (() => {
     wordMetrics = WORDS.map(w => {
       tg.font = fontSpec(w.size);
       const m = tg.measureText(w.text);
-      const tw = Math.max(70, m.width || w.text.length * w.size * 0.45);
-      const ascent = (m.actualBoundingBoxAscent || w.size * 0.72);
-      const descent = (m.actualBoundingBoxDescent || w.size * 0.08);
-      const x0 = w.x - tw * 0.52;
-      const x1 = w.x + tw * 0.52;
-      const yTop = w.y - ascent - 4;
-      const yBot = w.y + descent + 4;
+      const tw = Math.max(84, m.width || w.text.length * w.size * 0.50);
+      const ascent = (m.actualBoundingBoxAscent || w.size * 0.78);
+      const descent = (m.actualBoundingBoxDescent || w.size * 0.14);
+      const x0 = w.x - tw * 0.56;
+      const x1 = w.x + tw * 0.56;
+      const yTop = w.y - ascent - 2;
+      const yBot = w.y + descent + 2;
+      return { ...w, x0, x1, yTop, yBot, bandTop: yTop - 6, bandBot: yBot + 6, cy: (yTop + yBot) * 0.5, ch: yBot - yTop };
+    });
 
-      // Sombra dura + contorno preto grosso + preenchimento branco puro
-      tg.save();
-      tg.shadowColor = "rgba(0,0,0,0.92)";
-      tg.shadowOffsetX = 4;
-      tg.shadowOffsetY = 7;
-      tg.shadowBlur = 0;
-      tg.strokeStyle = "#000000";
-      tg.lineWidth = w.stroke;
-      tg.strokeText(w.text, w.x, w.y);
-      tg.restore();
+    // Faixas verticais sem sobreposição entre linhas (cada palavra fica 100% preenchida sem vazar para a seguinte!)
+    for (let i = 0; i < wordMetrics.length; i++) {
+      wordMetrics[i].bandTop = i === 0 ? 0 : (wordMetrics[i - 1].yBot + wordMetrics[i].yTop) * 0.5;
+      wordMetrics[i].bandBot = i === wordMetrics.length - 1 ? H : (wordMetrics[i].yBot + wordMetrics[i + 1].yTop) * 0.5;
+    }
 
-      tg.strokeStyle = "#000000";
-      tg.lineWidth = w.stroke;
-      tg.strokeText(w.text, w.x, w.y);
+    // Preenchimento branco puro 100% sólido de todas as letras do grafiti (ZERO zonas ou cortes pretos!)
+    wordMetrics.forEach(w => {
+      tg.font = fontSpec(w.size);
       tg.fillStyle = "#ffffff";
       tg.fillText(w.text, w.x, w.y);
-
-      // Esboço muito subtil (risco fantasma de parede antes do spray)
-      gg.font = fontSpec(w.size);
-      gg.strokeStyle = "rgba(255, 255, 255, 0.07)";
-      gg.lineWidth = 1.6;
-      gg.strokeText(w.text, w.x, w.y);
-
-      return { ...w, x0, x1, yTop, yBot, cy: (yTop + yBot) * 0.5, ch: yBot - yTop };
     });
   }
 
@@ -160,49 +149,44 @@ window.LoadingScreen = (() => {
     const mg = maskCanvas.g;
     const og = oversprayCanvas.g;
     const wm = pt.wm;
-    const spanY = wm.ch * 0.44;
+    const spanY = wm.ch * 0.48;
 
-    // 1. Núcleo suave de tinta na máscara (contido na altura da palavra ativa, sem vazar para a linha de baixo)
-    const coreR = Math.min(34, Math.max(20, wm.ch * 0.35));
-    const grad = mg.createRadialGradient(pt.x, wm.cy, coreR * 0.14, pt.x, wm.cy, coreR);
-    grad.addColorStop(0.0, "rgba(255,255,255,0.95)");
-    grad.addColorStop(0.58, "rgba(255,255,255,0.52)");
-    grad.addColorStop(1.0, "rgba(255,255,255,0.0)");
-    mg.fillStyle = grad;
-    mg.beginPath();
-    mg.arc(pt.x, wm.cy, coreR, 0, Math.PI * 2);
-    mg.fill();
+    // 1. Cobertura sólida integral em TODA a faixa da palavra atrás do jato (elimina 100% das manchas pretas!)
+    const padX = 24;
+    const bandH = wm.bandBot - wm.bandTop;
+    const solidEndX = pt.x - 4;
+    if (solidEndX > wm.x0 - padX) {
+      mg.fillStyle = "#ffffff";
+      mg.fillRect(wm.x0 - padX, wm.bandTop, solidEndX - (wm.x0 - padX), bandH);
+    }
 
-    // Segundo jato deslocado no ponto exato do zigue-zague (limitado à faixa da palavra)
-    const clampedY = Math.max(wm.yTop + 8, Math.min(wm.yBot - 8, pt.y));
-    const zigR = coreR * 0.62;
-    const grad2 = mg.createRadialGradient(pt.x, clampedY, 2, pt.x, clampedY, zigR);
-    grad2.addColorStop(0.0, "rgba(255,255,255,0.96)");
-    grad2.addColorStop(0.55, "rgba(255,255,255,0.38)");
-    grad2.addColorStop(1.0, "rgba(255,255,255,0.0)");
-    mg.fillStyle = grad2;
-    mg.beginPath();
-    mg.arc(pt.x, clampedY, zigR, 0, Math.PI * 2);
-    mg.fill();
+    // 2. Frente ativa de spray em altura completa da faixa (transição orgânica de aerossol sem deixar buracos!)
+    const frontW = 28;
+    const hGrad = mg.createLinearGradient(pt.x - 10, 0, pt.x + frontW, 0);
+    hGrad.addColorStop(0.0, "rgba(255,255,255,1.0)");
+    hGrad.addColorStop(0.45, "rgba(255,255,255,0.78)");
+    hGrad.addColorStop(1.0, "rgba(255,255,255,0.0)");
+    mg.fillStyle = hGrad;
+    mg.fillRect(pt.x - 10, wm.bandTop, frontW + 10, bandH);
 
-    // 2. Micro-gotículas de aerossol na máscara (textura granulada de grafiti!)
-    const dots = Math.round(42 * densityScale);
+    // Micro-gotículas de aerossol na borda frontal (limitadas à faixa da palavra ativa!)
+    const dots = Math.round(32 * densityScale);
     for (let i = 0; i < dots; i++) {
-      const dx = randNorm() * 30;
-      const dy = randNorm() * spanY;
-      const r = 0.7 + Math.random() * 2.4;
-      const a = 0.25 + Math.random() * 0.7;
+      const dx = (Math.random() - 0.15) * 32;
+      const dy = wm.bandTop + Math.random() * bandH;
+      const r = 0.8 + Math.random() * 2.2;
+      const a = 0.35 + Math.random() * 0.65;
       mg.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`;
-      mg.fillRect(pt.x + dx, wm.cy + dy, r, r);
+      mg.fillRect(pt.x + dx, dy, r, r);
     }
 
     // 3. Overspray subtil na parede preta (dá autenticidade de grafiti sem sujar o fundo!)
-    const sp = Math.round(14 * densityScale);
+    const sp = Math.round(12 * densityScale);
     for (let i = 0; i < sp; i++) {
-      const ox = pt.x + randNorm() * 44;
-      const oy = wm.cy + randNorm() * (spanY * 1.18);
-      const sr = 0.55 + Math.random() * 1.35;
-      const sa = 0.05 + Math.random() * 0.16;
+      const ox = pt.x + randNorm() * 42;
+      const oy = wm.cy + randNorm() * (spanY * 1.15);
+      const sr = 0.55 + Math.random() * 1.3;
+      const sa = 0.05 + Math.random() * 0.15;
       og.fillStyle = `rgba(245,245,248,${sa.toFixed(2)})`;
       og.fillRect(ox, oy, sr, sr);
     }
@@ -238,6 +222,18 @@ window.LoadingScreen = (() => {
     }
   }
 
+  function sealCompletedWords(pct) {
+    if (!maskCanvas) return;
+    const mg = maskCanvas.g;
+    mg.fillStyle = "#ffffff";
+    for (let i = 0; i < wordMetrics.length; i++) {
+      const wm = wordMetrics[i];
+      if (pct >= wm.end - 0.2) {
+        mg.fillRect(0, wm.bandTop, W, wm.bandBot - wm.bandTop);
+      }
+    }
+  }
+
   function advancePaintTo(newPct) {
     if (!wordMetrics.length) rebuildTextBuffers();
     if (newPct <= paintedPct) return;
@@ -251,9 +247,10 @@ window.LoadingScreen = (() => {
       lastPt = pt;
     }
     paintedPct = newPct;
+    sealCompletedWords(paintedPct);
 
     // Ao completar 100%, garantir cobertura total nítida de todas as 5 palavras!
-    if (paintedPct >= 99.6 && maskCanvas) {
+    if (paintedPct >= 99.4 && maskCanvas) {
       const mg = maskCanvas.g;
       mg.fillStyle = "#ffffff";
       mg.fillRect(0, 0, W, H);
@@ -331,19 +328,16 @@ window.LoadingScreen = (() => {
     // Atualizar percentagem discreta (sem frases explicativas)
     if (pctEl) pctEl.textContent = `${Math.round(displayPct)}%`;
 
-    // Compor frame final no canvas principal
-    if (ctx && textCanvas && maskCanvas && compCanvas && ghostCanvas && oversprayCanvas) {
+    // Compor frame final no canvas principal (só o grafiti branco limpo + spray — sem contornos pretos nem letras ocas!)
+    if (ctx && textCanvas && maskCanvas && compCanvas && oversprayCanvas) {
       ctx.save();
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       ctx.clearRect(0, 0, W, H);
 
-      // 1. Esboço ténue das letras ainda por pintar
-      ctx.drawImage(ghostCanvas.c, 0, 0, W, H);
-
-      // 2. Overspray e escorridos de tinta na parede preta
+      // 1. Overspray e escorridos de tinta na parede preta
       ctx.drawImage(oversprayCanvas.c, 0, 0, W, H);
 
-      // 3. Letras reveladas pela máscara de spray (source-in)
+      // 2. Letras reveladas pela máscara de spray (source-in)
       const cg = compCanvas.g;
       cg.save();
       cg.globalCompositeOperation = "source-over";
@@ -444,10 +438,16 @@ window.LoadingScreen = (() => {
     rebuildTextBuffers();
     resetPaintBuffers();
 
-    // Reconstruir máscara tipográfica assim que a fonte AlbumWordmark (pricedown.otf) terminar de carregar
+    // Reconstruir máscara tipográfica e re-sincronizar a cobertura quando a fonte terminar de carregar
     if (document.fonts) {
       const refreshFont = () => {
         rebuildTextBuffers();
+        if (maskCanvas && paintedPct > 0) {
+          const cur = paintedPct;
+          maskCanvas.g.clearRect(0, 0, W, H);
+          paintedPct = 0;
+          advancePaintTo(cur);
+        }
       };
       if (document.fonts.load) {
         document.fonts.load('400 94px "AlbumWordmark"').then(refreshFont).catch(() => {});
