@@ -2,7 +2,7 @@
 title Ativar Sincronizacao Automatica (5 em 5 min) — Album Experimental
 cd /d "%~dp0"
 echo A registar tarefa automatica do Windows (sincroniza silenciosamente de 5 em 5 minutos)...
-schtasks /Create /TN "AlbumExperimentalAutoSync" /SC MINUTE /MO 5 /TR "wscript.exe \"%~dp0sync_oculto.vbs\"" /F
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$q=[char]34; $vbs=Join-Path (Get-Location).Path 'sync_oculto.vbs'; $a=New-ScheduledTaskAction -Execute 'wscript.exe' -Argument ($q+$vbs+$q); $t=New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5); $s=New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 4); Register-ScheduledTask -TaskName 'AlbumExperimentalAutoSync' -Action $a -Trigger $t -Settings $s -Force | Out-Null"
 if %ERRORLEVEL% EQU 0 (
   echo.
   echo [OK] Sincronizacao automatica ATIVA neste PC!
