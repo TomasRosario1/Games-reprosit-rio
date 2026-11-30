@@ -17,6 +17,7 @@ window.UIShell = (() => {
     const root = document.getElementById("viewport-4x3");
     if (!root) return;
 
+    const isSingle = window.MissionsData.PROTAGONISTS.length === 1;
     const panelsHTML = window.MissionsData.PROTAGONISTS.map((p, idx) => `
       <div class="story-panel ${idx === 0 ? "selected" : ""}" data-story="${p.id}" style="--accent:${p.accent};">
         <div class="story-silhouette">
@@ -26,7 +27,7 @@ window.UIShell = (() => {
           </svg>
         </div>
         <div class="story-content">
-          <div class="story-tag">História 0${idx + 1}</div>
+          <div class="story-tag">${isSingle ? "Protagonista" : ("História 0" + (idx + 1))}</div>
           <div class="story-name">${p.name}</div>
           <div class="story-role">${p.role}</div>
           <div class="story-desc">${p.desc}</div>
@@ -57,7 +58,7 @@ window.UIShell = (() => {
             <a class="version-pill" href="../sandbox/index.html" style="border-color:rgba(46,213,115,0.65); color:#86efac;">Sítio de Testes</a>
           </div>
         </div>
-        <div class="story-panels">${panelsHTML}</div>
+        <div class="story-panels ${isSingle ? "single-story" : ""}">${panelsHTML}</div>
         <div class="start-footer">
           <span><strong>Saldanha, Lisboa</strong> · 1.º Direito · Bar «Music Box» · Discoteca «Elecuente» · Garagem</span>
           <span><strong>ESC</strong> Pausa · <strong>F10</strong> Editor · <strong>E</strong> Interagir · <strong>F</strong> Entrar/Sair Veículo</span>
@@ -185,7 +186,7 @@ window.UIShell = (() => {
             <div class="ui-card">
               <h3>Ações Rápidas & História</h3>
               <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                <button class="ui-btn" id="btn-switch-story">Trocar Protagonista</button>
+                <button class="ui-btn" id="btn-switch-story">Ecrã Inicial</button>
                 <button class="ui-btn" data-tp="testes" style="border-color:#2ed573; color:#86efac;">Ir para Parque de Testes</button>
                 <a class="ui-btn" href="../sandbox/index.html" style="text-decoration:none; border-color:#2ed573; color:#86efac;">Sítio de Testes</a>
                 <a class="ui-btn" href="../index.html" style="text-decoration:none;">Menu Inicial</a>

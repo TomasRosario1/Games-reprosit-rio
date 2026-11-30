@@ -2,7 +2,7 @@
    PROTAGONISTAS, 3 MISSÕES, 6 CUTSCENES (5 ÂNGULOS urbano DE REFERÊNCIA) & BRIEFING
    ============================================================================ */
 window.MissionsData = (() => {
-  // 4 Protagonistas — 4 Artistas (DJ Samuka com cor-de-rosa!)
+  // Protagonista único — Nero Dancho («Ódio Puro no Meu Peito»)
   const PROTAGONISTS = [
     {
       id: "nero",
@@ -11,30 +11,6 @@ window.MissionsData = (() => {
       accent: "#C7332E",
       modelIndex: 1,
       desc: "Acorda no 1.º Direito do Saldanha com o bloco cheio de rimas. A Avenida da República chama pela estreia da banda."
-    },
-    {
-      id: "delyk",
-      name: "Delyk Desosa",
-      role: "Produção & Melodia · Piano e Beats",
-      accent: "#2980AD",
-      modelIndex: 4,
-      desc: "Passa horas no piano vertical da sala a afinar os acordes do álbum antes de descer até ao Music Box e à Elecuente."
-    },
-    {
-      id: "santana",
-      name: "Santana",
-      role: "Direção de Rua & Logística",
-      accent: "#338F52",
-      modelIndex: 6,
-      desc: "Conhece cada esquina do Saldanha, os gerentes dos bares e sabe exactamente qual o carro perfeito para o videoclip."
-    },
-    {
-      id: "samuka",
-      name: "DJ Samuka",
-      role: "DJ & Mistura Ao Vivo · Cor de Rosa",
-      accent: "#EC4899",
-      modelIndex: 5,
-      desc: "Comanda os pratos e as luzes da Discoteca Elecuente. O palco é dele e Lisboa inteira vai sentir os graves esta noite."
     }
   ];
 

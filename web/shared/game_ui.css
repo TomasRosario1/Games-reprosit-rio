@@ -202,6 +202,28 @@ html, body {
   background: #000000;
 }
 
+.story-panels.single-story {
+  justify-content: center;
+  align-items: center;
+  padding: 18px;
+  background: radial-gradient(circle at 50% 42%, rgba(199, 51, 46, 0.16) 0%, rgba(4, 5, 10, 0.56) 66%, rgba(0, 0, 0, 0.84) 100%);
+}
+
+.story-panels.single-story .story-panel,
+.story-panels.single-story .story-panel.selected,
+.story-panels.single-story .story-panel:hover {
+  flex: 0 1 360px;
+  width: min(88%, 360px);
+  height: min(88%, 420px);
+  padding: 26px 22px;
+  background: rgba(6, 7, 12, 0.86);
+  box-shadow: inset 0 0 0 2px var(--accent, #C7332E), 0 18px 54px rgba(0, 0, 0, 0.88);
+}
+
+.story-panels.single-story .story-name {
+  font-size: 26px;
+}
+
 .story-panel {
   position: relative;
   flex: 1;
