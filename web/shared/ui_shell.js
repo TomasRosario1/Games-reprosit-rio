@@ -54,7 +54,7 @@ window.UIShell = (() => {
             <div class="brand-sub">«Ódio Puro no Meu Peito» · Saldanha, Lisboa</div>
           </div>
           <div class="version-switcher">
-            <a class="version-pill" href="../index.html">Início</a>
+            <a class="version-pill" href="../index.html?menu=1">Início</a>
             <a class="version-pill" href="../sandbox/index.html" style="border-color:rgba(46,213,115,0.65); color:#86efac;">Sítio de Testes</a>
           </div>
         </div>
@@ -189,7 +189,7 @@ window.UIShell = (() => {
                 <button class="ui-btn" id="btn-switch-story">Ecrã Inicial</button>
                 <button class="ui-btn" data-tp="testes" style="border-color:#2ed573; color:#86efac;">Ir para Parque de Testes</button>
                 <a class="ui-btn" href="../sandbox/index.html" style="text-decoration:none; border-color:#2ed573; color:#86efac;">Sítio de Testes</a>
-                <a class="ui-btn" href="../index.html" style="text-decoration:none;">Menu Inicial</a>
+                <a class="ui-btn" href="../index.html?menu=1" style="text-decoration:none;">Menu Inicial</a>
               </div>
             </div>
           </div>

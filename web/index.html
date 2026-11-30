@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ódio Puro no Meu Peito — Álbum Experimental</title>
   <link rel="preload" as="font" href="./assets/fonts/pricedown.otf" type="font/otf" crossorigin>
+  <link rel="preload" as="image" href="./assets/textures/menu_hero_lisboa.jpg">
   <style>
     @font-face {
       font-family: "AlbumWordmark";
@@ -40,11 +41,9 @@
       width: min(96vw, calc(94vh * 4 / 3));
       height: min(94vh, calc(96vw * 3 / 4));
       background: #000000;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.95);
       overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
     @media (hover: none) and (pointer: coarse) and (max-width: 640px) {
@@ -56,12 +55,11 @@
       }
     }
 
-    /* FASE 1: ABERTURA LIMPA COM O NOME DA BANDA */
+    /* FASE 1: ABERTURA CLEAN EM PRETO PURO COM O NOME DA BANDA */
     #band-intro {
       position: absolute;
       inset: 0;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 28px;
@@ -69,18 +67,12 @@
       background: #000000;
       cursor: pointer;
       opacity: 0;
-      transition: opacity 0.65s ease;
-      z-index: 10;
+      transition: opacity 0.6s ease;
+      z-index: 20;
     }
 
-    #band-intro.show {
-      opacity: 1;
-    }
-
-    #band-intro.hide {
-      opacity: 0;
-      pointer-events: none;
-    }
+    #band-intro.show { opacity: 1; }
+    #band-intro.hide { opacity: 0; pointer-events: none; }
 
     .band-presents {
       font-family: "AlbumWordmark", "Impact", "Arial Black", sans-serif;
@@ -89,158 +81,318 @@
       letter-spacing: 1.5px;
       color: #ffffff;
       -webkit-text-stroke: 2px #000000;
-      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.9);
     }
 
-    /* FASE 2: MENU CLEAN COM "JOGAR" */
-    #clean-menu {
+    /* FASE 2: MENU INICIAL ESTÉTICA CAPA ILUSTRADA + BARRA PRETA INFERIOR */
+    #main-menu {
       position: absolute;
       inset: 0;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 34px;
-      padding: 32px;
-      text-align: center;
       background: #000000;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.7s ease;
-      z-index: 5;
+      transition: opacity 0.75s ease;
+      z-index: 10;
     }
 
-    #clean-menu.show {
+    #main-menu.show {
       opacity: 1;
       pointer-events: auto;
     }
 
-    .menu-head {
+    /* Área visual superior (arte de capa Nero Dancho + Skyline de Lisboa em alto brilho P&B) */
+    .hero-canvas {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      background: #eceef2;
+    }
+
+    .hero-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: left center;
+      transform: scale(1.01);
+      animation: heroSlowDrift 18s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes heroSlowDrift {
+      0%   { transform: scale(1.00) translate(0%, 0%); }
+      100% { transform: scale(1.038) translate(-0.8%, -0.4%); }
+    }
+
+    /* Leve vinheta clara no lado direito para legibilidade máxima do título */
+    .hero-right-mist {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 72% 46%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.0) 56%);
+      pointer-events: none;
+    }
+
+    /* Pequeno emblema quadrado âmbar no canto superior direito */
+    .corner-emblem {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      width: 44px;
+      height: 44px;
+      background: #f2b705;
+      border: 2.5px solid #000000;
+      border-radius: 7px;
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .menu-band {
-      font-size: 11px;
-      letter-spacing: 4px;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.54);
-    }
-
-    .menu-title {
-      font-family: "AlbumWordmark", "Impact", "Arial Black", sans-serif;
-      font-size: clamp(34px, 5.4vw, 58px);
-      letter-spacing: 1.5px;
-      color: #ffffff;
-      line-height: 1.04;
-    }
-
-    .btn-play {
-      display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 210px;
-      padding: 14px 44px;
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      background: transparent;
-      color: #ffffff;
-      text-decoration: none;
-      font-size: 15px;
-      letter-spacing: 5px;
-      text-indent: 5px;
-      text-transform: uppercase;
-      transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      z-index: 4;
     }
 
-    .btn-play:hover,
-    .btn-play:focus-visible {
-      background: #ffffff;
+    .corner-emblem span {
+      font-family: "AlbumWordmark", "Impact", sans-serif;
+      font-size: 25px;
+      line-height: 1;
       color: #000000;
-      border-color: #ffffff;
-      transform: translateY(-1px);
+      letter-spacing: -0.5px;
+      transform: translateY(1px);
+    }
+
+    /* Logótipo principal à direita sobre a skyline clara de Lisboa */
+    .hero-logo-block {
+      position: absolute;
+      right: 4.5%;
+      top: 46%;
+      transform: translateY(-50%);
+      width: min(50%, 455px);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .hero-logo-svg {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      display: block;
+    }
+
+    .hero-logo-word {
+      font-family: "AlbumWordmark", "Impact", "Arial Black", sans-serif;
+      font-weight: 400;
+      fill: #ffffff;
+      stroke: #000000;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      paint-order: stroke fill;
+    }
+
+    .hero-logo-album {
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-weight: 700;
+      letter-spacing: 3.5px;
+      text-transform: uppercase;
+      font-size: 13px;
+      color: #ffffff;
+      background: #000000;
+      padding: 5px 14px;
+      margin-top: 6px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 2px #000000, 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    /* BARRA INFERIOR PRETA SÓLIDA COM OPÇÕES DE MENU */
+    .bottom-bar {
+      height: 54px;
+      flex-shrink: 0;
+      background: #000000;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      z-index: 5;
+    }
+
+    .bottom-nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-item {
+      text-decoration: none;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 0.3px;
+      color: #8f959e;
+      transition: color 0.14s ease, transform 0.14s ease;
+      cursor: pointer;
       outline: none;
     }
 
-    .subtle-tools {
-      position: absolute;
-      bottom: 16px;
-      right: 20px;
-      z-index: 6;
+    .nav-item:hover,
+    .nav-item:focus-visible,
+    .nav-item.active {
+      color: #f2b705;
     }
 
-    .subtle-tools a {
-      font-size: 10px;
-      letter-spacing: 1.8px;
+    .nav-item:active {
+      transform: translateY(1px);
+    }
+
+    .bottom-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 4px;
+      font-size: 11px;
+      letter-spacing: 1.6px;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.24);
-      text-decoration: none;
-      transition: color 0.2s ease;
+      color: rgba(255, 255, 255, 0.52);
+      white-space: nowrap;
     }
 
-    .subtle-tools a:hover {
-      color: rgba(255, 255, 255, 0.72);
+    .bottom-badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #f2b705;
+      opacity: 0.85;
+    }
+
+    @media (max-width: 640px) {
+      .bottom-bar { height: 50px; padding: 0 14px; }
+      .bottom-nav { gap: 14px; }
+      .nav-item { font-size: 14px; }
+      .bottom-badge { display: none; }
     }
   </style>
 </head>
 <body>
   <main id="stage-4x3">
+    <!-- Fase 1: Abertura limpa com o nome da banda -->
     <section id="band-intro" aria-label="Ódio Puro no Meu Peito">
       <div class="band-presents">Odio Puro<br>no Meu Peito</div>
     </section>
 
-    <section id="clean-menu" aria-label="Menu Principal">
-      <div class="menu-head">
-        <div class="menu-band">Ódio Puro no Meu Peito</div>
-        <h1 class="menu-title">Álbum Experimental</h1>
+    <!-- Fase 2: Menu Inicial com Arte de Capa + Barra Preta Inferior -->
+    <section id="main-menu" aria-label="Menu Principal">
+      <div class="hero-canvas">
+        <img class="hero-art" src="./assets/textures/menu_hero_lisboa.jpg" alt="Nero Dancho sobre Lisboa">
+        <div class="hero-right-mist"></div>
+
+        <div class="corner-emblem" title="Ódio Puro no Meu Peito">
+          <span>OP</span>
+        </div>
+
+        <div class="hero-logo-block">
+          <svg class="hero-logo-svg" viewBox="0 0 460 326" role="img" aria-label="Odio Puro no Meu Peito">
+            <defs>
+              <filter id="heroWordDrop" x="-10%" y="-10%" width="125%" height="130%">
+                <feDropShadow dx="3" dy="6" stdDeviation="3" flood-color="#000000" flood-opacity="0.32"/>
+              </filter>
+            </defs>
+            <g filter="url(#heroWordDrop)">
+              <text class="hero-logo-word" x="250" y="88"  font-size="92" stroke-width="18" text-anchor="middle">Odio</text>
+              <text class="hero-logo-word" x="282" y="164" font-size="92" stroke-width="18" text-anchor="middle">Puro</text>
+              <text class="hero-logo-word" x="218" y="232" font-size="68" stroke-width="15" text-anchor="middle">no Meu</text>
+              <text class="hero-logo-word" x="292" y="304" font-size="92" stroke-width="18" text-anchor="middle">Peito</text>
+            </g>
+          </svg>
+          <div class="hero-logo-album">Álbum Experimental</div>
+        </div>
       </div>
-      <a id="btn-jogar" class="btn-play" href="./versao-a/index.html">Jogar</a>
-      <div class="subtle-tools">
-        <a href="./sandbox/index.html">Sítio de Testes</a>
-      </div>
+
+      <footer class="bottom-bar">
+        <nav class="bottom-nav" aria-label="Navegação Principal">
+          <a class="nav-item active" href="./versao-a/index.html?autostart=1" data-nav="0">Jogar</a>
+          <a class="nav-item" href="./versao-a/index.html?autostart=1&tab=graficos" data-nav="1">Opções</a>
+          <a class="nav-item" href="./versao-a/index.html?autostart=1&tab=musicas" data-nav="2">Músicas</a>
+          <a class="nav-item" href="./sandbox/index.html" data-nav="3">Sítio de Testes</a>
+        </nav>
+        <div class="bottom-badge">
+          <span class="bottom-badge-dot"></span>
+          <span>Saldanha · Lisboa</span>
+        </div>
+      </footer>
     </section>
   </main>
 
   <script>
     (() => {
       const intro = document.getElementById("band-intro");
-      const menu = document.getElementById("clean-menu");
-      const playBtn = document.getElementById("btn-jogar");
+      const menu = document.getElementById("main-menu");
+      const navItems = Array.from(document.querySelectorAll(".nav-item"));
+      const params = new URLSearchParams(window.location.search);
+      const skipIntro = params.get("menu") === "1";
+
+      let activeIdx = 0;
       let transitioned = false;
 
-      function showMenu() {
+      function setActive(idx) {
+        activeIdx = (idx + navItems.length) % navItems.length;
+        navItems.forEach((el, i) => el.classList.toggle("active", i === activeIdx));
+      }
+
+      function showMenu(immediate = false) {
         if (transitioned) return;
         transitioned = true;
         intro.classList.remove("show");
         intro.classList.add("hide");
-        setTimeout(() => {
+        if (immediate) {
+          intro.style.display = "none";
           menu.classList.add("show");
-          playBtn?.focus();
-        }, 420);
+        } else {
+          setTimeout(() => {
+            menu.classList.add("show");
+          }, 360);
+        }
       }
 
-      // Mostrar suavemente o nome da banda e passar automaticamente para o menu "Jogar"
-      requestAnimationFrame(() => {
-        intro.classList.add("show");
+      navItems.forEach((el, i) => {
+        el.addEventListener("mouseenter", () => setActive(i));
+        el.addEventListener("focus", () => setActive(i));
       });
-      const autoTimer = setTimeout(showMenu, 2100);
 
-      intro.addEventListener("click", () => {
-        clearTimeout(autoTimer);
-        showMenu();
-      });
+      let autoTimer = null;
+      if (skipIntro) {
+        showMenu(true);
+      } else {
+        requestAnimationFrame(() => intro.classList.add("show"));
+        autoTimer = setTimeout(() => showMenu(false), 1950);
+        intro.addEventListener("click", () => {
+          clearTimeout(autoTimer);
+          showMenu(false);
+        });
+      }
 
       window.addEventListener("keydown", (e) => {
-        if (e.code === "Enter" || e.code === "Space") {
-          if (!transitioned) {
+        if (!transitioned) {
+          if (e.code === "Enter" || e.code === "Space" || e.code === "Escape") {
             e.preventDefault();
             clearTimeout(autoTimer);
-            showMenu();
-          } else if (menu.classList.contains("show")) {
-            e.preventDefault();
-            window.location.href = playBtn.getAttribute("href");
+            showMenu(false);
           }
+          return;
+        }
+        if (e.code === "ArrowRight" || e.code === "KeyD") {
+          e.preventDefault();
+          setActive(activeIdx + 1);
+        } else if (e.code === "ArrowLeft" || e.code === "KeyA") {
+          e.preventDefault();
+          setActive(activeIdx - 1);
+        } else if (e.code === "Enter" || e.code === "Space") {
+          e.preventDefault();
+          const target = navItems[activeIdx];
+          if (target) window.location.href = target.getAttribute("href");
         }
       });
     })();
