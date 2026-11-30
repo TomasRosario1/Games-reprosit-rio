@@ -983,6 +983,229 @@ window.PlayerLocomotion = (() => {
     }
   }
 
+  // ============================================================================
+  // SISTEMA DE ENTRADA / CONDUÇÃO / SAÍDA DE VEÍCULOS COM RESPEITO ESPACIAL
+  // Mantém a personagem visível dentro/em cima do veículo, verifica obstáculos
+  // de ambos os lados antes de entrar/sair e evita atravessar paredes ou carros.
+  // ============================================================================
+  const VEHICLE_SEAT_SPECS = {
+    car: {
+      kind: "car",
+      seatX: 0.36, seatY: 0.02, seatZ: -0.06,
+      doorX: 1.48, doorY: 0.0,  doorZ: -0.06,
+      enterDur: 0.82, exitDur: 0.58,
+      leanMult: 0.06, mountTilt: 0.03
+    },
+    mota: {
+      kind: "mota",
+      seatX: 0.0,  seatY: 0.08, seatZ: -0.22,
+      doorX: 0.92, doorY: 0.0,  doorZ: -0.18,
+      enterDur: 0.78, exitDur: 0.56,
+      leanMult: 0.24, mountTilt: 0.16
+    },
+    bicicleta: {
+      kind: "bicicleta",
+      seatX: 0.0,  seatY: 0.14, seatZ: -0.22,
+      doorX: 0.84, doorY: 0.0,  doorZ: -0.18,
+      enterDur: 0.74, exitDur: 0.52,
+      leanMult: 0.20, mountTilt: 0.14
+    },
+    trotinete: {
+      kind: "trotinete",
+      seatX: 0.0,  seatY: 0.16, seatZ: -0.16,
+      doorX: 0.68, doorY: 0.0,  doorZ: -0.16,
+      enterDur: 0.56, exitDur: 0.44,
+      leanMult: 0.16, mountTilt: 0.08
+    }
+  };
+
+  function getVehicleSeatSpec(kind) {
+    if (kind === "mota") return VEHICLE_SEAT_SPECS.mota;
+    if (kind === "bicicleta") return VEHICLE_SEAT_SPECS.bicicleta;
+    if (kind === "trotinete") return VEHICLE_SEAT_SPECS.trotinete;
+    return VEHICLE_SEAT_SPECS.car;
+  }
+
+  function vehicleLocalToWorld(v, lx, ly, lz) {
+    const c = Math.cos(v.yaw), s = Math.sin(v.yaw);
+    return {
+      x: v.pos.x + c * lx + s * lz,
+      y: v.pos.y + ly,
+      z: v.pos.z - s * lx + c * lz
+    };
+  }
+
+  function pickClearVehicleSide(v, playerPos, isSpotClearFn, isExit = false) {
+    const spec = getVehicleSeatSpec(v.kind);
+    const pad = isExit ? 0.28 : 0.08;
+    const leftPt = vehicleLocalToWorld(v, (spec.doorX + pad), 0, spec.doorZ);
+    const rightPt = vehicleLocalToWorld(v, -(spec.doorX + pad), 0, spec.doorZ);
+    const leftOk = !isSpotClearFn || isSpotClearFn(leftPt.x, leftPt.z, v);
+    const rightOk = !isSpotClearFn || isSpotClearFn(rightPt.x, rightPt.z, v);
+
+    if (!leftOk && !rightOk) return { ok: false, side: 1, doorWorld: leftPt };
+    if (isExit) return leftOk ? { ok: true, side: 1, doorWorld: leftPt } : { ok: true, side: -1, doorWorld: rightPt };
+    if (leftOk && rightOk && playerPos) {
+      const dL = Math.hypot(playerPos.x - leftPt.x, playerPos.z - leftPt.z);
+      const dR = Math.hypot(playerPos.x - rightPt.x, playerPos.z - rightPt.z);
+      if (dR + 0.35 < dL) return { ok: true, side: -1, doorWorld: rightPt };
+      return { ok: true, side: 1, doorWorld: leftPt };
+    }
+    return leftOk ? { ok: true, side: 1, doorWorld: leftPt } : { ok: true, side: -1, doorWorld: rightPt };
+  }
+
+  function smoothstep01(t) {
+    const x = clamp(t, 0, 1);
+    return x * x * (3 - 2 * x);
+  }
+
+  function computeVehicleMountPose(vState) {
+    const spec = getVehicleSeatSpec(vState.kind);
+    const kind = spec.kind;
+    const side = (vState.side === -1) ? -1 : 1;
+    const steer = clamp(vState.steer || 0, -1, 1);
+    const speed = vState.speed || 0;
+    const pedalPhase = vState.pedalPhase || 0;
+
+    let u = 1, isEntering = false, isExiting = false;
+    if (vState.phase === "entering") { u = clamp(vState.t || 0, 0, 1); isEntering = true; }
+    else if (vState.phase === "exiting") { u = 1 - clamp(vState.t || 0, 0, 1); isExiting = true; }
+
+    const grabP = smoothstep01(u / 0.32);
+    const moveP = (kind === "mota" || kind === "bicicleta")
+      ? smoothstep01((u - 0.34) / 0.48)
+      : smoothstep01((u - 0.28) / 0.54);
+    const seatP = smoothstep01((u - 0.44) / 0.50);
+    const legSwing = Math.sin(clamp((u - 0.26) / 0.54, 0, 1) * Math.PI);
+    const doorDuck = (kind === "car") ? Math.sin(clamp((u - 0.16) / 0.66, 0, 1) * Math.PI) : 0;
+
+    const entryX = spec.doorX * side;
+    const localX = entryX + (spec.seatX - entryX) * moveP;
+    const localZ = spec.doorZ + (spec.seatZ - spec.doorZ) * moveP;
+    const arcLift = (kind === "car") ? 0 : (kind === "trotinete" ? legSwing * 0.14 : legSwing * 0.18);
+    const localY = spec.doorY + (spec.seatY - spec.doorY) * moveP + arcLift;
+    const localYaw = -Math.PI * 0.5 * side * (1 - smoothstep01((u - 0.24) / 0.56));
+    const mountRoll = (isEntering || isExiting) ? Math.sin(clamp(u, 0, 1) * Math.PI) * spec.mountTilt * side : 0;
+    const seatedAmt = seatP;
+    const leanRoll = (vState.phase === "driving") ? (-steer * Math.min(1, Math.abs(speed) / 10) * spec.leanMult) : 0;
+
+    return {
+      spec, kind, side, u, grabP, moveP, seatedAmt, legSwing, doorDuck,
+      localX, localY, localZ, localYaw, mountRoll, leanRoll, steer, speed, pedalPhase
+    };
+  }
+
+  function applyVehiclePoseCommon(rig, vState, mulFn, apiObj, isBabylon) {
+    if (!rig || !rig.hasBones || !vState) return;
+    const m = computeVehicleMountPose(vState);
+    const b = rig.bones;
+    const fs = rig.frontSign;
+    const isSingle = rig.isSingleClip;
+    const side = m.side;
+
+    for (let i = 0; i < rig.all.length; i++) {
+      const entry = rig.all[i];
+      if (isBabylon) {
+        if (entry.node.rotationQuaternion) entry.node.rotationQuaternion.copyFrom(entry.restQ);
+        entry.node.position.copyFrom(entry.restP);
+      } else {
+        entry.node.quaternion.copy(entry.restQ);
+        entry.node.position.copy(entry.restP);
+      }
+    }
+
+    const s = m.seatedAmt;
+    const kind = m.kind;
+    const steer = m.steer;
+
+    if (b.pelvis) {
+      let dropY = 0;
+      if (kind === "car") dropY = -0.38 * Math.max(s, m.doorDuck * 0.72);
+      else if (kind === "mota") dropY = -0.22 * s + m.legSwing * 0.06;
+      else if (kind === "bicicleta") dropY = -0.16 * s + m.legSwing * 0.06;
+      else dropY = -0.04 * s;
+      b.pelvis.node.position.y = b.pelvis.restP.y + dropY;
+      const pelPitch = (kind === "car" ? -0.08 : (kind === "mota" ? 0.16 : (kind === "bicicleta" ? 0.14 : 0.05))) * s;
+      mulFn(b.pelvis.node, pelPitch * fs, 0, m.leanRoll * 0.55 * fs, apiObj);
+    }
+
+    const trunkPitch = (kind === "car")
+      ? (-0.06 * s + m.doorDuck * 0.44)
+      : (kind === "mota" ? 0.28 * s : (kind === "bicicleta" ? 0.24 * s : 0.10 * s));
+    if (b.spine) mulFn(b.spine.node, trunkPitch * 0.55 * fs, steer * 0.08 * s, m.leanRoll * 0.45 * fs, apiObj);
+    if (b.chest) mulFn(b.chest.node, trunkPitch * 0.50 * fs, steer * 0.12 * s, m.leanRoll * 0.35 * fs, apiObj);
+
+    const headYaw = steer * 0.28 * s;
+    const headPitch = -trunkPitch * 0.45 - m.doorDuck * 0.18;
+    if (b.neck) mulFn(b.neck.node, headPitch * 0.45 * fs, headYaw * 0.45, 0, apiObj);
+    if (b.head) mulFn(b.head.node, headPitch * 0.55 * fs, headYaw * 0.55, -m.leanRoll * 0.3 * fs, apiObj);
+
+    const armSign = isSingle ? -1 : -fs;
+    const grabL = side > 0 ? m.grabP : 0;
+    const grabR = side < 0 ? m.grabP : 0;
+    const reachL = (kind === "car")
+      ? Math.max(grabL * 0.85, s * 1.05)
+      : (kind === "trotinete" ? Math.max(grabL * 0.72, s * 0.88) : Math.max(grabL * 0.92, s * 1.08));
+    const reachR = (kind === "car")
+      ? Math.max(grabR * 0.85, s * 1.05)
+      : (kind === "trotinete" ? Math.max(grabR * 0.72, s * 0.88) : Math.max(grabR * 0.92, s * 1.08));
+    const steerArmL = steer * 0.22 * s;
+    const steerArmR = -steer * 0.22 * s;
+    const armSpread = (kind === "car") ? 0.16 : (kind === "trotinete" ? 0.12 : 0.22);
+    const elbowCar = (kind === "car") ? 0.72 : (kind === "trotinete" ? 0.48 : 0.54);
+
+    if (b.upperArmL) mulFn(b.upperArmL.node, armSign * (reachL + steerArmL), 0, (isSingle ? 0.22 - armSpread * s : armSpread * s), apiObj);
+    if (b.upperArmR) mulFn(b.upperArmR.node, armSign * (reachR + steerArmR), 0, (isSingle ? -0.22 + armSpread * s : -armSpread * s), apiObj);
+    if (b.forearmL) mulFn(b.forearmL.node, -(elbowCar * Math.max(grabL * 0.55, s)), 0, 0, apiObj);
+    if (b.forearmR) mulFn(b.forearmR.node, -(elbowCar * Math.max(grabR * 0.55, s)), 0, 0, apiObj);
+
+    const swingL = side < 0 ? m.legSwing : 0;
+    const swingR = side > 0 ? m.legSwing : 0;
+    let thighL = 0, thighR = 0, shinL = 0, shinR = 0, thighSpreadL = 0, thighSpreadR = 0;
+
+    if (kind === "car") {
+      thighL = 1.32 * s + swingL * 0.52 + swingR * 0.22;
+      thighR = 1.32 * s + swingR * 0.52 + swingL * 0.22;
+      shinL = 1.28 * s; shinR = 1.22 * s;
+      thighSpreadL = 0.08 * s; thighSpreadR = -0.08 * s;
+    } else if (kind === "mota") {
+      thighL = 0.82 * s + swingL * 1.05;
+      thighR = 0.82 * s + swingR * 1.05;
+      shinL = 0.96 * s + swingL * 0.48;
+      shinR = 0.96 * s + swingR * 0.48;
+      thighSpreadL = 0.26 * s + swingL * 0.72;
+      thighSpreadR = -0.26 * s - swingR * 0.72;
+    } else if (kind === "bicicleta") {
+      const pedAmt = (vState.phase === "driving") ? Math.min(1, Math.abs(m.speed) / 2.2) : 0;
+      const pedL = Math.sin(m.pedalPhase) * 0.42 * pedAmt;
+      const pedR = Math.sin(m.pedalPhase + Math.PI) * 0.42 * pedAmt;
+      thighL = 0.72 * s + pedL + swingL * 1.02;
+      thighR = 0.72 * s + pedR + swingR * 1.02;
+      shinL = 0.82 * s - pedL * 0.85 + swingL * 0.45;
+      shinR = 0.82 * s - pedR * 0.85 + swingR * 0.45;
+      thighSpreadL = 0.18 * s + swingL * 0.68;
+      thighSpreadR = -0.18 * s - swingR * 0.68;
+    } else {
+      thighL = 0.16 * s + swingL * 0.48;
+      thighR = 0.22 * s + swingR * 0.48;
+      shinL = 0.24 * s + swingL * 0.35;
+      shinR = 0.30 * s + swingR * 0.35;
+    }
+
+    if (b.thighL) mulFn(b.thighL.node, -thighL * fs, 0, thighSpreadL, apiObj);
+    if (b.thighR) mulFn(b.thighR.node, -thighR * fs, 0, thighSpreadR, apiObj);
+    if (b.shinL) mulFn(b.shinL.node, shinL * fs, 0, 0, apiObj);
+    if (b.shinR) mulFn(b.shinR.node, shinR * fs, 0, 0, apiObj);
+  }
+
+  function applyVehiclePoseThree(rig, vState, THREE) {
+    applyVehiclePoseCommon(rig, vState, mulEulerThree, THREE, false);
+  }
+
+  function applyVehiclePoseBabylon(rig, vState, BABYLON) {
+    applyVehiclePoseCommon(rig, vState, mulEulerBabylon, BABYLON, true);
+  }
+
   return {
     createController,
     toggleCrouch,
@@ -994,6 +1217,12 @@ window.PlayerLocomotion = (() => {
     applyProceduralRigThree,
     captureRigBabylon,
     resetRigBabylon,
-    applyProceduralRigBabylon
+    applyProceduralRigBabylon,
+    getVehicleSeatSpec,
+    vehicleLocalToWorld,
+    pickClearVehicleSide,
+    computeVehicleMountPose,
+    applyVehiclePoseThree,
+    applyVehiclePoseBabylon
   };
 })();

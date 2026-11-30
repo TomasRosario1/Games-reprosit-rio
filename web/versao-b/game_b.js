@@ -29,6 +29,7 @@
     missionPhase: "wait_start",
     cutscene: null,
     drivingVehicle: null,
+    vehicleMount: null,
     npcRadius: 50,
     lodDistance: 210,
     shadows: true,
@@ -54,6 +55,13 @@
   let camDist = 3.2;
   let smoothCamDist = 3.2;
   let smoothCarCamDist = 7.6;
+  let carCamYawOff = 0.0;
+  let carCamPitch = 0.20;
+  let carCamDist = 7.6;
+  let camIdleTimer = 0;
+  let carCamIdleTimer = 0;
+  const CAM_MAGNET_DELAY = 3.0;
+  const CAR_CAM_MAGNET_DELAY = 0.18;
   let mouseDragging = false;
   let lastMouseX = 0, lastMouseY = 0;
 
@@ -108,6 +116,46 @@
   const redArrows = [];
 
   // ---------- MATERIAIS PBR & TEXTURAS REAIS ----------
+  let _diffuseBeamDT = null;
+  let _diffuseHaloDT = null;
+
+  function getDiffuseBeamDT() {
+    if (_diffuseBeamDT) return _diffuseBeamDT;
+    const dt = new BABYLON.DynamicTexture("diffuseBeamDT", { width: 128, height: 256 }, scene, true);
+    const g = dt.getContext();
+    g.clearRect(0, 0, 128, 256);
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0.00, "rgba(255,255,255,0.62)");
+    grad.addColorStop(0.22, "rgba(255,255,255,0.34)");
+    grad.addColorStop(0.58, "rgba(255,255,255,0.11)");
+    grad.addColorStop(0.86, "rgba(255,255,255,0.025)");
+    grad.addColorStop(1.00, "rgba(255,255,255,0.0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 256);
+    dt.hasAlpha = true;
+    dt.update();
+    _diffuseBeamDT = dt;
+    return dt;
+  }
+
+  function getDiffuseHaloDT() {
+    if (_diffuseHaloDT) return _diffuseHaloDT;
+    const dt = new BABYLON.DynamicTexture("diffuseHaloDT", { width: 128, height: 128 }, scene, true);
+    const g = dt.getContext();
+    g.clearRect(0, 0, 128, 128);
+    const grad = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+    grad.addColorStop(0.00, "rgba(255,255,255,0.65)");
+    grad.addColorStop(0.32, "rgba(255,255,255,0.28)");
+    grad.addColorStop(0.68, "rgba(255,255,255,0.07)");
+    grad.addColorStop(1.00, "rgba(255,255,255,0.0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    dt.hasAlpha = true;
+    dt.update();
+    _diffuseHaloDT = dt;
+    return dt;
+  }
+
   function addLightFixture(x, y, z, colorHex, intensity, range, tag = "static") {
     const f = { x, y, z, color: BABYLON.Color3.FromHexString(colorHex), intensity, range, tag };
     lightFixtures.push(f);
@@ -441,11 +489,26 @@
         }
       }
 
-      // Candeeiros com GlowLayer + feixes volumétricos noturnos!
+      // Candeeiros com luz difusa suave (feixe vertical esbatido + poça radial no chão)
       const poleMat = getColorMat("#1f242e", { spec: 0.45 });
-      const bulbMat = getColorMat("#ffbe55", { emissive: "#ffa438" });
-      const beamMat = getColorMat("#ffa445", { emissive: "#ffa445", alpha: 0.08 });
+      const bulbMat = getColorMat("#ffd89b", { emissive: "#ffc470" });
+      const beamMat = new BABYLON.StandardMaterial("lampBeamDiffB", scene);
+      beamMat.diffuseTexture = getDiffuseBeamDT();
+      beamMat.emissiveTexture = getDiffuseBeamDT();
+      beamMat.emissiveColor = BABYLON.Color3.FromHexString("#ffae54");
+      beamMat.useAlphaFromDiffuseTexture = true;
+      beamMat.disableLighting = true;
       beamMat.backFaceCulling = false;
+      beamMat.alphaMode = BABYLON.Engine.ALPHA_ADD;
+      beamMat.alpha = 0.22;
+      const poolMat = new BABYLON.StandardMaterial("lampPoolDiffB", scene);
+      poolMat.diffuseTexture = getDiffuseHaloDT();
+      poolMat.emissiveTexture = getDiffuseHaloDT();
+      poolMat.emissiveColor = BABYLON.Color3.FromHexString("#ffaa4c");
+      poolMat.useAlphaFromDiffuseTexture = true;
+      poolMat.disableLighting = true;
+      poolMat.alphaMode = BABYLON.Engine.ALPHA_ADD;
+      poolMat.alpha = 0.28;
       let idx = 0;
       for (let z = -125; z <= 90; z += 24) {
         [-12.2, 12.2].forEach(lx => {
@@ -456,18 +519,27 @@
           const arm = BABYLON.MeshBuilder.CreateBox("a", { width: 1.8, height: 0.1, depth: 0.1 }, scene);
           arm.material = poleMat; arm.position.set(lx < 0 ? 0.85 : -0.85, 6.85, 0); arm.parent = root;
           const bx = lx < 0 ? 1.6 : -1.6;
-          const bulb = BABYLON.MeshBuilder.CreateSphere("b", { diameter: 0.46, segments: 8 }, scene);
+          const bulb = BABYLON.MeshBuilder.CreateSphere("b", { diameter: 0.44, segments: 8 }, scene);
           bulb.material = bulbMat; bulb.position.set(bx, 6.72, 0); bulb.parent = root;
-          const cone = BABYLON.MeshBuilder.CreateCylinder("bm", { diameterTop: 0.3, diameterBottom: 6.2, height: 6.5, tessellation: 12 }, scene);
+          const cone = BABYLON.MeshBuilder.CreateCylinder("bm", { diameterTop: 0.55, diameterBottom: 7.6, height: 6.5, tessellation: 14, hasRings: false }, scene);
           cone.material = beamMat; cone.position.set(bx, 3.45, 0); cone.parent = root;
+          cone.isPickable = false;
+          if (glowLayer) glowLayer.addExcludedMesh(cone);
+          const pool = BABYLON.MeshBuilder.CreateGround("lpool_" + idx, { width: 9.2, height: 9.2 }, scene);
+          pool.material = poolMat; pool.position.set(bx, 0.095, 0); pool.parent = root;
+          pool.isPickable = false;
+          if (glowLayer) glowLayer.addExcludedMesh(pool);
           if (idx % 3 === 0) {
-            addLightFixture(lx + bx, 6.3, z, "#ffaa48", 1.8, 34, "street");
+            addLightFixture(lx + bx, 6.3, z, "#ffba64", 1.35, 42, "street");
           }
-          registerEditable(root, `Candeeiro ${idx + 1}`, "luz", "#ffaa48");
+          registerEditable(root, `Candeeiro ${idx + 1}`, "luz", "#ffba64");
           idx++;
         });
       }
     } catch (e) { console.warn("OSM B aviso:", e); }
+    finally {
+      window.LoadingScreen?.step("Mapa do Saldanha");
+    }
   }
 
   // ---------- HERÓI 1: PRÉDIO SALDANHA + 1.º DIREITO T7 (PÉ-DIREITO 3,8m + PBR!) ----------
@@ -791,6 +863,83 @@
     createSignifierRing(-36.2, 0.27, -63.0, "#ec4899", 1.90); // Palco DJ (Elecuente)
   }
 
+  // ---------- PLACAS DE RUA DE LISBOA & GRAFITIS URBANOS ----------
+  function buildStreetSignsAndGraffiti() {
+    const redrawTasks = [];
+    const makePlaque = (title, sub, x, y, z, rotY) => {
+      const dt = new BABYLON.DynamicTexture("plaqueB_" + (nextEditId++), { width: 512, height: 220 }, scene, true);
+      const draw = () => {
+        const g = dt.getContext();
+        g.fillStyle = "#f2efe4"; g.fillRect(0, 0, 512, 220);
+        g.strokeStyle = "#18397a"; g.lineWidth = 14; g.strokeRect(12, 12, 488, 196);
+        g.strokeStyle = "#2b5cb8"; g.lineWidth = 4; g.strokeRect(24, 24, 464, 172);
+        g.fillStyle = "#142f66";
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.font = 'bold 46px "AlbumPlacasRua", Georgia, serif';
+        g.fillText(title, 256, 94);
+        g.font = '24px "AlbumPlacasRua", Georgia, serif';
+        g.fillStyle = "#2a4c8f";
+        g.fillText(sub, 256, 152);
+        dt.update();
+      };
+      draw();
+      redrawTasks.push(draw);
+      const mat = new BABYLON.StandardMaterial("plaqueMatB_" + (nextEditId++), scene);
+      mat.diffuseTexture = dt;
+      mat.emissiveTexture = dt;
+      mat.emissiveColor = new BABYLON.Color3(0.32, 0.34, 0.38);
+      mat.specularColor = new BABYLON.Color3(0.2, 0.2, 0.2);
+      const m = BABYLON.MeshBuilder.CreatePlane("plaque_" + (nextEditId++), { width: 1.55, height: 0.68 }, scene);
+      m.material = mat; m.position.set(x, y, z); m.rotation.y = rotY;
+      if (glowLayer) glowLayer.addExcludedMesh(m);
+    };
+    const makeGraffiti = (text, colorHex, x, y, z, rotY, w, h) => {
+      const dt = new BABYLON.DynamicTexture("grafB_" + (nextEditId++), { width: 768, height: 256 }, scene, true);
+      dt.hasAlpha = true;
+      const draw = () => {
+        const g = dt.getContext();
+        g.clearRect(0, 0, 768, 256);
+        g.save();
+        g.translate(384, 134);
+        g.rotate(-0.04);
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.font = '122px "AlbumGrafiti", Impact, sans-serif';
+        g.lineWidth = 14; g.strokeStyle = "rgba(8,8,12,0.92)";
+        g.strokeText(text, 0, 0);
+        g.fillStyle = colorHex;
+        g.fillText(text, 0, 0);
+        g.restore();
+        dt.update();
+      };
+      draw();
+      redrawTasks.push(draw);
+      const mat = new BABYLON.StandardMaterial("grafMatB_" + (nextEditId++), scene);
+      mat.diffuseTexture = dt;
+      mat.useAlphaFromDiffuseTexture = true;
+      mat.emissiveTexture = dt;
+      mat.emissiveColor = new BABYLON.Color3(0.24, 0.24, 0.28);
+      mat.backFaceCulling = false;
+      const m = BABYLON.MeshBuilder.CreatePlane("graf_" + (nextEditId++), { width: w, height: h }, scene);
+      m.material = mat; m.position.set(x, y, z); m.rotation.y = rotY;
+      if (glowLayer) glowLayer.addExcludedMesh(m);
+    };
+
+    makePlaque("AV. DA REPÚBLICA", "FREGUESIA DAS AVENIDAS NOVAS", -21.75, 3.35, -3.5, Math.PI / 2);
+    makePlaque("TRAV. MUSIC BOX", "SALDANHA · LISBOA", 21.75, 3.35, -13.0, -Math.PI / 2);
+    makePlaque("RUA DA ELECUENTE", "ZONA NOTURNA", -21.75, 3.35, -55.0, Math.PI / 2);
+    makePlaque("PR. DUQUE SALDANHA", "MONUMENTO · LISBOA", 21.75, 3.35, 34.0, -Math.PI / 2);
+
+    makeGraffiti("ODIO PURO", "#f0e8d8", -21.72, 2.25, 13.0, Math.PI / 2, 4.4, 1.45);
+    makeGraffiti("NO MEU PEITO", "#f2b705", 21.72, 2.35, -24.5, -Math.PI / 2, 4.8, 1.5);
+    makeGraffiti("SALDANHA 1º DTO", "#ff5978", -21.72, 2.25, -72.0, Math.PI / 2, 4.6, 1.45);
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        redrawTasks.forEach(fn => { try { fn(); } catch (_) {} });
+      }).catch(() => {});
+    }
+  }
+
   // ---------- CARREGAMENTO DOS MODELOS REAIS clássico + VEÍCULOS 3D BLENDER ----------
   async function loadContainerSafe(folder, file) {
     try {
@@ -1007,12 +1156,22 @@
       normalizeBabylonWrap(wrap, targetLen, true, frontRotY);
       wrap.parent = bodyHolder;
 
-      if (opts.colorHex || opts.kind === "taxi") {
-        const tc = opts.colorHex ? BABYLON.Color3.FromHexString(opts.colorHex) : null;
-        wrap.getChildMeshes(false).forEach(m => {
-          if (!m.material) return;
-          const nm = (m.name + " " + m.material.name).toLowerCase();
-          if (nm.includes("wheel") || nm.includes("tire") || nm.includes("glass") || nm.includes("window") || nm.includes("light")) return;
+      wrap.getChildMeshes(false).forEach(m => {
+        if (!m.material) return;
+        const nm = (m.name + " " + m.material.name).toLowerCase();
+        // Vidros semi-transparentes para que o condutor seja sempre visível dentro do veículo!
+        if (nm.includes("glass") || nm.includes("window") || nm.includes("windshield") || nm.includes("vidro")) {
+          m.material = m.material.clone("vg_" + (nextEditId++));
+          m.material.alpha = 0.36;
+          m.material.transparencyMode = BABYLON.Material.MATERIAL_ALPHABLEND;
+          m.material.backFaceCulling = false;
+          if (m.material.albedoColor) m.material.albedoColor = new BABYLON.Color3(0.45, 0.62, 0.78);
+          else if (m.material.diffuseColor) m.material.diffuseColor = new BABYLON.Color3(0.45, 0.62, 0.78);
+          return;
+        }
+        if (opts.colorHex || opts.kind === "taxi") {
+          const tc = opts.colorHex ? BABYLON.Color3.FromHexString(opts.colorHex) : null;
+          if (nm.includes("wheel") || nm.includes("tire") || nm.includes("light")) return;
           m.material = m.material.clone("vt_" + (nextEditId++));
           const col = opts.kind === "taxi"
             ? BABYLON.Color3.FromHexString((nm.includes("roof") || nm.includes("top")) ? "#178048" : "#14161b")
@@ -1021,8 +1180,8 @@
             if (m.material.albedoColor) m.material.albedoColor = BABYLON.Color3.Lerp(m.material.albedoColor, col, 0.72);
             else if (m.material.diffuseColor) m.material.diffuseColor = BABYLON.Color3.Lerp(m.material.diffuseColor, col, 0.72);
           }
-        });
-      }
+        }
+      });
       if (opts.kind === "taxi") {
         makeBox(0.58, 0.2, 0.24, getColorMat("#f2b705", { emissive: "#f2b705" }), 0, 1.56, 0, false, null, bodyHolder);
       }
@@ -1033,13 +1192,99 @@
     root.rotation.y = opts.yaw || 0;
 
     const isTwo = (opts.kind === "mota" || opts.kind === "bicicleta" || opts.kind === "trotinete");
+
+    // Faróis difusos e luzes traseiras anexados ao bodyHolder (acompanham posição, curva, pitch e roll sem luzes GPU extra!)
+    const fz = opts.kind === "trotinete" ? 0.54 : opts.kind === "bicicleta" ? 0.82 : opts.kind === "mota" ? 1.02 : (targetLen * 0.48);
+    const rz = opts.kind === "trotinete" ? -0.52 : opts.kind === "bicicleta" ? -0.80 : opts.kind === "mota" ? -0.98 : (-targetLen * 0.48);
+    const fy = opts.kind === "trotinete" ? 0.88 : opts.kind === "bicicleta" ? 0.86 : opts.kind === "mota" ? 0.82 : 0.66;
+    const ry = isTwo ? 0.76 : 0.72;
+    const xs = isTwo ? [0] : [-0.62, 0.62];
+
+    const hlMat = new BABYLON.StandardMaterial("vhl_" + vehicles.length, scene);
+    hlMat.diffuseColor = BABYLON.Color3.FromHexString("#fff4d6");
+    hlMat.emissiveColor = BABYLON.Color3.FromHexString(opts.ai ? "#d6c49a" : "#756a52");
+    hlMat.disableLighting = true;
+
+    const beamMat = new BABYLON.StandardMaterial("vbm_" + vehicles.length, scene);
+    beamMat.diffuseTexture = getDiffuseBeamDT();
+    beamMat.emissiveTexture = getDiffuseBeamDT();
+    beamMat.emissiveColor = BABYLON.Color3.FromHexString("#ffebc2");
+    beamMat.useAlphaFromDiffuseTexture = true;
+    beamMat.disableLighting = true;
+    beamMat.backFaceCulling = false;
+    beamMat.alphaMode = BABYLON.Engine.ALPHA_ADD;
+    beamMat.alpha = opts.ai ? 0.18 : 0.04;
+
+    const haloMat = new BABYLON.StandardMaterial("vhalo_" + vehicles.length, scene);
+    haloMat.diffuseTexture = getDiffuseHaloDT();
+    haloMat.emissiveTexture = getDiffuseHaloDT();
+    haloMat.emissiveColor = BABYLON.Color3.FromHexString("#ffe6b3");
+    haloMat.useAlphaFromDiffuseTexture = true;
+    haloMat.disableLighting = true;
+    haloMat.backFaceCulling = false;
+    haloMat.alphaMode = BABYLON.Engine.ALPHA_ADD;
+    haloMat.alpha = opts.ai ? 0.28 : 0.08;
+
+    const poolMat = new BABYLON.StandardMaterial("vpool_" + vehicles.length, scene);
+    poolMat.diffuseTexture = getDiffuseHaloDT();
+    poolMat.emissiveTexture = getDiffuseHaloDT();
+    poolMat.emissiveColor = BABYLON.Color3.FromHexString("#ffe5b2");
+    poolMat.useAlphaFromDiffuseTexture = true;
+    poolMat.disableLighting = true;
+    poolMat.alphaMode = BABYLON.Engine.ALPHA_ADD;
+    poolMat.alpha = opts.ai ? 0.16 : 0.03;
+
+    const tlMat = new BABYLON.StandardMaterial("vtl_" + vehicles.length, scene);
+    tlMat.diffuseColor = BABYLON.Color3.FromHexString("#aa1822");
+    tlMat.emissiveColor = BABYLON.Color3.FromHexString(opts.ai ? "#aa1c26" : "#440b10");
+    tlMat.disableLighting = true;
+
+    const beamLen = isTwo ? 5.8 : 9.4;
+    const beamNodes = [];
+    const haloNodes = [];
+    xs.forEach((lx, li) => {
+      const lens = BABYLON.MeshBuilder.CreateBox("vlens_" + vehicles.length + "_" + li, { width: isTwo ? 0.16 : 0.26, height: isTwo ? 0.12 : 0.14, depth: 0.06 }, scene);
+      lens.material = hlMat; lens.position.set(lx, fy, fz); lens.parent = bodyHolder; lens.isPickable = false;
+
+      const halo = BABYLON.MeshBuilder.CreatePlane("vhlo_" + vehicles.length + "_" + li, { width: isTwo ? 0.72 : 1.05, height: isTwo ? 0.72 : 1.05 }, scene);
+      halo.material = haloMat; halo.position.set(lx, fy, fz + 0.06); halo.parent = bodyHolder; halo.isPickable = false;
+      if (glowLayer) glowLayer.addExcludedMesh(halo);
+      haloNodes.push(halo);
+
+      const beam = BABYLON.MeshBuilder.CreateCylinder("vbeam_" + vehicles.length + "_" + li, {
+        diameterTop: isTwo ? 0.24 : 0.42,
+        diameterBottom: isTwo ? 2.4 : 4.1,
+        height: beamLen,
+        tessellation: 14,
+        hasRings: false
+      }, scene);
+      beam.material = beamMat;
+      beam.rotation.x = -Math.PI / 2 + 0.06;
+      beam.position.set(lx, fy - 0.12, fz + beamLen * 0.5);
+      beam.parent = bodyHolder;
+      beam.isPickable = false;
+      if (glowLayer) glowLayer.addExcludedMesh(beam);
+      beamNodes.push(beam);
+
+      const tail = BABYLON.MeshBuilder.CreateBox("vtail_" + vehicles.length + "_" + li, { width: isTwo ? 0.14 : 0.28, height: 0.12, depth: 0.06 }, scene);
+      tail.material = tlMat; tail.position.set(lx, ry, rz); tail.parent = bodyHolder; tail.isPickable = false;
+    });
+
+    const poolMesh = BABYLON.MeshBuilder.CreateGround("vroad_" + vehicles.length, { width: isTwo ? 3.8 : 6.4, height: isTwo ? 6.6 : 11.2 }, scene);
+    poolMesh.material = poolMat;
+    poolMesh.position.set(0, 0.075, fz + (isTwo ? 3.5 : 5.8));
+    poolMesh.parent = bodyHolder;
+    poolMesh.isPickable = false;
+    if (glowLayer) glowLayer.addExcludedMesh(poolMesh);
+
     const v = {
       id: "bveh_" + vehicles.length, name: opts.name || "Monza SL/E 84", kind: opts.kind,
       root, bodyHolder, pos: root.position, yaw: opts.yaw || 0,
-      speed: opts.ai ? (opts.cruiseSpeed || 11.5) : 0, roll: 0, pitch: 0,
+      speed: opts.ai ? (opts.cruiseSpeed || 11.5) : 0, roll: 0, pitch: 0, steer: 0, braking: false,
       maxSpeed: opts.kind === "trotinete" ? 10 : opts.kind === "bicicleta" ? 13 : opts.kind === "mota" ? 28 : 26,
       accel: isTwo ? 13.5 : 11.2, radius: isTwo ? 0.85 : 1.9,
-      ai: !!opts.ai, dirZ: opts.dirZ || 1, cruiseSpeed: opts.cruiseSpeed || 11.5, honkCooldown: 0
+      ai: !!opts.ai, dirZ: opts.dirZ || 1, cruiseSpeed: opts.cruiseSpeed || 11.5, honkCooldown: 0,
+      lights: { hlMat, beamMat, haloMat, poolMat, tlMat, beamNodes, haloNodes, poolMesh }
     };
     vehicles.push(v);
     registerEditable(root, v.name, "veiculo", opts.colorHex || "#cccccc");
@@ -1048,16 +1293,18 @@
 
   async function preloadAllRealModels() {
     UIShell.setLoading("Babylon.js a carregar personagens e frota 3D do Saldanha...");
+    const trackLoad = (folder, file, label) =>
+      loadContainerSafe(folder, file).then(res => { window.LoadingScreen?.step(label); return res; });
     const [emmet, denise, monza, carB, carS, carH, moto, bici, scoot] = await Promise.all([
-      loadContainerSafe(BASE_CHAR_DIR, "personagem_m_andar.glb"),
-      loadContainerSafe(BASE_CHAR_DIR, "personagem_f_base.glb"),
-      loadContainerSafe(VEH_BASE, "monza_sle_84_low_poly.glb"),
-      loadContainerSafe(VEH_BASE, "car_blender.glb"),
-      loadContainerSafe(VEH_BASE, "car.gltf"),
-      loadContainerSafe(VEH_BASE, "car_hatchback.gltf"),
-      loadContainerSafe(VEH_BASE, "motorbike_blender.glb"),
-      loadContainerSafe(VEH_BASE, "bicycle_blender.glb"),
-      loadContainerSafe(VEH_BASE, "scooter_blender.glb")
+      trackLoad(BASE_CHAR_DIR, "personagem_m_andar.glb", "Personagem Masculino"),
+      trackLoad(BASE_CHAR_DIR, "personagem_f_base.glb", "Personagem Feminino"),
+      trackLoad(VEH_BASE, "monza_sle_84_low_poly.glb", "Monza SL/E 84"),
+      trackLoad(VEH_BASE, "car_blender.glb", "Táxi de Lisboa"),
+      trackLoad(VEH_BASE, "car.gltf", "Sedan Urbano"),
+      trackLoad(VEH_BASE, "car_hatchback.gltf", "Hatchback Saldanha"),
+      trackLoad(VEH_BASE, "motorbike_blender.glb", "Mota Urbana"),
+      trackLoad(VEH_BASE, "bicycle_blender.glb", "Bicicleta Lisboa"),
+      trackLoad(VEH_BASE, "scooter_blender.glb", "Trotinete Elétrica")
     ]);
     containers.emmet = emmet; containers.denise = denise;
     containers.monza = monza; containers.carBlender = carB;
@@ -1259,28 +1506,74 @@
     }
   }
 
+  function isHumanSpotClear(x, z, ignoreVeh = null) {
+    const radius = 0.44;
+    if (x < -171 || x > 171 || z < -197 || z > 177) return false;
+    for (const c of colliders) {
+      if (c.maxY <= 0.35 || c.minY > 1.85) continue;
+      if (x + radius > c.minX && x - radius < c.maxX && z + radius > c.minZ && z - radius < c.maxZ) return false;
+    }
+    for (const v of vehicles) {
+      if (v === ignoreVeh) continue;
+      const isTwo = (v.kind === "mota" || v.kind === "bicicleta" || v.kind === "trotinete");
+      const halfW = (isTwo ? 0.45 : 1.02) + radius;
+      const halfL = (isTwo ? 1.05 : 2.15) + radius;
+      const dx = x - v.pos.x, dz = z - v.pos.z;
+      const s = Math.sin(-v.yaw), c = Math.cos(-v.yaw);
+      const localX = dx * c - dz * s;
+      const localZ = dx * s + dz * c;
+      if (Math.abs(localX) < halfW && Math.abs(localZ) < halfL) return false;
+    }
+    return true;
+  }
+
   function handleVehicleToggleF() {
     if (state.cutscene || window.Rhythm5Lane.isActive() || UIShell.isPaused()) return;
+    if (state.vehicleMount && (state.vehicleMount.phase === "approach" || state.vehicleMount.phase === "entering" || state.vehicleMount.phase === "exiting")) return;
     if (state.drivingVehicle) {
-      const v = state.drivingVehicle; v.speed *= 0.3;
-      player.pos.set(v.pos.x - Math.cos(v.yaw) * 2.1, 0.18, v.pos.z + Math.sin(v.yaw) * 2.1);
-      player.root.setEnabled(true); state.drivingVehicle = null;
-      document.getElementById("hud-speedo")?.classList.remove("visible");
-      document.getElementById("hud-item-icon").textContent = "✊";
-      document.getElementById("hud-item-label").textContent = "Punho";
+      const v = state.drivingVehicle;
+      const pick = window.PlayerLocomotion.pickClearVehicleSide(v, player.pos, isHumanSpotClear, true);
+      if (!pick.ok) {
+        UIShell.showFeedback("Saída bloqueada por obstáculos! Afasta o veículo.", "warn", false);
+        return;
+      }
+      v.speed *= 0.25;
+      state.vehicleMount = { phase: "exiting", t: 0, approachTime: 0, side: pick.side, vehicle: v, steer: 0, pedalPhase: 0, vState: null };
+      if (player.root) player.root.setEnabled(true);
       return;
     }
-    let nearest = null, bestD = 4.2;
+    let nearest = null, bestD = 4.4;
     for (const v of vehicles) {
       const d = Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z);
       if (d < bestD && Math.abs(player.pos.y) < 1.5) { bestD = d; nearest = v; }
     }
     if (nearest) {
+      const pick = window.PlayerLocomotion.pickClearVehicleSide(nearest, player.pos, isHumanSpotClear, false);
+      if (!pick.ok) {
+        UIShell.showFeedback("Entrada bloqueada por obstáculos! Tenta pelo outro lado.", "warn", false);
+        return;
+      }
       if (nearest.ai) { nearest.ai = false; UIShell.showNpcChatter("Condutor", window.FrasesFeitas.randomTraffic()); }
-      state.drivingVehicle = nearest; player.root.setEnabled(false);
+      const distToDoor = Math.hypot(pick.doorWorld.x - player.pos.x, pick.doorWorld.z - player.pos.z);
+      state.drivingVehicle = nearest;
+      carCamYawOff = 0;
+      carCamPitch = 0.20;
+      carCamDist = nearest.radius < 1.2 ? 5.2 : 7.6;
+      carCamIdleTimer = 0;
+      state.vehicleMount = {
+        phase: distToDoor > 0.45 ? "approach" : "entering",
+        t: 0,
+        approachTime: 0,
+        side: pick.side,
+        vehicle: nearest,
+        steer: 0,
+        pedalPhase: 0,
+        vState: null
+      };
+      if (player.root) player.root.setEnabled(true);
       document.getElementById("hud-speedo")?.classList.add("visible");
       document.getElementById("speedo-veh").textContent = nearest.name;
-      document.getElementById("hud-item-icon").textContent = nearest.kind === "mota" ? "🏍" : nearest.kind === "trotinete" ? "🛴" : "🚗";
+      document.getElementById("hud-item-icon").textContent = nearest.kind === "mota" ? "🏍" : nearest.kind === "bicicleta" ? "🚲" : nearest.kind === "trotinete" ? "🛴" : "🚗";
       document.getElementById("hud-item-label").textContent = nearest.kind;
     }
   }
@@ -1427,7 +1720,21 @@
     player.pos.x += res.dx;
     player.pos.z += res.dz;
     player.yaw = player.loco.yaw;
-    if (!mouseActive) camYaw += player.loco.camAutoYawDelta;
+    if (!mouseActive) {
+      camYaw += player.loco.camAutoYawDelta;
+      camIdleTimer += dt;
+      if (camIdleTimer >= CAM_MAGNET_DELAY) {
+        const targetYaw = player.yaw + Math.PI;
+        let diff = targetYaw - camYaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const pull = 1 - Math.exp(-3.4 * dt);
+        camYaw += diff * pull;
+        camPitch += (0.15 - camPitch) * pull;
+      }
+    } else {
+      camIdleTimer = 0;
+    }
 
     if (res.jumpImpulse > 0) {
       player.velY = res.jumpImpulse;
@@ -1478,52 +1785,187 @@
     camera.setTarget(pivot);
   }
 
-  function updateVehicles(dt) {
+  function updateVehicleLightsB(v, active) {
+    if (!v.lights) return;
+    const L = v.lights;
+    const brake = !!v.braking;
+    L.hlMat.emissiveColor = BABYLON.Color3.FromHexString(active ? "#fff4d8" : "#5e5440");
+    L.beamMat.alpha = active ? 0.24 : 0.03;
+    L.haloMat.alpha = active ? 0.34 : 0.06;
+    L.poolMat.alpha = active ? 0.22 : 0.02;
+    L.tlMat.emissiveColor = BABYLON.Color3.FromHexString(brake ? "#ff2a3c" : (active ? "#b81e28" : "#3a0a0e"));
+  }
+
+  function updateVehicles(dt, elapsed) {
     state.trafficLoopTime = (state.trafficLoopTime + dt) % 1200;
     if (!state.drivingVehicle && carHeadlight) carHeadlight.intensity = 0;
+    const canvasEl = document.getElementById("game-canvas");
+    const mouseActive = mouseDragging || (document.pointerLockElement === canvasEl);
+
     for (const v of vehicles) {
       if (v === state.drivingVehicle) {
-        let throttle = 0, steerIn = 0;
-        if (keys.KeyW || keys.ArrowUp) throttle += 1; if (keys.KeyS || keys.ArrowDown) throttle -= 1;
-        if (keys.KeyA || keys.ArrowLeft) steerIn += 1; if (keys.KeyD || keys.ArrowRight) steerIn -= 1;
-        const hb = !!keys.Space;
-        if (throttle > 0) v.speed += v.accel * dt;
-        else if (throttle < 0) v.speed -= (v.speed > 0.5 ? 21 : 8.5) * dt;
-        else v.speed *= Math.pow(0.5, dt);
-        if (hb) v.speed *= Math.pow(0.32, dt);
-        v.speed = Math.max(-9, Math.min(v.maxSpeed, v.speed));
-        const tf = Math.min(1, Math.abs(v.speed) / 4.2) * (v.speed >= 0 ? 1 : -1);
-        const dm = hb ? 1.68 : 1.0;
-        v.yaw += steerIn * 1.95 * dm * tf * dt;
+        if (!state.vehicleMount) state.vehicleMount = { phase: "driving", t: 1, approachTime: 0, side: 1, vehicle: v, steer: 0, pedalPhase: 0, vState: null };
+        const vm = state.vehicleMount;
+        const spec = window.PlayerLocomotion.getVehicleSeatSpec(v.kind);
+        const side = (vm.side === -1) ? -1 : 1;
+        let throttle = 0, steerIn = 0, hb = false;
 
-        // Suspensão corporal clássico mais pronunciada
-        v.roll += (-steerIn * Math.min(0.15, Math.abs(v.speed) * 0.0072) * dm - v.roll) * Math.min(1, dt * 7);
-        v.pitch += (-throttle * 0.062 - v.pitch) * Math.min(1, dt * 7);
-        v.bodyHolder.rotation.z = v.roll; v.bodyHolder.rotation.x = v.pitch;
+        if (vm.phase === "approach") {
+          v.speed *= Math.pow(0.15, dt);
+          v.braking = false;
+          vm.approachTime = (vm.approachTime || 0) + dt;
+          const doorPt = window.PlayerLocomotion.vehicleLocalToWorld(v, spec.doorX * side, 0, spec.doorZ);
+          const dx = doorPt.x - player.pos.x, dz = doorPt.z - player.pos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 0.36 || vm.approachTime > 1.25) {
+            vm.phase = "entering";
+            vm.t = 0;
+          } else {
+            const stepDist = Math.min(dist, 3.8 * dt);
+            player.pos.x += (dx / dist) * stepDist;
+            player.pos.z += (dz / dist) * stepDist;
+            resolveCollisions(player.pos, 0.42);
+            const relX = player.pos.x - v.pos.x, relZ = player.pos.z - v.pos.z;
+            const cY = Math.cos(-v.yaw), sY = Math.sin(-v.yaw);
+            const lx = relX * cY - relZ * sY, lz = relX * sY + relZ * cY;
+            const hw = (v.radius < 1.2 ? 0.52 : 1.12), hl = (v.radius < 1.2 ? 1.12 : 2.22);
+            if (Math.abs(lx) < hw && Math.abs(lz) < hl) {
+              const pushed = window.PlayerLocomotion.vehicleLocalToWorld(v, side * hw, 0, lz);
+              player.pos.x = pushed.x; player.pos.z = pushed.z;
+            }
+            player.pos.y = Math.max(0.04, getFloorHeightAt(player.pos.x, player.pos.z, v.pos.y));
+            player.yaw = Math.atan2(dx, dz);
+            if (player.walkGroup) player.walkGroup.speedRatio = 1.15;
+            if (player.root) { player.root.setEnabled(true); player.root.position.copyFrom(player.pos); player.root.rotation.y = player.yaw; }
+            if (player.modelRoot) { player.modelRoot.position.set(0, 0, 0); player.modelRoot.rotation.set(0, 0, 0); player.modelRoot.scaling.set(1, 1, 1); }
+          }
+          vm.vState = null;
+          updateVehicleLightsB(v, false);
+        } else {
+          if (vm.phase === "entering") {
+            vm.t = Math.min(1, vm.t + dt / spec.enterDur);
+            v.speed *= Math.pow(0.15, dt);
+            v.braking = false;
+            if (vm.t >= 1) vm.phase = "driving";
+          } else if (vm.phase === "exiting") {
+            vm.t = Math.min(1, vm.t + dt / spec.exitDur);
+            v.speed *= Math.pow(0.08, dt);
+            v.braking = false;
+          } else {
+            if (keys.KeyW || keys.ArrowUp) throttle += 1;
+            if (keys.KeyS || keys.ArrowDown) throttle -= 1;
+            if (keys.KeyA || keys.ArrowLeft) steerIn += 1;
+            if (keys.KeyD || keys.ArrowRight) steerIn -= 1;
+            hb = !!keys.Space;
+            v.steer = steerIn;
+            v.braking = (throttle < 0 && v.speed > 0.6) || hb;
+            if (throttle > 0) v.speed += v.accel * dt;
+            else if (throttle < 0) v.speed -= (v.speed > 0.5 ? 21 : 8.5) * dt;
+            else v.speed *= Math.pow(0.5, dt);
+            if (hb) v.speed *= Math.pow(0.32, dt);
+            v.speed = Math.max(-9, Math.min(v.maxSpeed, v.speed));
+            const tf = Math.min(1, Math.abs(v.speed) / 4.2) * (v.speed >= 0 ? 1 : -1);
+            const dm = hb ? 1.68 : 1.0;
+            v.yaw += steerIn * 1.95 * dm * tf * dt;
+          }
 
-        v.pos.x += Math.sin(v.yaw) * v.speed * dt; v.pos.z += Math.cos(v.yaw) * v.speed * dt;
-        const px = v.pos.x, pz = v.pos.z;
-        resolveCollisions(v.pos, v.radius * 0.85);
-        if (Math.hypot(v.pos.x - px, v.pos.z - pz) > 0.05) v.speed *= -0.25;
-        v.root.rotation.y = v.yaw;
-        player.pos.set(v.pos.x, 0.3, v.pos.z);
+          vm.steer += (steerIn - vm.steer) * Math.min(1, dt * 10);
+          vm.pedalPhase = (vm.pedalPhase + v.speed * dt * 2.6) % (Math.PI * 2);
+          const vState = { phase: vm.phase, t: vm.t, kind: v.kind, side, steer: vm.steer, speed: v.speed, pedalPhase: vm.pedalPhase };
+          vm.vState = vState;
+          const mountPose = window.PlayerLocomotion.computeVehicleMountPose(vState);
+
+          const isTwo = (v.kind === "mota" || v.kind === "bicicleta" || v.kind === "trotinete");
+          const rollScale = isTwo ? 0.24 : 0.14;
+          v.roll += (-steerIn * Math.min(rollScale, Math.abs(v.speed) * (isTwo ? 0.013 : 0.0072)) * (hb ? 1.68 : 1.0) + mountPose.mountRoll - v.roll) * Math.min(1, dt * 7);
+          v.pitch += (-throttle * 0.058 - v.pitch) * Math.min(1, dt * 7);
+          v.bodyHolder.rotation.z = v.roll;
+          v.bodyHolder.rotation.x = v.pitch;
+
+          v.pos.x += Math.sin(v.yaw) * v.speed * dt;
+          v.pos.z += Math.cos(v.yaw) * v.speed * dt;
+          const px = v.pos.x, pz = v.pos.z;
+          resolveCollisions(v.pos, v.radius * 0.85);
+          if (Math.hypot(v.pos.x - px, v.pos.z - pz) > 0.05) v.speed *= -0.25;
+          v.root.rotation.y = v.yaw;
+
+          const wPos = window.PlayerLocomotion.vehicleLocalToWorld(v, mountPose.localX, mountPose.localY, mountPose.localZ);
+          player.pos.set(wPos.x, wPos.y, wPos.z);
+          player.yaw = v.yaw + mountPose.localYaw;
+          if (player.walkGroup) player.walkGroup.speedRatio = 0;
+          if (player.root) {
+            player.root.setEnabled(true);
+            player.root.position.set(wPos.x, wPos.y, wPos.z);
+            player.root.rotation.y = player.yaw;
+          }
+          if (player.modelRoot) {
+            player.modelRoot.position.set(0, 0, 0);
+            player.modelRoot.rotation.set(0, 0, mountPose.leanRoll * 0.35 + v.roll * 0.45);
+            player.modelRoot.scaling.set(1, 1, 1);
+          }
+          updateVehicleLightsB(v, vm.phase === "driving" || (vm.phase === "entering" && vm.t > 0.65));
+
+          if (vm.phase === "exiting" && vm.t >= 1) {
+            const exitPt = window.PlayerLocomotion.vehicleLocalToWorld(v, (spec.doorX + 0.28) * side, 0, spec.doorZ);
+            player.pos.set(exitPt.x, Math.max(0.06, getFloorHeightAt(exitPt.x, exitPt.z, 0.2)), exitPt.z);
+            resolveCollisions(player.pos, 0.44);
+            player.yaw = v.yaw - Math.PI * 0.5 * side;
+            player.loco.yaw = player.yaw;
+            if (player.root) { player.root.setEnabled(true); player.root.position.copyFrom(player.pos); player.root.rotation.y = player.yaw; }
+            if (player.modelRoot) { player.modelRoot.position.set(0, 0, 0); player.modelRoot.rotation.set(0, 0, 0); player.modelRoot.scaling.set(1, 1, 1); }
+            camYaw = player.yaw + Math.PI;
+            camIdleTimer = 0;
+            updateVehicleLightsB(v, false);
+            state.drivingVehicle = null;
+            state.vehicleMount = null;
+            if (carHeadlight) carHeadlight.intensity = 0;
+            document.getElementById("hud-speedo")?.classList.remove("visible");
+            document.getElementById("hud-item-icon").textContent = "✊";
+            document.getElementById("hud-item-label").textContent = "Punho";
+            continue;
+          }
+        }
 
         if (carHeadlight) {
-          carHeadlight.intensity = 2.8;
-          carHeadlight.position.set(v.pos.x + Math.sin(v.yaw) * 1.9, 0.95, v.pos.z + Math.cos(v.yaw) * 1.9);
-          carHeadlight.direction.set(Math.sin(v.yaw), -0.1, Math.cos(v.yaw)).normalize();
+          const isDriven = !vm || vm.phase === "driving";
+          carHeadlight.intensity = isDriven ? 1.95 : 0.45;
+          const fDist = v.radius < 1.2 ? 1.05 : 2.05;
+          carHeadlight.position.set(v.pos.x + Math.sin(v.yaw) * fDist, v.pos.y + 0.86, v.pos.z + Math.cos(v.yaw) * fDist);
+          carHeadlight.direction.set(Math.sin(v.yaw), -0.14 - v.pitch * 0.6, Math.cos(v.yaw)).normalize();
         }
         const kmh = Math.abs(v.speed) * 3.6;
         const se = document.getElementById("speedo-val"); if (se) se.textContent = `${Math.round(kmh)} km/h`;
-        camera.fov += ((1.06 + Math.min(0.32, kmh * 0.0032)) - camera.fov) * dt * 4.5;
-        const carPivot = new BABYLON.Vector3(v.pos.x, 1.45, v.pos.z);
-        const carDir = new BABYLON.Vector3(-Math.sin(v.yaw), 0.2, -Math.cos(v.yaw)).normalize();
-        const safeCarDist = computeSafeCamDistBabylon(carPivot, carDir, 7.6, v);
+        camera.fov += ((1.06 + Math.min(0.30, kmh * 0.0030)) - camera.fov) * dt * 4.5;
+
+        // Câmara livre 360° dentro/à volta do carro + íman quase instantâneo ao largar o rato (0.18s)!
+        if (!mouseActive) {
+          carCamIdleTimer += dt;
+          if (carCamIdleTimer >= CAR_CAM_MAGNET_DELAY) {
+            let diff = -carCamYawOff;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            const pull = 1 - Math.exp(-11.0 * dt);
+            carCamYawOff += diff * pull;
+            carCamPitch += (0.20 - carCamPitch) * pull;
+          }
+        } else {
+          carCamIdleTimer = 0;
+        }
+
+        const orbitYaw = v.yaw + Math.PI + carCamYawOff;
+        const carPivot = new BABYLON.Vector3(v.pos.x, v.pos.y + (v.radius < 1.2 ? 1.25 : 1.45), v.pos.z);
+        const carDir = new BABYLON.Vector3(
+          Math.sin(orbitYaw) * Math.cos(carCamPitch),
+          Math.sin(carCamPitch),
+          Math.cos(orbitYaw) * Math.cos(carCamPitch)
+        ).normalize();
+        const safeCarDist = computeSafeCamDistBabylon(carPivot, carDir, carCamDist, v);
         if (safeCarDist < smoothCarCamDist) smoothCarCamDist = safeCarDist;
-        else smoothCarCamDist += (safeCarDist - smoothCarCamDist) * Math.min(1, dt * 5.5);
+        else smoothCarCamDist += (safeCarDist - smoothCarCamDist) * Math.min(1, dt * 6.5);
         const carCamPos = clampCameraBoundsB(carPivot.add(carDir.scale(smoothCarCamDist)), 0.04, false);
         camera.position.copyFrom(carCamPos);
-        camera.setTarget(new BABYLON.Vector3(v.pos.x + Math.sin(v.yaw) * 3.2, 1.15, v.pos.z + Math.cos(v.yaw) * 3.2));
+        const lookAhead = Math.max(0, Math.cos(carCamYawOff)) * 2.6;
+        camera.setTarget(new BABYLON.Vector3(v.pos.x + Math.sin(v.yaw) * lookAhead, v.pos.y + 1.15, v.pos.z + Math.cos(v.yaw) * lookAhead));
       } else if (v.ai) {
         let blocked = false;
         const lookZ = v.pos.z + v.dirZ * 6.5;
@@ -1531,7 +1973,7 @@
           blocked = true;
           if (v.honkCooldown <= 0) {
             v.honkCooldown = 4.0;
-            if (window.AudioEngine) window.AudioEngine.playHorn();
+            if (window.AudioEngine) window.AudioEngine.playHorn(v.kind);
             UIShell.showNpcChatter("Trânsito Saldanha", window.FrasesFeitas.randomTraffic());
           }
         }
@@ -1540,11 +1982,15 @@
           if (Math.abs(o.pos.x - v.pos.x) < 2.2) { const ah = (o.pos.z - v.pos.z) * v.dirZ; if (ah > 0 && ah < 8.5) blocked = true; }
         }
         if (v.honkCooldown > 0) v.honkCooldown -= dt;
+        v.braking = blocked;
         v.speed += ((blocked ? 0 : v.cruiseSpeed) - v.speed) * Math.min(1, dt * 4.5);
         v.pos.z += v.dirZ * v.speed * dt;
         if (v.pos.z > 160 && v.dirZ > 0) v.pos.z = -170;
         if (v.pos.z < -170 && v.dirZ < 0) v.pos.z = 160;
         v.root.rotation.y = v.yaw;
+        updateVehicleLightsB(v, true);
+      } else {
+        updateVehicleLightsB(v, false);
       }
     }
   }
@@ -1601,8 +2047,8 @@
     const inG = player.pos.x > 22.0 && player.pos.x < 42.2 && player.pos.z > -112.2 && player.pos.z < -91.8;
     const indoors = inApt || inMB || inEL || inG;
 
-    hemiLight.intensity += (Math.max(0.02, (indoors ? 0.03 : 0.22) + state.ambientBoost) - hemiLight.intensity) * Math.min(1, dt * 5);
-    moonLight.intensity += (Math.max(0.0, (indoors ? 0.01 : 0.34) + state.ambientBoost * 0.5) - moonLight.intensity) * Math.min(1, dt * 5);
+    hemiLight.intensity += (Math.max(0.03, (indoors ? 0.04 : 0.28) + state.ambientBoost) - hemiLight.intensity) * Math.min(1, dt * 5);
+    moonLight.intensity += (Math.max(0.0, (indoors ? 0.01 : 0.30) + state.ambientBoost * 0.5) - moonLight.intensity) * Math.min(1, dt * 5);
 
     // Atualizar o pool fixo de 4 PointLights com os 4 pontos luminosos mais próximos (ZERO recompilação de shaders!)
     if (lightPool.length === 4 && lightFixtures.length > 0) {
@@ -1755,7 +2201,16 @@
       teleport(dest) {
         const spots = { casa: { x: -25.4, y: 4.2, z: 7.6 }, musicbox: { x: 19.5, y: 0.18, z: -17.0 }, elecuente: { x: -19.5, y: 0.18, z: -63.0 }, garagem: { x: 18.0, y: 0.18, z: -102.0 }, rotunda: { x: 0.0, y: 0.18, z: 48.0 }, testes: { x: 73.0, y: 0.18, z: 72.0, yaw: Math.PI / 2, camYaw: -Math.PI / 2 } };
         const sp = spots[dest]; if (!sp) return;
-        if (state.drivingVehicle) handleVehicleToggleF();
+        if (state.drivingVehicle) {
+          updateVehicleLightsB(state.drivingVehicle, false);
+          state.drivingVehicle = null;
+          state.vehicleMount = null;
+          if (carHeadlight) carHeadlight.intensity = 0;
+          if (player.root) player.root.setEnabled(true);
+          document.getElementById("hud-speedo")?.classList.remove("visible");
+          document.getElementById("hud-item-icon").textContent = "✊";
+          document.getElementById("hud-item-label").textContent = "Punho";
+        }
         player.pos.set(sp.x, sp.y, sp.z); player.velY = 0;
         if (sp.yaw !== undefined) { player.yaw = sp.yaw; player.loco.yaw = sp.yaw; }
         player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0;
@@ -1769,6 +2224,7 @@
 
   // ---------- INIT BABYLON.JS (CORRIGIDO: HemisphericLight!) ----------
   async function init() {
+    window.LoadingScreen?.mount({ totalSteps: 10, subtitle: "Saldanha · Noite Húmida" });
     UIShell.mount({
       version: "B",
       engineLabel: "Babylon.js · Saldanha Noite Húmida (GlowLayer 3D)",
@@ -1821,7 +2277,10 @@
       if (player.rig && window.PlayerLocomotion) window.PlayerLocomotion.resetRigBabylon(player.rig);
     });
     scene.onAfterAnimationsObservable.add(() => {
-      if (player.rig && window.PlayerLocomotion && state.started && !state.drivingVehicle) {
+      if (!player.rig || !window.PlayerLocomotion || !state.started) return;
+      if (state.drivingVehicle && state.vehicleMount && state.vehicleMount.phase !== "approach" && state.vehicleMount.vState) {
+        window.PlayerLocomotion.applyVehiclePoseBabylon(player.rig, state.vehicleMount.vState, BABYLON);
+      } else {
         window.PlayerLocomotion.applyProceduralRigBabylon(player.rig, player.loco, BABYLON);
       }
     });
@@ -1831,24 +2290,24 @@
     scene.fogDensity = 0.0046;
 
     glowLayer = new BABYLON.GlowLayer("glow", scene, { blurKernelSize: 32 });
-    glowLayer.intensity = 0.6;
+    glowLayer.intensity = 0.45;
 
     camera = new BABYLON.FreeCamera("cam", new BABYLON.Vector3(0, 14, -40), scene);
     camera.minZ = 0.15; camera.maxZ = 560; camera.fov = 1.04;
 
     // CORRIGIDO: HemisphericLight (nome oficial da API Babylon.js!)
     hemiLight = new BABYLON.HemisphericLight("hemi", new BABYLON.Vector3(0, 1, 0), scene);
-    hemiLight.diffuse = BABYLON.Color3.FromHexString("#5d79b0");
-    hemiLight.groundColor = BABYLON.Color3.FromHexString("#161c26");
-    hemiLight.intensity = 0.22;
+    hemiLight.diffuse = BABYLON.Color3.FromHexString("#6a84b8");
+    hemiLight.groundColor = BABYLON.Color3.FromHexString("#1c222e");
+    hemiLight.intensity = 0.28;
 
     moonLight = new BABYLON.DirectionalLight("moon", new BABYLON.Vector3(-0.4, -0.85, 0.35), scene);
     moonLight.diffuse = BABYLON.Color3.FromHexString("#b8cff5");
-    moonLight.intensity = 0.34;
+    moonLight.intensity = 0.30;
 
-    carHeadlight = new BABYLON.SpotLight("carHL", new BABYLON.Vector3(0, 1, 0), new BABYLON.Vector3(0, -0.1, 1), Math.PI / 3.2, 2, scene);
-    carHeadlight.diffuse = BABYLON.Color3.FromHexString("#fff1cc");
-    carHeadlight.intensity = 0; carHeadlight.range = 36;
+    carHeadlight = new BABYLON.SpotLight("carHL", new BABYLON.Vector3(0, 1, 0), new BABYLON.Vector3(0, -0.1, 1), Math.PI / 2.4, 5.0, scene);
+    carHeadlight.diffuse = BABYLON.Color3.FromHexString("#fff1d0");
+    carHeadlight.intensity = 0; carHeadlight.range = 48;
 
     // Pool fixo de 4 PointLights reutilizáveis (total = 7 luzes na cena inteira -> 100% compatível WebGL + 60 FPS!)
     for (let i = 0; i < 4; i++) {
@@ -1861,10 +2320,14 @@
     buildSkyAndPeninsula();
     buildPredioSaldanha();
     buildCityVenues();
+    buildStreetSignsAndGraffiti();
     createBlueMissionCylinder();
 
-    loadSaldanhaOSM();
-    preloadAllRealModels();
+    const osmPromise = loadSaldanhaOSM();
+    const modelsPromise = preloadAllRealModels();
+    Promise.all([osmPromise, modelsPromise]).finally(() => {
+      window.LoadingScreen?.finish();
+    });
 
     window.EditorAICore.init(buildEditorAdapter());
     setupInputs(canvas);
@@ -1896,7 +2359,7 @@
         } else if (!window.Rhythm5Lane.isActive()) {
           if (!UIShell.isLiveEditor()) {
             if (!state.drivingVehicle) updatePlayerOnFoot(dt, elapsed);
-            updateVehicles(dt);
+            updateVehicles(dt, elapsed);
           }
           updateNPCs(dt, elapsed);
         }
@@ -1919,7 +2382,8 @@
         if (UIShell.setStaminaLow) UIShell.setStaminaLow(state.stamina < 22);
         if (UIShell.setPostureState) UIShell.setPostureState(state.drivingVehicle ? "drive" : (player.loco?.crouching ? "crouch" : "foot"));
 
-        if (window.AudioEngine) window.AudioEngine.updateSpatial(player.pos, state.drivingVehicle ? state.drivingVehicle.speed : null);
+        const isActiveDriving = state.drivingVehicle && (!state.vehicleMount || state.vehicleMount.phase === "driving");
+        if (window.AudioEngine) window.AudioEngine.updateSpatial(player.pos, isActiveDriving ? state.drivingVehicle.speed : null, isActiveDriving ? state.drivingVehicle.kind : null);
         UIShell.drawRadar(player.pos, state.drivingVehicle ? (state.drivingVehicle.yaw + Math.PI) : camYaw, getRadarTarget(), vehicles.map(v => ({ x: v.pos.x, z: v.pos.z })));
       }
       scene.render();
@@ -1958,7 +2422,7 @@
         if (window.AudioEngine?.playToggle) window.AudioEngine.playToggle(cr);
         UIShell.showFeedback(cr ? "Modo Furtivo (Agachado)" : "De Pé", "info", false);
       }
-      if (e.code === "KeyH" && state.drivingVehicle && window.AudioEngine) window.AudioEngine.playHorn();
+      if (e.code === "KeyH" && state.drivingVehicle && window.AudioEngine) window.AudioEngine.playHorn(state.drivingVehicle.kind);
     });
     window.addEventListener("keyup", (e) => { setKeyFlag(e, false); });
     document.getElementById("cutscene-skip-btn")?.addEventListener("click", endCutscene);
@@ -1975,25 +2439,46 @@
       }
       if (!state.started || UIShell.isPaused() || state.cutscene || window.Rhythm5Lane.isActive()) return;
       if (e.button === 0) {
-        triggerPunchCombo();
+        if (!state.drivingVehicle) {
+          triggerPunchCombo();
+        } else {
+          mouseDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
+          carCamIdleTimer = 0;
+        }
         if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
       } else if (e.button === 2) {
         mouseDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
+        if (state.drivingVehicle) carCamIdleTimer = 0; else camIdleTimer = 0;
       }
     });
     window.addEventListener("mouseup", () => { mouseDragging = false; });
     window.addEventListener("mousemove", (e) => {
       if (!state.started || UIShell.isPaused() || state.cutscene) return;
-      if (document.pointerLockElement === canvas) {
-        camYaw -= e.movementX * 0.0028;
-        camPitch = Math.max(-0.18, Math.min(0.75, camPitch + e.movementY * 0.0022));
-      } else if (mouseDragging) {
-        camYaw -= (e.clientX - lastMouseX) * 0.004;
-        camPitch = Math.max(-0.18, Math.min(0.75, camPitch + (e.clientY - lastMouseY) * 0.003));
-        lastMouseX = e.clientX; lastMouseY = e.clientY;
+      const locked = (document.pointerLockElement === canvas);
+      if (!locked && !mouseDragging) return;
+      const dx = locked ? e.movementX : (e.clientX - lastMouseX);
+      const dy = locked ? e.movementY : (e.clientY - lastMouseY);
+      if (!locked) { lastMouseX = e.clientX; lastMouseY = e.clientY; }
+      const sensX = locked ? 0.0028 : 0.004;
+      const sensY = locked ? 0.0022 : 0.003;
+      if (state.drivingVehicle) {
+        carCamYawOff -= dx * sensX;
+        carCamPitch = Math.max(-0.08, Math.min(0.72, carCamPitch + dy * sensY));
+        carCamIdleTimer = 0;
+      } else {
+        camYaw -= dx * sensX;
+        camPitch = Math.max(-0.18, Math.min(0.75, camPitch + dy * sensY));
+        camIdleTimer = 0;
       }
     });
-    canvas.addEventListener("wheel", (e) => { camDist = Math.max(2.2, Math.min(9.5, camDist + Math.sign(e.deltaY) * 0.45)); }, { passive: true });
+    canvas.addEventListener("wheel", (e) => {
+      if (state.drivingVehicle) {
+        carCamDist = Math.max(3.4, Math.min(11.5, carCamDist + Math.sign(e.deltaY) * 0.5));
+        carCamIdleTimer = 0;
+      } else {
+        camDist = Math.max(2.2, Math.min(9.5, camDist + Math.sign(e.deltaY) * 0.45));
+      }
+    }, { passive: true });
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 

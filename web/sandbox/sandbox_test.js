@@ -54,6 +54,7 @@
     freeCam: false,
     wideMode: false,
     drivingVehicle: null,
+    vehicleMount: null,
     garageOpen: false,
     garageAmt: 0,
     activeCharName: "Nero Dancho (Emmet)",
@@ -67,6 +68,13 @@
   let camDist = 4.6;
   let smoothCamDist = 4.6;
   let smoothCarCamDist = 7.4;
+  let carCamYawOff = 0.0;
+  let carCamPitch = 0.22;
+  let carCamDist = 7.4;
+  let camIdleTimer = 0;
+  let carCamIdleTimer = 0;
+  const CAM_MAGNET_DELAY = 3.0;
+  const CAR_CAM_MAGNET_DELAY = 0.18;
   let mouseDragging = false;
   let lastMouseX = 0, lastMouseY = 0;
 
@@ -929,19 +937,65 @@
   }
 
   // ---------- ZONA 1: TODOS OS 23 VEÍCULOS E VARIANTES ----------
+  let _diffuseBeamTex = null;
+  let _diffuseHaloTex = null;
+
+  function getDiffuseBeamTex() {
+    if (_diffuseBeamTex) return _diffuseBeamTex;
+    const c = document.createElement("canvas");
+    c.width = 128; c.height = 256;
+    const g = c.getContext("2d");
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0.00, "rgba(255,255,255,0.62)");
+    grad.addColorStop(0.22, "rgba(255,255,255,0.34)");
+    grad.addColorStop(0.58, "rgba(255,255,255,0.11)");
+    grad.addColorStop(0.86, "rgba(255,255,255,0.025)");
+    grad.addColorStop(1.00, "rgba(255,255,255,0.0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 256);
+    _diffuseBeamTex = new THREE.CanvasTexture(c);
+    return _diffuseBeamTex;
+  }
+
+  function getDiffuseHaloTex() {
+    if (_diffuseHaloTex) return _diffuseHaloTex;
+    const c = document.createElement("canvas");
+    c.width = 128; c.height = 128;
+    const g = c.getContext("2d");
+    const grad = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+    grad.addColorStop(0.00, "rgba(255,255,255,0.65)");
+    grad.addColorStop(0.32, "rgba(255,255,255,0.28)");
+    grad.addColorStop(0.68, "rgba(255,255,255,0.07)");
+    grad.addColorStop(1.00, "rgba(255,255,255,0.0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    _diffuseHaloTex = new THREE.CanvasTexture(c);
+    return _diffuseHaloTex;
+  }
+
   function tintVehicleModel(clone, hex, isTaxi = false) {
-    if (!hex && !isTaxi) return;
     clone.traverse(ch => {
       if (ch.isMesh && ch.material) {
-        ch.material = ch.material.clone();
         const nm = (ch.name + " " + (ch.material.name || "")).toLowerCase();
+        // Vidros semi-transparentes para que o condutor seja sempre visível dentro do carro!
+        if (nm.includes("glass") || nm.includes("window") || nm.includes("windshield") || nm.includes("vidro")) {
+          ch.material = ch.material.clone();
+          ch.material.transparent = true;
+          ch.material.opacity = 0.36;
+          ch.material.depthWrite = false;
+          ch.material.side = THREE.DoubleSide;
+          if (ch.material.color) ch.material.color.set("#7aa4c4");
+          return;
+        }
+        if (!hex && !isTaxi) return;
+        ch.material = ch.material.clone();
         if (isTaxi) {
           if (nm.includes("roof") || nm.includes("top") || nm.includes("cabin")) {
             ch.material.color?.set("#178048");
-          } else if (!nm.includes("wheel") && !nm.includes("tire") && !nm.includes("glass") && !nm.includes("window") && !nm.includes("light")) {
+          } else if (!nm.includes("wheel") && !nm.includes("tire") && !nm.includes("light")) {
             ch.material.color?.set("#14161b");
           }
-        } else if (hex && !nm.includes("wheel") && !nm.includes("tire") && !nm.includes("glass") && !nm.includes("window") && !nm.includes("light") && !nm.includes("chrome")) {
+        } else if (hex && !nm.includes("wheel") && !nm.includes("tire") && !nm.includes("light") && !nm.includes("chrome")) {
           if (ch.material.color) ch.material.color.lerp(new THREE.Color(hex), 0.72);
         }
       }
@@ -1015,6 +1069,56 @@
       scene.add(g);
 
       const isTwo = (spec.kind === "mota" || spec.kind === "bicicleta" || spec.kind === "trotinete");
+
+      // Faróis difusos e luzes traseiras anexados ao bodyHolder (acompanham sempre o veículo!)
+      const targetLen = spec.kind === "trotinete" ? 1.18 : spec.kind === "bicicleta" ? 1.78 : spec.kind === "mota" ? 2.15 : spec.kind === "coupe" ? 3.95 : 4.25;
+      const fz = spec.kind === "trotinete" ? 0.54 : spec.kind === "bicicleta" ? 0.82 : spec.kind === "mota" ? 1.02 : (targetLen * 0.48);
+      const rz = spec.kind === "trotinete" ? -0.52 : spec.kind === "bicicleta" ? -0.80 : spec.kind === "mota" ? -0.98 : (-targetLen * 0.48);
+      const fy = spec.kind === "trotinete" ? 0.88 : spec.kind === "bicicleta" ? 0.86 : spec.kind === "mota" ? 0.82 : 0.66;
+      const ry = isTwo ? 0.76 : 0.72;
+      const xs = isTwo ? [0] : [-0.62, 0.62];
+
+      const hlMat = new THREE.MeshBasicMaterial({ color: 0x998c6e });
+      const beamMat = new THREE.MeshBasicMaterial({
+        color: 0xffebc2, map: getDiffuseBeamTex(), transparent: true, opacity: 0.0,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: 0xffe6b3, map: getDiffuseHaloTex(), transparent: true, opacity: 0.0,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
+      const poolMat = new THREE.MeshBasicMaterial({
+        color: 0xffe5b2, map: getDiffuseHaloTex(), transparent: true, opacity: 0.0,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const tlMat = new THREE.MeshBasicMaterial({ color: 0x4a0d12 });
+
+      const beamLen = isTwo ? 5.8 : 9.4;
+      xs.forEach(lx => {
+        const lens = new THREE.Mesh(new THREE.BoxGeometry(isTwo ? 0.16 : 0.26, isTwo ? 0.12 : 0.14, 0.06), hlMat);
+        lens.position.set(lx, fy, fz);
+        bodyHolder.add(lens);
+
+        const halo = new THREE.Mesh(new THREE.PlaneGeometry(isTwo ? 0.72 : 1.05, isTwo ? 0.72 : 1.05), haloMat);
+        halo.position.set(lx, fy, fz + 0.06);
+        bodyHolder.add(halo);
+
+        const beamGeo = new THREE.CylinderGeometry(isTwo ? 0.12 : 0.21, isTwo ? 1.2 : 2.05, beamLen, 14, 1, true);
+        const beam = new THREE.Mesh(beamGeo, beamMat);
+        beam.rotation.x = -Math.PI / 2 + 0.06;
+        beam.position.set(lx, fy - 0.12, fz + beamLen * 0.5);
+        bodyHolder.add(beam);
+
+        const tail = new THREE.Mesh(new THREE.BoxGeometry(isTwo ? 0.14 : 0.28, 0.12, 0.06), tlMat);
+        tail.position.set(lx, ry, rz);
+        bodyHolder.add(tail);
+      });
+
+      const poolMesh = new THREE.Mesh(new THREE.PlaneGeometry(isTwo ? 3.8 : 6.4, isTwo ? 6.6 : 11.2), poolMat);
+      poolMesh.rotation.x = -Math.PI / 2;
+      poolMesh.position.set(0, 0.06, fz + (isTwo ? 3.5 : 5.8));
+      bodyHolder.add(poolMesh);
+
       const v = {
         name: spec.name,
         sub: spec.sub,
@@ -1028,9 +1132,12 @@
         speed: 0,
         roll: 0,
         pitch: 0,
+        steer: 0,
+        braking: false,
         maxSpeed: spec.kind === "trotinete" ? 11 : spec.kind === "bicicleta" ? 14 : spec.kind === "mota" ? 29 : 27,
         accel: isTwo ? 14.5 : 13.0,
-        radius: isTwo ? 0.9 : 1.95
+        radius: isTwo ? 0.9 : 1.95,
+        lights: { hlMat, beamMat, haloMat, poolMat, tlMat }
       };
       vehicles.push(v);
 
@@ -1272,6 +1379,7 @@
             }, x, z);
           }
           done++;
+          window.LoadingScreen?.step(`Personagem ${done}/${catalog.length}`);
           if (loadEl) loadEl.textContent = `Catálogo 20 personagens (.glb): ${done}/${catalog.length}...`;
         }));
       }
@@ -1279,6 +1387,7 @@
       console.warn("Catálogo 20 aviso:", e);
     } finally {
       if (loadEl) loadEl.classList.add("hidden");
+      window.LoadingScreen?.finish();
     }
   }
 
@@ -1431,7 +1540,21 @@
     player.pos.x += res.dx;
     player.pos.z += res.dz;
     player.yaw = player.loco.yaw;
-    if (!mouseDragging) camYaw += player.loco.camAutoYawDelta;
+    if (!mouseDragging) {
+      camYaw += player.loco.camAutoYawDelta;
+      camIdleTimer += dt;
+      if (camIdleTimer >= CAM_MAGNET_DELAY) {
+        const targetYaw = player.yaw + Math.PI;
+        let diff = targetYaw - camYaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const pull = 1 - Math.exp(-3.4 * dt);
+        camYaw += diff * pull;
+        camPitch += (0.18 - camPitch) * pull;
+      }
+    } else {
+      camIdleTimer = 0;
+    }
 
     if (res.jumpImpulse > 0) {
       player.vel.y = res.jumpImpulse;
@@ -1528,60 +1651,216 @@
     camera.lookAt(target);
   }
 
-  function updateDriving(dt) {
+  function isHumanSpotClear(x, z, ignoreVeh = null) {
+    const radius = 0.44;
+    if (x < -91 || x > 91 || z < -63 || z > 97) return false;
+    for (const c of colliders) {
+      if (c.maxY <= 0.35 || c.minY > 1.85) continue;
+      if (x + radius > c.minX && x - radius < c.maxX && z + radius > c.minZ && z - radius < c.maxZ) return false;
+    }
+    for (const v of vehicles) {
+      if (v === ignoreVeh) continue;
+      const isTwo = (v.kind === "mota" || v.kind === "bicicleta" || v.kind === "trotinete");
+      const halfW = (isTwo ? 0.45 : 1.02) + radius;
+      const halfL = (isTwo ? 1.05 : 2.15) + radius;
+      const dx = x - v.pos.x, dz = z - v.pos.z;
+      const s = Math.sin(-v.yaw), c = Math.cos(-v.yaw);
+      const localX = dx * c - dz * s;
+      const localZ = dx * s + dz * c;
+      if (Math.abs(localX) < halfW && Math.abs(localZ) < halfL) return false;
+    }
+    return true;
+  }
+
+  function updateVehicleLights(v, active) {
+    if (!v || !v.lights) return;
+    const isNight = LIGHT_MODES[state.lightIdx].id === "night";
+    const on = active && isNight;
+    const L = v.lights;
+    L.hlMat.color.setHex(active ? (isNight ? 0xfff4d8 : 0xede2c4) : 0x706650);
+    L.beamMat.opacity = on ? 0.24 : (active ? 0.04 : 0.0);
+    L.haloMat.opacity = on ? 0.34 : (active ? 0.08 : 0.0);
+    L.poolMat.opacity = on ? 0.22 : 0.0;
+    L.tlMat.color.setHex(v.braking ? 0xff2a3c : (active ? 0xb81e28 : 0x420b10));
+  }
+
+  function updateDriving(dt, elapsed) {
     const v = state.drivingVehicle;
     if (!v) return;
-    const throttle = (keys["KeyW"] || keys["ArrowUp"] ? 1 : 0) - (keys["KeyS"] || keys["ArrowDown"] ? 1 : 0);
-    const steer = (keys["KeyA"] || keys["ArrowLeft"] ? 1 : 0) - (keys["KeyD"] || keys["ArrowRight"] ? 1 : 0);
-    const drift = !!keys["Space"];
+    if (!state.vehicleMount) state.vehicleMount = { phase: "driving", t: 1, approachTime: 0, side: 1, vehicle: v, steer: 0, pedalPhase: 0 };
+    const vm = state.vehicleMount;
+    const spec = window.PlayerLocomotion.getVehicleSeatSpec(v.kind);
+    const side = (vm.side === -1) ? -1 : 1;
+    let throttle = 0, steer = 0, drift = false;
 
-    if (throttle > 0) v.speed = Math.min(v.maxSpeed, v.speed + v.accel * dt);
-    else if (throttle < 0) v.speed = Math.max(-9, v.speed - v.accel * 1.15 * dt);
-    else v.speed *= Math.pow(drift ? 0.35 : 0.76, dt * 4);
-    if (drift) v.speed *= Math.pow(0.65, dt * 3);
+    if (vm.phase === "approach") {
+      v.speed *= Math.pow(0.15, dt);
+      v.braking = false;
+      vm.approachTime = (vm.approachTime || 0) + dt;
+      const doorPt = window.PlayerLocomotion.vehicleLocalToWorld(v, spec.doorX * side, 0, spec.doorZ);
+      const dx = doorPt.x - player.pos.x, dz = doorPt.z - player.pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.36 || vm.approachTime > 1.25) {
+        vm.phase = "entering";
+        vm.t = 0;
+      } else {
+        const stepDist = Math.min(dist, 3.8 * dt);
+        player.pos.x += (dx / dist) * stepDist;
+        player.pos.z += (dz / dist) * stepDist;
+        resolveCollisions(player.pos, 0.42);
+        const relX = player.pos.x - v.pos.x, relZ = player.pos.z - v.pos.z;
+        const cY = Math.cos(-v.yaw), sY = Math.sin(-v.yaw);
+        const lx = relX * cY - relZ * sY, lz = relX * sY + relZ * cY;
+        const hw = (v.radius < 1.2 ? 0.52 : 1.12), hl = (v.radius < 1.2 ? 1.12 : 2.22);
+        if (Math.abs(lx) < hw && Math.abs(lz) < hl) {
+          const pushed = window.PlayerLocomotion.vehicleLocalToWorld(v, side * hw, 0, lz);
+          player.pos.x = pushed.x; player.pos.z = pushed.z;
+        }
+        player.pos.y = 0.05;
+        player.yaw = Math.atan2(dx, dz);
+        if (player.rig) window.PlayerLocomotion.resetRigThree(player.rig);
+        if (player.mixer) {
+          if (player.activeAction) player.activeAction.timeScale = 1.2;
+          player.mixer.update(dt);
+        }
+        if (player.armatureNode) { player.armatureNode.position.x = 0; player.armatureNode.position.z = 0; }
+        if (player.model) { player.model.position.set(0, 0, 0); player.model.rotation.set(0, 0, 0); player.model.scale.set(1, 1, 1); }
+        if (player.group) { player.group.visible = true; player.group.position.copy(player.pos); player.group.rotation.y = player.yaw; }
+      }
+      updateVehicleLights(v, false);
+      if (window.AudioEngine) window.AudioEngine.updateVehicleSound(0, null);
+    } else {
+      if (vm.phase === "entering") {
+        vm.t = Math.min(1, vm.t + dt / spec.enterDur);
+        v.speed *= Math.pow(0.15, dt);
+        v.braking = false;
+        if (vm.t >= 1) vm.phase = "driving";
+      } else if (vm.phase === "exiting") {
+        vm.t = Math.min(1, vm.t + dt / spec.exitDur);
+        v.speed *= Math.pow(0.08, dt);
+        v.braking = false;
+      } else {
+        throttle = (keys["KeyW"] || keys["ArrowUp"] ? 1 : 0) - (keys["KeyS"] || keys["ArrowDown"] ? 1 : 0);
+        steer = (keys["KeyA"] || keys["ArrowLeft"] ? 1 : 0) - (keys["KeyD"] || keys["ArrowRight"] ? 1 : 0);
+        drift = !!keys["Space"];
+        v.steer = steer;
+        v.braking = (throttle < 0 && v.speed > 0.6) || drift;
 
-    const steerRate = (drift ? 2.85 : 2.15) * Math.min(1, Math.abs(v.speed) / 3.2) * (v.speed >= 0 ? 1 : -1);
-    v.yaw += steer * steerRate * dt;
-    v.pos.x += Math.sin(v.yaw) * v.speed * dt;
-    v.pos.z += Math.cos(v.yaw) * v.speed * dt;
-    resolveCollisions(v.pos, v.radius);
+        if (throttle > 0) v.speed = Math.min(v.maxSpeed, v.speed + v.accel * dt);
+        else if (throttle < 0) v.speed = Math.max(-9, v.speed - v.accel * 1.15 * dt);
+        else v.speed *= Math.pow(drift ? 0.35 : 0.76, dt * 4);
+        if (drift) v.speed *= Math.pow(0.65, dt * 3);
 
-    // Simulação de lomba suave na reta sul da pista de testes para testar suspensão!
-    const onBump = Math.abs(v.pos.z - 91) < 6 && (Math.abs(v.pos.x + 25) < 2.2 || Math.abs(v.pos.x) < 2.2 || Math.abs(v.pos.x - 25) < 2.2);
-    const targetPitch = throttle * -0.045 + (onBump ? Math.sin(performance.now() * 0.025) * 0.09 : 0);
-    const targetRoll = -steer * Math.min(1, Math.abs(v.speed) / 14) * (v.kind === "mota" ? 0.24 : 0.095);
-    v.roll += (targetRoll - v.roll) * Math.min(1, dt * 8);
-    v.pitch += (targetPitch - v.pitch) * Math.min(1, dt * 8);
-    v.group.rotation.y = v.yaw;
-    v.bodyHolder.rotation.z = v.roll;
-    v.bodyHolder.rotation.x = v.pitch;
-    player.pos.copy(v.pos);
+        const steerRate = (drift ? 2.85 : 2.15) * Math.min(1, Math.abs(v.speed) / 3.2) * (v.speed >= 0 ? 1 : -1);
+        v.yaw += steer * steerRate * dt;
+      }
+
+      vm.steer += (steer - vm.steer) * Math.min(1, dt * 10);
+      vm.pedalPhase = (vm.pedalPhase + v.speed * dt * 2.6) % (Math.PI * 2);
+      const vState = { phase: vm.phase, t: vm.t, kind: v.kind, side, steer: vm.steer, speed: v.speed, pedalPhase: vm.pedalPhase };
+      const mountPose = window.PlayerLocomotion.computeVehicleMountPose(vState);
+
+      v.pos.x += Math.sin(v.yaw) * v.speed * dt;
+      v.pos.z += Math.cos(v.yaw) * v.speed * dt;
+      resolveCollisions(v.pos, v.radius);
+
+      // Simulação de lomba suave na reta sul da pista de testes para testar suspensão!
+      const onBump = Math.abs(v.pos.z - 91) < 6 && (Math.abs(v.pos.x + 25) < 2.2 || Math.abs(v.pos.x) < 2.2 || Math.abs(v.pos.x - 25) < 2.2);
+      const targetPitch = throttle * -0.045 + (onBump ? Math.sin(performance.now() * 0.025) * 0.09 : 0);
+      const isTwo = (v.kind === "mota" || v.kind === "bicicleta" || v.kind === "trotinete");
+      const targetRoll = -steer * Math.min(1, Math.abs(v.speed) / 14) * (isTwo ? 0.24 : 0.095) + mountPose.mountRoll;
+      v.roll += (targetRoll - v.roll) * Math.min(1, dt * 8);
+      v.pitch += (targetPitch - v.pitch) * Math.min(1, dt * 8);
+      v.group.rotation.y = v.yaw;
+      v.bodyHolder.rotation.z = v.roll;
+      v.bodyHolder.rotation.x = v.pitch;
+
+      const wPos = window.PlayerLocomotion.vehicleLocalToWorld(v, mountPose.localX, mountPose.localY, mountPose.localZ);
+      player.pos.set(wPos.x, wPos.y, wPos.z);
+      player.yaw = v.yaw + mountPose.localYaw;
+      if (player.rig) {
+        window.PlayerLocomotion.applyVehiclePoseThree(player.rig, vState, THREE);
+      }
+      if (player.armatureNode) { player.armatureNode.position.x = 0; player.armatureNode.position.z = 0; }
+      if (player.model) {
+        player.model.position.set(0, 0, 0);
+        player.model.rotation.set(0, 0, mountPose.leanRoll * 0.35 + v.roll * 0.45);
+        player.model.scale.set(1, 1, 1);
+      }
+      if (player.group) {
+        player.group.visible = true;
+        player.group.position.set(wPos.x, wPos.y, wPos.z);
+        player.group.rotation.y = player.yaw;
+      }
+      updateVehicleLights(v, vm.phase === "driving" || (vm.phase === "entering" && vm.t > 0.65));
+      if (window.AudioEngine) window.AudioEngine.updateVehicleSound(vm.phase === "driving" ? v.speed : 0, vm.phase === "driving" ? v.kind : null);
+
+      if (vm.phase === "exiting" && vm.t >= 1) {
+        const exitPt = window.PlayerLocomotion.vehicleLocalToWorld(v, (spec.doorX + 0.28) * side, 0, spec.doorZ);
+        player.pos.set(exitPt.x, 0.05, exitPt.z);
+        resolveCollisions(player.pos, 0.44);
+        player.yaw = v.yaw - Math.PI * 0.5 * side;
+        player.loco.yaw = player.yaw;
+        if (player.rig) window.PlayerLocomotion.resetRigThree(player.rig);
+        if (player.model) { player.model.position.set(0, 0, 0); player.model.rotation.set(0, 0, 0); player.model.scale.set(1, 1, 1); }
+        if (player.group) { player.group.visible = true; player.group.position.copy(player.pos); player.group.rotation.y = player.yaw; }
+        camYaw = player.yaw + Math.PI;
+        camIdleTimer = 0;
+        updateVehicleLights(v, false);
+        state.drivingVehicle = null;
+        state.vehicleMount = null;
+        if (carHeadlight) carHeadlight.intensity = 0;
+        camera.fov = 60; camera.updateProjectionMatrix();
+        document.getElementById("sb-speedo")?.classList.remove("visible");
+        return;
+      }
+    }
 
     const kmh = Math.round(Math.abs(v.speed) * 4.4);
     const sv = document.getElementById("sb-speedo-val");
     if (sv) sv.textContent = `${kmh} km/h`;
 
     if (carHeadlight) {
-      carHeadlight.intensity = LIGHT_MODES[state.lightIdx].id === "night" ? 3.5 : 0;
-      carHeadlight.position.set(v.pos.x + Math.sin(v.yaw) * 1.9, 1.0, v.pos.z + Math.cos(v.yaw) * 1.9);
-      carHeadlight.target.position.set(v.pos.x + Math.sin(v.yaw) * 18, 0.2, v.pos.z + Math.cos(v.yaw) * 18);
+      const isNight = LIGHT_MODES[state.lightIdx].id === "night";
+      const isDriven = !vm || vm.phase === "driving";
+      carHeadlight.intensity = (isNight && isDriven) ? 2.0 : 0;
+      const fDist = v.radius < 1.2 ? 1.05 : 2.05;
+      carHeadlight.position.set(v.pos.x + Math.sin(v.yaw) * fDist, v.pos.y + 0.88, v.pos.z + Math.cos(v.yaw) * fDist);
+      carHeadlight.target.position.set(v.pos.x + Math.sin(v.yaw) * 19, Math.max(0.05, v.pos.y - v.pitch * 9), v.pos.z + Math.cos(v.yaw) * 19);
+      carHeadlight.target.updateMatrixWorld();
     }
 
     if (!state.freeCam) {
-      const desiredDist = v.radius < 1.2 ? 4.8 : 7.4;
-      const target = new THREE.Vector3(v.pos.x, v.pos.y + 1.35, v.pos.z);
+      // Câmara livre 360° no veículo + íman quase instantâneo ao largar o rato (0.18s)!
+      if (!mouseDragging) {
+        carCamIdleTimer += dt;
+        if (carCamIdleTimer >= CAR_CAM_MAGNET_DELAY) {
+          let diff = -carCamYawOff;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          const pull = 1 - Math.exp(-11.0 * dt);
+          carCamYawOff += diff * pull;
+          carCamPitch += (0.22 - carCamPitch) * pull;
+        }
+      } else {
+        carCamIdleTimer = 0;
+      }
+
+      const orbitYaw = v.yaw + Math.PI + carCamYawOff;
+      const target = new THREE.Vector3(v.pos.x, v.pos.y + (v.radius < 1.2 ? 1.25 : 1.38), v.pos.z);
       const desiredPos = new THREE.Vector3(
-        v.pos.x - Math.sin(v.yaw) * desiredDist,
-        v.pos.y + 2.75,
-        v.pos.z - Math.cos(v.yaw) * desiredDist
+        target.x + Math.sin(orbitYaw) * Math.cos(carCamPitch) * carCamDist,
+        target.y + Math.sin(carCamPitch) * carCamDist,
+        target.z + Math.cos(orbitYaw) * Math.cos(carCamPitch) * carCamDist
       );
-      const safeDist = computeSafeCameraDist(target, desiredPos, 2.0, v);
+      const safeDist = computeSafeCameraDist(target, desiredPos, 1.8, v);
       if (safeDist < smoothCarCamDist) smoothCarCamDist = safeDist;
-      else smoothCarCamDist += (safeDist - smoothCarCamDist) * Math.min(1, dt * 6.0);
+      else smoothCarCamDist += (safeDist - smoothCarCamDist) * Math.min(1, dt * 6.5);
       const dir = desiredPos.sub(target).normalize();
       camera.position.copy(target).addScaledVector(dir, smoothCarCamDist);
       camera.position.y = Math.max(0.55, camera.position.y);
-      camera.lookAt(target);
+      const lookAhead = Math.max(0, Math.cos(carCamYawOff)) * 2.2;
+      camera.lookAt(v.pos.x + Math.sin(v.yaw) * lookAhead, v.pos.y + 1.15, v.pos.z + Math.cos(v.yaw) * lookAhead);
       camera.fov = 60 + Math.min(14, Math.abs(v.speed) * 0.55);
       camera.updateProjectionMatrix();
     }
@@ -1605,7 +1884,17 @@
   function teleportZone(zoneId) {
     const z = ZONES[zoneId];
     if (!z) return;
-    if (state.drivingVehicle) toggleVehicleF();
+    if (state.drivingVehicle) {
+      updateVehicleLights(state.drivingVehicle, false);
+      state.drivingVehicle.speed = 0;
+      state.drivingVehicle = null;
+      state.vehicleMount = null;
+      if (carHeadlight) carHeadlight.intensity = 0;
+      if (player.group) player.group.visible = true;
+      if (window.AudioEngine) window.AudioEngine.updateVehicleSound(0, null);
+      camera.fov = 60; camera.updateProjectionMatrix();
+      document.getElementById("sb-speedo")?.classList.remove("visible");
+    }
     player.pos.set(z.x, z.y, z.z);
     player.vel.set(0, 0, 0);
     player.yaw = z.yaw;
@@ -1620,15 +1909,18 @@
   }
 
   function toggleVehicleF() {
+    if (state.vehicleMount && (state.vehicleMount.phase === "approach" || state.vehicleMount.phase === "entering" || state.vehicleMount.phase === "exiting")) return;
     if (state.drivingVehicle) {
       const v = state.drivingVehicle;
-      v.speed = 0;
-      player.pos.set(v.pos.x - Math.cos(v.yaw) * 2.2, 0.05, v.pos.z + Math.sin(v.yaw) * 2.2);
+      const pick = window.PlayerLocomotion.pickClearVehicleSide(v, player.pos, isHumanSpotClear, true);
+      if (!pick.ok) {
+        const pr = document.getElementById("sb-prompt");
+        if (pr) { pr.textContent = "Saída bloqueada por obstáculos! Afasta o veículo."; pr.classList.add("visible"); }
+        return;
+      }
+      v.speed *= 0.25;
+      state.vehicleMount = { phase: "exiting", t: 0, approachTime: 0, side: pick.side, vehicle: v, steer: 0, pedalPhase: 0 };
       if (player.group) player.group.visible = true;
-      state.drivingVehicle = null;
-      if (carHeadlight) carHeadlight.intensity = 0;
-      camera.fov = 60; camera.updateProjectionMatrix();
-      document.getElementById("sb-speedo")?.classList.remove("visible");
       return;
     }
     let nearest = null, bestD = 4.6;
@@ -1637,8 +1929,28 @@
       if (d < bestD) { bestD = d; nearest = v; }
     }
     if (nearest) {
+      const pick = window.PlayerLocomotion.pickClearVehicleSide(nearest, player.pos, isHumanSpotClear, false);
+      if (!pick.ok) {
+        const pr = document.getElementById("sb-prompt");
+        if (pr) { pr.textContent = "Entrada bloqueada por obstáculos! Aproxima-te pelo outro lado."; pr.classList.add("visible"); }
+        return;
+      }
+      const distToDoor = Math.hypot(pick.doorWorld.x - player.pos.x, pick.doorWorld.z - player.pos.z);
       state.drivingVehicle = nearest;
-      if (player.group) player.group.visible = false;
+      carCamYawOff = 0;
+      carCamPitch = 0.22;
+      carCamDist = nearest.radius < 1.2 ? 5.0 : 7.4;
+      carCamIdleTimer = 0;
+      state.vehicleMount = {
+        phase: distToDoor > 0.45 ? "approach" : "entering",
+        t: 0,
+        approachTime: 0,
+        side: pick.side,
+        vehicle: nearest,
+        steer: 0,
+        pedalPhase: 0
+      };
+      if (player.group) player.group.visible = true;
       document.getElementById("sb-speedo")?.classList.add("visible");
       document.getElementById("sb-speedo-veh").textContent = nearest.name;
       if (window.AudioEngine) window.AudioEngine.ensureInit();
@@ -1754,6 +2066,7 @@
 
   // ---------- INIT & LOOP ----------
   async function init() {
+    window.LoadingScreen?.mount({ totalSteps: 31, subtitle: "Showroom 3D · Todos os Ativos" });
     const canvas = document.getElementById("game-canvas");
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "default" });
@@ -1794,7 +2107,7 @@
     fillLight.position.set(-60, 40, -50);
     scene.add(fillLight);
 
-    carHeadlight = new THREE.SpotLight(0xfff1cc, 0, 42, Math.PI / 3.8, 0.5, 1.2);
+    carHeadlight = new THREE.SpotLight(0xfff1d0, 0, 48, Math.PI / 2.5, 0.96, 1.35);
     scene.add(carHeadlight); scene.add(carHeadlight.target);
 
     if (window.FiltersSystem) window.FiltersSystem.selectPreset("clean_raw", false);
@@ -1806,18 +2119,19 @@
     bindInputs(canvas);
 
     // 1. Carregar primeiro os 4 ficheiros base de personagem + 7 modelos reais de veículos!
+    const trackGLTF = (url, label) => loadGLTFAsync(url).then(res => { window.LoadingScreen?.step(label); return res; });
     const [emmet, emmetRig, emmetSt, denise, monza, carB, carS, carH, moto, bici, scoot] = await Promise.all([
-      loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_andar.glb"),
-      loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_rigged.glb"),
-      loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_estatico.glb"),
-      loadGLTFAsync(BASE_CHAR_DIR + "personagem_f_base.glb"),
-      loadGLTFAsync(VEH_BASE + "monza_sle_84_low_poly.glb"),
-      loadGLTFAsync(VEH_BASE + "car_blender.glb"),
-      loadGLTFAsync(VEH_BASE + "car.gltf"),
-      loadGLTFAsync(VEH_BASE + "car_hatchback.gltf"),
-      loadGLTFAsync(VEH_BASE + "motorbike_blender.glb"),
-      loadGLTFAsync(VEH_BASE + "bicycle_blender.glb"),
-      loadGLTFAsync(VEH_BASE + "scooter_blender.glb")
+      trackGLTF(BASE_CHAR_DIR + "personagem_m_andar.glb", "Personagem Masculino"),
+      trackGLTF(BASE_CHAR_DIR + "personagem_m_rigged.glb", "Rig Masculino"),
+      trackGLTF(BASE_CHAR_DIR + "personagem_m_estatico.glb", "Modelo Base"),
+      trackGLTF(BASE_CHAR_DIR + "personagem_f_base.glb", "Personagem Feminino"),
+      trackGLTF(VEH_BASE + "monza_sle_84_low_poly.glb", "Monza SL/E 84"),
+      trackGLTF(VEH_BASE + "car_blender.glb", "Táxi de Lisboa"),
+      trackGLTF(VEH_BASE + "car.gltf", "Sedan Urbano"),
+      trackGLTF(VEH_BASE + "car_hatchback.gltf", "Hatchback Saldanha"),
+      trackGLTF(VEH_BASE + "motorbike_blender.glb", "Mota Urbana"),
+      trackGLTF(VEH_BASE + "bicycle_blender.glb", "Bicicleta Lisboa"),
+      trackGLTF(VEH_BASE + "scooter_blender.glb", "Trotinete Elétrica")
     ]);
 
     if (emmet) templates.emmet = { scene: emmet.scene, clips: emmet.animations || [] };
@@ -1881,7 +2195,7 @@
       if (e.code === "KeyV") cycleAnimMode();
       if (e.code === "KeyT") cycleFilterMode();
       if (e.code === "KeyC") document.getElementById("btn-cam")?.click();
-      if (e.code === "KeyH" && state.drivingVehicle && window.AudioEngine) window.AudioEngine.playHorn();
+      if (e.code === "KeyH" && state.drivingVehicle && window.AudioEngine) window.AudioEngine.playHorn(state.drivingVehicle.kind);
       if (e.code === "Digit0") teleportZone("center");
       if (e.code === "Digit1") teleportZone("vehicles");
       if (e.code === "Digit2") teleportZone("characters");
@@ -1894,16 +2208,34 @@
     canvas.addEventListener("mousedown", e => {
       if (e.button === 0 || e.button === 2) {
         mouseDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
+        if (state.drivingVehicle && !state.freeCam) carCamIdleTimer = 0;
+        else camIdleTimer = 0;
       }
     });
     window.addEventListener("mouseup", () => { mouseDragging = false; });
     window.addEventListener("mousemove", e => {
       if (!mouseDragging) return;
-      camYaw -= (e.clientX - lastMouseX) * 0.0045;
-      camPitch = Math.max(-0.22, Math.min(1.1, camPitch + (e.clientY - lastMouseY) * 0.0035));
+      const dx = e.clientX - lastMouseX;
+      const dy = e.clientY - lastMouseY;
       lastMouseX = e.clientX; lastMouseY = e.clientY;
+      if (state.drivingVehicle && !state.freeCam) {
+        carCamYawOff -= dx * 0.0045;
+        carCamPitch = Math.max(-0.08, Math.min(0.85, carCamPitch + dy * 0.0035));
+        carCamIdleTimer = 0;
+      } else {
+        camYaw -= dx * 0.0045;
+        camPitch = Math.max(-0.22, Math.min(1.1, camPitch + dy * 0.0035));
+        camIdleTimer = 0;
+      }
     });
-    canvas.addEventListener("wheel", e => { camDist = Math.max(2.0, Math.min(12.0, camDist + Math.sign(e.deltaY) * 0.5)); }, { passive: true });
+    canvas.addEventListener("wheel", e => {
+      if (state.drivingVehicle && !state.freeCam) {
+        carCamDist = Math.max(3.2, Math.min(12.0, carCamDist + Math.sign(e.deltaY) * 0.5));
+        carCamIdleTimer = 0;
+      } else {
+        camDist = Math.max(2.0, Math.min(12.0, camDist + Math.sign(e.deltaY) * 0.5));
+      }
+    }, { passive: true });
     canvas.addEventListener("contextmenu", e => e.preventDefault());
   }
 
@@ -1924,9 +2256,10 @@
     if (state.freeCam) {
       updateFreeCam(dt);
     } else if (state.drivingVehicle) {
-      updateDriving(dt);
+      updateDriving(dt, elapsed);
     } else {
       updatePlayerOnFoot(dt, elapsed);
+      if (window.AudioEngine) window.AudioEngine.updateVehicleSound(0, null);
     }
 
     // Atualizar animações dos objetos & personagens em exposição (culling > 44m + bloqueio root-motion!)

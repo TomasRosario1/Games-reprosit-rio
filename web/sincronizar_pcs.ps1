@@ -8,11 +8,26 @@ param(
 )
 
 $ErrorActionPreference = "Continue"
-$env:PATH = "C:\Program Files\Git\cmd;C:\Program Files\GitHub CLI;$env:PATH"
+$extraPaths = @("C:\Program Files\Git\cmd", "C:\Program Files\GitHub CLI")
+$wingetRoot = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages"
+if (Test-Path $wingetRoot) {
+    Get-ChildItem -Path $wingetRoot -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "Git.MinGit*" } | ForEach-Object {
+        $c = Join-Path $_.FullName "cmd"
+        if (Test-Path $c) { $extraPaths += $c }
+    }
+    Get-ChildItem -Path $wingetRoot -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "GitHub.cli*" } | ForEach-Object {
+        $b = Join-Path $_.FullName "bin"
+        if (Test-Path $b) { $extraPaths += $b }
+    }
+}
+$env:PATH = (($extraPaths -join ";") + ";" + $env:PATH)
 
 $git = (Get-Command git -ErrorAction SilentlyContinue).Source
-if (-not $git -and (Test-Path "C:\Program Files\Git\cmd\git.exe")) {
-    $git = "C:\Program Files\Git\cmd\git.exe"
+if (-not $git) {
+    foreach ($p in $extraPaths) {
+        $cand = Join-Path $p "git.exe"
+        if (Test-Path $cand) { $git = $cand; break }
+    }
 }
 
 $logFile  = Join-Path $env:TEMP "album_experimental_sync.log"

@@ -53,10 +53,17 @@
   const keys = {};
   // Câmara inicial dentro da Sala olhando para o protagonista, Piano e Janelas da Avenida!
   let camYaw = 2.65;
-  let camPitch = 0.14;
+  let camPitch = 0.16;
   let camDist = 3.2;
   let smoothCamDist = 3.2;
+  let carCamYawOff = 0;
+  let carCamPitch = 0.24;
+  let carCamDist = 7.2;
   let smoothCarCamDist = 7.2;
+  let camIdleTimer = 0;
+  let carCamIdleTimer = 0;
+  const CAM_MAGNET_DELAY = 3.0;     // Íman a pé: após 3s sem mexer o rato, regressa atrás!
+  const CAR_CAM_MAGNET_DELAY = 0.18; // Íman no carro: alinha quase instantaneamente ao largar!
   let mouseDragging = false;
   let lastMouseX = 0, lastMouseY = 0;
 
@@ -208,6 +215,39 @@
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
     return tex;
+  }
+
+  let diffuseBeamTex = null, diffuseHaloTex = null;
+  function getDiffuseBeamTex() {
+    if (diffuseBeamTex) return diffuseBeamTex;
+    const cv = document.createElement("canvas");
+    cv.width = 64; cv.height = 256;
+    const ctx = cv.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0.00, "rgba(255,255,255,0.00)");
+    g.addColorStop(0.08, "rgba(255,255,255,0.48)");
+    g.addColorStop(0.32, "rgba(255,255,255,0.22)");
+    g.addColorStop(0.68, "rgba(255,255,255,0.06)");
+    g.addColorStop(1.00, "rgba(255,255,255,0.00)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 256);
+    diffuseBeamTex = new THREE.CanvasTexture(cv);
+    return diffuseBeamTex;
+  }
+  function getDiffuseHaloTex() {
+    if (diffuseHaloTex) return diffuseHaloTex;
+    const cv = document.createElement("canvas");
+    cv.width = 128; cv.height = 128;
+    const ctx = cv.getContext("2d");
+    const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+    g.addColorStop(0.00, "rgba(255,255,255,0.72)");
+    g.addColorStop(0.28, "rgba(255,255,255,0.28)");
+    g.addColorStop(0.62, "rgba(255,255,255,0.07)");
+    g.addColorStop(1.00, "rgba(255,255,255,0.00)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    diffuseHaloTex = new THREE.CanvasTexture(cv);
+    return diffuseHaloTex;
   }
 
   function addCollider(minX, maxX, minZ, maxZ, minY = -2, maxY = 30) {
@@ -481,16 +521,27 @@
         addCollider(x0, x1, z0, z1, 0, height);
       }
 
-      // Candeeiros de sódio com feixe volumétrico de luz noturna (ASSINATURA VISUAL estilo clássico urbano!)
+      // Candeeiros de sódio com luz volumétrica difusa em degradê suave (sem arestas duras!)
       const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e222a, metalness: 0.72, roughness: 0.35 });
-      const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffc366 });
+      const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffd599 });
+      const beamTex = getDiffuseBeamTex();
+      const haloTex = getDiffuseHaloTex();
       const beamMat = new THREE.MeshBasicMaterial({
-        color: 0xffa445,
+        color: 0xffb35c,
+        map: beamTex,
         transparent: true,
-        opacity: 0.085,
+        opacity: 0.22,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide
+      });
+      const lampHaloMat = new THREE.SpriteMaterial({
+        map: haloTex, color: 0xffbe6b, transparent: true, opacity: 0.38,
+        depthWrite: false, blending: THREE.AdditiveBlending
+      });
+      const lampPoolMat = new THREE.MeshBasicMaterial({
+        map: haloTex, color: 0xffae52, transparent: true, opacity: 0.14,
+        depthWrite: false, blending: THREE.AdditiveBlending
       });
       let idx = 0;
       for (let z = -125; z <= 90; z += 24) {
@@ -501,14 +552,17 @@
           const arm = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 0.1), poleMat);
           arm.position.set(lx < 0 ? 0.85 : -0.85, 6.85, 0); g.add(arm);
           const bx = lx < 0 ? 1.6 : -1.6;
-          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), bulbMat);
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.20, 8, 8), bulbMat);
           bulb.position.set(bx, 6.72, 0); g.add(bulb);
-          // Feixe volumétrico suave estilo clássico
-          const cone = new THREE.Mesh(new THREE.ConeGeometry(3.2, 6.5, 14, 1, true), beamMat);
-          cone.position.set(bx, 3.45, 0); g.add(cone);
+          const halo = new THREE.Sprite(lampHaloMat);
+          halo.position.set(bx, 6.70, 0); halo.scale.set(2.8, 2.8, 1); g.add(halo);
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(3.8, 6.6, 18, 1, true), beamMat);
+          cone.position.set(bx, 3.40, 0); g.add(cone);
+          const pool = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 8.5), lampPoolMat);
+          pool.rotation.x = -Math.PI / 2; pool.position.set(bx, 0.19, 0); g.add(pool);
 
           if (idx % 4 === 0) {
-            const pl = new THREE.PointLight(0xffa445, 2.2, 34, 1.45);
+            const pl = new THREE.PointLight(0xffb566, 1.45, 42, 1.55);
             pl.position.set(bx, 6.3, 0); g.add(pl);
           }
           g.position.set(lx, 0, z);
@@ -1003,16 +1057,17 @@
 
   async function preloadAllRealModels() {
     UIShell.setLoading("A carregar personagens e frota 3D do Saldanha...");
+    const track = (p, label) => p.then(r => { window.LoadingScreen?.step(`A carregar ${label}...`); return r; });
     const [emmet, denise, monza, carB, carS, carH, moto, bici, scoot] = await Promise.all([
-      loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_andar.glb"),
-      loadGLTFAsync(BASE_CHAR_DIR + "personagem_f_base.glb"),
-      loadGLTFAsync(VEH_BASE + "monza_sle_84_low_poly.glb"),
-      loadGLTFAsync(VEH_BASE + "car_blender.glb"),
-      loadGLTFAsync(VEH_BASE + "car.gltf"),
-      loadGLTFAsync(VEH_BASE + "car_hatchback.gltf"),
-      loadGLTFAsync(VEH_BASE + "motorbike_blender.glb"),
-      loadGLTFAsync(VEH_BASE + "bicycle_blender.glb"),
-      loadGLTFAsync(VEH_BASE + "scooter_blender.glb")
+      track(loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_andar.glb"), "Protagonista 3D"),
+      track(loadGLTFAsync(BASE_CHAR_DIR + "personagem_f_base.glb"), "Habitantes 3D"),
+      track(loadGLTFAsync(VEH_BASE + "monza_sle_84_low_poly.glb"), "Monza SL/E 84"),
+      track(loadGLTFAsync(VEH_BASE + "car_blender.glb"), "Táxi de Lisboa"),
+      track(loadGLTFAsync(VEH_BASE + "car.gltf"), "Sedan Urbano"),
+      track(loadGLTFAsync(VEH_BASE + "car_hatchback.gltf"), "Hatchback Saldanha"),
+      track(loadGLTFAsync(VEH_BASE + "motorbike_blender.glb"), "Motas 3D"),
+      track(loadGLTFAsync(VEH_BASE + "bicycle_blender.glb"), "Bicicletas 3D"),
+      track(loadGLTFAsync(VEH_BASE + "scooter_blender.glb"), "Trotinetes 3D")
     ]);
 
     if (emmet) templates.emmet = { scene: emmet.scene, clips: emmet.animations || [] };
@@ -1261,18 +1316,23 @@
 
   // ---------- FROTA 100% MODELOS 3D BLENDER REAIS ----------
   function tintVehicleModel(clone, hex, isTaxi = false) {
-    if (!hex && !isTaxi) return;
     clone.traverse(ch => {
       if (ch.isMesh && ch.material) {
         ch.material = ch.material.clone();
         const nm = (ch.name + " " + (ch.material.name || "")).toLowerCase();
+        if (nm.includes("glass") || nm.includes("window") || nm.includes("vidro") || nm.includes("windshield")) {
+          ch.material.transparent = true;
+          ch.material.opacity = 0.36;
+          ch.material.depthWrite = false;
+          return;
+        }
         if (isTaxi) {
           if (nm.includes("roof") || nm.includes("top") || nm.includes("cabin")) {
             ch.material.color?.set("#178048");
-          } else if (!nm.includes("wheel") && !nm.includes("tire") && !nm.includes("glass") && !nm.includes("window") && !nm.includes("light")) {
+          } else if (!nm.includes("wheel") && !nm.includes("tire") && !nm.includes("light")) {
             ch.material.color?.set("#14161b");
           }
-        } else if (hex && !nm.includes("wheel") && !nm.includes("tire") && !nm.includes("glass") && !nm.includes("window") && !nm.includes("light") && !nm.includes("chrome")) {
+        } else if (hex && !nm.includes("wheel") && !nm.includes("tire") && !nm.includes("light") && !nm.includes("chrome")) {
           if (ch.material.color) ch.material.color.lerp(new THREE.Color(hex), 0.72);
         }
       }
@@ -1314,6 +1374,57 @@
     scene.add(g);
 
     const isTwo = (opts.kind === "mota" || opts.kind === "bicicleta" || opts.kind === "trotinete");
+
+    // Faróis difusos com degradê, reflexo no asfalto e farolins traseiros/travão PRESOS a bodyHolder!
+    const noseZ = opts.kind === "trotinete" ? 0.56 : (opts.kind === "bicicleta" ? 0.84 : (opts.kind === "mota" ? 1.02 : 2.02));
+    const tailZ = opts.kind === "trotinete" ? -0.52 : (opts.kind === "bicicleta" ? -0.82 : (opts.kind === "mota" ? -0.98 : -2.02));
+    const lightY = isTwo ? (opts.kind === "trotinete" ? 0.92 : 0.78) : 0.68;
+    const headXs = isTwo ? [0] : [-0.62, 0.62];
+    const headMat = new THREE.MeshBasicMaterial({ color: 0xffecc7 });
+    const tailMat = new THREE.MeshBasicMaterial({ color: 0x991b1b });
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0xffebb8, map: getDiffuseBeamTex(), transparent: true, opacity: opts.ai ? 0.16 : 0.0,
+      depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+    });
+    const roadGlowMat = new THREE.MeshBasicMaterial({
+      color: 0xffebb8, map: getDiffuseHaloTex(), transparent: true, opacity: opts.ai ? 0.14 : 0.0,
+      depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    const headHaloMat = new THREE.SpriteMaterial({
+      map: getDiffuseHaloTex(), color: 0xffe9b5, transparent: true, opacity: opts.ai ? 0.34 : 0.0,
+      depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    const tailHaloMat = new THREE.SpriteMaterial({
+      map: getDiffuseHaloTex(), color: 0xff2b3a, transparent: true, opacity: opts.ai ? 0.22 : 0.0,
+      depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    const beamGeo = new THREE.ConeGeometry(isTwo ? 1.55 : 2.05, isTwo ? 7.5 : 11.5, 18, 1, true);
+    beamGeo.rotateX(-Math.PI / 2);
+    headXs.forEach(hx => {
+      const lens = new THREE.Mesh(new THREE.BoxGeometry(isTwo ? 0.16 : 0.28, 0.12, 0.06), headMat);
+      lens.position.set(hx, lightY, noseZ);
+      bodyHolder.add(lens);
+      const hHalo = new THREE.Sprite(headHaloMat);
+      hHalo.position.set(hx, lightY, noseZ + 0.08);
+      hHalo.scale.set(isTwo ? 0.9 : 1.25, isTwo ? 0.9 : 1.25, 1);
+      bodyHolder.add(hHalo);
+      const beam = new THREE.Mesh(beamGeo, beamMat);
+      beam.position.set(hx, lightY - 0.14, noseZ + (isTwo ? 3.75 : 5.75));
+      beam.rotation.x = 0.06;
+      bodyHolder.add(beam);
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(isTwo ? 0.14 : 0.30, 0.12, 0.06), tailMat);
+      tail.position.set(hx, lightY + 0.04, tailZ);
+      bodyHolder.add(tail);
+      const tHalo = new THREE.Sprite(tailHaloMat);
+      tHalo.position.set(hx, lightY + 0.04, tailZ - 0.08);
+      tHalo.scale.set(isTwo ? 0.7 : 1.05, isTwo ? 0.7 : 1.05, 1);
+      bodyHolder.add(tHalo);
+    });
+    const roadGlow = new THREE.Mesh(new THREE.PlaneGeometry(isTwo ? 3.8 : 5.6, isTwo ? 8.0 : 12.5), roadGlowMat);
+    roadGlow.rotation.x = -Math.PI / 2;
+    roadGlow.position.set(0, 0.06, noseZ + (isTwo ? 3.8 : 5.8));
+    bodyHolder.add(roadGlow);
+
     const v = {
       id: "veh_" + vehicles.length,
       name: opts.name || "Monza SL/E 84",
@@ -1328,6 +1439,7 @@
       maxSpeed: opts.kind === "trotinete" ? 10 : opts.kind === "bicicleta" ? 13 : opts.kind === "mota" ? 28 : 26,
       accel: isTwo ? 14 : 12.5,
       radius: isTwo ? 0.85 : 1.9,
+      noseZ, lightY, beamMat, tailMat, roadGlowMat, headHaloMat, tailHaloMat,
       ai: !!opts.ai,
       dirZ: opts.dirZ || 1,
       cruiseSpeed: opts.cruiseSpeed || 11.5,
@@ -1504,31 +1616,64 @@
     }
   }
 
+  function isHumanSpotClear(x, z, ignoreVeh = null) {
+    const r = 0.44;
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      if (c.maxY <= 0.35 || c.minY > 1.85) continue;
+      if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) return false;
+    }
+    for (let i = 0; i < vehicles.length; i++) {
+      const v2 = vehicles[i];
+      if (v2 === ignoreVeh) continue;
+      const dx = x - v2.pos.x, dz = z - v2.pos.z;
+      const cosY = Math.cos(-v2.yaw), sinY = Math.sin(-v2.yaw);
+      const lx = dx * cosY - dz * sinY;
+      const lz = dx * sinY + dz * cosY;
+      const hw = (v2.radius < 1.2 ? 0.45 : 1.02) + r;
+      const hl = (v2.radius < 1.2 ? 1.05 : 2.15) + r;
+      if (Math.abs(lx) < hw && Math.abs(lz) < hl) return false;
+    }
+    return true;
+  }
+
   function handleVehicleToggleF() {
     if (state.cutscene || window.Rhythm5Lane.isActive() || UIShell.isPaused()) return;
+    if (state.vehicleMount && (state.vehicleMount.phase === "approach" || state.vehicleMount.phase === "entering" || state.vehicleMount.phase === "exiting")) return;
     if (state.drivingVehicle) {
       const v = state.drivingVehicle;
-      v.speed *= 0.3;
-      player.pos.set(v.pos.x - Math.cos(v.yaw) * 2.1, 0.18, v.pos.z + Math.sin(v.yaw) * 2.1);
-      player.group.visible = true;
-      state.drivingVehicle = null;
-      document.getElementById("hud-speedo")?.classList.remove("visible");
-      document.getElementById("hud-item-icon").textContent = "✊";
-      document.getElementById("hud-item-label").textContent = "Punho";
+      const pick = window.PlayerLocomotion.pickClearVehicleSide(v, player.pos, isHumanSpotClear, true);
+      if (!pick.ok) {
+        UIShell.showNpcChatter("Aviso", "Sem espaço livre para sair — afasta o veículo das paredes ou carros!");
+        return;
+      }
+      v.speed *= 0.25;
+      state.vehicleMount = { phase: "exiting", t: 0, approachTime: 0, side: pick.side, vehicle: v, steer: 0, pedalPhase: 0 };
       return;
     }
-    let nearest = null, bestD = 4.2;
+    let nearest = null, bestD = 4.4;
     for (const v of vehicles) {
       const d = Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z);
       if (d < bestD && Math.abs(player.pos.y) < 1.5) { bestD = d; nearest = v; }
     }
     if (nearest) {
+      const pick = window.PlayerLocomotion.pickClearVehicleSide(nearest, player.pos, isHumanSpotClear, false);
+      if (!pick.ok) {
+        UIShell.showNpcChatter("Aviso", "As portas deste veículo estão bloqueadas por obstáculos!");
+        return;
+      }
       if (nearest.ai) { nearest.ai = false; UIShell.showNpcChatter("Condutor", window.FrasesFeitas.randomTraffic()); }
+      const dDoor = Math.hypot(player.pos.x - pick.doorWorld.x, player.pos.z - pick.doorWorld.z);
       state.drivingVehicle = nearest;
-      player.group.visible = false;
+      state.vehicleMount = {
+        phase: dDoor > 0.45 ? "approach" : "entering",
+        t: 0, approachTime: 0, side: pick.side, vehicle: nearest, steer: 0, pedalPhase: 0
+      };
+      carCamYawOff = 0; carCamPitch = 0.24; carCamIdleTimer = 0;
+      player.group.visible = true;
       document.getElementById("hud-speedo")?.classList.add("visible");
       document.getElementById("speedo-veh").textContent = nearest.name;
-      document.getElementById("hud-item-icon").textContent = nearest.kind === "mota" ? "🏍" : nearest.kind === "trotinete" ? "🛴" : "🚗";
+      document.getElementById("hud-item-icon").textContent = nearest.kind === "mota" ? "🏍" : nearest.kind === "trotinete" ? "🛴" : nearest.kind === "bicicleta" ? "🚲" : "🚗";
       document.getElementById("hud-item-label").textContent = nearest.kind;
     }
   }
@@ -1736,7 +1881,17 @@
     player.group.position.copy(player.pos);
     player.group.rotation.y = player.yaw;
 
-    // Câmara 3.ª pessoa urbano (micro-lag de inércia orgânica + Escudo Anti-Clipping imediato!)
+    // Câmara 3.ª pessoa (íman de retorno após 3s + micro-lag orgânico + Escudo Anti-Clipping!)
+    if (!mouseDragging) {
+      camIdleTimer += dt;
+      if (camIdleTimer >= CAM_MAGNET_DELAY) {
+        const targetYaw = window.PlayerLocomotion.wrapAngle(player.yaw + Math.PI);
+        const yawDiff = window.PlayerLocomotion.wrapAngle(targetYaw - camYaw);
+        const mag = 1 - Math.exp(-3.4 * dt);
+        camYaw = window.PlayerLocomotion.wrapAngle(camYaw + yawDiff * mag);
+        camPitch += (0.16 - camPitch) * mag;
+      }
+    }
     camera.fov += ((res.sprinting ? 66 : 60) - camera.fov) * dt * 5.2;
     camera.updateProjectionMatrix();
 
@@ -1767,24 +1922,81 @@
 
     for (const v of vehicles) {
       if (v === state.drivingVehicle) {
+        if (!state.vehicleMount) state.vehicleMount = { phase: "driving", t: 1, approachTime: 0, side: 1, vehicle: v, steer: 0, pedalPhase: 0 };
+        const vm = state.vehicleMount;
+        const spec = window.PlayerLocomotion.getVehicleSeatSpec(v.kind);
+        const side = (vm.side === -1) ? -1 : 1;
+
         let throttle = 0, steerIn = 0;
-        if (keys.KeyW || keys.ArrowUp) throttle += 1;
-        if (keys.KeyS || keys.ArrowDown) throttle -= 1;
-        if (keys.KeyA || keys.ArrowLeft) steerIn += 1;
-        if (keys.KeyD || keys.ArrowRight) steerIn -= 1;
-        const hb = !!keys.Space;
+        if (vm.phase === "driving") {
+          if (keys.KeyW || keys.ArrowUp) throttle += 1;
+          if (keys.KeyS || keys.ArrowDown) throttle -= 1;
+          if (keys.KeyA || keys.ArrowLeft) steerIn += 1;
+          if (keys.KeyD || keys.ArrowRight) steerIn -= 1;
+        }
+        const hb = vm.phase === "driving" && !!keys.Space;
 
-        if (throttle > 0) v.speed += v.accel * dt;
-        else if (throttle < 0) v.speed -= (v.speed > 0.5 ? 24 : 9) * dt;
-        else v.speed *= Math.pow(0.45, dt);
-        if (hb) v.speed *= Math.pow(0.28, dt);
-        v.speed = Math.max(-9, Math.min(v.maxSpeed, v.speed));
+        if (vm.phase === "approach") {
+          v.speed *= Math.pow(0.12, dt);
+          vm.approachTime = (vm.approachTime || 0) + dt;
+          const doorPt = window.PlayerLocomotion.vehicleLocalToWorld(v, spec.doorX * side, 0, spec.doorZ);
+          const dx = doorPt.x - player.pos.x, dz = doorPt.z - player.pos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 0.36 || vm.approachTime > 1.15) {
+            vm.phase = "entering";
+            vm.t = 0;
+          } else {
+            const stepDist = Math.min(dist, 3.8 * dt);
+            player.pos.x += (dx / dist) * stepDist;
+            player.pos.z += (dz / dist) * stepDist;
+            resolveCollisions(player.pos, 0.42);
+            const relX = player.pos.x - v.pos.x, relZ = player.pos.z - v.pos.z;
+            const cY = Math.cos(-v.yaw), sY = Math.sin(-v.yaw);
+            const lx = relX * cY - relZ * sY, lz = relX * sY + relZ * cY;
+            const hw = (v.radius < 1.2 ? 0.52 : 1.12), hl = (v.radius < 1.2 ? 1.12 : 2.22);
+            if (Math.abs(lx) < hw && Math.abs(lz) < hl) {
+              const pushed = window.PlayerLocomotion.vehicleLocalToWorld(v, side * hw, 0, lz);
+              player.pos.x = pushed.x; player.pos.z = pushed.z;
+            }
+            player.pos.y = Math.max(0.04, getFloorHeightAt(player.pos.x, player.pos.z, player.pos.y));
+            player.yaw = Math.atan2(dx, dz);
+            if (player.group) {
+              player.group.visible = true;
+              player.group.position.copy(player.pos);
+              player.group.rotation.y = player.yaw;
+            }
+            if (player.walkAction) player.walkAction.timeScale = 1.4;
+            if (player.mixer) player.mixer.update(dt);
+          }
+        } else if (vm.phase === "entering") {
+          vm.t = Math.min(1, vm.t + dt / spec.enterDur);
+          v.speed *= Math.pow(0.15, dt);
+          if (vm.t >= 1) vm.phase = "driving";
+        } else if (vm.phase === "exiting") {
+          vm.t = Math.min(1, vm.t + dt / spec.exitDur);
+          v.speed *= Math.pow(0.08, dt);
+        } else {
+          if (throttle > 0) v.speed += v.accel * dt;
+          else if (throttle < 0) v.speed -= (v.speed > 0.5 ? 24 : 9) * dt;
+          else v.speed *= Math.pow(0.45, dt);
+          if (hb) v.speed *= Math.pow(0.28, dt);
+          v.speed = Math.max(-9, Math.min(v.maxSpeed, v.speed));
 
-        const tf = Math.min(1, Math.abs(v.speed) / 4.5) * (v.speed >= 0 ? 1 : -1);
-        const dm = hb ? 1.55 : 1.0;
-        v.yaw += steerIn * 2.15 * dm * tf * dt;
+          const tf = Math.min(1, Math.abs(v.speed) / 4.5) * (v.speed >= 0 ? 1 : -1);
+          const dm = hb ? 1.55 : 1.0;
+          v.yaw += steerIn * 2.15 * dm * tf * dt;
+        }
 
-        const tRoll = -steerIn * Math.min(0.11, Math.abs(v.speed) * 0.0055) * dm;
+        vm.steer += (steerIn - vm.steer) * Math.min(1, dt * 10);
+        vm.pedalPhase = (vm.pedalPhase + v.speed * dt * 2.6) % (Math.PI * 2);
+
+        const mountPose = window.PlayerLocomotion.computeVehicleMountPose({
+          phase: vm.phase === "approach" ? "entering" : vm.phase,
+          t: vm.phase === "approach" ? 0 : vm.t,
+          kind: v.kind, side, steer: vm.steer, speed: v.speed, pedalPhase: vm.pedalPhase
+        });
+
+        const tRoll = -steerIn * Math.min(v.kind === "mota" ? 0.24 : 0.11, Math.abs(v.speed) * (v.kind === "mota" ? 0.012 : 0.0055)) * (hb ? 1.55 : 1.0) + (vm.phase === "approach" ? 0 : mountPose.mountRoll);
         const tPitch = -throttle * 0.045;
         v.roll += (tRoll - v.roll) * Math.min(1, dt * 9);
         v.pitch += (tPitch - v.pitch) * Math.min(1, dt * 9);
@@ -1798,12 +2010,61 @@
         if (Math.hypot(v.pos.x - px, v.pos.z - pz) > 0.05) v.speed *= -0.25;
 
         v.group.rotation.y = v.yaw;
-        player.pos.set(v.pos.x, 0.3, v.pos.z);
 
+        if (vm.phase !== "approach") {
+          const wPos = window.PlayerLocomotion.vehicleLocalToWorld(v, mountPose.localX, mountPose.localY, mountPose.localZ);
+          player.pos.set(wPos.x, wPos.y, wPos.z);
+          if (player.group) {
+            player.group.visible = true;
+            player.group.position.set(wPos.x, wPos.y, wPos.z);
+            player.group.rotation.y = v.yaw + mountPose.localYaw;
+          }
+          if (player.model) {
+            player.model.position.set(0, 0, 0);
+            player.model.rotation.set(0, 0, mountPose.leanRoll * 0.35);
+            player.model.scale.set(1, 1, 1);
+          }
+          if (player.walkAction) player.walkAction.timeScale = 0;
+          if (player.rig) {
+            window.PlayerLocomotion.applyVehiclePoseThree(player.rig, {
+              phase: vm.phase, t: vm.t, kind: v.kind, side, steer: vm.steer, speed: v.speed, pedalPhase: vm.pedalPhase
+            }, THREE);
+          }
+        }
+
+        if (vm.phase === "exiting" && vm.t >= 1) {
+          const exitPt = window.PlayerLocomotion.vehicleLocalToWorld(v, (spec.doorX + 0.28) * side, 0, spec.doorZ);
+          player.pos.set(exitPt.x, Math.max(0.06, getFloorHeightAt(exitPt.x, exitPt.z, 0.2)), exitPt.z);
+          resolveCollisions(player.pos, 0.44);
+          player.yaw = v.yaw - Math.PI * 0.5 * side;
+          if (player.loco) player.loco.yaw = player.yaw;
+          if (player.model) { player.model.position.set(0, 0, 0); player.model.rotation.set(0, 0, 0); player.model.scale.set(1, 1, 1); }
+          state.drivingVehicle = null;
+          state.vehicleMount = null;
+          if (v.beamMat) v.beamMat.opacity = 0;
+          if (v.roadGlowMat) v.roadGlowMat.opacity = 0;
+          if (v.headHaloMat) v.headHaloMat.opacity = 0;
+          if (v.tailHaloMat) v.tailHaloMat.opacity = 0;
+          if (v.tailMat) v.tailMat.color.set(0x7f1d1d);
+          document.getElementById("hud-speedo")?.classList.remove("visible");
+          document.getElementById("hud-item-icon").textContent = "✊";
+          document.getElementById("hud-item-label").textContent = "Punho";
+          continue;
+        }
+
+        const braking = (throttle < 0 || hb);
+        if (v.beamMat) v.beamMat.opacity = 0.24;
+        if (v.roadGlowMat) v.roadGlowMat.opacity = 0.24;
+        if (v.headHaloMat) v.headHaloMat.opacity = 0.44;
+        if (v.tailHaloMat) v.tailHaloMat.opacity = braking ? 0.56 : 0.24;
+        if (v.tailMat) v.tailMat.color.set(braking ? 0xff2a3c : 0x991b1b);
         if (carHeadlight) {
-          carHeadlight.intensity = 3.2;
-          carHeadlight.position.set(v.pos.x + Math.sin(v.yaw) * 1.9, 0.95, v.pos.z + Math.cos(v.yaw) * 1.9);
-          carHeadlight.target.position.set(v.pos.x + Math.sin(v.yaw) * 14, 0.2, v.pos.z + Math.cos(v.yaw) * 14);
+          const nz = v.noseZ || 1.95;
+          const ly = v.pos.y + (v.lightY || 0.72) + 0.22;
+          carHeadlight.intensity = 2.05;
+          carHeadlight.position.set(v.pos.x + Math.sin(v.yaw) * nz, ly, v.pos.z + Math.cos(v.yaw) * nz);
+          carHeadlight.target.position.set(v.pos.x + Math.sin(v.yaw) * (nz + 18), Math.max(0.05, ly - 0.55 - v.pitch * 8), v.pos.z + Math.cos(v.yaw) * (nz + 18));
+          carHeadlight.target.updateMatrixWorld();
         }
 
         const kmh = Math.abs(v.speed) * 3.6;
@@ -1812,14 +2073,30 @@
         camera.fov += ((62 + Math.min(17, kmh * 0.18)) - camera.fov) * dt * 5;
         camera.updateProjectionMatrix();
 
-        const carPivot = new THREE.Vector3(v.pos.x, 1.45, v.pos.z);
-        const carDir = new THREE.Vector3(-Math.sin(v.yaw), 0.22, -Math.cos(v.yaw)).normalize();
-        const safeCarDist = computeSafeCameraDist(carPivot, carDir, 7.2, v);
+        // Íman quase instantâneo no carro: assim que largas o rato, alinha logo atrás do veículo!
+        if (!mouseDragging) {
+          carCamIdleTimer += dt;
+          if (carCamIdleTimer >= CAR_CAM_MAGNET_DELAY) {
+            const mag = 1 - Math.exp(-11.0 * dt);
+            carCamYawOff = window.PlayerLocomotion.wrapAngle(carCamYawOff - window.PlayerLocomotion.wrapAngle(carCamYawOff) * mag);
+            carCamPitch += (0.24 - carCamPitch) * mag;
+          }
+        }
+        const orbitYaw = v.yaw + Math.PI + carCamYawOff;
+        const baseCarDist = (v.radius < 1.2) ? Math.min(carCamDist, 5.2) : carCamDist;
+        const carPivot = new THREE.Vector3(v.pos.x, v.pos.y + 1.42, v.pos.z);
+        const carDir = new THREE.Vector3(
+          Math.sin(orbitYaw) * Math.cos(carCamPitch),
+          Math.sin(carCamPitch),
+          Math.cos(orbitYaw) * Math.cos(carCamPitch)
+        ).normalize();
+        const safeCarDist = computeSafeCameraDist(carPivot, carDir, baseCarDist, v);
         if (safeCarDist < smoothCarCamDist) smoothCarCamDist = safeCarDist;
         else smoothCarCamDist += (safeCarDist - smoothCarCamDist) * Math.min(1, dt * 5.5);
         const carCamPos = clampCameraBounds(carPivot.clone().addScaledVector(carDir, smoothCarCamDist), 0.04, false);
         camera.position.copy(carCamPos);
-        camera.lookAt(v.pos.x + Math.sin(v.yaw) * 3, 1.15, v.pos.z + Math.cos(v.yaw) * 3);
+        const lookAhead = Math.max(0, Math.cos(carCamYawOff)) * 2.8;
+        camera.lookAt(v.pos.x + Math.sin(v.yaw) * lookAhead, v.pos.y + 1.18, v.pos.z + Math.cos(v.yaw) * lookAhead);
       } else if (v.ai) {
         let blocked = false;
         const lookZ = v.pos.z + v.dirZ * 6.5;
@@ -2132,6 +2409,14 @@
       }
     });
 
+    // Re-anexar ecrã de loading acima do start-screen após UIShell.mount()
+    window.LoadingScreen?.mount({
+      subtitle: "Álbum Experimental · Versão A · Three.js",
+      status: "A construir 1.º Direito e península do Saldanha...",
+      totalSteps: 10,
+      basePct: 20
+    });
+
     // Criar WebGL + Casa 1.º Direito SINCRONAMENTE antes de qualquer await (evita corrida em ligações web!)
     window.FiltersSystem.loadSaved("noite_sodio_quente");
     UIShell.syncFilterUI();
@@ -2143,6 +2428,7 @@
       try {
         renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "low-power" });
       } catch (e2) {
+        window.LoadingScreen?.finish("Erro WebGL no browser.");
         UIShell.setLoading("Erro WebGL no browser — fecha outros separadores 3D e recarrega (F5).");
         console.error("WebGL init falhou:", e2);
         return;
@@ -2173,15 +2459,15 @@
     gltfLoader = new THREE.GLTFLoader();
     texLoader = new THREE.TextureLoader();
 
-    hemiLight = new THREE.HemisphereLight(0x41568a, 0x261a14, 0.24);
+    hemiLight = new THREE.HemisphereLight(0x4b6296, 0x2a1f18, 0.30);
     scene.add(hemiLight);
-    moonLight = new THREE.DirectionalLight(0xffcb8c, 0.36);
+    moonLight = new THREE.DirectionalLight(0xffd29e, 0.32);
     moonLight.position.set(45, 78, -40);
     moonLight.castShadow = true;
     moonLight.shadow.mapSize.set(1024, 1024);
     scene.add(moonLight);
 
-    carHeadlight = new THREE.SpotLight(0xfff1cc, 0, 38, Math.PI / 4.0, 0.55, 1.3);
+    carHeadlight = new THREE.SpotLight(0xffecc2, 0, 48, Math.PI / 2.8, 0.96, 1.65);
     scene.add(carHeadlight); scene.add(carHeadlight.target);
 
     buildSkyAndPeninsula();
@@ -2194,9 +2480,109 @@
     animate();
 
     // Carregamentos assíncronos em paralelo (NUNCA bloqueiam o 1.º Direito nem o clique inicial!)
+    window.LoadingScreen?.setProgress(20, "A carregar mapa Saldanha (OSM) e modelos 3D...");
     window.AudioEngine.loadPlaylist().catch(() => {});
-    loadSaldanhaOSM();
-    preloadAllRealModels();
+    buildStreetSignsAndGraffiti();
+    const osmPromise = loadSaldanhaOSM().finally(() => window.LoadingScreen?.step("Mapa Saldanha (OSM) carregado..."));
+    const modelsPromise = preloadAllRealModels();
+    Promise.all([osmPromise, modelsPromise]).finally(() => {
+      window.LoadingScreen?.finish("Saldanha carregado — pronto a jogar!");
+    });
+  }
+
+  // ---------- PLACAS DA RUA (PENNY) & GRAFITIS URBANOS (WHITE) ----------
+  async function buildStreetSignsAndGraffiti() {
+    try {
+      if (document.fonts && document.fonts.load) {
+        await Promise.all([
+          document.fonts.load('44px "AlbumPlacasRua"').catch(() => {}),
+          document.fonts.load('74px "AlbumGrafiti"').catch(() => {})
+        ]);
+      }
+    } catch (_) {}
+
+    const makeTextPlane = (w, h, drawFn, opts = {}) => {
+      const cv = document.createElement("canvas");
+      cv.width = opts.cw || 512;
+      cv.height = opts.ch || 256;
+      drawFn(cv.getContext("2d"), cv.width, cv.height);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.encoding = THREE.sRGBEncoding;
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        transparent: !!opts.transparent,
+        roughness: opts.roughness ?? 0.78,
+        metalness: 0.05,
+        emissive: new THREE.Color(opts.emissive || 0x111111),
+        emissiveMap: opts.emissiveMap ? tex : null,
+        emissiveIntensity: opts.emissiveIntensity ?? 0.25,
+        polygonOffset: true,
+        polygonOffsetFactor: -2
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      mesh.position.set(opts.x, opts.y, opts.z);
+      mesh.rotation.y = opts.ry || 0;
+      scene.add(mesh);
+      return mesh;
+    };
+
+    const drawStreetPlaque = (title, sub) => (ctx, W, H) => {
+      ctx.fillStyle = "#e8e4d8";
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "#1a2e52";
+      ctx.lineWidth = 14;
+      ctx.strokeRect(12, 12, W - 24, H - 24);
+      ctx.strokeStyle = "#2b4a7a";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(24, 24, W - 48, H - 48);
+      ctx.fillStyle = "#101824";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = '46px "AlbumPlacasRua", Georgia, serif';
+      ctx.fillText(title, W / 2, H * 0.44);
+      if (sub) {
+        ctx.font = '24px "AlbumPlacasRua", Georgia, serif';
+        ctx.fillStyle = "#2b3b54";
+        ctx.fillText(sub, W / 2, H * 0.76);
+      }
+    };
+
+    [
+      { t: "AV. DA REPÚBLICA", s: "SALDANHA · LISBOA", x: -21.70, y: 3.55, z: -1.6, ry: Math.PI / 2 },
+      { t: "TRAV. MUSIC BOX",  s: "BAIRRO SALDANHA",   x: 21.82,  y: 3.50, z: -8.6, ry: -Math.PI / 2 },
+      { t: "RUA DA ELECUENTE", s: "ZONA NOTURNA",      x: -21.70, y: 3.55, z: -51.4, ry: Math.PI / 2 }
+    ].forEach(p => makeTextPlane(1.75, 0.72, drawStreetPlaque(p.t, p.s), { x: p.x, y: p.y, z: p.z, ry: p.ry, cw: 512, ch: 210, emissive: 0x262622, emissiveMap: true, emissiveIntensity: 0.28 }));
+
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 3.6, 8), new THREE.MeshStandardMaterial({ color: 0x22262e, metalness: 0.7, roughness: 0.35 }));
+    post.position.set(12.6, 1.8, 54.0);
+    scene.add(post);
+    makeTextPlane(1.65, 0.68, drawStreetPlaque("PR. DUQUE SALDANHA", "ROTUNDA"), { x: 12.6, y: 3.25, z: 53.92, ry: Math.PI, cw: 512, ch: 210, emissive: 0x262622, emissiveMap: true, emissiveIntensity: 0.3 });
+
+    const drawGraffiti = (text, fill, glow) => (ctx, W, H) => {
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.rotate(-0.04);
+      ctx.font = '96px "AlbumGrafiti", Impact, sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = "#06070a";
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = 14;
+      ctx.strokeText(text, 0, 0);
+      ctx.fillStyle = fill;
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+    };
+
+    [
+      { text: "ODIO PURO",       fill: "#f5f5f5", glow: "#ec4899", x: 21.82,  y: 2.35, z: -93.8, ry: -Math.PI / 2, w: 3.4, h: 1.35 },
+      { text: "NO MEU PEITO",    fill: "#f2b705", glow: "#c850ff", x: -21.70, y: 2.30, z: -72.2, ry: Math.PI / 2,  w: 3.8, h: 1.35 },
+      { text: "SALDANHA 1º DTO", fill: "#ffffff", glow: "#f2b705", x: -21.70, y: 1.95, z: 19.6,  ry: Math.PI / 2,  w: 3.6, h: 1.25 }
+    ].forEach(g => makeTextPlane(g.w, g.h, drawGraffiti(g.text, g.fill, g.glow), {
+      x: g.x, y: g.y, z: g.z, ry: g.ry, cw: 768, ch: 256, transparent: true, roughness: 0.9, emissive: 0x333333, emissiveMap: true, emissiveIntensity: 0.25
+    }));
   }
 
   function setupInputListeners(canvas) {
@@ -2238,7 +2624,7 @@
         if (window.AudioEngine?.playToggle) window.AudioEngine.playToggle(cr);
         UIShell.showFeedback(cr ? "Modo Furtivo (Agachado)" : "De Pé", "info", false);
       }
-      if (e.code === "KeyH" && state.drivingVehicle && window.AudioEngine) window.AudioEngine.playHorn();
+      if (e.code === "KeyH" && state.drivingVehicle && window.AudioEngine) window.AudioEngine.playHorn(state.drivingVehicle.kind);
     });
     window.addEventListener("keyup", (e) => { setKeyFlag(e, false); });
     document.getElementById("cutscene-skip-btn")?.addEventListener("click", endCutscene);
@@ -2247,8 +2633,12 @@
       if (UIShell.isLiveEditor()) { selectEditableByClick(e.clientX, e.clientY); return; }
       if (!state.started || UIShell.isPaused() || state.cutscene || window.Rhythm5Lane.isActive()) return;
       if (e.button === 0) {
-        triggerPunchCombo();
-        if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
+        if (state.drivingVehicle) {
+          mouseDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
+        } else {
+          triggerPunchCombo();
+          if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
+        }
       } else if (e.button === 2) {
         mouseDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
       }
@@ -2256,16 +2646,37 @@
     window.addEventListener("mouseup", () => { mouseDragging = false; });
     window.addEventListener("mousemove", (e) => {
       if (!state.started || UIShell.isPaused() || state.cutscene) return;
+      let dx = 0, dy = 0;
       if (document.pointerLockElement === canvas) {
-        camYaw -= e.movementX * 0.0028;
-        camPitch = Math.max(-0.18, Math.min(0.75, camPitch + e.movementY * 0.0022));
+        dx = e.movementX * 0.0028;
+        dy = e.movementY * 0.0022;
       } else if (mouseDragging) {
-        camYaw -= (e.clientX - lastMouseX) * 0.004;
-        camPitch = Math.max(-0.18, Math.min(0.75, camPitch + (e.clientY - lastMouseY) * 0.003));
+        dx = (e.clientX - lastMouseX) * 0.004;
+        dy = (e.clientY - lastMouseY) * 0.003;
         lastMouseX = e.clientX; lastMouseY = e.clientY;
+      } else {
+        return;
+      }
+      if (Math.abs(dx) > 0.0001 || Math.abs(dy) > 0.0001) {
+        if (state.drivingVehicle) {
+          carCamYawOff = window.PlayerLocomotion.wrapAngle(carCamYawOff - dx);
+          carCamPitch = Math.max(-0.08, Math.min(0.85, carCamPitch + dy));
+          carCamIdleTimer = 0;
+        } else {
+          camYaw = window.PlayerLocomotion.wrapAngle(camYaw - dx);
+          camPitch = Math.max(-0.18, Math.min(0.75, camPitch + dy));
+          camIdleTimer = 0;
+        }
       }
     });
-    canvas.addEventListener("wheel", (e) => { camDist = Math.max(2.2, Math.min(9.5, camDist + Math.sign(e.deltaY) * 0.45)); }, { passive: true });
+    canvas.addEventListener("wheel", (e) => {
+      if (state.drivingVehicle) {
+        carCamDist = Math.max(3.4, Math.min(11.0, carCamDist + Math.sign(e.deltaY) * 0.5));
+        carCamIdleTimer = 0;
+      } else {
+        camDist = Math.max(2.2, Math.min(9.5, camDist + Math.sign(e.deltaY) * 0.45));
+      }
+    }, { passive: true });
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
@@ -2319,7 +2730,7 @@
       if (UIShell.setStaminaLow) UIShell.setStaminaLow(state.stamina < 22);
       if (UIShell.setPostureState) UIShell.setPostureState(state.drivingVehicle ? "drive" : (player.loco?.crouching ? "crouch" : "foot"));
 
-      if (window.AudioEngine) window.AudioEngine.updateSpatial(player.pos, state.drivingVehicle ? state.drivingVehicle.speed : null);
+      if (window.AudioEngine) window.AudioEngine.updateSpatial(player.pos, state.drivingVehicle ? state.drivingVehicle.speed : null, state.drivingVehicle ? state.drivingVehicle.kind : "car");
       UIShell.drawRadar(player.pos, state.drivingVehicle ? (state.drivingVehicle.yaw + Math.PI) : camYaw, getRadarTarget(), vehicles.map(v => ({ x: v.pos.x, z: v.pos.z })));
     }
 

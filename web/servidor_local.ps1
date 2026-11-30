@@ -29,7 +29,11 @@ public class AlbumFastServer {
         { ".mp3",  "audio/mpeg" },
         { ".m4a",  "audio/mp4" },
         { ".wav",  "audio/wav" },
-        { ".ico",  "image/x-icon" }
+        { ".ico",  "image/x-icon" },
+        { ".otf",  "font/otf" },
+        { ".ttf",  "font/ttf" },
+        { ".woff", "font/woff" },
+        { ".woff2","font/woff2" }
     };
 
     private readonly string _root;

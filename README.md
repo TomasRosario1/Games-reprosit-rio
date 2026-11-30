@@ -127,8 +127,10 @@ Inspirado em **GTA San Andreas** (ginga/swagger), **GTA IV Euphoria** (peso, in�
 - **Combate & Falas Portuguesas (`web/shared/frases_feitas.js`):** Combo de 4 socos (`Clique Esquerdo`) com mira circular carmim, animação de 5 minutos parado (`300 s`) e expressões idiomáticas portuguesas reais dentro do raio de `50 m`.
 
 ### 6.3. Frota Completa (7 Modelos 3D Reais — Todos Alinhados a `+Z`)
-- **Monza SL/E 84** (`monza_sle_84_low_poly.glb`), **Táxi de Lisboa Preto & Verde** (`car_blender.glb`), **Sedan** (`car.gltf`), **Hatchback** (`car_hatchback.gltf`), **Motas** (`motorbike_blender.glb`, 4 cores), **Bicicletas** (`bicycle_blender.glb`) e **Trotinetes Elétricas** (`scooter_blender.glb` — verde-água, branca e laranja).
-- **Tráfego de 4 Faixas em Loop (`1200 s`):** 12 veículos autónomos que travam, buzinam e podem ser conduzidos com **`F`** (buzina `H`, travão de mão/drift `Espaço`, faróis reais).
+- **Frota Completa (7 Modelos 3D Reais — Todos Alinhados a `+Z`):** **Monza SL/E 84** (`monza_sle_84_low_poly.glb`), **Táxi de Lisboa Preto & Verde** (`car_blender.glb`), **Sedan** (`car.gltf`), **Hatchback** (`car_hatchback.gltf`), **Motas** (`motorbike_blender.glb`, 4 cores), **Bicicletas** (`bicycle_blender.glb`) e **Trotinetes Elétricas** (`scooter_blender.glb` — verde-água, branca e laranja).
+- **Entrada/Saída Segura, Condutor Visível, Luzes Difusas & Áudio por Veículo:** Animações de aproximação e entrada/saída com verificação espacial de obstáculos nos dois lados (`pickClearVehicleSide`), personagem sempre visível através de vidros semi-transparentes, faróis difusos e luzes de travão acoplados à carroçaria, câmara livre 360° no veículo com íman quase instantâneo (`0,18 s`) ao largar o rato (e íman de `3 s` a pé), e áudio distinto por veículo (bicicleta com rolar de pneus + cliques metálicos da corrente + campainha `"TRIM-TRIM!"`, trotinete elétrica silenciosa, mota e carros).
+- **Ecrã de Carregamento & Tipografia Personalizada (`web/assets/fonts/`):** Ecrã de loading em preto puro (`#000000`) com letreiro empilhado *«Ódio Puro no Meu Peito»* (`pricedown.otf`), legendas cinematográficas de cutscenes e ruas em `futura_legendas.otf` (estética CRT de baixa resolução intencional), placas toponímicas lisboetas (`penny_placas_rua.ttf`) e grafitis urbanos (`white_grafitis.ttf`).
+- **Tráfego de 4 Faixas em Loop (`1200 s`):** 12 veículos autónomos que travam, buzinam e podem ser conduzidos com **`F`** (buzina/campainha `H`, travão de mão/drift `Espaço`, faróis difusos acoplados).
 
 ---
 
@@ -176,6 +178,7 @@ Todo o protótipo **desktop, offline e em terceira pessoa em Godot 4 Compatibili
 - **Dados locais Godot (Windows):** `%APPDATA%\Godot\app_userdata\Álbum Visual — Lisboa Noturna\` (`album_save.json`, `manual_save.json`, `world_edits.json`, `menu_settings.cfg`, `editor_access.cfg`).
 
 ### Documentação e Referências Preservadas no Repositório
+- **Referência Visual Adicional — *Airframe Ultra* (`docs/referencias/airframe_ultra_ref.jpg`):** Estética de combate/corrida noturna urbana de alto impacto com textura granulada/dithered, iluminação sódio quente nas fachadas, contraste expressivo e energia cinética em duas rodas.
 - **[Referência Mestre do Criador — 74 Técnicas PS2 e Conceito GTA Lisboa](<Ter como referencia>)**
 - **[Contexto Técnico da Edição Web (Antigravity)](web/PROJECT_CONTEXT.md)**
 - [Auditoria das 19 etapas — 21 de outubro](docs/ESTADO_19_ETAPAS.md) · [Plano técnico do mapa contínuo](docs/PLANO_MAPA_CONTINUO.md)

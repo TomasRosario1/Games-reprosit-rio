@@ -4,10 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Álbum Experimental — Versão A (Three.js · Lisboa Noturna)</title>
-  <link rel="stylesheet" href="../shared/game_ui.css?v=18">
+  <link rel="preload" as="font" href="../assets/fonts/pricedown.otf" type="font/otf" crossorigin>
+  <link rel="preload" as="font" href="../assets/fonts/futura_legendas.otf" type="font/otf" crossorigin>
+  <link rel="stylesheet" href="../shared/game_ui.css?v=26">
 </head>
 <body>
   <div id="viewport-4x3"></div>
+  <script src="../shared/loading_screen.js?v=26"></script>
+  <script>window.LoadingScreen?.mount({ subtitle: "Álbum Experimental · Versão A · Three.js", status: "A carregar motor 3D e cenário de Saldanha...", totalSteps: 10, basePct: 20 });</script>
 
   <!-- Three.js r128 + GLTFLoader + SkeletonUtils (sem bundler, pronto para localhost e GitHub Pages) -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -19,15 +23,15 @@
   <script src="../shared/surface_layers.js?v=18"></script>
   <script src="../shared/frases_feitas.js?v=18"></script>
   <script src="../shared/filters_20.js?v=18"></script>
-  <script src="../shared/audio_engine.js?v=18"></script>
+  <script src="../shared/audio_engine.js?v=26"></script>
   <script src="../shared/rhythm_5lane.js?v=18"></script>
   <script src="../shared/missions_data.js?v=18"></script>
   <script src="../shared/npc_variants.js?v=18"></script>
-  <script src="../shared/player_locomotion.js?v=18"></script>
+  <script src="../shared/player_locomotion.js?v=26"></script>
   <script src="../shared/ai_editor_core.js?v=18"></script>
   <script src="../shared/ui_shell.js?v=18"></script>
 
   <!-- Motor Versão A — Three.js Lisboa Noturna -->
-  <script src="./game_a.js?v=18"></script>
+  <script src="./game_a.js?v=26"></script>
 </body>
 </html>

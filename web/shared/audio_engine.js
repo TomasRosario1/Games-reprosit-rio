@@ -19,7 +19,13 @@ window.AudioEngine = (() => {
   let ambientSrcNode = null;
 
   let engineOsc = null;
+  let engineFilter = null;
   let engineGain = null;
+  let elecOsc = null;
+  let elecGain = null;
+  let tireNoiseGain = null;
+  let tireFilter = null;
+  let nextBikeClickTime = 0;
 
   let playlist = [];
   let currentTrackIdx = 0;
@@ -154,19 +160,53 @@ window.AudioEngine = (() => {
     ambientSrcNode.connect(ambientGain);
     ambientEl.play().catch(() => {});
 
-    // Motor de veículo contínuo
+    // Motor de veículo a combustão (carros e motas)
     engineOsc = ctx.createOscillator();
     engineOsc.type = "sawtooth";
     engineOsc.frequency.value = 55;
-    const engFilter = ctx.createBiquadFilter();
-    engFilter.type = "lowpass";
-    engFilter.frequency.value = 260;
+    engineFilter = ctx.createBiquadFilter();
+    engineFilter.type = "lowpass";
+    engineFilter.frequency.value = 260;
     engineGain = ctx.createGain();
     engineGain.gain.value = 0.0001;
-    engineOsc.connect(engFilter);
-    engFilter.connect(engineGain);
+    engineOsc.connect(engineFilter);
+    engineFilter.connect(engineGain);
     engineGain.connect(sfxGain);
     engineOsc.start();
+
+    // Motor elétrico suave (trotinete elétrica)
+    elecOsc = ctx.createOscillator();
+    elecOsc.type = "sine";
+    elecOsc.frequency.value = 210;
+    elecGain = ctx.createGain();
+    elecGain.gain.value = 0.0001;
+    elecOsc.connect(elecGain);
+    elecGain.connect(sfxGain);
+    elecOsc.start();
+
+    // Rolamento suave de pneus no asfalto (bicicleta e trotinete)
+    const bufLen = ctx.sampleRate * 2;
+    const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < bufLen; i++) {
+      const white = Math.random() * 2 - 1;
+      lastOut = (lastOut + 0.04 * white) / 1.04;
+      data[i] = lastOut * 2.5;
+    }
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = noiseBuf;
+    noiseSrc.loop = true;
+    tireFilter = ctx.createBiquadFilter();
+    tireFilter.type = "bandpass";
+    tireFilter.frequency.value = 720;
+    tireFilter.Q.value = 0.9;
+    tireNoiseGain = ctx.createGain();
+    tireNoiseGain.gain.value = 0.0001;
+    noiseSrc.connect(tireFilter);
+    tireFilter.connect(tireNoiseGain);
+    tireNoiseGain.connect(sfxGain);
+    noiseSrc.start();
   }
 
   function playTrack(idx = 0, source = "manual") {
@@ -234,7 +274,80 @@ window.AudioEngine = (() => {
     return added;
   }
 
-  function updateSpatial(playerPos, drivingSpeed) {
+  function triggerBikeClick(speed) {
+    if (!ctx || !sfxGain) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = "triangle";
+    const baseF = 2250 + Math.min(900, speed * 55) + (Math.random() - 0.5) * 260;
+    osc.frequency.setValueAtTime(baseF, now);
+    osc.frequency.exponentialRampToValueAtTime(980, now + 0.018);
+    const vol = Math.min(0.055, 0.016 + speed * 0.003);
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.022);
+    osc.connect(g);
+    g.connect(sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.026);
+  }
+
+  function updateVehicleSound(drivingSpeed, vehicleKind = "car") {
+    if (!initialized || !ctx) return;
+    const now = ctx.currentTime;
+    const isDriving = (drivingSpeed !== null && drivingSpeed !== undefined);
+    const sp = isDriving ? Math.abs(drivingSpeed) : 0;
+
+    if (!isDriving) {
+      if (engineGain) engineGain.gain.setTargetAtTime(0.0001, now, 0.10);
+      if (elecGain) elecGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      if (tireNoiseGain) tireNoiseGain.gain.setTargetAtTime(0.0001, now, 0.10);
+      return;
+    }
+
+    if (vehicleKind === "bicicleta") {
+      // BICICLETA: sem motor! Apenas rolamento de pneus + cliques metálicos da corrente/roda-livre
+      if (engineGain) engineGain.gain.setTargetAtTime(0.0001, now, 0.05);
+      if (elecGain) elecGain.gain.setTargetAtTime(0.0001, now, 0.05);
+      if (tireNoiseGain && tireFilter) {
+        tireFilter.frequency.setTargetAtTime(520 + Math.min(900, sp * 65), now, 0.08);
+        tireNoiseGain.gain.setTargetAtTime(sp > 0.35 ? Math.min(0.09, 0.012 + sp * 0.0065) : 0.0001, now, 0.09);
+      }
+      if (sp > 0.45 && now >= nextBikeClickTime) {
+        triggerBikeClick(sp);
+        nextBikeClickTime = now + Math.max(0.048, 0.24 / Math.max(0.6, sp * 0.55));
+      }
+    } else if (vehicleKind === "trotinete") {
+      // TROTINETE ELÉTRICA: zumbido elétrico limpo + rolamento suave
+      if (engineGain) engineGain.gain.setTargetAtTime(0.0001, now, 0.05);
+      if (elecOsc && elecGain) {
+        elecOsc.frequency.setTargetAtTime(180 + sp * 32, now, 0.07);
+        elecGain.gain.setTargetAtTime(sp > 0.3 ? Math.min(0.055, 0.008 + sp * 0.0045) : 0.0001, now, 0.07);
+      }
+      if (tireNoiseGain && tireFilter) {
+        tireFilter.frequency.setTargetAtTime(860 + sp * 55, now, 0.08);
+        tireNoiseGain.gain.setTargetAtTime(sp > 0.3 ? Math.min(0.06, sp * 0.005) : 0.0001, now, 0.08);
+      }
+    } else if (vehicleKind === "mota") {
+      if (elecGain) elecGain.gain.setTargetAtTime(0.0001, now, 0.06);
+      if (tireNoiseGain) tireNoiseGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      if (engineOsc && engineFilter && engineGain) {
+        engineOsc.frequency.setTargetAtTime(72 + sp * 7.2, now, 0.07);
+        engineFilter.frequency.setTargetAtTime(360 + sp * 14, now, 0.08);
+        engineGain.gain.setTargetAtTime(0.07 + Math.min(0.13, sp * 0.0055), now, 0.08);
+      }
+    } else {
+      if (elecGain) elecGain.gain.setTargetAtTime(0.0001, now, 0.06);
+      if (tireNoiseGain) tireNoiseGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      if (engineOsc && engineFilter && engineGain) {
+        engineOsc.frequency.setTargetAtTime(46 + sp * 4.4, now, 0.08);
+        engineFilter.frequency.setTargetAtTime(240 + sp * 8, now, 0.08);
+        engineGain.gain.setTargetAtTime(0.08 + Math.min(0.14, sp * 0.006), now, 0.08);
+      }
+    }
+  }
+
+  function updateSpatial(playerPos, drivingSpeed, vehicleKind = "car") {
     if (!initialized || !ctx) return;
     const groundLevel = playerPos.y < 3.0;
 
@@ -296,15 +409,7 @@ window.AudioEngine = (() => {
     const indoors = (playerPos.y > 3.2) || inMB || inEL;
     ambientGain.gain.setTargetAtTime(indoors ? 0.05 : 0.26, ctx.currentTime, 0.25);
 
-    if (engineOsc && engineGain) {
-      if (drivingSpeed !== null && drivingSpeed !== undefined) {
-        const sp = Math.abs(drivingSpeed);
-        engineOsc.frequency.setTargetAtTime(48 + sp * 4.6, ctx.currentTime, 0.08);
-        engineGain.gain.setTargetAtTime(0.08 + Math.min(0.14, sp * 0.006), ctx.currentTime, 0.08);
-      } else {
-        engineGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12);
-      }
-    }
+    updateVehicleSound(drivingSpeed, vehicleKind);
   }
 
   function getBassLevel() {
@@ -337,7 +442,25 @@ window.AudioEngine = (() => {
     tone(320, 0.06, "square", 0.12, 95);
   }
 
-  function playHorn() {
+  function playHorn(vehicleKind = "car") {
+    if (vehicleKind === "bicicleta") {
+      tone(2180, 0.18, "sine", 0.22);
+      tone(3270, 0.14, "sine", 0.10);
+      setTimeout(() => {
+        tone(2180, 0.24, "sine", 0.22);
+        tone(3270, 0.18, "sine", 0.10);
+      }, 115);
+      return;
+    }
+    if (vehicleKind === "trotinete") {
+      tone(2640, 0.22, "sine", 0.18);
+      tone(3960, 0.14, "sine", 0.08);
+      return;
+    }
+    if (vehicleKind === "mota") {
+      tone(520, 0.20, "sawtooth", 0.14);
+      return;
+    }
     tone(370, 0.26, "sawtooth", 0.16);
     tone(466, 0.26, "sawtooth", 0.15);
   }
@@ -392,6 +515,7 @@ window.AudioEngine = (() => {
     stopMusic,
     addLocalFiles,
     updateSpatial,
+    updateVehicleSound,
     getBassLevel,
     getPlaylist: () => playlist,
     getCurrentTrack: () => playlist[currentTrackIdx] || null,
