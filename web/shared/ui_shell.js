@@ -321,7 +321,11 @@ window.UIShell = (() => {
           <!-- TAB MÚSICAS MP3 -->
           <div class="tab-pane" id="tab-musicas">
             <div class="ui-card">
-              <h3>Playlist Real (/musicas + Carregar MP3 Local)</h3>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
+                <h3 style="margin:0;">Playlist Real (/musicas + Carregar MP3 Local)</h3>
+                <button id="music-stop-btn" class="ui-btn">Parar Música</button>
+              </div>
+              <p style="margin-bottom:8px; font-size:12px; color:rgba(255,255,255,0.72);">Modo sob pedido: a música só toca no Piano (1.º Direito), dentro do Bar «Music Box» e da Discoteca «Elecuente», ou quando carregares em Tocar.</p>
               <div id="music-playlist-list" style="margin-bottom:10px;"></div>
               <input id="music-upload-input" type="file" accept="audio/*" multiple style="font-size:12px; color:#fff;">
               <p style="margin-top:6px; color:rgba(255,255,255,0.65);">Os ficheiros .mp3/.ogg/.wav carregados ficam guardados automaticamente em IndexedDB.</p>
@@ -367,7 +371,6 @@ window.UIShell = (() => {
     try {
       if (window.AudioEngine) {
         window.AudioEngine.ensureInit();
-        window.AudioEngine.playTrack(0);
       }
     } catch (_) {}
     try {
@@ -478,7 +481,11 @@ window.UIShell = (() => {
       document.getElementById(id)?.addEventListener("change", emitGraphics);
     });
 
-    // Upload MP3
+    // Upload MP3 e Parar Música
+    document.getElementById("music-stop-btn")?.addEventListener("click", () => {
+      if (window.AudioEngine) window.AudioEngine.stopMusic();
+      renderPlaylistUI();
+    });
     document.getElementById("music-upload-input")?.addEventListener("change", async (e) => {
       if (!e.target.files?.length || !window.AudioEngine) return;
       await window.AudioEngine.addLocalFiles(e.target.files);
@@ -528,15 +535,26 @@ window.UIShell = (() => {
     if (!box || !window.AudioEngine) return;
     const list = window.AudioEngine.getPlaylist();
     const cur = window.AudioEngine.getCurrentTrackIdx();
-    box.innerHTML = list.map((t, i) => `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; margin-bottom:4px; background:rgba(255,255,255,${i === cur ? "0.14" : "0.04"}); border:1px solid rgba(255,255,255,0.1);">
+    const playing = window.AudioEngine.isPlaying ? window.AudioEngine.isPlaying() : false;
+    const stopBtn = document.getElementById("music-stop-btn");
+    if (stopBtn) stopBtn.disabled = !playing;
+    box.innerHTML = list.map((t, i) => {
+      const isActive = playing && i === cur;
+      return `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; margin-bottom:4px; background:rgba(255,255,255,${isActive ? "0.14" : "0.04"}); border:1px solid rgba(255,255,255,${isActive ? "0.35" : "0.1"});">
         <span style="font-size:12px;">${i + 1}. ${t.title} <small style="color:#f2b705;">(${t.source})</small></span>
-        <button class="ui-btn" data-play-track="${i}">Tocar</button>
-      </div>
-    `).join("");
+        <button class="ui-btn ${isActive ? "primary" : ""}" data-play-track="${i}">${isActive ? "Parar" : "Tocar"}</button>
+      </div>`;
+    }).join("");
     box.querySelectorAll("[data-play-track]").forEach(b => {
       b.addEventListener("click", () => {
-        window.AudioEngine.playTrack(Number(b.dataset.playTrack));
+        const idx = Number(b.dataset.playTrack);
+        const nowPlaying = window.AudioEngine.isPlaying && window.AudioEngine.isPlaying();
+        if (nowPlaying && idx === window.AudioEngine.getCurrentTrackIdx()) {
+          window.AudioEngine.stopMusic();
+        } else {
+          window.AudioEngine.playTrack(idx, "manual");
+        }
         renderPlaylistUI();
       });
     });

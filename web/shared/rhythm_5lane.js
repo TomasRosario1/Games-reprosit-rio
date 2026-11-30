@@ -74,6 +74,7 @@ window.Rhythm5Lane = (() => {
     active = false;
     playing = false;
     if (rafId) cancelAnimationFrame(rafId);
+    if (window.AudioEngine) window.AudioEngine.stopMusic("rhythm");
     const overlay = document.getElementById("rhythm-overlay");
     if (overlay) overlay.classList.remove("active");
     if (cancelled && onFinishCallback) {
@@ -114,7 +115,7 @@ window.Rhythm5Lane = (() => {
     difficulty = diffEl ? diffEl.value : "media";
     selectedTrackIdx = trackEl ? Number(trackEl.value) : 0;
 
-    const track = window.AudioEngine ? window.AudioEngine.playTrack(selectedTrackIdx) : { bpm: 108, title: "Demo" };
+    const track = window.AudioEngine ? window.AudioEngine.playTrack(selectedTrackIdx, "rhythm") : { bpm: 108, title: "Demo" };
     notes = buildChart(track ? track.bpm : 108, difficulty);
 
     score = 0;
@@ -325,6 +326,7 @@ window.Rhythm5Lane = (() => {
     if (now >= cfg.duration + 1.2 || (remaining === 0 && now > 3)) {
       playing = false;
       active = false;
+      if (window.AudioEngine) window.AudioEngine.stopMusic("rhythm");
       const overlay = document.getElementById("rhythm-overlay");
       if (overlay) overlay.classList.remove("active");
       if (onFinishCallback) {
@@ -348,7 +350,7 @@ window.Rhythm5Lane = (() => {
   function previewTrack() {
     const trackEl = document.getElementById("rhythm-track-select");
     if (trackEl && window.AudioEngine) {
-      window.AudioEngine.playTrack(Number(trackEl.value));
+      window.AudioEngine.playTrack(Number(trackEl.value), "rhythm");
     }
   }
 

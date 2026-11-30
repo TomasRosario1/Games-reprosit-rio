@@ -26,6 +26,10 @@ window.AudioEngine = (() => {
   let initialized = false;
   let masterVol = 0.72;
   let clubBoost = 0;
+  let musicSource = "none"; // "none" | "rhythm" | "club" | "manual"
+  let activeClubId = null;
+  let clubStopTimer = null;
+  let clubMutedUntilExit = false;
 
   function openDB() {
     return new Promise((resolve, reject) => {
@@ -114,7 +118,7 @@ window.AudioEngine = (() => {
     masterGain.connect(ctx.destination);
 
     musicGain = ctx.createGain();
-    musicGain.gain.value = 0.45;
+    musicGain.gain.value = 0.0001;
     analyser = ctx.createAnalyser();
     analyser.fftSize = 128;
     freqData = new Uint8Array(analyser.frequencyBinCount);
@@ -131,7 +135,15 @@ window.AudioEngine = (() => {
 
     musicEl = new Audio();
     musicEl.crossOrigin = "anonymous";
-    musicEl.loop = true;
+    musicEl.loop = false;
+    musicEl.addEventListener("ended", () => {
+      if (musicSource === "club" && playlist.length > 0) {
+        playTrack((currentTrackIdx + 1) % playlist.length, "club");
+      } else if (musicSource === "rhythm" || musicSource === "manual") {
+        musicEl.currentTime = 0;
+        musicEl.play().catch(() => {});
+      }
+    });
     musicSrcNode = ctx.createMediaElementSource(musicEl);
     musicSrcNode.connect(musicGain);
 
@@ -157,20 +169,53 @@ window.AudioEngine = (() => {
     engineOsc.start();
   }
 
-  function playTrack(idx = 0) {
+  function playTrack(idx = 0, source = "manual") {
     ensureInit();
-    if (!playlist.length) return;
+    if (!playlist.length) return null;
+    if (clubStopTimer) {
+      clearTimeout(clubStopTimer);
+      clubStopTimer = null;
+    }
+    musicSource = source || "manual";
+    if (musicSource !== "club") {
+      activeClubId = null;
+      clubMutedUntilExit = false;
+    }
     currentTrackIdx = ((idx % playlist.length) + playlist.length) % playlist.length;
     const t = playlist[currentTrackIdx];
-    if (musicEl.src !== new URL(t.url, window.location.href).href) {
+    const targetUrl = new URL(t.url, window.location.href).href;
+    if (musicEl.src !== targetUrl) {
       musicEl.src = t.url;
+    }
+    if (musicGain && ctx) {
+      const targetVol = musicSource === "rhythm" ? 0.72 : (musicSource === "club" ? 0.75 : 0.62);
+      musicGain.gain.setTargetAtTime(targetVol, ctx.currentTime, 0.12);
     }
     musicEl.play().catch(() => {});
     return t;
   }
 
-  function stopMusic() {
-    if (musicEl) musicEl.pause();
+  function stopMusic(sourceFilter = null) {
+    if (sourceFilter && musicSource !== sourceFilter) return;
+    if (!sourceFilter && clubBoost > 0.05) {
+      clubMutedUntilExit = true;
+    }
+    if (clubStopTimer) {
+      clearTimeout(clubStopTimer);
+      clubStopTimer = null;
+    }
+    musicSource = "none";
+    activeClubId = null;
+    if (musicGain && ctx) {
+      musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
+    }
+    if (musicEl) {
+      musicEl.pause();
+    }
+  }
+
+  function isPlaying() {
+    return !!(musicEl && !musicEl.paused && musicSource !== "none");
   }
 
   async function addLocalFiles(fileList) {
@@ -191,15 +236,64 @@ window.AudioEngine = (() => {
 
   function updateSpatial(playerPos, drivingSpeed) {
     if (!initialized || !ctx) return;
-    // Distância a Music Box (+30, -17) e Elecuente (-32, -63)
-    const dMB = Math.hypot(playerPos.x - 30, playerPos.z - (-17));
-    const dEL = Math.hypot(playerPos.x - (-32), playerPos.z - (-63));
-    const nearClub = Math.max(0, 1 - Math.min(dMB, dEL) / 28);
-    clubBoost = nearClub;
-    const targetMusic = Math.min(0.92, 0.22 + nearClub * 0.68);
-    musicGain.gain.setTargetAtTime(targetMusic, ctx.currentTime, 0.2);
+    const groundLevel = playerPos.y < 3.0;
 
-    const indoors = (playerPos.y > 3.2) || dMB < 10 || dEL < 14;
+    // Interiores reais: Bar «Music Box» (x: 22..38.2, z: -26.2..-7.8) e Discoteca «Elecuente» (x: -42.2..-22, z: -76.2..-49.8)
+    const dxMB = Math.max(0, 21.2 - playerPos.x, playerPos.x - 38.5);
+    const dzMB = Math.max(0, -26.5 - playerPos.z, playerPos.z - (-7.5));
+    const edgeMB = groundLevel ? Math.hypot(dxMB, dzMB) : 999;
+
+    const dxEL = Math.max(0, -42.5 - playerPos.x, playerPos.x - (-21.2));
+    const dzEL = Math.max(0, -76.5 - playerPos.z, playerPos.z - (-49.5));
+    const edgeEL = groundLevel ? Math.hypot(dxEL, dzEL) : 999;
+
+    const inMB = edgeMB === 0;
+    const inEL = edgeEL === 0;
+    const minEdge = Math.min(edgeMB, edgeEL);
+    // Margem suave de 4m apenas à porta/esplanada (nunca toca na avenida nem no 1.º Direito)
+    const clubProximity = Math.max(0, 1 - minEdge / 4.0);
+    clubBoost = clubProximity;
+
+    if (clubProximity > 0.05) {
+      if (clubStopTimer) {
+        clearTimeout(clubStopTimer);
+        clubStopTimer = null;
+      }
+      const venueId = edgeEL < edgeMB ? "elecuente" : "musicbox";
+      if (musicSource === "none" && !clubMutedUntilExit && playlist.length > 0) {
+        const trackIdx = venueId === "elecuente" ? (1 % playlist.length) : 0;
+        activeClubId = venueId;
+        playTrack(trackIdx, "club");
+      }
+      if (musicSource === "club") {
+        activeClubId = venueId;
+        const targetMusic = 0.16 + clubProximity * 0.64;
+        musicGain.gain.setTargetAtTime(targetMusic, ctx.currentTime, 0.18);
+      }
+    } else {
+      clubMutedUntilExit = false;
+      if (musicSource === "club") {
+        musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.15);
+        if (!clubStopTimer) {
+          clubStopTimer = setTimeout(() => {
+            clubStopTimer = null;
+            if (musicSource === "club") {
+              musicSource = "none";
+              activeClubId = null;
+              if (musicEl) musicEl.pause();
+            }
+          }, 420);
+        }
+      } else if (musicSource === "rhythm") {
+        musicGain.gain.setTargetAtTime(0.72, ctx.currentTime, 0.12);
+      } else if (musicSource === "manual") {
+        musicGain.gain.setTargetAtTime(0.62, ctx.currentTime, 0.15);
+      } else {
+        musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12);
+      }
+    }
+
+    const indoors = (playerPos.y > 3.2) || inMB || inEL;
     ambientGain.gain.setTargetAtTime(indoors ? 0.05 : 0.26, ctx.currentTime, 0.25);
 
     if (engineOsc && engineGain) {
@@ -294,6 +388,8 @@ window.AudioEngine = (() => {
     getPlaylist: () => playlist,
     getCurrentTrack: () => playlist[currentTrackIdx] || null,
     getCurrentTrackIdx: () => currentTrackIdx,
+    getMusicSource: () => musicSource,
+    isPlaying,
     setVolume,
     playPunch,
     playHorn,
