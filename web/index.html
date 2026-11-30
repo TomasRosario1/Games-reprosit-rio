@@ -283,6 +283,64 @@
       opacity: 0.85;
     }
 
+    /* DIÁLOGO LIMPO DE SAÍDA */
+    #exit-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+    }
+
+    #exit-overlay.show { display: flex; }
+
+    .exit-box {
+      width: min(88%, 360px);
+      background: #07080c;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 24px 22px;
+      text-align: center;
+    }
+
+    .exit-title {
+      font-size: 17px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+
+    .exit-sub {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.68);
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+
+    .exit-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .exit-btn {
+      padding: 9px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: transparent;
+      color: #ffffff;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .exit-btn:hover { border-color: #ffffff; background: rgba(255, 255, 255, 0.12); }
+    .exit-btn.confirm { border-color: #f2b705; background: #f2b705; color: #000000; }
+    .exit-btn.confirm:hover { filter: brightness(1.1); }
+
     @media (max-width: 640px) {
       .bottom-bar { height: 50px; padding: 0 14px; }
       .bottom-nav { gap: 14px; }
@@ -335,6 +393,8 @@
           <a class="nav-item active" href="./versao-a/index.html?autostart=1" data-nav="0">Jogar</a>
           <a class="nav-item" href="./versao-a/index.html?autostart=1&tab=graficos" data-nav="1">Opções</a>
           <a class="nav-item" href="./versao-a/index.html?autostart=1&tab=musicas" data-nav="2">Músicas</a>
+          <a class="nav-item" href="#voltar" id="nav-back" data-nav="3">Voltar</a>
+          <a class="nav-item" href="#sair" id="nav-exit" data-nav="4">Sair</a>
         </nav>
         <div class="bottom-badge">
           <span class="bottom-badge-dot"></span>
@@ -342,18 +402,34 @@
         </div>
       </footer>
     </section>
+
+    <div id="exit-overlay" role="dialog" aria-modal="true" aria-label="Sair do jogo">
+      <div class="exit-box" id="exit-box">
+        <div class="exit-title" id="exit-title">Sair do jogo?</div>
+        <div class="exit-sub" id="exit-sub">Queres sair de Álbum Experimental?</div>
+        <div class="exit-actions" id="exit-actions">
+          <button class="exit-btn" id="exit-cancel-btn">Voltar</button>
+          <button class="exit-btn confirm" id="exit-confirm-btn">Sair</button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <script>
     (() => {
       const intro = document.getElementById("band-intro");
       const menu = document.getElementById("main-menu");
+      const exitOverlay = document.getElementById("exit-overlay");
+      const exitTitle = document.getElementById("exit-title");
+      const exitSub = document.getElementById("exit-sub");
+      const exitActions = document.getElementById("exit-actions");
       const navItems = Array.from(document.querySelectorAll(".nav-item"));
       const params = new URLSearchParams(window.location.search);
       const skipIntro = params.get("menu") === "1";
 
       let activeIdx = 0;
       let transitioned = false;
+      let autoTimer = null;
 
       function setActive(idx) {
         activeIdx = (idx + navItems.length) % navItems.length;
@@ -363,6 +439,7 @@
       function showMenu(immediate = false) {
         if (transitioned) return;
         transitioned = true;
+        clearTimeout(autoTimer);
         intro.classList.remove("show");
         intro.classList.add("hide");
         if (immediate) {
@@ -375,12 +452,61 @@
         }
       }
 
+      function replayIntro() {
+        transitioned = false;
+        clearTimeout(autoTimer);
+        menu.classList.remove("show");
+        intro.style.display = "";
+        intro.classList.remove("hide");
+        requestAnimationFrame(() => intro.classList.add("show"));
+        autoTimer = setTimeout(() => showMenu(false), 8200);
+      }
+
+      function openExitDialog() {
+        exitTitle.textContent = "Sair do jogo?";
+        exitSub.textContent = "Queres sair de Álbum Experimental?";
+        exitActions.innerHTML = '<button class="exit-btn" id="exit-cancel-btn">Voltar</button><button class="exit-btn confirm" id="exit-confirm-btn">Sair</button>';
+        exitOverlay.classList.add("show");
+        document.getElementById("exit-cancel-btn")?.addEventListener("click", closeExitDialog);
+        document.getElementById("exit-confirm-btn")?.addEventListener("click", performExit);
+      }
+
+      function closeExitDialog() {
+        exitOverlay.classList.remove("show");
+      }
+
+      function performExit() {
+        try { window.close(); } catch (_) {}
+        exitTitle.textContent = "Sessão terminada";
+        exitSub.textContent = "Podes fechar este separador do navegador ou regressar ao menu.";
+        exitActions.innerHTML = '<button class="exit-btn confirm" id="exit-return-btn">Voltar ao Menu</button>';
+        document.getElementById("exit-return-btn")?.addEventListener("click", closeExitDialog);
+      }
+
+      function activateNav(el) {
+        if (!el) return;
+        const href = el.getAttribute("href");
+        if (href === "#voltar") {
+          replayIntro();
+        } else if (href === "#sair") {
+          openExitDialog();
+        } else if (href) {
+          window.location.href = href;
+        }
+      }
+
       navItems.forEach((el, i) => {
         el.addEventListener("mouseenter", () => setActive(i));
         el.addEventListener("focus", () => setActive(i));
+        el.addEventListener("click", (e) => {
+          const href = el.getAttribute("href");
+          if (href === "#voltar" || href === "#sair") {
+            e.preventDefault();
+            activateNav(el);
+          }
+        });
       });
 
-      let autoTimer = null;
       if (skipIntro) {
         showMenu(true);
       } else {
@@ -393,6 +519,10 @@
       }
 
       window.addEventListener("keydown", (e) => {
+        if (exitOverlay.classList.contains("show")) {
+          if (e.code === "Escape") { e.preventDefault(); closeExitDialog(); }
+          return;
+        }
         if (!transitioned) {
           if (e.code === "Enter" || e.code === "Space" || e.code === "Escape") {
             e.preventDefault();
@@ -401,7 +531,10 @@
           }
           return;
         }
-        if (e.code === "ArrowRight" || e.code === "KeyD") {
+        if (e.code === "Escape") {
+          e.preventDefault();
+          replayIntro();
+        } else if (e.code === "ArrowRight" || e.code === "KeyD") {
           e.preventDefault();
           setActive(activeIdx + 1);
         } else if (e.code === "ArrowLeft" || e.code === "KeyA") {
@@ -409,8 +542,7 @@
           setActive(activeIdx - 1);
         } else if (e.code === "Enter" || e.code === "Space") {
           e.preventDefault();
-          const target = navItems[activeIdx];
-          if (target) window.location.href = target.getAttribute("href");
+          activateNav(navItems[activeIdx]);
         }
       });
     })();

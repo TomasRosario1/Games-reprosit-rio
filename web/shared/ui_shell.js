@@ -161,9 +161,10 @@ window.UIShell = (() => {
       <div id="pause-modal">
         <div class="pause-header">
           <div class="pause-title">Menu · Álbum Experimental</div>
-          <div style="display:flex; gap:6px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button id="pause-live-toggle" class="ui-btn">Vista 3D Ao Vivo</button>
-            <button id="pause-resume-btn" class="ui-btn primary">Retomar [ESC]</button>
+            <button id="pause-resume-btn" class="ui-btn primary">← Voltar ao Jogo [ESC]</button>
+            <button id="pause-exit-game-btn" class="ui-btn danger">Sair do Jogo</button>
           </div>
         </div>
         <div class="pause-tabs">
@@ -412,6 +413,9 @@ window.UIShell = (() => {
     });
 
     document.getElementById("pause-resume-btn")?.addEventListener("click", () => setPause(false));
+    document.getElementById("pause-exit-game-btn")?.addEventListener("click", () => {
+      window.location.href = "../index.html?menu=1";
+    });
     document.getElementById("pause-live-toggle")?.addEventListener("click", () => {
       liveEditorMode = !liveEditorMode;
       document.getElementById("pause-modal")?.classList.toggle("editor-live", liveEditorMode);
