@@ -2044,7 +2044,6 @@
         state.started = true;
         spawnPlayer(p);
         UIShell.refreshBriefing(state.missionId);
-        UIShell.showMissionTitleCorner("1.º Direito · Saldanha");
       },
       onGraphicsChange: (cfg) => {
         state.lodDistance = cfg.lod; state.npcRadius = cfg.npcRadius; state.shadows = cfg.shadows;

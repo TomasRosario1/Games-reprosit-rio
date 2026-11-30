@@ -80,7 +80,6 @@ window.UIShell = (() => {
             <div class="hud-stats-col">
               <div class="hud-clock-row">
                 <span id="hud-fps" class="hud-fps">60 FPS</span>
-                <span id="hud-clock">22:15</span>
               </div>
               <div class="hud-bar-wrap"><div id="hud-health-fill" class="hud-bar-fill"></div></div>
               <div class="hud-bar-wrap stamina"><div id="hud-stamina-fill" class="hud-bar-fill"></div></div>
@@ -91,7 +90,6 @@ window.UIShell = (() => {
               <div id="hud-item-label" class="hud-item-label">Punho</div>
             </div>
           </div>
-          <div id="hud-zone" class="hud-zone-badge">1.º Direito · Prédio Saldanha</div>
         </div>
 
         <div id="fight-crosshair"></div>
