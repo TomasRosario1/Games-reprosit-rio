@@ -507,15 +507,18 @@
         });
       });
 
+      intro.addEventListener("click", () => {
+        if (!transitioned) {
+          clearTimeout(autoTimer);
+          showMenu(false);
+        }
+      });
+
       if (skipIntro) {
         showMenu(true);
       } else {
         requestAnimationFrame(() => intro.classList.add("show"));
         autoTimer = setTimeout(() => showMenu(false), 8200);
-        intro.addEventListener("click", () => {
-          clearTimeout(autoTimer);
-          showMenu(false);
-        });
       }
 
       window.addEventListener("keydown", (e) => {
