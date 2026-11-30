@@ -1,8 +1,8 @@
 /* ============================================================================
-   ÁLBUM EXPERIMENTAL — VERSÃO A (THREE.JS · GTA SAN ANDREAS PS2/HD ENGINE)
-   - Personagens REAIS descarregadas de GTA San Andreas:
+   ÁLBUM EXPERIMENTAL — VERSÃO A (THREE.JS · Lisboa Noturna 3D ENGINE)
+   - Personagens REAIS descarregadas de estilo clássico urbano:
        • emmet_andar.glb (Emmet articulado com animação esquelética!)
-       • gta_sa_denise_robinson.glb (Denise Robinson real GTA SA!)
+       • personagem_f_base.glb (Denise Robinson real clássico!)
    - Frota 100% Modelos 3D Reais (.glb/.gltf):
        • monza_sle_84_low_poly.glb + car_blender.glb (36 meshes!) + car.gltf + car_hatchback.gltf
        • motorbike_blender.glb (4 cores) + bicycle_blender.glb + scooter_blender.glb (verde-água, branca, laranja)
@@ -17,7 +17,7 @@
 
   const TEX_BASE = "../assets/textures/";
   const PBR_BASE = "../assets/textures/pbr/";
-  const GTA_CHAR_BASE = "../assets/characters/gta/";
+  const BASE_CHAR_DIR = "../assets/characters/base/";
   const VEH_BASE = "../assets/vehicles/";
 
   const state = {
@@ -89,7 +89,7 @@
     mixer: null,
     walkAction: null,
     armatureNode: null,
-    loco: window.GTALocomotion.createController(0.4),
+    loco: window.PlayerLocomotion.createController(0.4),
     pos: new THREE.Vector3(-25.4, 4.2, 7.6),
     vel: new THREE.Vector3(),
     yaw: 0.4,
@@ -235,7 +235,7 @@
     return m;
   }
 
-  // ---------- CÉU NOTURNO ESTRELADO GTA SAN ANDREAS + PENÍNSULA + AVENIDA ----------
+  // ---------- CÉU NOTURNO ESTRELADO estilo clássico urbano + PENÍNSULA + AVENIDA ----------
   function buildSkyAndPeninsula() {
     // Cúpula celeste com degradê noturno de Lisboa + estrelas + lua!
     const skyCanvas = document.createElement("canvas");
@@ -439,7 +439,7 @@
         addCollider(b.x + minX, b.x + maxX, b.z + minZ, b.z + maxZ, 0, height);
       }
 
-      // Candeeiros de sódio com feixe volumétrico de luz noturna (ASSINATURA VISUAL GTA SAN ANDREAS!)
+      // Candeeiros de sódio com feixe volumétrico de luz noturna (ASSINATURA VISUAL estilo clássico urbano!)
       const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e222a, metalness: 0.72, roughness: 0.35 });
       const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffc366 });
       const beamMat = new THREE.MeshBasicMaterial({
@@ -461,7 +461,7 @@
           const bx = lx < 0 ? 1.6 : -1.6;
           const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), bulbMat);
           bulb.position.set(bx, 6.72, 0); g.add(bulb);
-          // Feixe volumétrico suave estilo GTA PS2
+          // Feixe volumétrico suave estilo clássico
           const cone = new THREE.Mesh(new THREE.ConeGeometry(3.2, 6.5, 14, 1, true), beamMat);
           cone.position.set(bx, 3.45, 0); g.add(cone);
 
@@ -885,7 +885,7 @@
         const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
         mats.forEach(m => {
           if (!m) return;
-          // Eliminar filtro pixelizado NearestFilter -> filtragem linear suave GTA HD!
+          // Eliminar filtro pixelizado NearestFilter -> filtragem linear suave clássico!
           if (m.map) {
             m.map.magFilter = THREE.LinearFilter;
             m.map.minFilter = THREE.LinearMipmapLinearFilter;
@@ -936,10 +936,10 @@
   }
 
   async function preloadAllRealModels() {
-    UIShell.setLoading("A carregar Emmet & Denise (GTA SA) + Frota 3D Blender real...");
+    UIShell.setLoading("A carregar personagens e frota 3D do Saldanha...");
     const [emmet, denise, monza, carB, carS, carH, moto, bici, scoot] = await Promise.all([
-      loadGLTFAsync(GTA_CHAR_BASE + "emmet_andar.glb"),
-      loadGLTFAsync(GTA_CHAR_BASE + "gta_sa_denise_robinson.glb"),
+      loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_andar.glb"),
+      loadGLTFAsync(BASE_CHAR_DIR + "personagem_f_base.glb"),
       loadGLTFAsync(VEH_BASE + "monza_sle_84_low_poly.glb"),
       loadGLTFAsync(VEH_BASE + "car_blender.glb"),
       loadGLTFAsync(VEH_BASE + "car.gltf"),
@@ -1011,7 +1011,7 @@
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.05, 20), new THREE.MeshBasicMaterial({ color: c.col, side: THREE.DoubleSide }));
       ring.rotation.x = -Math.PI / 2; ring.position.set(cx, 0.29, cz); scene.add(ring);
       const g = new THREE.Group(); g.position.set(cx, 0.28, cz); g.rotation.y = Math.PI; scene.add(g);
-      const inst = createGTACharInstance(c.denise, c.tint, c.h, c.vx, c.vz, c.str);
+      const inst = createBaseCharInstance(c.denise, c.tint, c.h, c.vx, c.vz, c.str);
       g.add(inst.root);
     });
 
@@ -1033,8 +1033,8 @@
     });
   }
 
-  // Instancia uma personagem REAL GTA San Andreas (Emmet com skeleton/walk ou Denise Robinson!)
-  function createGTACharInstance(useDenise = false, tintHex = null, height = 1.8, volX = 1.0, volZ = 1.0, tintStrength = 0.28) {
+  // Instancia uma personagem REAL estilo clássico urbano (Emmet com skeleton/walk ou Denise Robinson!)
+  function createBaseCharInstance(useDenise = false, tintHex = null, height = 1.8, volX = 1.0, volZ = 1.0, tintStrength = 0.28) {
     const src = (useDenise && templates.denise) ? templates.denise : (templates.emmet || templates.denise);
     if (!src) {
       const fb = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.75, 12), new THREE.MeshStandardMaterial({ color: 0x3b82f6 }));
@@ -1078,14 +1078,14 @@
     const wrap = smoothMaterialsAndNormalize(cloned, height, false);
     // Aplicar volume corporal (X/Z) no wrap interior, deixando poseGroup livre para crouch/lean!
     wrap.scale.set(volX, 1.0, volZ);
-    // Tanto emmet_andar.glb como gta_sa_denise_robinson.glb têm frente nativa em +Z!
+    // Tanto emmet_andar.glb como personagem_f_base.glb têm frente nativa em +Z!
     wrap.rotation.y = 0;
     const poseGroup = new THREE.Group();
     poseGroup.add(wrap);
 
     let mixer = null, walkAction = null;
-    const rig = window.GTALocomotion
-      ? window.GTALocomotion.captureRigThree(cloned, 0, true)
+    const rig = window.PlayerLocomotion
+      ? window.PlayerLocomotion.captureRigThree(cloned, 0, true)
       : null;
     if (src.clips.length > 0) {
       const cleanClips = stripRootMotionClips(src.clips);
@@ -1111,7 +1111,7 @@
     }
     const useDenise = (protag.id === "samuka");
     const tint = protag.id === "nero" ? null : protag.accent;
-    const inst = createGTACharInstance(useDenise, tint, useDenise ? 1.76 : 1.82);
+    const inst = createBaseCharInstance(useDenise, tint, useDenise ? 1.76 : 1.82);
     player.model = inst.root;
     player.mixer = inst.mixer;
     player.walkAction = inst.walkAction;
@@ -1139,12 +1139,12 @@
       g.position.set(sp.x, 0.18, sp.z);
       g.rotation.y = sp.yaw;
       scene.add(g);
-      const inst = createGTACharInstance(sp.denise, prof.tint, prof.height, prof.volX, prof.volZ, prof.tintStrength);
+      const inst = createBaseCharInstance(sp.denise, prof.tint, prof.height, prof.volX, prof.volZ, prof.tintStrength);
       g.add(inst.root);
       missionNpcs[sp.key] = { ...sp, group: g, mixer: inst.mixer, walkAction: inst.walkAction };
     });
 
-    // 20 Peões Lisboetas reais GTA San Andreas com variantes únicas de COR, VOLUME e ALTURA!
+    // 20 Peões Lisboetas reais estilo clássico urbano com variantes únicas de COR, VOLUME e ALTURA!
     for (let i = 0; i < 20; i++) {
       const side = i % 2 === 0 ? -15.5 : 15.5;
       const z = -118 + i * 11.4;
@@ -1154,7 +1154,7 @@
       // Intercalar Homem/Mulher EM AMBOS os passeios (Oeste e Este)!
       const isFem = ((Math.floor(i / 2) + (i % 2)) % 2 === 1);
       const v = window.NPCVariants.getVariant(i, isFem);
-      const inst = createGTACharInstance(isFem, v.tint, v.height, v.volX, v.volZ, v.tintStrength);
+      const inst = createBaseCharInstance(isFem, v.tint, v.height, v.volX, v.volZ, v.tintStrength);
       if (inst.walkAction) inst.walkAction.timeScale = 1.05 * v.speedMult;
       g.add(inst.root);
       npcs.push({
@@ -1184,7 +1184,7 @@
       scene.add(g);
       const isFem = (((d % 4) + Math.floor(d / 4)) % 2 === 0);
       const v = window.NPCVariants.getVariant(d + 25, isFem);
-      const inst = createGTACharInstance(isFem, v.tint, v.height, v.volX, v.volZ, v.tintStrength);
+      const inst = createBaseCharInstance(isFem, v.tint, v.height, v.volX, v.volZ, v.tintStrength);
       g.add(inst.root);
       clubDancers.push({
         group: g, model: inst.root, homeX: spotX, homeZ: spotZ,
@@ -1469,7 +1469,7 @@
     state.idleSeconds = 0;
     UIShell.setFightCrosshair(true);
     if (window.AudioEngine) window.AudioEngine.playPunch();
-    window.GTALocomotion.triggerMeleeLunge(player.loco, state.punchStep);
+    window.PlayerLocomotion.triggerMeleeLunge(player.loco, state.punchStep);
 
     const fwdX = Math.sin(player.yaw), fwdZ = Math.cos(player.yaw);
     for (const npc of npcs) {
@@ -1607,11 +1607,11 @@
       return;
     }
 
-    // Locomoção orgânica GTA (SA Swagger + IV Peso/Inércia + V Camadas Esqueléticas)
+    // Locomoção orgânica urbano (SA Swagger + IV Peso/Inércia + V Camadas Esqueléticas)
     const canvasEl = renderer ? renderer.domElement : null;
     const mouseActive = mouseDragging || (document.pointerLockElement === canvasEl);
     const hasFullRig = !!(player.rig && player.rig.hasBones);
-    const res = window.GTALocomotion.step(player.loco, {
+    const res = window.PlayerLocomotion.step(player.loco, {
       keys,
       camYaw,
       grounded: player.grounded,
@@ -1643,13 +1643,13 @@
     const fy = getFloorHeightAt(player.pos.x, player.pos.z, player.pos.y);
     if (player.pos.y <= fy) { player.pos.y = fy; player.vel.y = 0; player.grounded = true; }
 
-    // 1. Repor ossos -> 2. Atualizar clip sem congelar a meio do passo -> 3. Camadas procedurais GTA nos ossos!
-    if (player.rig) window.GTALocomotion.resetRigThree(player.rig);
+    // 1. Repor ossos -> 2. Atualizar clip sem congelar a meio do passo -> 3. Camadas procedurais urbano nos ossos!
+    if (player.rig) window.PlayerLocomotion.resetRigThree(player.rig);
     if (player.walkAction) {
       player.walkAction.timeScale = player.loco.animSpeed;
     }
     if (player.mixer) player.mixer.update(dt);
-    if (player.rig) window.GTALocomotion.applyProceduralRigThree(player.rig, player.loco, THREE);
+    if (player.rig) window.PlayerLocomotion.applyProceduralRigThree(player.rig, player.loco, THREE);
     if (player.armatureNode) {
       player.armatureNode.position.x = 0;
       player.armatureNode.position.z = 0;
@@ -1663,7 +1663,7 @@
     player.group.position.copy(player.pos);
     player.group.rotation.y = player.yaw;
 
-    // Câmara 3.ª pessoa GTA (micro-lag de inércia orgânica + Escudo Anti-Clipping imediato!)
+    // Câmara 3.ª pessoa urbano (micro-lag de inércia orgânica + Escudo Anti-Clipping imediato!)
     camera.fov += ((res.sprinting ? 66 : 60) - camera.fov) * dt * 5.2;
     camera.updateProjectionMatrix();
 
@@ -2029,7 +2029,7 @@
         state.elevatorFloor = sp.y > 2 ? 1 : 0; state.elevatorY = sp.y > 2 ? 4.2 : 0;
       },
       adjustLighting(delta) { state.ambientBoost = Math.max(-0.18, Math.min(0.45, state.ambientBoost + delta)); },
-      exportCustomizations() { return { version: "A-ThreeJS-GTAHD", exportedAt: new Date().toISOString(), objects: editableObjects.slice(-40).map(serializeEd) }; }
+      exportCustomizations() { return { version: "A-ThreeJS-Saldanha", exportedAt: new Date().toISOString(), objects: editableObjects.slice(-40).map(serializeEd) }; }
     };
   }
 
@@ -2037,7 +2037,7 @@
   async function init() {
     UIShell.mount({
       version: "A",
-      engineLabel: "Three.js · GTA San Andreas HD (Emmet & Denise + Frota 3D)",
+      engineLabel: "Three.js · Lisboa Noturna (Saldanha 3D)",
       onStoryStart: (storyId) => {
         const p = window.MissionsData.PROTAGONISTS.find(x => x.id === storyId) || window.MissionsData.PROTAGONISTS[0];
         state.protagonist = p;
@@ -2054,7 +2054,7 @@
     });
 
     // Criar WebGL + Casa 1.º Direito SINCRONAMENTE antes de qualquer await (evita corrida em ligações web!)
-    window.FiltersSystem.loadSaved("ps2_sa");
+    window.FiltersSystem.loadSaved("noite_sodio_quente");
     UIShell.syncFilterUI();
 
     const canvas = document.getElementById("game-canvas");
@@ -2153,7 +2153,7 @@
       if (e.code === "KeyM" && state.started && !UIShell.isPaused()) { UIShell.setPause(true, "musicas", false); return; }
       if (e.code === "KeyE") handleInteractE();
       if (e.code === "KeyF") handleVehicleToggleF();
-      if (e.code === "KeyC" && !e.repeat && state.started && !state.drivingVehicle && !UIShell.isPaused()) window.GTALocomotion.toggleCrouch(player.loco);
+      if (e.code === "KeyC" && !e.repeat && state.started && !state.drivingVehicle && !UIShell.isPaused()) window.PlayerLocomotion.toggleCrouch(player.loco);
       if (e.code === "KeyH" && state.drivingVehicle && window.AudioEngine) window.AudioEngine.playHorn();
     });
     window.addEventListener("keyup", (e) => { setKeyFlag(e, false); });

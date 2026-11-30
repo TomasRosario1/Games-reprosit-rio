@@ -1,6 +1,6 @@
 /* ============================================================================
    SISTEMA PARTILHADO DE VARIANTES DE NPCS — COR · VOLUME CORPORAL · ALTURA
-   Estilo GTA San Andreas: peões, público da Elecuente e contactos com silhuetas
+   Estilo estilo clássico urbano: peões, público da Elecuente e contactos com silhuetas
    distintas (magro, esguio, médio, atlético, robusto, pesado) e alturas 1.56–1.98m
    ============================================================================ */
 window.NPCVariants = (() => {
@@ -84,7 +84,7 @@ window.NPCVariants = (() => {
     const v = VOLUMES[s.volIdx];
     return {
       modelKey: s.modelKey,
-      name: `${s.isFem ? "Peão Denise" : "Peão Emmet"} · ${v.label}`,
+      name: `${s.isFem ? "Peão Feminino" : "Peão Masculino"} · ${v.label}`,
       sub: `${c.label} · ${s.height.toFixed(2)}m · Vol ${v.volX.toFixed(2)}x`,
       tintHex: c.hex,
       tintStrength: c.strength,

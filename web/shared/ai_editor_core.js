@@ -142,14 +142,14 @@ window.EditorAICore = (() => {
     }
 
     if (low.includes("filtro")) {
-      if (low.includes("ps1")) { window.FiltersSystem.selectPreset("ps1_raw"); return "Filtro alterado para PS1 Clássico 1998."; }
-      if (low.includes("gta 4") || low.includes("gta iv") || low.includes("xbox")) { window.FiltersSystem.selectPreset("x360_gta4"); return "Filtro alterado para Xbox 360 · GTA IV Cinza."; }
-      if (low.includes("gta 3") || low.includes("gta iii")) { window.FiltersSystem.selectPreset("ps2_gta3"); return "Filtro alterado para PS2 · GTA III Liberty."; }
-      if (low.includes("vice")) { window.FiltersSystem.selectPreset("ps2_vc"); return "Filtro alterado para PS2 · Vice City Néon."; }
+      if (low.includes("retro") || low.includes("1998")) { window.FiltersSystem.selectPreset("retro_1998"); return "Filtro alterado para Retro · Clássico 1998."; }
+      if (low.includes("cinza") || low.includes("urbano") || low.includes("2008")) { window.FiltersSystem.selectPreset("cinza_urbano"); return "Filtro alterado para Cinza Urbano · 2008."; }
+      if (low.includes("fria") || low.includes("nevoa") || low.includes("2001")) { window.FiltersSystem.selectPreset("noite_azul_humida"); return "Filtro alterado para Noite Fria · Névoa 2001."; }
+      if (low.includes("neon") || low.includes("80")) { window.FiltersSystem.selectPreset("neon_tropical"); return "Filtro alterado para Néon Retro · Anos 80."; }
       if (low.includes("rosa") || low.includes("samuka")) { window.FiltersSystem.selectPreset("samuka_pink"); return "Filtro alterado para DJ Samuka · Rosa Club."; }
       if (low.includes("noir") || low.includes("preto")) { window.FiltersSystem.selectPreset("noir_pb"); return "Filtro alterado para Cinema Noir P&B."; }
-      window.FiltersSystem.selectPreset("ps2_sa");
-      return "Filtro alterado para PS2 · GTA San Andreas.";
+      window.FiltersSystem.selectPreset("noite_sodio_quente");
+      return "Filtro alterado para Noite Quente · Sódio 2004.";
     }
 
     if (low.includes("escuro") || low.includes("apaga") || low.includes("luz")) {
@@ -194,7 +194,7 @@ window.EditorAICore = (() => {
       }
     }
 
-    return "Comando recebido. Experimenta clicar num objeto 3D à tua frente e pedir: «pinta de rosa», «aumenta», «cria um táxi», «cria holofote», «filtro PS1» ou «vai para Elecuente».";
+    return "Comando recebido. Experimenta clicar num objeto 3D à tua frente e pedir: «pinta de rosa», «aumenta», «cria um táxi», «cria holofote», «filtro retro» ou «vai para Elecuente».";
   }
 
   async function askAI() {
@@ -216,7 +216,7 @@ window.EditorAICore = (() => {
           body: JSON.stringify({
             model: modelName,
             stream: false,
-            prompt: `És um editor 3D Mini-Blender dentro do jogo GTA Lisboa (Saldanha). Responde em 1 frase curta em Português Europeu e inclui uma ação simples se aplicável. Objeto selecionado: ${selectedObj ? selectedObj.name : "nenhum"}. Pedido do criador: ${text}`
+            prompt: `És um editor 3D Mini-Blender dentro do jogo Álbum Experimental (Saldanha, Lisboa). Responde em 1 frase curta em Português Europeu e inclui uma ação simples se aplicável. Objeto selecionado: ${selectedObj ? selectedObj.name : "nenhum"}. Pedido do criador: ${text}`
           })
         });
         if (res.ok) {

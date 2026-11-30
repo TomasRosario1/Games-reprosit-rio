@@ -1,9 +1,9 @@
 /* ============================================================================
-   ÁLBUM EXPERIMENTAL — VERSÃO B (BABYLON.JS · GTA III / IV LIBERTY NIGHT HD)
+   ÁLBUM EXPERIMENTAL — VERSÃO B (BABYLON.JS · Saldanha Noite Húmida)
    - Corrigido: BABYLON.HemisphericLight + Câmara Raycast Anti-Clipping
-   - Personagens REAIS descarregadas de GTA San Andreas:
+   - Personagens REAIS descarregadas de estilo clássico urbano:
        • emmet_andar.glb (Emmet articulado c/ animação esquelética 01_andar!)
-       • gta_sa_denise_robinson.glb (Denise Robinson real GTA SA!)
+       • personagem_f_base.glb (Denise Robinson real clássico!)
    - Frota 100% Modelos 3D Blender Reais (.glb/.gltf):
        • monza_sle_84_low_poly.glb + car_blender.glb + car.gltf + car_hatchback.gltf
        • motorbike_blender.glb + bicycle_blender.glb + scooter_blender.glb
@@ -15,7 +15,7 @@
 
   const TEX_BASE = "../assets/textures/";
   const PBR_BASE = "../assets/textures/pbr/";
-  const GTA_CHAR_BASE = "../assets/characters/gta/";
+  const BASE_CHAR_DIR = "../assets/characters/base/";
   const VEH_BASE = "../assets/vehicles/";
 
   const state = {
@@ -85,7 +85,7 @@
     modelRoot: null,
     walkGroup: null,
     armatureNode: null,
-    loco: window.GTALocomotion.createController(0.4),
+    loco: window.PlayerLocomotion.createController(0.4),
     pos: new BABYLON.Vector3(-25.4, 4.2, 7.6),
     velY: 0,
     yaw: 0.4,
@@ -256,9 +256,9 @@
     return wallMesh;
   }
 
-  // ---------- CÉU LIBERTY NIGHT + PENÍNSULA + AVENIDA HÚMIDA + ÁRVORES ----------
+  // ---------- CÉU Noite Húmida + PENÍNSULA + AVENIDA HÚMIDA + ÁRVORES ----------
   function buildSkyAndPeninsula() {
-    // Cúpula estrelada Liberty Night (gradiente limpo de alta resolução, sem manchas no GlowLayer!)
+    // Cúpula estrelada Noite Húmida (gradiente limpo de alta resolução, sem manchas no GlowLayer!)
     const skyDt = new BABYLON.DynamicTexture("skyB", { width: 1024, height: 512 }, scene, true);
     const sg = skyDt.getContext();
     const gr = sg.createLinearGradient(0, 0, 0, 512);
@@ -294,7 +294,7 @@
     const landMat = getImgMat(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 58, 62, { color: "#a4a8b2", spec: 0.14 });
     makeBox(360, 4.4, 390, landMat, 0, -2.2, -10, false);
 
-    // Avenida da República com ASFALTO FOTORREALISTA HÚMIDO (Asphalt010 + brilho especular GTA IV!)
+    // Avenida da República com ASFALTO FOTORREALISTA HÚMIDO (Asphalt010 + brilho especular clássico!)
     const wetAsphalt = getImgMat(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 45, { color: "#bcc4d0", spec: 0.55, specPower: 56 });
     const ave = BABYLON.MeshBuilder.CreateGround("avenida", { width: 22, height: 365 }, scene);
     ave.position.set(0, 0.03, -7.5); ave.material = wetAsphalt;
@@ -724,7 +724,7 @@
     blueCylinderMarker.position.set(-17.0, 0.95, -4.0);
   }
 
-  // ---------- CARREGAMENTO DOS MODELOS REAIS GTA SA + VEÍCULOS 3D BLENDER ----------
+  // ---------- CARREGAMENTO DOS MODELOS REAIS clássico + VEÍCULOS 3D BLENDER ----------
   async function loadContainerSafe(folder, file) {
     try {
       return await BABYLON.SceneLoader.LoadAssetContainerAsync(folder, file, scene);
@@ -782,7 +782,7 @@
     }
   }
 
-  function instantiateGTAChar(useDenise, tintHex, height, parentNode, volX = 1.0, volZ = 1.0, tintStrength = 0.28) {
+  function instantiateBaseChar(useDenise, tintHex, height, parentNode, volX = 1.0, volZ = 1.0, tintStrength = 0.28) {
     const c = (useDenise && containers.denise) ? containers.denise : (containers.emmet || containers.denise);
     if (!c) {
       const fb = BABYLON.MeshBuilder.CreateCylinder("fb", { diameter: 0.5, height: 1.75 }, scene);
@@ -810,7 +810,7 @@
     inner.scaling.x *= volX;
     inner.scaling.z *= volZ;
     inner.parent = holder;
-    // Tanto emmet_andar.glb como gta_sa_denise_robinson.glb têm frente nativa em +Z!
+    // Tanto emmet_andar.glb como personagem_f_base.glb têm frente nativa em +Z!
     holder.rotation.y = 0;
     holder.parent = parentNode;
 
@@ -826,8 +826,8 @@
     }
 
     // Capturar rig esquelético na pose neutra ANTES do AnimationGroup arrancar!
-    const rig = window.GTALocomotion
-      ? window.GTALocomotion.captureRigBabylon(inner, 0, true, BABYLON)
+    const rig = window.PlayerLocomotion
+      ? window.PlayerLocomotion.captureRigBabylon(inner, 0, true, BABYLON)
       : null;
 
     let walkGroup = null;
@@ -857,7 +857,7 @@
     if (player.modelRoot) { player.modelRoot.dispose(); player.modelRoot = null; }
     const useDenise = (protag.id === "samuka");
     const tint = protag.id === "nero" ? null : protag.accent;
-    const res = instantiateGTAChar(useDenise, tint, useDenise ? 1.76 : 1.82, player.root);
+    const res = instantiateBaseChar(useDenise, tint, useDenise ? 1.76 : 1.82, player.root);
     player.modelRoot = res.wrap;
     player.walkGroup = res.walkGroup;
     player.armatureNode = res.armatureNode;
@@ -880,7 +880,7 @@
       const prof = MP[sp.key] || { tint: null, tintStrength: 0.35, height: 1.8, volX: 1, volZ: 1 };
       const node = new BABYLON.TransformNode("mnpc_" + sp.key, scene);
       node.position.set(sp.x, 0.18, sp.z); node.rotation.y = sp.yaw;
-      const res = instantiateGTAChar(sp.denise, prof.tint, prof.height, node, prof.volX, prof.volZ, prof.tintStrength);
+      const res = instantiateBaseChar(sp.denise, prof.tint, prof.height, node, prof.volX, prof.volZ, prof.tintStrength);
       missionNpcs[sp.key] = { ...sp, node, walkGroup: res.walkGroup };
     });
 
@@ -892,7 +892,7 @@
       // Intercalar Homem/Mulher EM AMBOS os passeios (Oeste e Este)!
       const isFem = ((Math.floor(i / 2) + (i % 2)) % 2 === 1);
       const v = window.NPCVariants.getVariant(i, isFem);
-      const res = instantiateGTAChar(isFem, v.tint, v.height, node, v.volX, v.volZ, v.tintStrength);
+      const res = instantiateBaseChar(isFem, v.tint, v.height, node, v.volX, v.volZ, v.tintStrength);
       if (res.walkGroup) res.walkGroup.speedRatio = 1.05 * v.speedMult;
       npcs.push({
         name: `${isFem ? "Lisboeta" : "Saldanha"} #${i + 1} (${v.volumeLabel})`,
@@ -911,7 +911,7 @@
       node.setEnabled(initIn);
       const isFem = (((d % 4) + Math.floor(d / 4)) % 2 === 0);
       const v = window.NPCVariants.getVariant(d + 25, isFem);
-      const res = instantiateGTAChar(isFem, v.tint, v.height, node, v.volX, v.volZ, v.tintStrength);
+      const res = instantiateBaseChar(isFem, v.tint, v.height, node, v.volX, v.volZ, v.tintStrength);
       clubDancers.push({ node, model: res.wrap, homeX: spotX, homeZ: spotZ, walkGroup: res.walkGroup, phase: d * 0.8 });
     }
   }
@@ -980,10 +980,10 @@
   }
 
   async function preloadAllRealModels() {
-    UIShell.setLoading("Babylon.js a carregar Emmet & Denise (GTA SA) + Frota 3D Blender...");
+    UIShell.setLoading("Babylon.js a carregar personagens e frota 3D do Saldanha...");
     const [emmet, denise, monza, carB, carS, carH, moto, bici, scoot] = await Promise.all([
-      loadContainerSafe(GTA_CHAR_BASE, "emmet_andar.glb"),
-      loadContainerSafe(GTA_CHAR_BASE, "gta_sa_denise_robinson.glb"),
+      loadContainerSafe(BASE_CHAR_DIR, "personagem_m_andar.glb"),
+      loadContainerSafe(BASE_CHAR_DIR, "personagem_f_base.glb"),
       loadContainerSafe(VEH_BASE, "monza_sle_84_low_poly.glb"),
       loadContainerSafe(VEH_BASE, "car_blender.glb"),
       loadContainerSafe(VEH_BASE, "car.gltf"),
@@ -1072,7 +1072,7 @@
       pl.position.set(cx, 0.21, cz); pl.material = getColorMat("#1b1e28");
       const root = new BABYLON.TransformNode("tchar_" + i, scene);
       root.position.set(cx, 0.28, cz); root.rotation.y = Math.PI;
-      instantiateGTAChar(c.denise, c.tint, c.h, root, c.vx, c.vz, c.str);
+      instantiateBaseChar(c.denise, c.tint, c.h, root, c.vx, c.vz, c.str);
     });
 
     ["#ff6b35", "#c850ff", "#f2b705", "#38bdf8", "#2ed573"].forEach((col, i) => {
@@ -1218,7 +1218,7 @@
     state.punchCooldown = 0.28; state.fightTimer = 2.6; state.idleSeconds = 0;
     UIShell.setFightCrosshair(true);
     if (window.AudioEngine) window.AudioEngine.playPunch();
-    window.GTALocomotion.triggerMeleeLunge(player.loco, state.punchStep);
+    window.PlayerLocomotion.triggerMeleeLunge(player.loco, state.punchStep);
     const fwdX = Math.sin(player.yaw), fwdZ = Math.cos(player.yaw);
     for (const npc of npcs) {
       const dx = npc.pos.x - player.pos.x, dz = npc.pos.z - player.pos.z, dist = Math.hypot(dx, dz);
@@ -1331,11 +1331,11 @@
       player.root.position.copyFrom(player.pos);
       return;
     }
-    // Locomoção orgânica GTA (SA Swagger + IV Peso/Inércia + V Camadas Esqueléticas)
+    // Locomoção orgânica urbano (SA Swagger + IV Peso/Inércia + V Camadas Esqueléticas)
     const canvasEl = document.getElementById("game-canvas");
     const mouseActive = mouseDragging || (document.pointerLockElement === canvasEl);
     const hasFullRig = !!(player.rig && player.rig.hasBones);
-    const res = window.GTALocomotion.step(player.loco, {
+    const res = window.PlayerLocomotion.step(player.loco, {
       keys,
       camYaw,
       grounded: player.grounded,
@@ -1365,7 +1365,7 @@
     const fy = getFloorHeightAt(player.pos.x, player.pos.z, player.pos.y);
     if (player.pos.y <= fy) { player.pos.y = fy; player.velY = 0; player.grounded = true; }
 
-    // Sincronizar animação esquelética sem congelar a meio do passo (camadas GTA aplicadas em onAfterAnimations!)
+    // Sincronizar animação esquelética sem congelar a meio do passo (camadas urbano aplicadas em onAfterAnimations!)
     if (player.walkGroup) {
       player.walkGroup.speedRatio = player.loco.animSpeed;
     }
@@ -1422,7 +1422,7 @@
         const dm = hb ? 1.68 : 1.0;
         v.yaw += steerIn * 1.95 * dm * tf * dt;
 
-        // Suspensão corporal GTA IV mais pronunciada
+        // Suspensão corporal clássico mais pronunciada
         v.roll += (-steerIn * Math.min(0.15, Math.abs(v.speed) * 0.0072) * dm - v.roll) * Math.min(1, dt * 7);
         v.pitch += (-throttle * 0.062 - v.pitch) * Math.min(1, dt * 7);
         v.bodyHolder.rotation.z = v.roll; v.bodyHolder.rotation.x = v.pitch;
@@ -1558,7 +1558,7 @@
         : inG ? "Garagem do Videoclip"
         : (player.pos.x > 64 && player.pos.z > 46 && player.pos.z < 98) ? "Parque de Testes · Saldanha"
         : Math.hypot(player.pos.x, player.pos.z - 72) < 28 ? "Praça Duque de Saldanha"
-        : "Avenida da República · Liberty Night";
+        : "Avenida da República · Saldanha";
     }
 
     if (ceilingFanNode) ceilingFanNode.rotation.y += dt * 3.4;
@@ -1681,7 +1681,7 @@
         state.elevatorFloor = sp.y > 2 ? 1 : 0; state.elevatorY = sp.y > 2 ? 4.2 : 0;
       },
       adjustLighting(delta) { state.ambientBoost = Math.max(-0.16, Math.min(0.45, state.ambientBoost + delta)); },
-      exportCustomizations() { return { version: "B-BabylonJS-GTAHD", exportedAt: new Date().toISOString(), objects: editableObjects.slice(-40).map(serializeEd) }; }
+      exportCustomizations() { return { version: "B-BabylonJS-Saldanha", exportedAt: new Date().toISOString(), objects: editableObjects.slice(-40).map(serializeEd) }; }
     };
   }
 
@@ -1689,7 +1689,7 @@
   async function init() {
     UIShell.mount({
       version: "B",
-      engineLabel: "Babylon.js · GTA III / IV Liberty Night HD (GlowLayer + Emmet & Denise)",
+      engineLabel: "Babylon.js · Saldanha Noite Húmida (GlowLayer 3D)",
       onStoryStart: (storyId) => {
         const p = window.MissionsData.PROTAGONISTS.find(x => x.id === storyId) || window.MissionsData.PROTAGONISTS[0];
         state.protagonist = p;
@@ -1706,7 +1706,7 @@
     });
 
     // Criar Babylon WebGL + Casa 1.º Direito SINCRONAMENTE antes de qualquer await (evita corrida na web!)
-    window.FiltersSystem.loadSaved("ps2_gta3");
+    window.FiltersSystem.loadSaved("noite_azul_humida");
     UIShell.syncFilterUI();
 
     const canvas = document.getElementById("game-canvas");
@@ -1735,13 +1735,13 @@
     window.AudioEngine.loadPlaylist().catch(() => {});
     scene = new BABYLON.Scene(engine);
     scene.useRightHandedSystem = true;
-    // Camadas esqueléticas procedurais GTA (repor antes das animações -> aplicar logo após o AnimationGroup!)
+    // Camadas esqueléticas procedurais urbano (repor antes das animações -> aplicar logo após o AnimationGroup!)
     scene.onBeforeAnimationsObservable.add(() => {
-      if (player.rig && window.GTALocomotion) window.GTALocomotion.resetRigBabylon(player.rig);
+      if (player.rig && window.PlayerLocomotion) window.PlayerLocomotion.resetRigBabylon(player.rig);
     });
     scene.onAfterAnimationsObservable.add(() => {
-      if (player.rig && window.GTALocomotion && state.started && !state.drivingVehicle) {
-        window.GTALocomotion.applyProceduralRigBabylon(player.rig, player.loco, BABYLON);
+      if (player.rig && window.PlayerLocomotion && state.started && !state.drivingVehicle) {
+        window.PlayerLocomotion.applyProceduralRigBabylon(player.rig, player.loco, BABYLON);
       }
     });
     scene.clearColor = new BABYLON.Color4(0.03, 0.045, 0.075, 1.0);
@@ -1869,7 +1869,7 @@
       if (e.code === "KeyM" && state.started && !UIShell.isPaused()) { UIShell.setPause(true, "musicas", false); return; }
       if (e.code === "KeyE") handleInteractE();
       if (e.code === "KeyF") handleVehicleToggleF();
-      if (e.code === "KeyC" && !e.repeat && state.started && !state.drivingVehicle && !UIShell.isPaused()) window.GTALocomotion.toggleCrouch(player.loco);
+      if (e.code === "KeyC" && !e.repeat && state.started && !state.drivingVehicle && !UIShell.isPaused()) window.PlayerLocomotion.toggleCrouch(player.loco);
       if (e.code === "KeyH" && state.drivingVehicle && window.AudioEngine) window.AudioEngine.playHorn();
     });
     window.addEventListener("keyup", (e) => { setKeyFlag(e, false); });

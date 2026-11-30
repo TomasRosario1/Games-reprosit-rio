@@ -1,5 +1,5 @@
 /* ============================================================================
-   UI SHELL COMPARTILHADO — MONTA ECRÃ 4:3, GTA IV START, HUD, PAUSA & EDITOR
+   UI SHELL COMPARTILHADO — MONTA ECRÃ 4:3, clássico START, HUD, PAUSA & EDITOR
    ============================================================================ */
 window.UIShell = (() => {
   let activeMissionId = 1;
@@ -11,7 +11,7 @@ window.UIShell = (() => {
 
   function mount(opts = {}) {
     const versionCode = opts.version || "A";
-    const engineLabel = opts.engineLabel || "Three.js · GTA San Andreas PS2";
+    const engineLabel = opts.engineLabel || "Three.js · Lisboa Noturna";
     onGraphicsChange = opts.onGraphicsChange || null;
     onStoryStart = opts.onStoryStart || null;
     onResumeCallback = opts.onResume || null;
@@ -50,7 +50,7 @@ window.UIShell = (() => {
       <div id="filter-scanlines"></div>
       <div id="filter-vignette"></div>
 
-      <!-- ECRÃ INICIAL — GTA IV EPISODES FROM LIBERTY CITY (4 PAINÉIS) -->
+      <!-- ECRÃ INICIAL — Ecrã Inicial 4 Artistas (4 PAINÉIS) -->
       <div id="start-screen">
         <div class="start-topbar">
           <div class="brand-block">
@@ -66,12 +66,12 @@ window.UIShell = (() => {
         </div>
         <div class="story-panels">${panelsHTML}</div>
         <div class="start-footer">
-          <span>Formato <strong>4:3 PS2</strong> · Tipografia <strong>Helvetica</strong> · Modelos 3D Reais (.glb) + Mapa <strong>Saldenha.osm</strong></span>
+          <span>Formato <strong>4:3 Clássico</strong> · Tipografia <strong>Helvetica</strong> · Modelos 3D Reais (.glb) + Mapa <strong>Saldenha.osm</strong></span>
           <span><strong>ESC</strong> Pausa/Briefing · <strong>F10</strong> Mini-Blender + IA · <strong>E</strong> Interagir · <strong>F</strong> Entrar Carro</span>
         </div>
       </div>
 
-      <!-- HUD IN-GAME (GTA IV + CAIXA ITEM GTA SA + RADAR GTA SA) -->
+      <!-- HUD IN-GAME (ESTATÍSTICAS, CAIXA DE ITEM E RADAR CIRCULAR) -->
       <div id="hud-layer">
         <div id="interaction-prompt"></div>
 
@@ -86,7 +86,7 @@ window.UIShell = (() => {
               <div class="hud-bar-wrap stamina"><div id="hud-stamina-fill" class="hud-bar-fill"></div></div>
               <div id="hud-money" class="hud-money">€000000050</div>
             </div>
-            <div class="hud-item-box" title="Item Equipado (Estilo GTA San Andreas)">
+            <div class="hud-item-box" title="Item Equipado">
               <div id="hud-item-icon" class="hud-item-icon">✊</div>
               <div id="hud-item-label" class="hud-item-label">Punho</div>
             </div>
@@ -130,16 +130,16 @@ window.UIShell = (() => {
         <div id="rhythm-setup">
           <div class="rhythm-header">
             <h2 id="rhythm-mode-title">Modo 5 Pistas</h2>
-            <button id="rhythm-close-btn" class="gta-btn">Sair</button>
+            <button id="rhythm-close-btn" class="ui-btn">Sair</button>
           </div>
-          <div class="gta-field">
+          <div class="ui-field">
             <label>Escolhe a Música (com pré-escuta)</label>
             <div style="display:flex; gap:6px;">
               <select id="rhythm-track-select"></select>
-              <button id="rhythm-preview-btn" class="gta-btn">Ouvir</button>
+              <button id="rhythm-preview-btn" class="ui-btn">Ouvir</button>
             </div>
           </div>
-          <div class="gta-field">
+          <div class="ui-field">
             <label>Dificuldade</label>
             <select id="rhythm-diff-select">
               <option value="facil">Fácil (Aquecimento)</option>
@@ -147,10 +147,10 @@ window.UIShell = (() => {
               <option value="dificil">Difícil (Modo Solo + Acordes)</option>
             </select>
           </div>
-          <div class="gta-card" style="margin-top:10px;">
+          <div class="ui-card" style="margin-top:10px;">
             <p>Teclas das 5 Pistas: <span style="color:#ff4757">D</span> · <span style="color:#f2b705">F</span> · <span style="color:#c850ff">G</span> · <span style="color:#2ed573">J</span> · <span style="color:#1e90ff">K</span></p>
           </div>
-          <button id="rhythm-start-btn" class="gta-btn primary" style="width:100%; padding:10px;">Começar Atuação</button>
+          <button id="rhythm-start-btn" class="ui-btn primary" style="width:100%; padding:10px;">Começar Atuação</button>
         </div>
         <div id="rhythm-play-stage" class="rhythm-play-stage">
           <div class="rhythm-hud-bar">
@@ -158,7 +158,7 @@ window.UIShell = (() => {
             <span id="rhythm-combo">Combo: x0</span>
             <span id="rhythm-crowd">Público: 8/22</span>
             <span id="rhythm-time">28s</span>
-            <button id="rhythm-abort-btn" class="gta-btn">Parar</button>
+            <button id="rhythm-abort-btn" class="ui-btn">Parar</button>
           </div>
           <canvas id="rhythm-canvas"></canvas>
         </div>
@@ -169,8 +169,8 @@ window.UIShell = (() => {
         <div class="pause-header">
           <div class="pause-title">Menu · Álbum Experimental (Versão ${versionCode})</div>
           <div style="display:flex; gap:6px;">
-            <button id="pause-live-toggle" class="gta-btn">Vista 3D Ao Vivo</button>
-            <button id="pause-resume-btn" class="gta-btn primary">Retomar [ESC]</button>
+            <button id="pause-live-toggle" class="ui-btn">Vista 3D Ao Vivo</button>
+            <button id="pause-resume-btn" class="ui-btn primary">Retomar [ESC]</button>
           </div>
         </div>
         <div class="pause-tabs">
@@ -184,46 +184,46 @@ window.UIShell = (() => {
         <div class="pause-body">
           <!-- TAB BRIEFING -->
           <div class="tab-pane active" id="tab-briefing">
-            <div class="gta-card">
+            <div class="ui-card">
               <h3 id="brief-title">Missão 1 · Noite no Music Box</h3>
               <p id="brief-summary" style="margin-bottom:8px;"></p>
               <ul id="brief-steps" style="padding-left:18px; margin-bottom:8px;"></ul>
               <p id="brief-tip" style="color:#f2b705;"></p>
             </div>
-            <div class="gta-card">
+            <div class="ui-card">
               <h3>Ações Rápidas & História</h3>
               <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                <button class="gta-btn" id="btn-switch-story">Trocar Protagonista</button>
-                <button class="gta-btn" data-tp="testes" style="border-color:#2ed573; color:#86efac;">TP Parque de Testes (No Mapa)</button>
-                <a class="gta-btn" href="../sandbox/index.html" style="text-decoration:none; border-color:#2ed573; color:#86efac;">Sítio de Testes Completo (Sandbox)</a>
-                <a class="gta-btn" href="${otherUrl}" style="text-decoration:none;">${otherLabel}</a>
-                <a class="gta-btn" href="../index.html" style="text-decoration:none;">Portal das 2 Versões</a>
+                <button class="ui-btn" id="btn-switch-story">Trocar Protagonista</button>
+                <button class="ui-btn" data-tp="testes" style="border-color:#2ed573; color:#86efac;">TP Parque de Testes (No Mapa)</button>
+                <a class="ui-btn" href="../sandbox/index.html" style="text-decoration:none; border-color:#2ed573; color:#86efac;">Sítio de Testes Completo (Sandbox)</a>
+                <a class="ui-btn" href="${otherUrl}" style="text-decoration:none;">${otherLabel}</a>
+                <a class="ui-btn" href="../index.html" style="text-decoration:none;">Portal das 2 Versões</a>
               </div>
             </div>
           </div>
 
           <!-- TAB MINI-BLENDER + IA -->
           <div class="tab-pane" id="tab-editor">
-            <div class="gta-card">
+            <div class="ui-card">
               <h3>Objeto Selecionado (clica no cenário 3D em Vista Ao Vivo)</h3>
               <p id="ed-selected-name" style="color:#f2b705; margin-bottom:8px;">Nenhum (ativa "Vista 3D Ao Vivo" e clica num objeto)</p>
-              <div class="gta-grid-3">
-                <div class="gta-field"><label>Pos X</label><input id="ed-pos-x" type="number" step="0.5" value="0"></div>
-                <div class="gta-field"><label>Pos Y</label><input id="ed-pos-y" type="number" step="0.5" value="0"></div>
-                <div class="gta-field"><label>Pos Z</label><input id="ed-pos-z" type="number" step="0.5" value="0"></div>
-                <div class="gta-field"><label>Escala X</label><input id="ed-scl-x" type="number" step="0.1" value="1"></div>
-                <div class="gta-field"><label>Escala Y</label><input id="ed-scl-y" type="number" step="0.1" value="1"></div>
-                <div class="gta-field"><label>Escala Z</label><input id="ed-scl-z" type="number" step="0.1" value="1"></div>
+              <div class="ui-grid-3">
+                <div class="ui-field"><label>Pos X</label><input id="ed-pos-x" type="number" step="0.5" value="0"></div>
+                <div class="ui-field"><label>Pos Y</label><input id="ed-pos-y" type="number" step="0.5" value="0"></div>
+                <div class="ui-field"><label>Pos Z</label><input id="ed-pos-z" type="number" step="0.5" value="0"></div>
+                <div class="ui-field"><label>Escala X</label><input id="ed-scl-x" type="number" step="0.1" value="1"></div>
+                <div class="ui-field"><label>Escala Y</label><input id="ed-scl-y" type="number" step="0.1" value="1"></div>
+                <div class="ui-field"><label>Escala Z</label><input id="ed-scl-z" type="number" step="0.1" value="1"></div>
               </div>
               <div style="display:flex; gap:6px; align-items:center; margin-top:6px;">
                 <input id="ed-color" type="color" value="#f2b705" style="width:42px; height:30px; background:none; border:1px solid rgba(255,255,255,0.2);">
-                <button id="ed-apply-btn" class="gta-btn primary">Aplicar</button>
-                <button id="ed-undo-btn" class="gta-btn">Undo</button>
-                <button id="ed-delete-btn" class="gta-btn danger">Eliminar</button>
+                <button id="ed-apply-btn" class="ui-btn primary">Aplicar</button>
+                <button id="ed-undo-btn" class="ui-btn">Undo</button>
+                <button id="ed-delete-btn" class="ui-btn danger">Eliminar</button>
               </div>
             </div>
 
-            <div class="gta-card">
+            <div class="ui-card">
               <h3>Criar Objeto à Frente da Câmara</h3>
               <div style="display:flex; gap:6px; margin-bottom:8px;">
                 <select id="ed-spawn-kind">
@@ -238,26 +238,26 @@ window.UIShell = (() => {
                   <option value="arvore">Árvore da Avenida</option>
                   <option value="banco">Banco de Calçada</option>
                 </select>
-                <button id="ed-spawn-btn" class="gta-btn primary">Criar</button>
+                <button id="ed-spawn-btn" class="ui-btn primary">Criar</button>
               </div>
               <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                <button class="gta-btn" data-tp="casa">TP Casa (1.º Dir)</button>
-                <button class="gta-btn" data-tp="musicbox">TP Music Box</button>
-                <button class="gta-btn" data-tp="elecuente">TP Elecuente</button>
-                <button class="gta-btn" data-tp="garagem">TP Garagem</button>
-                <button class="gta-btn" data-tp="rotunda">TP Rotunda</button>
-                <button class="gta-btn" data-tp="testes" style="border-color:#2ed573; color:#86efac;">TP Parque Testes</button>
-                <button id="ed-save-btn" class="gta-btn">Guardar Local</button>
-                <button id="ed-export-btn" class="gta-btn">Exportar JSON</button>
+                <button class="ui-btn" data-tp="casa">TP Casa (1.º Dir)</button>
+                <button class="ui-btn" data-tp="musicbox">TP Music Box</button>
+                <button class="ui-btn" data-tp="elecuente">TP Elecuente</button>
+                <button class="ui-btn" data-tp="garagem">TP Garagem</button>
+                <button class="ui-btn" data-tp="rotunda">TP Rotunda</button>
+                <button class="ui-btn" data-tp="testes" style="border-color:#2ed573; color:#86efac;">TP Parque Testes</button>
+                <button id="ed-save-btn" class="ui-btn">Guardar Local</button>
+                <button id="ed-export-btn" class="ui-btn">Exportar JSON</button>
               </div>
             </div>
 
-            <div class="gta-card">
+            <div class="ui-card">
               <h3>Assistente IA (Local + Ollama RX 7600 XT)</h3>
               <div id="ai-chat-log"></div>
               <div style="display:flex; gap:6px; margin-bottom:6px;">
-                <input id="ai-prompt-input" type="text" placeholder="Ex: cria um táxi / pinta de rosa / filtro PS1 / vai para garagem">
-                <button id="ai-send-btn" class="gta-btn primary">Enviar</button>
+                <input id="ai-prompt-input" type="text" placeholder="Ex: cria um táxi / pinta de rosa / filtro retro / vai para garagem">
+                <button id="ai-send-btn" class="ui-btn primary">Enviar</button>
               </div>
               <div style="display:flex; align-items:center; gap:8px; font-size:11px;">
                 <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
@@ -270,26 +270,26 @@ window.UIShell = (() => {
 
           <!-- TAB GRÁFICOS / LOD -->
           <div class="tab-pane" id="tab-graficos">
-            <div class="gta-card">
-              <h3>Definições Gráficas Estilo GTA</h3>
-              <div class="gta-grid-3" style="margin-bottom:10px;">
-                <button class="gta-btn" data-gfx-preset="low">Baixo (Portátil)</button>
-                <button class="gta-btn primary" data-gfx-preset="med">Médio (PS2+)</button>
-                <button class="gta-btn" data-gfx-preset="high">Alto (RX 7600 XT)</button>
+            <div class="ui-card">
+              <h3>Definições Gráficas</h3>
+              <div class="ui-grid-3" style="margin-bottom:10px;">
+                <button class="ui-btn" data-gfx-preset="low">Baixo (Portátil)</button>
+                <button class="ui-btn primary" data-gfx-preset="med">Médio (Clássico)</button>
+                <button class="ui-btn" data-gfx-preset="high">Alto (RX 7600 XT)</button>
               </div>
-              <div class="gta-field">
+              <div class="ui-field">
                 <label><span>Escala de Resolução</span><span id="gfx-res-val">100%</span></label>
                 <input id="gfx-res" type="range" min="0.5" max="1.5" step="0.1" value="1.0">
               </div>
-              <div class="gta-field">
+              <div class="ui-field">
                 <label><span>Distância LOD / Neblina (Fog)</span><span id="gfx-lod-val">185m</span></label>
                 <input id="gfx-lod" type="range" min="80" max="320" step="10" value="185">
               </div>
-              <div class="gta-field">
+              <div class="ui-field">
                 <label><span>Raio Personalidade NPCs</span><span id="gfx-npc-radius-val">50m</span></label>
                 <input id="gfx-npc-radius" type="range" min="20" max="100" step="5" value="50">
               </div>
-              <div class="gta-field">
+              <div class="ui-field">
                 <label><span>Volume Geral</span><span id="gfx-vol-val">72%</span></label>
                 <input id="gfx-vol" type="range" min="0" max="1" step="0.05" value="0.72">
               </div>
@@ -302,25 +302,25 @@ window.UIShell = (() => {
 
           <!-- TAB 22 FILTROS -->
           <div class="tab-pane" id="tab-filtros">
-            <div class="gta-card">
-              <h3>22 Filtros Visuais (PS1 · PS2 · Xbox 360 · CRT · Banda)</h3>
+            <div class="ui-card">
+              <h3>22 Filtros Visuais (Clássico · Retro · Lisboa · Banda · Cinema)</h3>
               <div class="filter-grid">${filtersHTML}</div>
-              <div class="gta-field">
+              <div class="ui-field">
                 <label><span>Intensidade do Filtro</span><span id="flt-int-val">100%</span></label>
                 <input id="flt-int" type="range" min="0" max="1" step="0.05" value="1">
               </div>
-              <div class="gta-grid-2">
-                <div class="gta-field"><label>Contraste</label><input id="flt-con" type="range" min="0.7" max="1.6" step="0.02" value="1.14"></div>
-                <div class="gta-field"><label>Saturação</label><input id="flt-sat" type="range" min="0" max="1.8" step="0.02" value="1.18"></div>
-                <div class="gta-field"><label>Brilho</label><input id="flt-bri" type="range" min="0.7" max="1.35" step="0.02" value="1.02"></div>
-                <div class="gta-field"><label>Scanlines CRT</label><input id="flt-scn" type="range" min="0" max="0.6" step="0.02" value="0.14"></div>
+              <div class="ui-grid-2">
+                <div class="ui-field"><label>Contraste</label><input id="flt-con" type="range" min="0.7" max="1.6" step="0.02" value="1.14"></div>
+                <div class="ui-field"><label>Saturação</label><input id="flt-sat" type="range" min="0" max="1.8" step="0.02" value="1.18"></div>
+                <div class="ui-field"><label>Brilho</label><input id="flt-bri" type="range" min="0.7" max="1.35" step="0.02" value="1.02"></div>
+                <div class="ui-field"><label>Scanlines CRT</label><input id="flt-scn" type="range" min="0" max="0.6" step="0.02" value="0.14"></div>
               </div>
             </div>
           </div>
 
           <!-- TAB MÚSICAS MP3 -->
           <div class="tab-pane" id="tab-musicas">
-            <div class="gta-card">
+            <div class="ui-card">
               <h3>Playlist Real (/musicas + Carregar MP3 Local)</h3>
               <div id="music-playlist-list" style="margin-bottom:10px;"></div>
               <input id="music-upload-input" type="file" accept="audio/*" multiple style="font-size:12px; color:#fff;">
@@ -330,13 +330,13 @@ window.UIShell = (() => {
 
           <!-- TAB CONTROLOS -->
           <div class="tab-pane" id="tab-controlos">
-            <div class="gta-card">
-              <h3>Controlos Estilo GTA San Andreas</h3>
-              <div class="gta-grid-2">
+            <div class="ui-card">
+              <h3>Controlos do Jogo</h3>
+              <div class="ui-grid-2">
                 <p><strong>W A S D</strong> — Correr (Jog) / Conduzir</p>
-                <p><strong>Alt</strong> — Andar Calmo (Ginga GTA)</p>
-                <p><strong>Shift / Shift ×2</strong> — Sprint / Tap-Sprint CJ</p>
-                <p><strong>C</strong> — Agachar / Stealth (Crouch)</p>
+                <p><strong>Alt</strong> — Andar Calmo (Ginga Urbana)</p>
+                <p><strong>Shift / Shift ×2</strong> — Sprint / Corrida Rápida</p>
+                <p><strong>C</strong> — Agachar / Furtivo</p>
                 <p><strong>Espaço</strong> — Saltar / Travão de Mão (Drift)</p>
                 <p><strong>Rato (Clique)</strong> — Combo 4 Socos (Modo Luta)</p>
                 <p><strong>E</strong> — Interagir / Falar / Elevador / Piano / Palco</p>
@@ -531,7 +531,7 @@ window.UIShell = (() => {
     box.innerHTML = list.map((t, i) => `
       <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; margin-bottom:4px; background:rgba(255,255,255,${i === cur ? "0.14" : "0.04"}); border:1px solid rgba(255,255,255,0.1);">
         <span style="font-size:12px;">${i + 1}. ${t.title} <small style="color:#f2b705;">(${t.source})</small></span>
-        <button class="gta-btn" data-play-track="${i}">Tocar</button>
+        <button class="ui-btn" data-play-track="${i}">Tocar</button>
       </div>
     `).join("");
     box.querySelectorAll("[data-play-track]").forEach(b => {
@@ -641,7 +641,7 @@ window.UIShell = (() => {
     }
   }
 
-  // Radar circular estilo GTA San Andreas com 1.ª letra dos locais (C, M, E, G)
+  // Radar circular estilo estilo clássico urbano com 1.ª letra dos locais (C, M, E, G)
   function drawRadar(playerPos, camYaw, targetPos, vehicles = [], npcs = []) {
     const canvas = document.getElementById("radar-canvas");
     if (!canvas) return;
@@ -653,7 +653,7 @@ window.UIShell = (() => {
     const scale = 0.72; // px por metro
 
     ctx.clearRect(0, 0, w, h);
-    // Água da península (tons clássicos sóbrios de mapa GTA San Andreas)
+    // Água da península (tons clássicos sóbrios de mapa estilo clássico urbano)
     ctx.fillStyle = "#223447";
     ctx.fillRect(0, 0, w, h);
 
@@ -666,12 +666,12 @@ window.UIShell = (() => {
       y: (wz - playerPos.z) * scale
     });
 
-    // Península de terra (cinzento urbano GTA SA)
+    // Península de terra (cinzento urbano clássico)
     const pTL = toLocal(-175, -200);
     ctx.fillStyle = "#3c4046";
     ctx.fillRect(pTL.x, pTL.y, 350 * scale, 385 * scale);
 
-    // Quarteirões urbanos subtis de Saldanha (efeito mapa GTA SA)
+    // Quarteirões urbanos subtis de Saldanha (efeito mapa clássico)
     ctx.fillStyle = "#30343a";
     [
       [-150, -175, 118, 66], [32, -175, 118, 66],
@@ -684,7 +684,7 @@ window.UIShell = (() => {
       ctx.fillRect(b.x, b.y, bw * scale, bd * scale);
     });
 
-    // Ruas transversais com rebordo preto fino estilo GTA SA
+    // Ruas transversais com rebordo preto fino estilo clássico
     [-102, -63, -17, 0, 72].forEach(rz => {
       const rL = toLocal(-160, rz - 4.8);
       ctx.fillStyle = "#181a1e";
@@ -694,7 +694,7 @@ window.UIShell = (() => {
       ctx.fillRect(rIn.x, rIn.y, 320 * scale, 7.6 * scale);
     });
 
-    // Avenida da República (4 faixas com rebordo preto estilo GTA SA)
+    // Avenida da República (4 faixas com rebordo preto estilo clássico)
     const avOuter = toLocal(-12.2, -185);
     ctx.fillStyle = "#181a1e";
     ctx.fillRect(avOuter.x, avOuter.y, 24.4 * scale, 350 * scale);
@@ -735,7 +735,7 @@ window.UIShell = (() => {
       ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
     }
 
-    // Ícones 100% PRETO E BRANCO SEM QUADRADOS — apenas o delinear preto à volta da própria silhueta (estilo GTA SA!)
+    // Ícones 100% PRETO E BRANCO SEM QUADRADOS — apenas o delinear preto à volta da própria silhueta (estilo clássico!)
     const drawPoiSymbol = (icon) => {
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
@@ -822,7 +822,7 @@ window.UIShell = (() => {
         ctx.lineWidth = 1.7;
         traceStems(); ctx.stroke();
       } else if (icon === "garage") {
-        // Garagem (Chave inglesa branca delineada a preto — estilo GTA SA)
+        // Garagem (Chave inglesa branca delineada a preto — estilo clássico)
         ctx.save();
         ctx.rotate(-Math.PI / 4);
         const traceWrench = () => {
@@ -877,7 +877,7 @@ window.UIShell = (() => {
       ctx.restore();
     }
 
-    // Missão ativa — LETRA SOLTA BRANCA COM CONTORNO PRETO ESPESSO (100% estilo GTA San Andreas!)
+    // Missão ativa — LETRA SOLTA BRANCA COM CONTORNO PRETO ESPESSO (100% estilo estilo clássico urbano!)
     if (targetPos) {
       let tx = (targetPos.x - playerPos.x) * scale;
       let ty = (targetPos.z - playerPos.z) * scale;
@@ -902,7 +902,7 @@ window.UIShell = (() => {
       ctx.restore();
     }
 
-    // Marcador Norte "N" real do GTA San Andreas — letra N branca com delinear preto a rodar no aro!
+    // Marcador Norte "N" real do estilo clássico urbano — letra N branca com delinear preto a rodar no aro!
     ctx.save();
     ctx.translate(0, -61);
     ctx.rotate(camYaw);
@@ -919,7 +919,7 @@ window.UIShell = (() => {
 
     ctx.restore();
 
-    // Seta central do jogador (branca pura com contorno preto espesso estilo GTA San Andreas)
+    // Seta central do jogador (branca pura com contorno preto espesso estilo estilo clássico urbano)
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#000000";
     ctx.lineWidth = 2.0;

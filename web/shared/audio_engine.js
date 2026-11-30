@@ -1,5 +1,5 @@
 /* ============================================================================
-   AUDIO ENGINE — PLAYLIST REAL (.OGG/.MP3), INDEXEDDB, SOM ESPACIAL, SFX GTA
+   AUDIO ENGINE — PLAYLIST REAL (.OGG/.MP3), INDEXEDDB, SOM ESPACIAL, SFX urbano
    ============================================================================ */
 window.AudioEngine = (() => {
   const DB_NAME = "AlbumExperimentalAudioDB";
@@ -271,7 +271,7 @@ window.AudioEngine = (() => {
   }
 
   function playMissionPassed() {
-    // Acorde nostálgico estilo GTA Mission Passed
+    // Acorde nostálgico estilo urbano Mission Passed
     const notes = [261.6, 329.6, 392.0, 523.3, 659.3];
     notes.forEach((f, i) => {
       setTimeout(() => tone(f, 0.55, "triangle", 0.2), i * 115);

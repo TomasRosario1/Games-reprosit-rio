@@ -1,8 +1,8 @@
 /* ============================================================================
-   PROTAGONISTAS, 3 MISSÕES, 6 CUTSCENES (5 ÂNGULOS GTA DE REFERÊNCIA) & BRIEFING
+   PROTAGONISTAS, 3 MISSÕES, 6 CUTSCENES (5 ÂNGULOS urbano DE REFERÊNCIA) & BRIEFING
    ============================================================================ */
 window.MissionsData = (() => {
-  // 4 Protagonistas — GTA IV Episodes style (DJ Samuka com cor-de-rosa!)
+  // 4 Protagonistas — 4 Artistas (DJ Samuka com cor-de-rosa!)
   const PROTAGONISTS = [
     {
       id: "nero",
@@ -39,11 +39,11 @@ window.MissionsData = (() => {
   ];
 
   // Missões (idênticas para os 4 artistas)
-  // Cada cutscene referencia explicitamente os 5 enquadramentos GTA enviados pelo utilizador:
-  //   ref1_low_sky      -> Plano contrapicado céu/silhuetas (CJ & Sweet)
-  //   ref2_ots_car      -> Plano ombro / esplanada / interior carro (GTA III/VC/SA/IV/V)
-  //   ref3_face_two     -> Plano médio frente-a-frente intenso (Tenpenny & CJ)
-  //   ref4_high_wide    -> Plano aberto alto de interior/local (Vice City: The Job)
+  // Cada cutscene referencia explicitamente os 5 enquadramentos urbano enviados pelo utilizador:
+  //   ref1_low_sky      -> Plano contrapicado céu/silhuetas (urbano & Sweet)
+  //   ref2_ots_car      -> Plano ombro / esplanada / interior carro (planos cinematográficos clássicos)
+  //   ref3_face_two     -> Plano médio frente-a-frente intenso (Tenpenny & urbano)
+  //   ref4_high_wide    -> Plano aberto alto de interior/local (plano aberto elevado)
   //   ref5_fg_depth     -> Plano com objeto em primeiro plano a dar profundidade (SA: Key to Her Heart)
   const MISSIONS = [
     {
@@ -262,7 +262,7 @@ window.MissionsData = (() => {
     }
   ];
 
-  // Locais no Radar — SIGNOS vetoriais estilo GTA San Andreas (Casa, Bares, Discoteca, Garagem, Parque Testes)
+  // Locais no Radar — SIGNOS vetoriais estilo estilo clássico urbano (Casa, Bares, Discoteca, Garagem, Parque Testes)
   // As Missões usam LETRAS (A, P, R / M, E, G) em vez de ponto azul!
   const RADAR_POIS = [
     { icon: "house",  name: "Casa (1.º Direito)",   x: -28, z: 0,    color: "#2ed573" },

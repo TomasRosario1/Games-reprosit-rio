@@ -1,23 +1,23 @@
 /* ============================================================================
-   GTA LOCOMOTION & PROCEDURAL RIG ENGINE v2 — INSPIRADO EM GTA SA · GTA IV · GTA V
+   urbano LOCOMOTION & PROCEDURAL RIG ENGINE v2 — INSPIRADO EM física urbana orgânica
    Pesquisa aplicada diretamente na física e nos ossos reais dos modelos (.glb):
-     1. Peso & Inércia (GTA IV Euphoria / GTA V RAGE):
+     1. Peso & Inércia (clássico Euphoria / clássico RAGE):
         • Curva de aceleração orgânica com antecipação no arranque (push-off)
         • Desaceleração com passos de assentamento (settle steps) e inclinação atrás
         • Molas físicas de 2.ª ordem (Hooke spring-damper) com massa e assentamento real
         • Raio de viragem dinâmico por velocidade + Pivot de 180° com pé plantado
         • Fadiga / respiração ofegante pós-sprint (peito sobe e desce com mais intensidade)
      2. Camadas Esqueléticas Procedurais (elimina o tronco rígido dos clips .glb!):
-        • Pelvis: balanço lateral de ancas (swagger GTA SA) + queda vertical a cada passada
+        • Pelvis: balanço lateral de ancas (swagger clássico) + queda vertical a cada passada
         • Spine + Chest: contra-rotação dos ombros, lag/lead nas curvas, postura por andamento
           (Walk relaxado ligeiramente recuado · Jog atlético · Sprint agressivo · Travagem atrás)
-        • Neck + Head: olhar procedural GTA (antecipa curvas, segue câmara, olha a rua em idle)
+        • Neck + Head: olhar procedural urbano (antecipa curvas, segue câmara, olha a rua em idle)
         • Braços: relaxados no idle (sem congelar a meio do passo!), bombeamento de cotovelos
           em sprint e reflexo de equilíbrio (Euphoria) em travagens 180° e saltos
         • Pernas: agachamento real dobrando joelhos, absorção elástica na aterragem e salto!
      3. 100% centrado no pivô (X=0, Z=0) — compatível com Three.js e Babylon.js!
    ============================================================================ */
-window.GTALocomotion = (() => {
+window.PlayerLocomotion = (() => {
   "use strict";
 
   function wrapAngle(a) {
@@ -82,7 +82,7 @@ window.GTALocomotion = (() => {
       moveBlend: 0,
       mode: "idle",
 
-      // Molas físicas 2.ª ordem para postura orgânica e peso real (GTA IV / GTA V)
+      // Molas físicas 2.ª ordem para postura orgânica e peso real (física orgânica)
       pitchS: makeSpring(0),
       rollS: makeSpring(0),
       twistS: makeSpring(0),
@@ -157,7 +157,7 @@ window.GTALocomotion = (() => {
   }
 
   /**
-   * Atualiza um frame da física orgânica e das camadas esqueléticas GTA.
+   * Atualiza um frame da física orgânica e das camadas esqueléticas urbano.
    * opts: { keys, camYaw, grounded, stamina, dt, elapsed, allowCrouch, hasSkeletalWalk, hasFullRig, mouseActive }
    */
   function step(ctrl, opts) {
@@ -176,7 +176,7 @@ window.GTALocomotion = (() => {
     const t = elapsed !== undefined ? elapsed : (performance.now() * 0.001);
     let stamina = opts.stamina !== undefined ? opts.stamina : 100;
 
-    // Aterragem após salto -> impacto elástico nos joelhos e pelvis (mola de compressão GTA!)
+    // Aterragem após salto -> impacto elástico nos joelhos e pelvis (mola de compressão urbano!)
     if (grounded && !ctrl.wasGrounded) {
       ctrl.landTimer = 0.28;
       ctrl.pelvisDropS.vel -= 1.55;
@@ -199,7 +199,7 @@ window.GTALocomotion = (() => {
     if (keys.KeyA || keys.ArrowLeft) inR -= 1;
     const hasInput = Math.abs(inF) > 0.01 || Math.abs(inR) > 0.01;
 
-    // Detetor de Tap-Sprint estilo GTA San Andreas (Shift repetido)
+    // Detetor de Tap-Sprint estilo estilo clássico urbano (Shift repetido)
     const shiftDown = !!(keys.ShiftLeft || keys.ShiftRight);
     if (shiftDown && !ctrl.lastShiftDown) {
       if (t - ctrl.lastShiftTapTime < 0.42) {
@@ -223,7 +223,7 @@ window.GTALocomotion = (() => {
       ctrl.exhaustion = Math.max(0, ctrl.exhaustion - safeDt * (hasInput ? 0.08 : 0.14));
     }
 
-    // Velocidades calibradas no ponto ideal GTA SA / GTA IV / GTA V
+    // Velocidades calibradas no ponto ideal movimentação urbana orgânica
     let targetSpeed = 0;
     if (hasInput) {
       if (ctrl.crouching) targetSpeed = 1.30;
@@ -252,7 +252,7 @@ window.GTALocomotion = (() => {
       ctrl.wishYaw = Math.atan2(wishX, wishZ);
     } else {
       if (ctrl.wasMoving && ctrl.speed > 1.8) {
-        // Paragem orgânica com passo de assentamento (GTA IV / V)
+        // Paragem orgânica com passo de assentamento (física orgânica)
         ctrl.stopTimer = clamp(ctrl.speed * 0.075, 0.18, 0.42);
       }
       ctrl.idleSeconds += safeDt;
@@ -262,7 +262,7 @@ window.GTALocomotion = (() => {
     const curSpd = Math.hypot(ctrl.vx, ctrl.vz);
     let yawDiffToWish = 0;
 
-    // Deteção de inversão de 180° (Plant-and-Pivot GTA IV / V) e travagem brusca de sprint
+    // Deteção de inversão de 180° (Plant-and-Pivot física orgânica) e travagem brusca de sprint
     if (grounded && curSpd > 2.4) {
       if (!hasInput && curSpd > 4.4 && ctrl.skidTimer <= 0) {
         ctrl.skidTimer = 0.34;
@@ -281,7 +281,7 @@ window.GTALocomotion = (() => {
       }
     }
 
-    // Raio de viragem dinâmico GTA (pesado e fluido — NUNCA gira como um pião rígido!)
+    // Raio de viragem dinâmico urbano (pesado e fluido — NUNCA gira como um pião rígido!)
     const prevYaw = ctrl.yaw;
     if (hasInput) {
       yawDiffToWish = wrapAngle(ctrl.wishYaw - ctrl.yaw);
@@ -299,7 +299,7 @@ window.GTALocomotion = (() => {
     const rawTurnRate = wrapAngle(ctrl.yaw - prevYaw) / safeDt;
     ctrl.turnRate += (rawTurnRate - ctrl.turnRate) * Math.min(1, safeDt * 8.5);
 
-    // Física de aceleração com curva S e conservação de momento (GTA IV / GTA V)
+    // Física de aceleração com curva S e conservação de momento (física orgânica)
     ctrl.prevVx = ctrl.vx;
     ctrl.prevVz = ctrl.vz;
     if (grounded) {
@@ -341,7 +341,7 @@ window.GTALocomotion = (() => {
         }
       }
     } else {
-      // No ar: conserva impulso do salto com ajuste subtil (GTA IV / V)
+      // No ar: conserva impulso do salto com ajuste subtil (física orgânica)
       if (hasInput) {
         ctrl.vx += wishX * 3.2 * safeDt;
         ctrl.vz += wishZ * 3.2 * safeDt;
@@ -363,7 +363,7 @@ window.GTALocomotion = (() => {
     const localFwdAcc = clamp(ax * sinY + az * cosY, -14, 14);
     const localLatAcc = clamp(ax * cosY - az * sinY, -14, 14);
 
-    // Salto GTA [Espaço] com pequeno impulso frontal e perna alternada
+    // Salto urbano [Espaço] com pequeno impulso frontal e perna alternada
     let jumpImpulse = 0;
     if (keys.Space && grounded) {
       jumpImpulse = ctrl.speed > 4.5 ? 6.9 : 6.25;
@@ -378,7 +378,7 @@ window.GTALocomotion = (() => {
       }
     }
 
-    // Máquina de estados GTA
+    // Máquina de estados urbano
     if (!grounded) ctrl.mode = "jump";
     else if (ctrl.landTimer > 0.10) ctrl.mode = "land";
     else if ((ctrl.skidTimer > 0.03 || ctrl.pivotTimer > 0.03) && ctrl.speed > 1.1) ctrl.mode = "skid";
@@ -413,7 +413,7 @@ window.GTALocomotion = (() => {
     const targetCrouch = ctrl.crouching ? 1.0 : 0.0;
     ctrl.crouchAmt += (targetCrouch - ctrl.crouchAmt) * (1 - Math.exp(-9.5 * safeDt));
 
-    // ---------- OLHAR PROCEDURAL GTA (HEAD LOOK-AT & STREET SCAN) ----------
+    // ---------- OLHAR PROCEDURAL urbano (HEAD LOOK-AT & STREET SCAN) ----------
     if (ctrl.speed < 0.25 && grounded) {
       ctrl.idleGlanceTimer -= safeDt;
       if (ctrl.idleGlanceTimer <= 0) {
@@ -466,14 +466,14 @@ window.GTALocomotion = (() => {
       targetFlare = 0.42;
       targetPelvisDrop = 0.03;
     } else if (ctrl.mode === "skid" || ctrl.pivotTimer > 0.03) {
-      // Travagem / Pivot 180° estilo GTA IV: tronco recua contra a inércia, ancas descem, braços equilibram!
+      // Travagem / Pivot 180° estilo clássico: tronco recua contra a inércia, ancas descem, braços equilibram!
       targetPitch = -0.22;
       targetRoll = clamp(-ctrl.turnRate * 0.042, -0.22, 0.22);
       targetTwist = clamp(yawDiffToWish * 0.55, -0.58, 0.58);
       targetPelvisDrop = -0.075;
       targetFlare = 0.52;
     } else if (ctrl.speed > 0.14) {
-      // Postura por andamento (GTA SA Walk ligeiramente recuado -> Jog inclinado -> Sprint agressivo!)
+      // Postura por andamento (clássico Walk ligeiramente recuado -> Jog inclinado -> Sprint agressivo!)
       const walkOnly = clamp(1 - ctrl.jogBlend, 0, 1);
       const gaitPitch = ctrl.crouching
         ? 0.20
@@ -482,7 +482,7 @@ window.GTALocomotion = (() => {
       const accelPitch = clamp(localFwdAcc * 0.018, -0.14, 0.14);
       targetPitch = gaitPitch + accelPitch;
 
-      // Inclinação centrífuga em curva (GTA IV / GTA V banking!)
+      // Inclinação centrífuga em curva (física orgânica banking!)
       const speedNorm = clamp(ctrl.speed / 5.5, 0, 1.25);
       const bankFromTurn = -ctrl.turnRate * speedNorm * 0.048;
       const bankFromLat = -localLatAcc * 0.0085;
@@ -496,7 +496,7 @@ window.GTALocomotion = (() => {
       targetRoll = Math.sin(t * 12) * 0.10;
       targetTwist = Math.cos(t * 9) * 0.12;
     } else {
-      // Idle vivo GTA: peso oscila devagar entre os pés, sem ficar estátua!
+      // Idle vivo urbano: peso oscila devagar entre os pés, sem ficar estátua!
       targetPitch = ctrl.crouching ? 0.18 : (ctrl.stopTimer > 0 ? -0.07 : Math.sin(t * 1.15) * 0.016);
       targetRoll = Math.sin(t * 0.78) * 0.028;
       targetTwist = Math.sin(t * 0.52 + 0.7) * 0.045;
@@ -511,7 +511,7 @@ window.GTALocomotion = (() => {
     stepSpring(ctrl.pelvisDropS, targetPelvisDrop, 72, 11.8, safeDt);
     stepSpring(ctrl.balanceFlareS, targetFlare, 44, 9.2, safeDt);
 
-    // ---------- RESPIRAÇÃO, HIP SWAY (CJ SWAGGER) & CONTRA-ROTAÇÃO ----------
+    // ---------- RESPIRAÇÃO, HIP SWAY (urbano SWAGGER) & CONTRA-ROTAÇÃO ----------
     const breathFreq = 2.05 + ctrl.exhaustion * 2.85 + ctrl.sprintBlend * 1.6;
     const breathAmp = 1.0 + ctrl.exhaustion * 1.35 + ctrl.sprintBlend * 0.55;
     const breath = Math.sin(t * breathFreq) * breathAmp;
@@ -549,7 +549,7 @@ window.GTALocomotion = (() => {
     rp.spineYaw = -hipYaw * 0.55 + ctrl.twistS.v * 0.42 + lungeTwist * 0.45;
     rp.spineRoll = ctrl.rollS.v * 0.46 - hipRoll * 0.45;
 
-    // Chest (58% da inclinação + contra-rotação dos ombros + shoulder bop GTA SA + respiração!)
+    // Chest (58% da inclinação + contra-rotação dos ombros + shoulder bop clássico + respiração!)
     rp.chestPitch = ctrl.pitchS.v * 0.56 + ctrl.crouchAmt * 0.22 + breath * 0.036 + lungeK * 0.12;
     rp.chestYaw = -hipYaw * 0.75 + ctrl.twistS.v * 0.58 + lungeTwist * 0.65;
     rp.chestRoll = ctrl.rollS.v * 0.54 - hipRoll * 0.35 + strideSin * 0.052 * walkSwag;
@@ -584,7 +584,7 @@ window.GTALocomotion = (() => {
 
     // ---------- POSE DO CONTENTOR EXTERIOR (poseHolder) ----------
     // Se tiver esqueleto completo (Emmet / person_00..19): 85% do movimento vai nos OSSOS reais!
-    // Se for malha estática (Denise / Emmet Estático): poseHolder recebe toda a expressão GTA!
+    // Se for malha estática (Denise / Emmet Estático): poseHolder recebe toda a expressão urbano!
     if (hasFullRig) {
       ctrl.bodyPitch = ctrl.pitchS.v * 0.14;
       ctrl.bodyRoll = ctrl.rollS.v * 0.22;
@@ -610,9 +610,9 @@ window.GTALocomotion = (() => {
       ctrl.animSpeed = 0;
     }
 
-    // ---------- PESO ORGÂNICO DA CÂMARA GTA (MICRO-LAG DE INÉRCIA SEM CLIPPING!) ----------
+    // ---------- PESO ORGÂNICO DA CÂMARA urbano (MICRO-LAG DE INÉRCIA SEM CLIPPING!) ----------
     // Câmara acompanha arranques/travagens com atraso elástico muito subtil (~0.10–0.22m),
-    // dando a sensação imediata de peso GTA IV / GTA V!
+    // dando a sensação imediata de peso física orgânica!
     const tCamLagX = clamp(-ctrl.vx * 0.036, -0.26, 0.26);
     const tCamLagZ = clamp(-ctrl.vz * 0.036, -0.26, 0.26);
     const tCamLagY = clamp(strideBob * 0.55 + ctrl.pelvisDropS.v * 0.35, -0.14, 0.08);
@@ -622,7 +622,7 @@ window.GTALocomotion = (() => {
     const wantExtraDist = ctrl.sprintBlend * 0.42 + (ctrl.mode === "skid" ? 0.16 : 0);
     ctrl.camDistExtra += (wantExtraDist - ctrl.camDistExtra) * (1 - Math.exp(-4.5 * safeDt));
 
-    // Auto-follow suave da câmara GTA quando o jogador curva lateralmente sem mexer o rato
+    // Auto-follow suave da câmara urbano quando o jogador curva lateralmente sem mexer o rato
     ctrl.camAutoYawDelta = 0;
     if (hasInput && !mouseActive && Math.abs(inR) > 0.1 && inF >= 0 && ctrl.speed > 1.2) {
       ctrl.camAutoYawDelta = -inR * safeDt * 0.72;
@@ -739,7 +739,7 @@ window.GTALocomotion = (() => {
       }
     }
 
-    // 2. PELVIS — centro de gravidade vivo (bounce das passadas, hip sway GTA SA, crouch, aterragem!)
+    // 2. PELVIS — centro de gravidade vivo (bounce das passadas, hip sway clássico, crouch, aterragem!)
     if (b.pelvis) {
       b.pelvis.node.position.y = b.pelvis.restP.y + rp.pelvisY;
       mulEulerThree(b.pelvis.node, rp.pelvisPitch * fs, rp.pelvisYaw, rp.pelvisRoll * fs, THREE);
@@ -753,7 +753,7 @@ window.GTALocomotion = (() => {
       mulEulerThree(b.chest.node, rp.chestPitch * fs, rp.chestYaw, rp.chestRoll * fs, THREE);
     }
 
-    // 4. NECK + HEAD — olhar procedural GTA (antecipa curvas, segue câmara, olha a rua em idle!)
+    // 4. NECK + HEAD — olhar procedural urbano (antecipa curvas, segue câmara, olha a rua em idle!)
     if (b.neck) {
       mulEulerThree(b.neck.node, rp.neckPitch * fs, rp.neckYaw, 0, THREE);
     }

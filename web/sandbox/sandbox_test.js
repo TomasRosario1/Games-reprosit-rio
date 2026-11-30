@@ -1,7 +1,7 @@
 /* ============================================================================
    ÁLBUM EXPERIMENTAL — SÍTIO DE TESTES (SANDBOX 3D COMPLETO)
    - Zona 1: TODOS os 23 veículos e variantes 3D reais (.glb/.gltf) 100% conduzíveis [F]
-   - Zona 2: TODOS os 43 personagens e variantes (GTA SA reais + Protagonistas +
+   - Zona 2: TODOS os 43 personagens e variantes (clássico reais + Protagonistas +
              Peões + Catálogo completo person_00..19.glb) vestíveis/jogáveis [E]
    - Zona 3: TODOS os 29 objetos, mobília, luzes, palcos, portões e marcadores do jogo
    - Zona 4: TODAS as 26 fachadas, telhados, pavimentos e texturas PBR reais
@@ -15,7 +15,7 @@
   const TEX_BASE = "../assets/textures/";
   const PBR_BASE = "../assets/textures/pbr/";
   const CHAR_BASE = "../assets/characters/";
-  const GTA_CHAR_BASE = "../assets/characters/gta/";
+  const BASE_CHAR_DIR = "../assets/characters/base/";
   const VEH_BASE = "../assets/vehicles/";
 
   const LIGHT_MODES = [
@@ -32,10 +32,10 @@
   ];
 
   const FILTER_CYCLE = [
-    "clean_raw", "ps2_sa", "ps2_gta3", "ps2_vc", "x360_gta4", "x360_hd",
-    "ps1_raw", "ps1_dither", "ps2_interl", "crt_sony", "vhs_2002",
+    "clean_raw", "noite_sodio_quente", "noite_azul_humida", "neon_tropical", "cinza_urbano", "hd_bloom",
+    "retro_1998", "retro_dither", "tv_480i", "crt_tubo", "vhs_2002",
     "lisbon_gold", "lisbon_rain", "samuka_pink", "nero_red", "delyk_blue",
-    "santana_grn", "noir_pb", "film_35mm", "dreamcast", "arcade_neon", "cctv_cam"
+    "santana_grn", "noir_pb", "film_35mm", "nitido_2000", "arcade_neon", "cctv_cam"
   ];
 
   const ZONES = {
@@ -109,7 +109,7 @@
     actions: {},
     activeAction: null,
     armatureNode: null,
-    loco: window.GTALocomotion.createController(Math.PI),
+    loco: window.PlayerLocomotion.createController(Math.PI),
     facingOffset: 0,
     pos: new THREE.Vector3(0, 0.05, 4),
     vel: new THREE.Vector3(),
@@ -658,7 +658,7 @@
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), bulbMat); bulb.position.set(1.4, 5.92, 0); g.add(bulb);
       const cone = new THREE.Mesh(new THREE.ConeGeometry(2.8, 5.8, 14, 1, true), beamMat); cone.position.set(1.4, 3.0, 0); g.add(cone);
       g.position.set(x, 0.02, z); scene.add(g);
-      registerObj(x, z, "Candeeiro de Sódio GTA", "Av. da República · Feixe Volumétrico", "Poste metálico com lâmpada âmbar de sódio e cone de luz aditivo PS2.");
+      registerObj(x, z, "Candeeiro de Sódio", "Av. da República · Feixe Volumétrico", "Poste metálico com lâmpada âmbar de sódio e cone de luz volumétrica.");
     }
     // 16. Holofote de Estúdio (Mini-Blender)
     {
@@ -788,7 +788,7 @@
       zMesh.rotation.x = -Math.PI / 2; zMesh.position.set(x, 0.05, z); scene.add(zMesh);
       registerObj(x, z, "Passadeira Fotográfica", "road_marking_crossing.png", "Marcação rodoviária usada nos cruzamentos da Avenida da República.");
     }
-    // 28. Marcador Cilindro Azul de Missão GTA
+    // 28. Marcador Cilindro Azul de Missão urbano
     {
       const x = -58, z = rD;
       const canvas = document.createElement("canvas");
@@ -805,7 +805,7 @@
       );
       blueCylinderMarker.position.set(x, 0.95, z);
       scene.add(blueCylinderMarker);
-      registerObj(x, z, "Marcador Azul Missão", "Trigger GTA · Início de Missão", "Cilindro holográfico pulsante que assinala pontos de início de missão.");
+      registerObj(x, z, "Marcador Azul Missão", "Ponto de Início de Missão", "Cilindro holográfico pulsante que assinala pontos de início de missão.");
     }
     // 29. Seta Vermelha Rotativa 3D
     {
@@ -1057,7 +1057,7 @@
   function instantiateCharacter(modelKey, tintHex = null, height = 1.8, volX = 1.0, volZ = 1.0, tintStrength = 0.34) {
     let src = null;
     // Padronizar TODOS os modelos com frente local em +Z:
-    // • emmet_andar, emmet_rigged, gta_sa_emmet, gta_sa_denise_robinson -> frente nativa = +Z (0)
+    // • personagem_m_andar, personagem_m_rigged, personagem_m_estatico, personagem_f_base -> frente nativa = +Z (0)
     // • person_00..19 -> frente nativa = -Z (Math.PI para alinhar a +Z)
     let facingOffset = 0;
     if (modelKey === "emmet") { src = templates.emmet; facingOffset = 0; }
@@ -1113,13 +1113,13 @@
     let mixer = null;
     const actions = {};
     let activeAction = null;
-    // Capturar rig esquelético na pose neutra (antes do mixer alterar os ossos!) para camadas procedurais GTA
+    // Capturar rig esquelético na pose neutra (antes do mixer alterar os ossos!) para camadas procedurais urbano
     const hasMultiClips = src.clips.some(cl => {
       const k = (cl.name || "").toLowerCase();
       return k === "idle" || k === "run";
     });
-    const rig = window.GTALocomotion
-      ? window.GTALocomotion.captureRigThree(cloned, facingOffset, !hasMultiClips)
+    const rig = window.PlayerLocomotion
+      ? window.PlayerLocomotion.captureRigThree(cloned, facingOffset, !hasMultiClips)
       : null;
 
     if (src.clips.length > 0) {
@@ -1209,28 +1209,28 @@
     exhibits.push({ x, z, tag: "ZONA 2 · PERSONAGEM [E PARA JOGAR]", name: spec.name, meta: `${spec.sub} — Carrega em [E] para controlar este personagem!` });
   }
 
-  function buildGTACharactersRows() {
+  function buildBaseCharactersRows() {
     const MP = window.NPCVariants.MISSION_PROFILES;
-    // ROW 2A (z = 13): 16 modelos reais GTA San Andreas 100% intercalados (Homem · Mulher · Homem · Mulher)
-    const gtaRow = [
-      { name: "Nero Dancho (Emmet)",    sub: "Homem · emmet_andar.glb · 1.82m",      modelKey: "emmet",       tintHex: null,      height: 1.82, volX: 1.00, volZ: 1.00, accent: "#C7332E" },
-      { name: "DJ Samuka (Denise)",     sub: "Mulher · Protagonista Rosa · 1.76m",   modelKey: "denise",      tintHex: "#EC4899", height: 1.76, volX: 1.00, volZ: 1.00, accent: "#EC4899" },
-      { name: "Delyk Desosa (Emmet)",   sub: "Homem · emmet_andar.glb · #2980AD",    modelKey: "emmet",       tintHex: "#2980AD", height: 1.82, volX: 1.00, volZ: 1.00, accent: "#2980AD" },
-      { name: "Denise · Amigo Esquina", sub: `Mulher · Missão 1 · ${MP.m1_start.label}`, modelKey: "denise",  tintHex: MP.m1_start.tint, tintStrength: MP.m1_start.tintStrength, height: MP.m1_start.height, volX: MP.m1_start.volX, volZ: MP.m1_start.volZ, accent: "#f9a8d4" },
-      { name: "Santana (Emmet)",        sub: "Homem · emmet_andar.glb · #338F52",    modelKey: "emmet",       tintHex: "#338F52", height: 1.82, volX: 1.00, volZ: 1.00, accent: "#338F52" },
+    // ROW 2A (z = 13): 16 personagens principais e contactos 100% intercalados (Homem · Mulher · Homem · Mulher)
+    const baseRow = [
+      { name: "Nero Dancho",            sub: "Homem · personagem_m_andar.glb · 1.82m", modelKey: "emmet",       tintHex: null,      height: 1.82, volX: 1.00, volZ: 1.00, accent: "#C7332E" },
+      { name: "DJ Samuka",              sub: "Mulher · Protagonista Rosa · 1.76m",     modelKey: "denise",      tintHex: "#EC4899", height: 1.76, volX: 1.00, volZ: 1.00, accent: "#EC4899" },
+      { name: "Delyk Desosa",           sub: "Homem · personagem_m_andar.glb · #2980AD", modelKey: "emmet",     tintHex: "#2980AD", height: 1.82, volX: 1.00, volZ: 1.00, accent: "#2980AD" },
+      { name: "Amigo da Esquina",       sub: `Mulher · Missão 1 · ${MP.m1_start.label}`, modelKey: "denise",    tintHex: MP.m1_start.tint, tintStrength: MP.m1_start.tintStrength, height: MP.m1_start.height, volX: MP.m1_start.volX, volZ: MP.m1_start.volZ, accent: "#f9a8d4" },
+      { name: "Santana",                sub: "Homem · personagem_m_andar.glb · #338F52", modelKey: "emmet",     tintHex: "#338F52", height: 1.82, volX: 1.00, volZ: 1.00, accent: "#338F52" },
       { name: "Promotor da Noite",      sub: `Mulher · Missão 2 · ${MP.m2_promotor.label}`, modelKey: "denise", tintHex: MP.m2_promotor.tint, tintStrength: MP.m2_promotor.tintStrength, height: MP.m2_promotor.height, volX: MP.m2_promotor.volX, volZ: MP.m2_promotor.volZ, accent: "#c026d3" },
-      { name: "Gerente Music Box",      sub: `Homem · Missão 1 · ${MP.m1_gerente.label}`, modelKey: "emmet",  tintHex: MP.m1_gerente.tint, tintStrength: MP.m1_gerente.tintStrength, height: MP.m1_gerente.height, volX: MP.m1_gerente.volX, volZ: MP.m1_gerente.volZ, accent: "#f2b705" },
-      { name: "Denise Original GTA",    sub: "Mulher · gta_sa_denise_robinson.glb",  modelKey: "denise",      tintHex: null,      height: 1.76, volX: 1.00, volZ: 1.00, accent: "#f472b6" },
-      { name: "Porteiro Elecuente",     sub: `Homem · Missão 2 · ${MP.m2_porteiro.label}`, modelKey: "emmet", tintHex: MP.m2_porteiro.tint, tintStrength: MP.m2_porteiro.tintStrength, height: MP.m2_porteiro.height, volX: MP.m2_porteiro.volX, volZ: MP.m2_porteiro.volZ, accent: "#94a3b8" },
-      { name: "Bailarina Elecuente",    sub: "Mulher · Pista Néon · 1.68m",          modelKey: "denise",      tintHex: "#9b4dca", tintStrength: 0.48, height: 1.68, volX: 0.94, volZ: 0.96, accent: "#c084fc" },
+      { name: "Gerente Music Box",      sub: `Homem · Missão 1 · ${MP.m1_gerente.label}`, modelKey: "emmet",    tintHex: MP.m1_gerente.tint, tintStrength: MP.m1_gerente.tintStrength, height: MP.m1_gerente.height, volX: MP.m1_gerente.volX, volZ: MP.m1_gerente.volZ, accent: "#f2b705" },
+      { name: "Modelo Feminino Base",   sub: "Mulher · personagem_f_base.glb",         modelKey: "denise",      tintHex: null,      height: 1.76, volX: 1.00, volZ: 1.00, accent: "#f472b6" },
+      { name: "Porteiro Elecuente",     sub: `Homem · Missão 2 · ${MP.m2_porteiro.label}`, modelKey: "emmet",   tintHex: MP.m2_porteiro.tint, tintStrength: MP.m2_porteiro.tintStrength, height: MP.m2_porteiro.height, volX: MP.m2_porteiro.volX, volZ: MP.m2_porteiro.volZ, accent: "#94a3b8" },
+      { name: "Bailarina Elecuente",    sub: "Mulher · Pista Néon · 1.68m",            modelKey: "denise",      tintHex: "#9b4dca", tintStrength: 0.48, height: 1.68, volX: 0.94, volZ: 0.96, accent: "#c084fc" },
       { name: "Realizador Videoclip",   sub: `Homem · Missão 3 · ${MP.m3_realizador.label}`, modelKey: "emmet", tintHex: MP.m3_realizador.tint, tintStrength: MP.m3_realizador.tintStrength, height: MP.m3_realizador.height, volX: MP.m3_realizador.volX, volZ: MP.m3_realizador.volZ, accent: "#7a9e7e" },
-      { name: "Lisboeta Saldanha",      sub: "Mulher · Av. República · 1.73m",       modelKey: "denise",      tintHex: "#28a8a8", tintStrength: 0.46, height: 1.73, volX: 1.00, volZ: 1.00, accent: "#2dd4bf" },
-      { name: "Emmet Rigged Base",      sub: "Homem · emmet_rigged.glb · 1.82m",     modelKey: "emmetRigged", tintHex: null,      height: 1.82, volX: 1.00, volZ: 1.00, accent: "#f2b705" },
-      { name: "Lisboeta Music Box",     sub: "Mulher · Esplanada Noite · 1.77m",     modelKey: "denise",      tintHex: "#e0a82e", tintStrength: 0.45, height: 1.77, volX: 1.06, volZ: 1.04, accent: "#fbbf24" },
-      { name: "Emmet Estático GTA SA",  sub: "Homem · gta_sa_emmet.glb · 1.82m",     modelKey: "emmetStatic", tintHex: null,      height: 1.82, volX: 1.00, volZ: 1.00, accent: "#f2b705" },
-      { name: "Denise · Garagem Clip",  sub: "Mulher · Figuração Videoclip · 1.70m", modelKey: "denise",      tintHex: "#b84a62", tintStrength: 0.46, height: 1.70, volX: 0.98, volZ: 0.98, accent: "#fb7185" }
+      { name: "Lisboeta Saldanha",      sub: "Mulher · Av. República · 1.73m",         modelKey: "denise",      tintHex: "#28a8a8", tintStrength: 0.46, height: 1.73, volX: 1.00, volZ: 1.00, accent: "#2dd4bf" },
+      { name: "Modelo Rigged Base",     sub: "Homem · personagem_m_rigged.glb · 1.82m", modelKey: "emmetRigged", tintHex: null,     height: 1.82, volX: 1.00, volZ: 1.00, accent: "#f2b705" },
+      { name: "Lisboeta Music Box",     sub: "Mulher · Esplanada Noite · 1.77m",       modelKey: "denise",      tintHex: "#e0a82e", tintStrength: 0.45, height: 1.77, volX: 1.06, volZ: 1.04, accent: "#fbbf24" },
+      { name: "Modelo Estático Base",   sub: "Homem · personagem_m_estatico.glb",      modelKey: "emmetStatic", tintHex: null,      height: 1.82, volX: 1.00, volZ: 1.00, accent: "#f2b705" },
+      { name: "Figuração Videoclip",    sub: "Mulher · Garagem Clip · 1.70m",          modelKey: "denise",      tintHex: "#b84a62", tintStrength: 0.46, height: 1.70, volX: 0.98, volZ: 0.98, accent: "#fb7185" }
     ];
-    gtaRow.forEach((sp, i) => addCharacterShowcase(sp, 13.0 + i * 3.45, 13));
+    baseRow.forEach((sp, i) => addCharacterShowcase(sp, 13.0 + i * 3.45, 13));
 
     // ROW 2B (z = 25): 12 Variantes explícitas de COR + VOLUME CORPORAL + ALTURA (Magro 1.56m até Gigante Largo 1.98m!)
     window.NPCVariants.SHOWCASE_PEDS.forEach((sp, i) => {
@@ -1415,7 +1415,7 @@
   function updatePlayerOnFoot(dt, elapsed) {
     const hasWalkClip = !!(player.actions && (player.actions["walk"] || player.actions["01_andar"]));
     const hasFullRig = !!(player.rig && player.rig.hasBones);
-    const res = window.GTALocomotion.step(player.loco, {
+    const res = window.PlayerLocomotion.step(player.loco, {
       keys,
       camYaw,
       grounded: player.grounded,
@@ -1446,8 +1446,8 @@
     }
     resolveCollisions(player.pos, 0.42);
 
-    // 1. Repor pose neutra antes do mixer -> 2. Crossfade suave -> 3. Camadas procedurais GTA nos ossos reais!
-    if (player.rig) window.GTALocomotion.resetRigThree(player.rig);
+    // 1. Repor pose neutra antes do mixer -> 2. Crossfade suave -> 3. Camadas procedurais urbano nos ossos reais!
+    if (player.rig) window.PlayerLocomotion.resetRigThree(player.rig);
     if (player.mixer) {
       const m = res.mode;
       const hasMulti = !!(player.actions && (player.actions["idle"] || player.actions["run"]));
@@ -1489,7 +1489,7 @@
       }
       player.mixer.update(dt);
     }
-    if (player.rig) window.GTALocomotion.applyProceduralRigThree(player.rig, player.loco, THREE);
+    if (player.rig) window.PlayerLocomotion.applyProceduralRigThree(player.rig, player.loco, THREE);
     if (player.armatureNode) {
       player.armatureNode.position.x = 0;
       player.armatureNode.position.z = 0;
@@ -1504,7 +1504,7 @@
       player.group.rotation.y = player.yaw;
     }
 
-    // Câmara 3.ª Pessoa GTA (com micro-lag de peso orgânico + Escudo Anti-Clipping imediato!)
+    // Câmara 3.ª Pessoa urbano (com micro-lag de peso orgânico + Escudo Anti-Clipping imediato!)
     camera.fov += ((res.sprinting ? 66 : 60) - camera.fov) * dt * 5.2;
     camera.updateProjectionMatrix();
     const target = new THREE.Vector3(
@@ -1805,12 +1805,12 @@
     applyLightMode(0);
     bindInputs(canvas);
 
-    // 1. Carregar primeiro os 4 ficheiros GTA SA + 7 modelos reais de veículos!
+    // 1. Carregar primeiro os 4 ficheiros base de personagem + 7 modelos reais de veículos!
     const [emmet, emmetRig, emmetSt, denise, monza, carB, carS, carH, moto, bici, scoot] = await Promise.all([
-      loadGLTFAsync(GTA_CHAR_BASE + "emmet_andar.glb"),
-      loadGLTFAsync(GTA_CHAR_BASE + "emmet_rigged.glb"),
-      loadGLTFAsync(GTA_CHAR_BASE + "gta_sa_emmet.glb"),
-      loadGLTFAsync(GTA_CHAR_BASE + "gta_sa_denise_robinson.glb"),
+      loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_andar.glb"),
+      loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_rigged.glb"),
+      loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_estatico.glb"),
+      loadGLTFAsync(BASE_CHAR_DIR + "personagem_f_base.glb"),
       loadGLTFAsync(VEH_BASE + "monza_sle_84_low_poly.glb"),
       loadGLTFAsync(VEH_BASE + "car_blender.glb"),
       loadGLTFAsync(VEH_BASE + "car.gltf"),
@@ -1833,8 +1833,8 @@
     if (scoot) templates.scooter = smoothAndNormalize(scoot.scene, 1.15, true, 1.18, Math.PI);
 
     buildAllVehiclesZone();
-    buildGTACharactersRows();
-    setPlayerCharacter("emmet", null, 1.82, "Nero Dancho (Emmet)");
+    buildBaseCharactersRows();
+    setPlayerCharacter("emmet", null, 1.82, "Nero Dancho");
 
     animate();
 
@@ -1866,7 +1866,7 @@
     document.getElementById("btn-aspect")?.addEventListener("click", () => {
       state.wideMode = !state.wideMode;
       document.getElementById("viewport-4x3")?.classList.toggle("wide-mode", state.wideMode);
-      document.getElementById("btn-aspect").textContent = state.wideMode ? "Ecrã Largo" : "4:3 PS2";
+      document.getElementById("btn-aspect").textContent = state.wideMode ? "Ecrã Largo" : "4:3 Clássico";
       setTimeout(syncSize, 20);
     });
 
@@ -1875,7 +1875,7 @@
       if (e.code === "KeyF") toggleVehicleF();
       if (e.code === "KeyE") handleInteractE();
       if ((e.code === "KeyX" || (e.code === "ControlLeft" && !state.freeCam)) && !e.repeat && !state.drivingVehicle) {
-        window.GTALocomotion.toggleCrouch(player.loco);
+        window.PlayerLocomotion.toggleCrouch(player.loco);
       }
       if (e.code === "KeyL") applyLightMode(state.lightIdx + 1);
       if (e.code === "KeyV") cycleAnimMode();

@@ -17,23 +17,24 @@ Jogo 3D de navegador inspirado em **GTA San Andreas / GTA IV** para o álbum **�
 - `versao-b/` (`index.html`, `game_b.js`) — **Versão B (Babylon.js + GlowLayer)**, estilo *GTA III / IV Liberty Night* (`scene.useRightHandedSystem = true`).
 - `sandbox/` (`index.html`, `sandbox_test.js`) — **Sítio de Testes 3D** com 5 zonas: `[0] Praça`, `[1] Veículos (23)`, `[2] Personagens (48)`, `[3] Objetos (29)`, `[4] Materiais PBR (26)` e `[5] Pista & Lombas`.
 - `shared/`:
-  - `gta_ui.css` — Enquadramento **4:3 PS2** obrigatório em PC, tipografia **`Helvetica` normal (`font-weight: 400`)** global (`Helvetica Bold` apenas em `MISSÃO CUMPRIDA`), HUD e radar.
-  - `ui_shell.js` — Ecrã inicial GTA IV (4 painéis clicáveis em qualquer zona + teclas `1–4`/`Enter`), HUD, Pausa, Editor F10 e minimapa circular GTA SA em **preto e branco sem quadrados pretos** (ícones/letras brancas com contorno preto grosso).
-  - `gta_locomotion.js` — Motor orgânico de locomoção GTA v2 (molas de 2.ª ordem Hooke spring-damper, arranque em curva S, desaceleração com passos de assentamento, pivot 180°, raio de viragem dinâmico, fadiga pós-sprint, micro-lag da câmara + camadas esqueléticas procedurais nos 19 ossos reais para Three.js e Babylon.js).
+  - `game_ui.css` — Enquadramento **4:3 clássico** obrigatório em PC, tipografia **`Helvetica` normal (`font-weight: 400`)** global (`Helvetica Bold` apenas em `MISSÃO CUMPRIDA`), HUD e radar.
+  - `ui_shell.js` — Ecrã inicial 4 Artistas (4 painéis clicáveis em qualquer zona + teclas `1–4`/`Enter`), HUD, Pausa, Editor F10 e minimapa circular a **preto e branco sem quadrados pretos** (ícones/letras brancas com contorno preto grosso).
+  - `player_locomotion.js` — Motor orgânico de locomoção v2 (`window.PlayerLocomotion`: molas de 2.ª ordem Hooke spring-damper, arranque em curva S, desaceleração com passos de assentamento, pivot 180°, raio de viragem dinâmico, fadiga pós-sprint, micro-lag da câmara + camadas esqueléticas procedurais nos 19 ossos reais para Three.js e Babylon.js).
   - `npc_variants.js` — 16 variantes de cor, 6 volumes corporais (`0.82x–1.40x`) e alturas (`1.56m–1.98m`), intercaladas **Homem · Mulher**.
-  - `missions_data.js`, `rhythm_5lane.js`, `filters_20.js`, `audio_engine.js`, `frases_feitas.js`, `ai_editor_core.js`.
-- `assets/` — Modelos `.glb`/`.gltf`, texturas PBR otimizadas para web (`1024×1024` cor / `512×512` normais — site completo `~32 MB`), mapa `Saldenha.osm` e músicas `.ogg`.
+  - `missions_data.js`, `rhythm_5lane.js`, `filters_20.js` (22 filtros com nomes próprios — sem referências a consolas ou outros jogos!), `audio_engine.js`, `frases_feitas.js`, `ai_editor_core.js`.
+- `assets/` — Modelos `.glb`/`.gltf` (`assets/characters/base/personagem_m_andar.glb`, `personagem_m_rigged.glb`, `personagem_m_estatico.glb`, `personagem_f_base.glb`, `person_00..19.glb`), texturas PBR otimizadas para web, mapa `saldanha_osm.json` e músicas reais (`web/musicas/` — 7 faixas do álbum `tape` de DANCHO com BPMs reais).
 
 ## 3. Regras Técnicas Críticas (Já Auditadas — Não Quebrar!)
+0. **REGRA DE IDENTIDADE DO JOGO:** **NUNCA** colocar nomes de outros jogos ou consolas (`GTA`, `San Andreas`, `GTA 4`, `PS1`, `PS2`, `Xbox`, etc.) dentro do jogo, interface, filtros, comentários ou nomes de ficheiros em `web/`. Essas referências ficam **exclusivamente na documentação do GitHub** (`README.md`, `Ter como referencia`, `docs/`).
 1. **Eixos frontais dos veículos (`.glb`/`.gltf`):**
    - Frente nativa **`-Z`** (exigem `frontRotY = Math.PI`): `monza_sle_84_low_poly.glb`, `car_blender.glb` (Táxi), `motorbike_blender.glb`, `bicycle_blender.glb`, `scooter_blender.glb`.
    - Frente nativa **`+Z`** (`frontRotY = 0`): `car.gltf`, `car_hatchback.gltf`.
 2. **Eixos frontais e ossos das personagens:**
-   - `emmet_andar.glb` (21 ossos), `emmet_rigged.glb`, `gta_sa_emmet.glb`, `gta_sa_denise_robinson.glb`: frente nativa **`+Z`** (`facingOffset = 0`).
+   - `personagem_m_andar.glb` (21 ossos), `personagem_m_rigged.glb`, `personagem_m_estatico.glb`, `personagem_f_base.glb`: frente nativa **`+Z`** (`facingOffset = 0`).
    - `person_00..19.glb` (18 ossos, 11 animações; `00..09` Homens, `10..19` Mulheres): frente nativa **`-Z`** (`facingOffset = Math.PI`).
-   - **`emmet_andar.glb` tem `8.548m` de root-motion em Z** na faixa `Emmet_Rig_Animacoes03.position` — tem de ser sempre removido ao carregar e o nó armature travado em `x = 0, z = 0`.
-   - **Nomes dos ossos entre motores:** Three.js r128 remove os pontos (`.`) nos nomes dos ossos (`upper_arm.L` → `upper_armL`), enquanto Babylon.js mantém pontos e junta sufixos `_N` — `normalizeBoneName()` em `gta_locomotion.js` trata ambos.
-   - **Pose de repouso em Babylon.js:** `LoadAssetContainerAsync` aplica o frame `0` (a meio da passada) aos nós; `EMMET_BIND_QUATS` em `gta_locomotion.js` garante o *idle* limpo de pé.
+   - **`personagem_m_andar.glb` tem `8.548m` de root-motion em Z** na faixa `Emmet_Rig_Animacoes03.position` — tem de ser sempre removido ao carregar e o nó armature travado em `x = 0, z = 0`.
+   - **Nomes dos ossos entre motores:** Three.js r128 remove os pontos (`.`) nos nomes dos ossos (`upper_arm.L` → `upper_armL`), enquanto Babylon.js mantém pontos e junta sufixos `_N` — `normalizeBoneName()` em `player_locomotion.js` trata ambos.
+   - **Pose de repouso em Babylon.js:** `LoadAssetContainerAsync` aplica o frame `0` (a meio da passada) aos nós; `EMMET_BIND_QUATS` em `player_locomotion.js` garante o *idle* limpo de pé.
 3. **Intercalação de personagens:** todas as filas da Zona 2 do Sandbox (48 modelos), o Parque de Testes in-world, ambos os passeios da Avenida da República e a pista da Elecuente estão intercalados **Homem · Mulher**.
 4. **Câmara Anti-Clipping (3 camadas):** 5 raios em cruz + interseção exata AABB (paredes/mobília/veículos) + limites de teto/chão interior + aproximação instantânea (*pull-in*) e afastamento suave (*pull-out*).
 5. **Babylon.js (`versao-b/game_b.js`):**

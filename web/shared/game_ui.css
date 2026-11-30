@@ -1,5 +1,5 @@
 /* ============================================================================
-   ÁLBUM EXPERIMENTAL — GTA IV / GTA SAN ANDREAS 4:3 UI & HUD
+   ÁLBUM EXPERIMENTAL — clássico / estilo clássico urbano 4:3 UI & HUD
    Tipografia global: Helvetica normal (Helvetica Bold em MISSÃO CUMPRIDA)
    Formato obrigatório 4:3 para PC (barras laterais pretas em monitores wide)
    ============================================================================ */
@@ -24,7 +24,7 @@ html, body {
   justify-content: center;
 }
 
-/* Contentor 4:3 retangular horizontal obrigatório estilo PS2 / TV clássica */
+/* Contentor 4:3 retangular horizontal obrigatório estilo clássico / TV clássica */
 #viewport-4x3 {
   position: relative;
   aspect-ratio: 4 / 3;
@@ -56,7 +56,7 @@ html, body {
   outline: none;
 }
 
-/* Camada de filtros retro (PS1 / PS2 / Xbox 360 / CRT / VHS / etc.) */
+/* Camada de filtros retro (retro / clássico / urbano / CRT / VHS / etc.) */
 #filter-overlay {
   position: absolute;
   inset: 0;
@@ -89,7 +89,7 @@ html, body {
 }
 
 /* ============================================================================
-   ECRÃ PRINCIPAL — GTA IV: EPISODES FROM LIBERTY CITY (4 PAINÉIS VERTICAIS)
+   ECRÃ PRINCIPAL — clássico: EPISODES FROM Saldanha CITY (4 PAINÉIS VERTICAIS)
    ============================================================================ */
 #start-screen {
   position: absolute;
@@ -303,7 +303,7 @@ html, body {
 }
 
 /* ============================================================================
-   HUD IN-GAME (ESTILO GTA IV + CAIXA ITEM GTA SA + RADAR GTA SA)
+   HUD IN-GAME (ESTILO clássico + CAIXA ITEM clássico + RADAR clássico)
    ============================================================================ */
 #hud-layer {
   position: absolute;
@@ -318,7 +318,7 @@ html, body {
   opacity: 1;
 }
 
-/* Topo direito — estilo GTA San Andreas / GTA IV */
+/* Topo direito — estilo estilo clássico urbano / clássico */
 .hud-topright {
   position: absolute;
   top: 16px;
@@ -359,7 +359,7 @@ html, body {
   letter-spacing: 0.6px;
 }
 
-/* Barra de vida estilo GTA SA / IV */
+/* Barra de vida estilo clássico / IV */
 .hud-bar-wrap {
   width: 126px;
   height: 11px;
@@ -383,7 +383,7 @@ html, body {
   background: #d8dce3;
 }
 
-/* Dinheiro verde clássico GTA */
+/* Dinheiro verde clássico urbano */
 .hud-money {
   font-size: 21px;
   letter-spacing: 1.2px;
@@ -391,7 +391,7 @@ html, body {
   text-shadow: 0 2px 4px #000000, 1px 1px 0 #000000;
 }
 
-/* Caixa de Item Equipado (GTA San Andreas topo direito) */
+/* Caixa de Item Equipado (estilo clássico urbano topo direito) */
 .hud-item-box {
   width: 64px;
   height: 64px;
@@ -428,7 +428,7 @@ html, body {
   text-shadow: 0 2px 6px #000000;
 }
 
-/* Canto inferior esquerdo — Radar circular estilo GTA San Andreas (aro preto espesso clássico) */
+/* Canto inferior esquerdo — Radar circular estilo estilo clássico urbano (aro preto espesso clássico) */
 .hud-radar-wrap {
   position: absolute;
   bottom: 18px;
@@ -448,7 +448,7 @@ html, body {
   display: block;
 }
 
-/* O N agora roda dinamicamente no aro do próprio canvas igual ao GTA San Andreas */
+/* O N agora roda dinamicamente no aro do próprio canvas igual ao estilo clássico urbano */
 .radar-north {
   display: none;
 }
@@ -845,14 +845,14 @@ html, body {
   display: block;
 }
 
-.gta-card {
+.ui-card {
   background: rgba(255,255,255,0.035);
   border: 1px solid rgba(255,255,255,0.12);
   padding: 12px 14px;
   margin-bottom: 12px;
 }
 
-.gta-card h3 {
+.ui-card h3 {
   font-size: 13px;
   letter-spacing: 1.2px;
   text-transform: uppercase;
@@ -860,13 +860,13 @@ html, body {
   margin-bottom: 8px;
 }
 
-.gta-card p, .gta-card li {
+.ui-card p, .ui-card li {
   font-size: 12px;
   line-height: 1.5;
   color: rgba(255,255,255,0.85);
 }
 
-.gta-btn {
+.ui-btn {
   padding: 7px 12px;
   font-size: 11px;
   letter-spacing: 1px;
@@ -877,39 +877,39 @@ html, body {
   cursor: pointer;
 }
 
-.gta-btn:hover {
+.ui-btn:hover {
   border-color: #f2b705;
   background: rgba(242,183,5,0.18);
 }
 
-.gta-btn.primary {
+.ui-btn.primary {
   background: #f2b705;
   color: #050507;
   border-color: #f2b705;
 }
 
-.gta-btn.danger {
+.ui-btn.danger {
   border-color: #ff4757;
   color: #ff8b94;
 }
 
-.gta-grid-2 {
+.ui-grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
-.gta-grid-3 {
+.ui-grid-3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
 
-.gta-field {
+.ui-field {
   margin-bottom: 8px;
 }
 
-.gta-field label {
+.ui-field label {
   display: flex;
   justify-content: space-between;
   font-size: 11px;
@@ -917,15 +917,15 @@ html, body {
   margin-bottom: 4px;
 }
 
-.gta-field input[type="range"] {
+.ui-field input[type="range"] {
   width: 100%;
   accent-color: #f2b705;
 }
 
-.gta-field input[type="text"],
-.gta-field input[type="number"],
-.gta-field select,
-.gta-field textarea {
+.ui-field input[type="text"],
+.ui-field input[type="number"],
+.ui-field select,
+.ui-field textarea {
   width: 100%;
   background: #07080d;
   border: 1px solid rgba(255,255,255,0.2);

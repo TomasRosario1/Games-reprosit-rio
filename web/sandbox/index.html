@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Álbum Experimental — Sítio de Testes (Sandbox 3D Completo)</title>
-  <link rel="stylesheet" href="../shared/gta_ui.css">
+  <link rel="stylesheet" href="../shared/game_ui.css?v=14">
   <style>
-    /* Extensões específicas do Sítio de Testes Sandbox (mantém formato 4:3 PS2 + Helvetica) */
+    /* Extensões específicas do Sítio de Testes Sandbox (mantém formato 4:3 clássico + Helvetica) */
     #viewport-4x3.wide-mode {
       aspect-ratio: auto !important;
       width: 100vw !important;
@@ -172,14 +172,14 @@
         <div class="sb-brand">
           <span class="sb-title">Sítio de Testes · Sandbox 3D</span>
           <span id="sb-fps" class="sb-stats">60 FPS</span>
-          <span id="sb-player-badge" class="sb-stats">Jogador: Nero Dancho (Emmet)</span>
+          <span id="sb-player-badge" class="sb-stats">Jogador: Nero Dancho</span>
         </div>
         <div class="sb-btn-row">
           <button id="btn-light" class="sb-btn" title="Tecla L">Luz: Dia Claro [L]</button>
           <button id="btn-anim" class="sb-btn" title="Tecla V">Anim: Andar [V]</button>
           <button id="btn-cam" class="sb-btn" title="Tecla C">Câmara: 3.ª Pessoa [C]</button>
           <button id="btn-filter" class="sb-btn" title="Tecla T">Filtro: Limpo [T]</button>
-          <button id="btn-aspect" class="sb-btn" title="Alternar 4:3 / Ecrã Largo">4:3 PS2</button>
+          <button id="btn-aspect" class="sb-btn" title="Alternar 4:3 / Ecrã Largo">4:3 Clássico</button>
           <a class="sb-btn" href="../index.html">Portal</a>
           <a class="sb-btn" href="../versao-a/index.html">Versão A</a>
           <a class="sb-btn pink" href="../versao-b/index.html">Versão B</a>
@@ -221,13 +221,13 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 
-  <!-- Módulos partilhados (Filtros + Áudio SFX + Locomoção GTA) -->
-  <script src="../shared/filters_20.js?v=13"></script>
-  <script src="../shared/audio_engine.js?v=13"></script>
-  <script src="../shared/npc_variants.js?v=13"></script>
-  <script src="../shared/gta_locomotion.js?v=13"></script>
+  <!-- Módulos partilhados (Filtros + Áudio SFX + Locomoção Orgânica) -->
+  <script src="../shared/filters_20.js?v=14"></script>
+  <script src="../shared/audio_engine.js?v=14"></script>
+  <script src="../shared/npc_variants.js?v=14"></script>
+  <script src="../shared/player_locomotion.js?v=14"></script>
 
   <!-- Motor do Sítio de Testes Sandbox 3D -->
-  <script src="./sandbox_test.js?v=13"></script>
+  <script src="./sandbox_test.js?v=14"></script>
 </body>
 </html>
