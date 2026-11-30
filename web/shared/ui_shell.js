@@ -417,12 +417,7 @@ window.UIShell = (() => {
       document.getElementById("pause-modal")?.classList.toggle("editor-live", liveEditorMode);
     });
     document.getElementById("btn-switch-story")?.addEventListener("click", () => {
-      setPause(false);
-      const startEl = document.getElementById("start-screen");
-      if (startEl) {
-        startEl.style.display = "";
-        startEl.classList.remove("hidden");
-      }
+      window.location.href = "../index.html?menu=1";
     });
 
     // Rhythm buttons

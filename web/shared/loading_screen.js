@@ -328,10 +328,8 @@ window.LoadingScreen = (() => {
 
     updateDripsAndMist(dt);
 
-    // Atualizar percentagem e estado
+    // Atualizar percentagem discreta (sem frases explicativas)
     if (pctEl) pctEl.textContent = `${Math.round(displayPct)}%`;
-    if (statusEl && currentStatus) statusEl.textContent = currentStatus;
-    if (subEl && currentSubtitle) subEl.textContent = currentSubtitle;
 
     // Compor frame final no canvas principal
     if (ctx && textCanvas && maskCanvas && compCanvas && ghostCanvas && oversprayCanvas) {
@@ -384,18 +382,16 @@ window.LoadingScreen = (() => {
     rafId = requestAnimationFrame(renderFrame);
   }
 
-  function buildHTML(subtitle) {
+  function buildHTML() {
     return `
       <div class="album-load-stage">
         <div class="album-load-wordmark-wrap" aria-label="Odio Puro no Meu Peito">
           <canvas id="album-load-canvas" class="album-load-canvas" width="${W * DPR}" height="${H * DPR}" role="img" aria-label="Odio Puro no Meu Peito"></canvas>
         </div>
-        <div class="album-load-sub" id="album-load-sub">${subtitle}</div>
       </div>
 
       <div class="album-load-footer">
-        <div class="album-load-meta">
-          <span class="album-load-status" id="album-load-status">${currentStatus}</span>
+        <div class="album-load-meta" style="justify-content:flex-end;">
           <span class="album-load-pct" id="album-load-pct">${Math.round(displayPct)}%</span>
         </div>
       </div>

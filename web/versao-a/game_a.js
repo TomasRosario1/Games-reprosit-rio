@@ -2486,13 +2486,14 @@
     const osmPromise = loadSaldanhaOSM().finally(() => window.LoadingScreen?.step("Mapa Saldanha (OSM) carregado..."));
     const modelsPromise = preloadAllRealModels();
     const urlParams = new URLSearchParams(window.location.search);
-    const autoStart = urlParams.get("autostart") === "1";
     const autoTab = urlParams.get("tab") || null;
 
+    // Entrar diretamente no jogo como Nero Dancho sem ecrã intermédio explicativo
+    const startElInit = document.getElementById("start-screen");
+    if (startElInit) { startElInit.classList.add("hidden"); startElInit.style.display = "none"; }
+
     Promise.all([osmPromise, modelsPromise]).finally(() => {
-      if (autoStart && !state.started) {
-        const startEl = document.getElementById("start-screen");
-        if (startEl) { startEl.classList.add("hidden"); startEl.style.display = "none"; }
+      if (!state.started) {
         document.getElementById("hud-layer")?.classList.add("visible");
         state.protagonist = window.MissionsData.PROTAGONISTS[0];
         state.started = true;
@@ -2500,7 +2501,7 @@
         UIShell.refreshBriefing(state.missionId);
         if (autoTab) UIShell.setPause(true, autoTab, false);
       }
-      window.LoadingScreen?.finish("Saldanha carregado — pronto a jogar!");
+      window.LoadingScreen?.finish();
     });
   }
 
