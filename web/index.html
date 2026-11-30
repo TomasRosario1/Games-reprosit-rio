@@ -55,32 +55,47 @@
       }
     }
 
-    /* FASE 1: ABERTURA CLEAN EM PRETO PURO COM O NOME DA BANDA */
+    /* FASE 1: ABERTURA CLEAN EM PRETO PURO COM O NOME DA BANDA (8 SEGUNDOS) */
     #band-intro {
       position: absolute;
       inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 28px;
+      padding: 24px 30px;
       text-align: center;
       background: #000000;
       cursor: pointer;
       opacity: 0;
-      transition: opacity 0.6s ease;
+      transition: opacity 0.8s ease;
       z-index: 20;
     }
 
     #band-intro.show { opacity: 1; }
     #band-intro.hide { opacity: 0; pointer-events: none; }
 
-    .band-presents {
+    .band-intro-svg {
+      width: min(86%, 760px);
+      max-height: 82%;
+      height: auto;
+      overflow: visible;
+      display: block;
+      transform: scale(0.96);
+      transition: transform 8.2s ease-out;
+    }
+
+    #band-intro.show .band-intro-svg {
+      transform: scale(1.03);
+    }
+
+    .band-intro-word {
       font-family: "AlbumWordmark", "Impact", "Arial Black", sans-serif;
-      font-size: clamp(38px, 6.2vw, 68px);
-      line-height: 1.02;
-      letter-spacing: 1.5px;
-      color: #ffffff;
-      -webkit-text-stroke: 2px #000000;
+      font-weight: 400;
+      fill: #ffffff;
+      stroke: #000000;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      paint-order: stroke fill;
     }
 
     /* FASE 2: MENU INICIAL ESTÉTICA CAPA ILUSTRADA + BARRA PRETA INFERIOR */
@@ -163,10 +178,10 @@
     /* Logótipo principal à direita sobre a skyline clara de Lisboa */
     .hero-logo-block {
       position: absolute;
-      right: 4.5%;
-      top: 46%;
+      right: 3.5%;
+      top: 47%;
       transform: translateY(-50%);
-      width: min(50%, 455px);
+      width: min(55%, 500px);
       display: flex;
       flex-direction: column;
       align-items: flex-end;
@@ -194,15 +209,15 @@
     .hero-logo-album {
       font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
       font-weight: 700;
-      letter-spacing: 3.5px;
+      letter-spacing: 3.6px;
       text-transform: uppercase;
-      font-size: 13px;
+      font-size: clamp(13px, 1.5vw, 17px);
       color: #ffffff;
       background: #000000;
-      padding: 5px 14px;
-      margin-top: 6px;
+      padding: 7px 18px;
+      margin-top: 10px;
       border: 2px solid #ffffff;
-      box-shadow: 0 0 0 2px #000000, 0 6px 18px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 0 0 2px #000000, 0 8px 20px rgba(0, 0, 0, 0.42);
     }
 
     /* BARRA INFERIOR PRETA SÓLIDA COM OPÇÕES DE MENU */
@@ -278,9 +293,13 @@
 </head>
 <body>
   <main id="stage-4x3">
-    <!-- Fase 1: Abertura limpa com o nome da banda -->
+    <!-- Fase 1: Abertura limpa com o nome da banda em grande escala (8s) -->
     <section id="band-intro" aria-label="Ódio Puro no Meu Peito">
-      <div class="band-presents">Odio Puro<br>no Meu Peito</div>
+      <svg class="band-intro-svg" viewBox="0 0 760 520" role="img" aria-label="Ódio Puro no Meu Peito">
+        <text class="band-intro-word" x="380" y="138" font-size="144" stroke-width="24" text-anchor="middle">Ódio Puro</text>
+        <text class="band-intro-word" x="380" y="294" font-size="122" stroke-width="22" text-anchor="middle">no Meu</text>
+        <text class="band-intro-word" x="380" y="454" font-size="152" stroke-width="24" text-anchor="middle">Peito</text>
+      </svg>
     </section>
 
     <!-- Fase 2: Menu Inicial com Arte de Capa + Barra Preta Inferior -->
@@ -294,17 +313,17 @@
         </div>
 
         <div class="hero-logo-block">
-          <svg class="hero-logo-svg" viewBox="0 0 460 326" role="img" aria-label="Odio Puro no Meu Peito">
+          <svg class="hero-logo-svg" viewBox="0 0 490 364" role="img" aria-label="Ódio Puro no Meu Peito">
             <defs>
               <filter id="heroWordDrop" x="-10%" y="-10%" width="125%" height="130%">
-                <feDropShadow dx="3" dy="6" stdDeviation="3" flood-color="#000000" flood-opacity="0.32"/>
+                <feDropShadow dx="3" dy="6" stdDeviation="3" flood-color="#000000" flood-opacity="0.34"/>
               </filter>
             </defs>
             <g filter="url(#heroWordDrop)">
-              <text class="hero-logo-word" x="250" y="88"  font-size="92" stroke-width="18" text-anchor="middle">Odio</text>
-              <text class="hero-logo-word" x="282" y="164" font-size="92" stroke-width="18" text-anchor="middle">Puro</text>
-              <text class="hero-logo-word" x="218" y="232" font-size="68" stroke-width="15" text-anchor="middle">no Meu</text>
-              <text class="hero-logo-word" x="292" y="304" font-size="92" stroke-width="18" text-anchor="middle">Peito</text>
+              <text class="hero-logo-word" x="266" y="98"  font-size="104" stroke-width="20" text-anchor="middle">Ódio</text>
+              <text class="hero-logo-word" x="298" y="182" font-size="104" stroke-width="20" text-anchor="middle">Puro</text>
+              <text class="hero-logo-word" x="228" y="258" font-size="76"  stroke-width="16" text-anchor="middle">no Meu</text>
+              <text class="hero-logo-word" x="308" y="340" font-size="104" stroke-width="20" text-anchor="middle">Peito</text>
             </g>
           </svg>
           <div class="hero-logo-album">Álbum Experimental</div>
@@ -366,7 +385,7 @@
         showMenu(true);
       } else {
         requestAnimationFrame(() => intro.classList.add("show"));
-        autoTimer = setTimeout(() => showMenu(false), 1950);
+        autoTimer = setTimeout(() => showMenu(false), 8200);
         intro.addEventListener("click", () => {
           clearTimeout(autoTimer);
           showMenu(false);
