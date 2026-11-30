@@ -74,6 +74,7 @@ window.UIShell = (() => {
       <!-- HUD IN-GAME (ESTATÍSTICAS, CAIXA DE ITEM E RADAR CIRCULAR) -->
       <div id="hud-layer">
         <div id="interaction-prompt"></div>
+        <div id="hud-feedback-toast"></div>
 
         <div class="hud-topright">
           <div class="hud-sa-row">
@@ -82,10 +83,10 @@ window.UIShell = (() => {
                 <span id="hud-fps" class="hud-fps">60 FPS</span>
               </div>
               <div class="hud-bar-wrap"><div id="hud-health-fill" class="hud-bar-fill"></div></div>
-              <div class="hud-bar-wrap stamina"><div id="hud-stamina-fill" class="hud-bar-fill"></div></div>
+              <div id="hud-stamina-wrap" class="hud-bar-wrap stamina"><div id="hud-stamina-fill" class="hud-bar-fill"></div></div>
               <div id="hud-money" class="hud-money">€000000050</div>
             </div>
-            <div class="hud-item-box" title="Item Equipado">
+            <div class="hud-item-box" title="Estado / Item Equipado">
               <div id="hud-item-icon" class="hud-item-icon">✊</div>
               <div id="hud-item-label" class="hud-item-label">Punho</div>
             </div>
@@ -146,7 +147,7 @@ window.UIShell = (() => {
             </select>
           </div>
           <div class="ui-card" style="margin-top:10px;">
-            <p>Teclas das 5 Pistas: <span style="color:#ff4757">D</span> · <span style="color:#f2b705">F</span> · <span style="color:#c850ff">G</span> · <span style="color:#2ed573">J</span> · <span style="color:#1e90ff">K</span></p>
+            <p>Mapeamento Natural — Mão Esq.: <span style="color:#ff4757">D</span> · <span style="color:#f2b705">F</span> · <span style="color:#c850ff">G</span> &nbsp;|&nbsp; Mão Dir.: <span style="color:#2ed573">J</span> · <span style="color:#1e90ff">K</span></p>
           </div>
           <button id="rhythm-start-btn" class="ui-btn primary" style="width:100%; padding:10px;">Começar Atuação</button>
         </div>
@@ -215,9 +216,9 @@ window.UIShell = (() => {
               </div>
               <div style="display:flex; gap:6px; align-items:center; margin-top:6px;">
                 <input id="ed-color" type="color" value="#f2b705" style="width:42px; height:30px; background:none; border:1px solid rgba(255,255,255,0.2);">
-                <button id="ed-apply-btn" class="ui-btn primary">Aplicar</button>
+                <button id="ed-apply-btn" class="ui-btn primary" disabled>Aplicar</button>
                 <button id="ed-undo-btn" class="ui-btn">Undo</button>
-                <button id="ed-delete-btn" class="ui-btn danger">Eliminar</button>
+                <button id="ed-delete-btn" class="ui-btn danger" disabled>Eliminar</button>
               </div>
             </div>
 
@@ -442,7 +443,10 @@ window.UIShell = (() => {
       btn.addEventListener("click", () => {
         const p = window.FiltersSystem.selectPreset(btn.dataset.filter);
         syncFilterUI();
-        if (p) highlightFilterChip(p.id);
+        if (p) {
+          highlightFilterChip(p.id);
+          showFeedback(`Filtro: ${p.name}`, "ok", true);
+        }
       });
     });
     const bindRange = (id, key, labelId, mult = 1, suffix = "") => {
@@ -466,12 +470,13 @@ window.UIShell = (() => {
     document.querySelectorAll("[data-gfx-preset]").forEach(btn => {
       btn.addEventListener("click", () => {
         const p = btn.dataset.gfxPreset;
-        const map = { low: { res: 0.7, lod: 120, shadows: false }, med: { res: 1.0, lod: 185, shadows: true }, high: { res: 1.3, lod: 270, shadows: true } }[p];
+        const map = { low: { res: 0.7, lod: 120, shadows: false, label: "Baixo" }, med: { res: 1.0, lod: 185, shadows: true, label: "Médio" }, high: { res: 1.3, lod: 270, shadows: true, label: "Alto" } }[p];
         if (!map) return;
         document.getElementById("gfx-res").value = map.res;
         document.getElementById("gfx-lod").value = map.lod;
         document.getElementById("gfx-shadows").checked = map.shadows;
         emitGraphics();
+        showFeedback(`Gráficos: ${map.label}`, "ok", true);
       });
     });
     ["gfx-res", "gfx-lod", "gfx-npc-radius", "gfx-vol", "gfx-subs", "gfx-shadows"].forEach(id => {
@@ -483,6 +488,7 @@ window.UIShell = (() => {
     document.getElementById("music-stop-btn")?.addEventListener("click", () => {
       if (window.AudioEngine) window.AudioEngine.stopMusic();
       renderPlaylistUI();
+      showFeedback("Música parada", "info", true);
     });
     document.getElementById("music-upload-input")?.addEventListener("change", async (e) => {
       if (!e.target.files?.length || !window.AudioEngine) return;
@@ -631,15 +637,75 @@ window.UIShell = (() => {
     chatterTimer = setTimeout(() => el.classList.remove("visible"), 4200);
   }
 
+  let lastPromptText = "";
+  function escapeHtml(str) {
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function inferPromptIcon(text) {
+    const low = text.toLowerCase();
+    if (low.includes("piano")) return "🎹";
+    if (low.includes("elevador")) return "🛗";
+    if (low.includes("candeeiro") || low.includes("luz")) return "💡";
+    if (low.includes("palco") || low.includes("elecuente") || low.includes("dj")) return "🎤";
+    if (low.includes("falar") || low.includes("gerente") || low.includes("missão")) return "💬";
+    if (low.includes("sair") || low.includes("entrar") || low.includes("buzina") || low.includes("conduz")) return "🚗";
+    return "✦";
+  }
+
   function setPrompt(text) {
     const el = document.getElementById("interaction-prompt");
     if (!el) return;
+    if (text === lastPromptText) return;
+    lastPromptText = text || "";
     if (text) {
-      el.textContent = text;
+      const icon = inferPromptIcon(text);
+      const formatted = escapeHtml(text).replace(/\[([A-Za-z0-9\/\s]+)\]/g, (_, k) => `<kbd class="keycap">${k.trim()}</kbd>`);
+      el.innerHTML = `<span class="prompt-icon">${icon}</span><span>${formatted}</span>`;
       el.classList.add("visible");
     } else {
       el.classList.remove("visible");
     }
+  }
+
+  // Toast de Feedback imediato no topo central (Don Norman — Feedback)
+  let feedbackTimer = null;
+  function showFeedback(text, tone = "info", playClick = false) {
+    const el = document.getElementById("hud-feedback-toast");
+    if (!el || !text) return;
+    el.textContent = text;
+    el.className = "visible" + (tone === "ok" ? " ok" : (tone === "warn" ? " warn" : ""));
+    if (playClick && window.AudioEngine && window.AudioEngine.playUiClick) {
+      window.AudioEngine.playUiClick();
+    }
+    if (feedbackTimer) clearTimeout(feedbackTimer);
+    feedbackTimer = setTimeout(() => {
+      el.classList.remove("visible");
+    }, 1850);
+  }
+
+  // Reflexo imediato de estado na caixa do item (Punho / Furtivo / Volante)
+  let currentPosture = "";
+  function setPostureState(mode) {
+    if (mode === currentPosture) return;
+    currentPosture = mode;
+    const iconEl = document.getElementById("hud-item-icon");
+    const lblEl = document.getElementById("hud-item-label");
+    if (!iconEl || !lblEl) return;
+    if (mode === "drive") {
+      iconEl.textContent = "🚗";
+      lblEl.textContent = "Volante";
+    } else if (mode === "crouch") {
+      iconEl.textContent = "🤫";
+      lblEl.textContent = "Furtivo";
+    } else {
+      iconEl.textContent = "✊";
+      lblEl.textContent = "Punho";
+    }
+  }
+
+  function setStaminaLow(isLow) {
+    document.getElementById("hud-stamina-wrap")?.classList.toggle("low", !!isLow);
   }
 
   function setFightCrosshair(active) {
@@ -960,6 +1026,9 @@ window.UIShell = (() => {
     showMissionPassed,
     showNpcChatter,
     setPrompt,
+    showFeedback,
+    setPostureState,
+    setStaminaLow,
     setFightCrosshair,
     setLoading,
     drawRadar,

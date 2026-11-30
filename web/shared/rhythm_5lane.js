@@ -166,9 +166,10 @@ window.Rhythm5Lane = (() => {
       hits++;
       combo++;
       if (combo > maxCombo) maxCombo = combo;
+      const signedErr = now - best.time; // <0 = cedo, >0 = tarde
       const perfect = bestErr < win * 0.45;
       score += (perfect ? 120 : 75) + Math.min(80, combo * 5);
-      feedbackText = perfect ? "PERFEITO!" : "BOM!";
+      feedbackText = perfect ? "PERFEITO!" : (signedErr < 0 ? "CEDO" : "TARDE");
       feedbackColor = perfect ? "#2ed573" : "#f2b705";
       feedbackTimer = 0.55;
       if (mode === "piano" && window.AudioEngine) window.AudioEngine.playPianoNote(laneIdx);
@@ -224,6 +225,25 @@ window.Rhythm5Lane = (() => {
     ctx.lineTo((w - botW) / 2, botY);
     ctx.closePath();
     ctx.fill();
+
+    // Brilho vertical da pista ao premir cada tecla (Mapeamento Natural Teclado -> Pista)
+    for (let i = 0; i < 5; i++) {
+      if (flashLane[i] <= 0.04) continue;
+      const f0 = i / 5, f1 = (i + 1) / 5;
+      const tx0 = (w - topW) / 2 + topW * f0, tx1 = (w - topW) / 2 + topW * f1;
+      const bx0 = (w - botW) / 2 + botW * f0, bx1 = (w - botW) / 2 + botW * f1;
+      ctx.save();
+      ctx.globalAlpha = flashLane[i] * 0.24;
+      ctx.fillStyle = LANES[i].color;
+      ctx.beginPath();
+      ctx.moveTo(tx0, topY);
+      ctx.lineTo(tx1, topY);
+      ctx.lineTo(bx1, botY);
+      ctx.lineTo(bx0, botY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Divisórias das 5 pistas
     for (let i = 0; i <= 5; i++) {

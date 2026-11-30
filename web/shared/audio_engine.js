@@ -364,6 +364,14 @@ window.AudioEngine = (() => {
     tone(pitch + (Math.random() - 0.5) * 35, 0.07, "triangle", 0.08);
   }
 
+  function playUiClick() {
+    tone(540, 0.032, "sine", 0.06, 720);
+  }
+
+  function playToggle(on = true) {
+    tone(on ? 420 : 520, 0.045, "triangle", 0.07, on ? 640 : 340);
+  }
+
   function playMissionPassed() {
     // Acorde nostálgico estilo urbano Mission Passed
     const notes = [261.6, 329.6, 392.0, 523.3, 659.3];
@@ -398,6 +406,8 @@ window.AudioEngine = (() => {
     playPianoNote,
     playMissNote,
     playVoiceBlip,
+    playUiClick,
+    playToggle,
     playMissionPassed
   };
 })();

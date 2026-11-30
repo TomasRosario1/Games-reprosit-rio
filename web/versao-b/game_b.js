@@ -752,6 +752,22 @@
     return root;
   }
 
+  const signifierRings = [];
+  function createSignifierRing(x, y, z, hex = "#f2b705", diam = 1.44) {
+    const ring = BABYLON.MeshBuilder.CreateTorus("sig_" + signifierRings.length, { diameter: diam, thickness: 0.055, tessellation: 28 }, scene);
+    const mat = new BABYLON.StandardMaterial("sigMat_" + signifierRings.length, scene);
+    const col = BABYLON.Color3.FromHexString(hex);
+    mat.diffuseColor = col;
+    mat.emissiveColor = col;
+    mat.disableLighting = true;
+    mat.alpha = 0.42;
+    ring.material = mat;
+    ring.position.set(x, y, z);
+    ring.metadata = { baseX: x, baseY: y, baseZ: z, mat };
+    signifierRings.push(ring);
+    return ring;
+  }
+
   function createBlueMissionCylinder() {
     const dt = new BABYLON.DynamicTexture("blueGrad", { width: 64, height: 128 }, scene, true);
     const ctx = dt.getContext();
@@ -767,6 +783,12 @@
     blueCylinderMarker = BABYLON.MeshBuilder.CreateCylinder("blueCyl", { diameter: 2.3, height: 1.85, tessellation: 28, cap: BABYLON.Mesh.NO_CAP }, scene);
     blueCylinderMarker.material = mat;
     blueCylinderMarker.position.set(-17.0, 0.95, -4.0);
+
+    // Significantes espaciais no chão (Don Norman — Signifiers, 0 luzes extra e elevados acima do piso!)
+    createSignifierRing(-23.6, 4.25, 10.4, "#f2b705", 1.44);  // Piano (1.º Direito)
+    createSignifierRing(-25.0, 4.23, 0.0,  "#f2b705", 1.56);  // Elevador (Patamar 1.º Direito)
+    createSignifierRing(-25.8, 0.21, 0.0,  "#f2b705", 1.56);  // Elevador (Átrio R/C)
+    createSignifierRing(-36.2, 0.27, -63.0, "#ec4899", 1.90); // Palco DJ (Elecuente)
   }
 
   // ---------- CARREGAMENTO DOS MODELOS REAIS clássico + VEÍCULOS 3D BLENDER ----------
@@ -1188,11 +1210,16 @@
     if (state.cutscene || window.Rhythm5Lane.isActive() || UIShell.isPaused() || state.drivingVehicle) return;
     const p = player.pos;
     if (Math.hypot(p.x - (-28.0), p.z) < 3.4 && p.y < 6.5) {
+      if (state.elevatorMoving) {
+        UIShell.showFeedback("🛗 Elevador em movimento...", "warn", false);
+        return;
+      }
       state.elevatorFloor = state.elevatorFloor === 1 ? 0 : 1;
       state.elevatorTargetY = state.elevatorFloor === 1 ? 4.2 : 0.0;
       state.elevatorMoving = true;
       player.pos.set(-28.0, state.elevatorY + 0.16, 0);
       if (window.AudioEngine) window.AudioEngine.playElevatorBell();
+      UIShell.showFeedback(state.elevatorFloor === 1 ? "🛗 A subir para o 1.º Direito" : "🛗 A descer para a Avenida", "info", false);
       UIShell.showNpcChatter("Elevador Central", state.elevatorFloor === 1 ? "A subir para o 1.º Direito..." : "A descer para a Avenida da República...");
       return;
     }
@@ -1203,6 +1230,8 @@
     if (p.y > 3.2 && Math.hypot(p.x - (-31.2), p.z - 5.2) < 2.6 && bedroomLampLight) {
       state.bedroomLightOn = !state.bedroomLightOn;
       bedroomLampLight.intensity = state.bedroomLightOn ? 1.35 : 0.0;
+      if (window.AudioEngine?.playToggle) window.AudioEngine.playToggle(state.bedroomLightOn);
+      UIShell.showFeedback(state.bedroomLightOn ? "💡 Candeeiro aceso" : "💡 Candeeiro apagado", "info", false);
       UIShell.showNpcChatter("Quarto 1", state.bedroomLightOn ? "Candeeiro aceso." : "Candeeiro apagado (escuridão total).");
       return;
     }
@@ -1635,6 +1664,14 @@
       }
     }
     redArrows.forEach((a, i) => { a.rotation.y = elapsed * 2.6 + i; a.position.y = a.metadata.baseY + Math.sin(elapsed * 3.5 + i) * 0.14; });
+    signifierRings.forEach((ring, i) => {
+      const m = ring.metadata;
+      const dist = Math.hypot(player.pos.x - m.baseX, player.pos.z - m.baseZ) + Math.abs(player.pos.y - m.baseY) * 1.4;
+      const near = Math.max(0, 1 - dist / 8.5);
+      const pulse = 1.0 + Math.sin(elapsed * (2.6 + near * 2.0) + i) * (0.06 + near * 0.08);
+      ring.scaling.set(pulse, 1, pulse);
+      m.mat.alpha = 0.20 + near * 0.55;
+    });
 
     if (m && !state.cutscene && !window.Rhythm5Lane.isActive()) {
       if (m.id === 2 && state.missionPhase === "goto_target" && Math.hypot(player.pos.x - m.clubDoorPos.x, player.pos.z - m.clubDoorPos.z) < 4.8) {
@@ -1879,6 +1916,8 @@
         if (mon) mon.textContent = "€" + String(state.money).padStart(9, "0");
         const hf = document.getElementById("hud-health-fill"); if (hf) hf.style.width = `${state.health}%`;
         const sf = document.getElementById("hud-stamina-fill"); if (sf) sf.style.width = `${state.stamina}%`;
+        if (UIShell.setStaminaLow) UIShell.setStaminaLow(state.stamina < 22);
+        if (UIShell.setPostureState) UIShell.setPostureState(state.drivingVehicle ? "drive" : (player.loco?.crouching ? "crouch" : "foot"));
 
         if (window.AudioEngine) window.AudioEngine.updateSpatial(player.pos, state.drivingVehicle ? state.drivingVehicle.speed : null);
         UIShell.drawRadar(player.pos, state.drivingVehicle ? (state.drivingVehicle.yaw + Math.PI) : camYaw, getRadarTarget(), vehicles.map(v => ({ x: v.pos.x, z: v.pos.z })));
@@ -1913,7 +1952,12 @@
       if (e.code === "KeyM" && state.started && !UIShell.isPaused()) { UIShell.setPause(true, "musicas", false); return; }
       if (e.code === "KeyE") handleInteractE();
       if (e.code === "KeyF") handleVehicleToggleF();
-      if (e.code === "KeyC" && !e.repeat && state.started && !state.drivingVehicle && !UIShell.isPaused()) window.PlayerLocomotion.toggleCrouch(player.loco);
+      if (e.code === "KeyC" && !e.repeat && state.started && !state.drivingVehicle && !UIShell.isPaused()) {
+        window.PlayerLocomotion.toggleCrouch(player.loco);
+        const cr = !!(player.loco && player.loco.crouching);
+        if (window.AudioEngine?.playToggle) window.AudioEngine.playToggle(cr);
+        UIShell.showFeedback(cr ? "Modo Furtivo (Agachado)" : "De Pé", "info", false);
+      }
       if (e.code === "KeyH" && state.drivingVehicle && window.AudioEngine) window.AudioEngine.playHorn();
     });
     window.addEventListener("keyup", (e) => { setKeyFlag(e, false); });

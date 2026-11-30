@@ -6,6 +6,18 @@ window.EditorAICore = (() => {
   let adapter = null;
   let undoStack = [];
   let selectedObj = null;
+  let deleteArmed = false;
+  let deleteArmTimer = null;
+
+  function resetDeleteConfirm() {
+    deleteArmed = false;
+    if (deleteArmTimer) { clearTimeout(deleteArmTimer); deleteArmTimer = null; }
+    const delBtn = document.getElementById("ed-delete-btn");
+    if (delBtn) {
+      delBtn.textContent = "Eliminar";
+      delBtn.classList.remove("confirm-danger");
+    }
+  }
 
   function logAI(who, text) {
     const log = document.getElementById("ai-chat-log");
@@ -19,8 +31,13 @@ window.EditorAICore = (() => {
 
   function syncSelectionUI(info) {
     selectedObj = info;
+    resetDeleteConfirm();
     const lbl = document.getElementById("ed-selected-name");
-    if (lbl) lbl.textContent = info ? `${info.name} (${info.type || "objeto"})` : "Nenhum (clica no cenário 3D)";
+    if (lbl) lbl.textContent = info ? `${info.name} (${info.type || "objeto"})` : "Nenhum (ativa \"Vista 3D Ao Vivo\" e clica num objeto)";
+    const applyBtn = document.getElementById("ed-apply-btn");
+    const delBtn = document.getElementById("ed-delete-btn");
+    if (applyBtn) applyBtn.disabled = !info;
+    if (delBtn) delBtn.disabled = !info;
     if (!info) return;
     const setVal = (id, v) => {
       const el = document.getElementById(id);
@@ -50,7 +67,10 @@ window.EditorAICore = (() => {
       color: document.getElementById("ed-color").value
     };
     const updated = adapter.updateSelected(next);
-    if (updated) syncSelectionUI(updated);
+    if (updated) {
+      syncSelectionUI(updated);
+      if (window.UIShell?.showFeedback) window.UIShell.showFeedback(`Alterações aplicadas a ${updated.name}`, "ok", true);
+    }
   }
 
   function spawnFromUI() {
@@ -61,12 +81,14 @@ window.EditorAICore = (() => {
       undoStack.push({ type: "spawn", id: created.id });
       syncSelectionUI(created);
       logAI("bot", `Objeto "${created.name}" criado à tua frente.`);
+      if (window.UIShell?.showFeedback) window.UIShell.showFeedback(`Criado: ${created.name}`, "ok", true);
     }
   }
 
   function undo() {
     if (!adapter || undoStack.length === 0) {
       logAI("bot", "Nada para anular.");
+      if (window.UIShell?.showFeedback) window.UIShell.showFeedback("Nada para anular", "warn", false);
       return;
     }
     const last = undoStack.pop();
@@ -74,10 +96,12 @@ window.EditorAICore = (() => {
       const res = adapter.restoreObject(last.id, last.prev);
       if (res) syncSelectionUI(res);
       logAI("bot", "Última edição revertida.");
+      if (window.UIShell?.showFeedback) window.UIShell.showFeedback("Última edição anulada (Undo)", "info", true);
     } else if (last.type === "spawn") {
       adapter.deleteObject(last.id);
       syncSelectionUI(null);
       logAI("bot", "Último objeto criado removido.");
+      if (window.UIShell?.showFeedback) window.UIShell.showFeedback("Último objeto removido (Undo)", "info", true);
     }
   }
 
@@ -90,6 +114,7 @@ window.EditorAICore = (() => {
     a.download = `saldanha_edicao_${window.GAME_VERSION || "a"}.json`;
     a.click();
     logAI("bot", "Ficheiro JSON do cenário exportado!");
+    if (window.UIShell?.showFeedback) window.UIShell.showFeedback("Cenário exportado em JSON", "ok", true);
   }
 
   function saveLocalScene() {
@@ -97,6 +122,7 @@ window.EditorAICore = (() => {
     const data = adapter.exportCustomizations();
     localStorage.setItem("album_exp_scene_" + (window.GAME_VERSION || "a"), JSON.stringify(data));
     logAI("bot", "Alterações guardadas localmente no navegador.");
+    if (window.UIShell?.showFeedback) window.UIShell.showFeedback("Cena guardada localmente", "ok", true);
   }
 
   // Interpretação local rápida em Português (funciona 100% offline/imediato)
@@ -245,13 +271,28 @@ window.EditorAICore = (() => {
     bind("ed-undo-btn", "click", undo);
     bind("ed-save-btn", "click", saveLocalScene);
     bind("ed-export-btn", "click", exportSceneJSON);
+    // Prevenção de erros em 2 passos ao eliminar (Don Norman — Error Prevention)
     bind("ed-delete-btn", "click", () => {
-      if (selectedObj && adapter) {
-        adapter.deleteObject(selectedObj.id);
-        syncSelectionUI(null);
-        logAI("bot", "Objeto removido.");
+      if (!selectedObj || !adapter) return;
+      const delBtn = document.getElementById("ed-delete-btn");
+      if (!deleteArmed) {
+        deleteArmed = true;
+        if (delBtn) {
+          delBtn.textContent = "Confirmar Eliminar?";
+          delBtn.classList.add("confirm-danger");
+        }
+        if (window.UIShell?.showFeedback) window.UIShell.showFeedback("Clica outra vez para confirmar a eliminação", "warn", true);
+        if (deleteArmTimer) clearTimeout(deleteArmTimer);
+        deleteArmTimer = setTimeout(resetDeleteConfirm, 3000);
+        return;
       }
+      const removedName = selectedObj.name;
+      adapter.deleteObject(selectedObj.id);
+      syncSelectionUI(null);
+      logAI("bot", `Objeto "${removedName}" removido.`);
+      if (window.UIShell?.showFeedback) window.UIShell.showFeedback(`Removido: ${removedName}`, "info", true);
     });
+    syncSelectionUI(null);
     bind("ai-send-btn", "click", askAI);
     bind("ai-prompt-input", "keydown", (e) => {
       if (e.key === "Enter") askAI();

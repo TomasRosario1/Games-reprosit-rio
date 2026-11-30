@@ -381,6 +381,17 @@ html, body {
 
 .hud-bar-wrap.stamina .hud-bar-fill {
   background: #d8dce3;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.hud-bar-wrap.stamina.low .hud-bar-fill {
+  background: #f2b705;
+  animation: staminaPulse 0.72s ease-in-out infinite alternate;
+}
+
+@keyframes staminaPulse {
+  from { opacity: 0.6; }
+  to   { opacity: 1.0; }
 }
 
 /* Dinheiro verde clássico urbano */
@@ -515,26 +526,100 @@ html, body {
   transform: scale(1);
 }
 
-/* Prompt contextual discreto (E / F) */
+/* Prompt contextual com Significante visual de tecla (Don Norman — Signifiers) */
 #interaction-prompt {
   position: absolute;
   top: 18px;
   left: 18px;
-  max-width: 340px;
-  background: rgba(5, 6, 10, 0.86);
+  max-width: 390px;
+  background: rgba(5, 6, 10, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-left: 3px solid #f2b705;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
   padding: 9px 14px;
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 1.45;
   color: #f3f4f8;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   opacity: 0;
   transform: translateY(-6px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
 #interaction-prompt.visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+.prompt-icon {
+  font-size: 16px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+kbd.keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 21px;
+  padding: 0 6px;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  color: #111318;
+  background: linear-gradient(180deg, #fff5d6 0%, #f2b705 100%);
+  border: 1px solid #ffd966;
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+/* Toast de Feedback imediato no topo central (Don Norman — Feedback / Gulf of Evaluation) */
+#hud-feedback-toast {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translate(-50%, -10px);
+  background: rgba(7, 9, 14, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-bottom: 2px solid #f2b705;
+  padding: 6px 14px;
+  font-size: 12px;
+  letter-spacing: 0.4px;
+  color: #f5f7fb;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+  z-index: 25;
+}
+
+#hud-feedback-toast.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+#hud-feedback-toast.ok   { border-bottom-color: #2ed573; }
+#hud-feedback-toast.warn { border-bottom-color: #ff6b35; }
+
+/* Restrições visuais claras (Constraints) e Confirmação em 2 passos (Error Prevention) */
+.ui-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+}
+
+.ui-btn.confirm-danger {
+  background: rgba(255, 71, 87, 0.92) !important;
+  border-color: #ff9aa2 !important;
+  color: #ffffff !important;
 }
 
 /* Frase feita de NPC próximo (< 50m) */
