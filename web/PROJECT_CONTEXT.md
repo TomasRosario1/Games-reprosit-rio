@@ -3,7 +3,7 @@
 > **Instrução para o Antigravity noutro PC:** lê este ficheiro antes de editar código. Contém todas as regras de design, arquitetura e correções técnicas já validadas neste projeto.
 
 ## 1. Visão Geral
-Jogo 3D de navegador inspirado em **GTA San Andreas / GTA IV** para o álbum **«Álbum Experimental»** da banda **«Ódio Puro no Meu Peito»**, ambientado em **Saldanha, Lisboa** (Avenida da República, Praça Duque de Saldanha, Prédio Saldanha com 1.º Direito T7, Bar Music Box, Discoteca Elecuente, Garagem do Videoclip e Parque de Testes).
+Jogo 3D de navegador de mundo aberto para o álbum **«Álbum Experimental»** da banda **«Ódio Puro no Meu Peito»**, ambientado em **Saldanha, Lisboa** (Avenida da República, Praça Duque de Saldanha, Prédio Saldanha com 1.º Direito T7, Bar Music Box, Discoteca Elecuente, Garagem do Videoclip e Parque de Testes).
 
 - **Idioma das respostas ao utilizador:** Português Europeu (**PT-PT**).
 - **Zero dependências externas / sem bundler:** HTML + CSS + JS puro com Three.js r128 e Babylon.js via CDN.
@@ -13,10 +13,11 @@ Jogo 3D de navegador inspirado em **GTA San Andreas / GTA IV** para o álbum **�
 ## 2. Estrutura do Repositório (`TomasRosario1/Games-reprosit-rio`, pasta `web/`)
 - `../index.html` — Redirecionamento automático da raiz GitHub Pages (`https://tomasrosario1.github.io/Games-reprosit-rio/`) para `./web/`.
 - `index.html` — Portal comparador das versões.
-- `versao-a/` (`index.html`, `game_a.js`) — **Versão A (Three.js r128 + GLTFLoader)**, estilo *GTA San Andreas PS2/HD*.
-- `versao-b/` (`index.html`, `game_b.js`) — **Versão B (Babylon.js + GlowLayer)**, estilo *GTA III / IV Liberty Night* (`scene.useRightHandedSystem = true`).
+- `versao-a/` (`index.html`, `game_a.js`) — **Versão A (Three.js r128 + GLTFLoader)**, estilo *Lisboa Noturna · Sódio*.
+- `versao-b/` (`index.html`, `game_b.js`) — **Versão B (Babylon.js + GlowLayer)**, estilo *Saldanha · Noite Húmida* (`scene.useRightHandedSystem = true`).
 - `sandbox/` (`index.html`, `sandbox_test.js`) — **Sítio de Testes 3D** com 5 zonas: `[0] Praça`, `[1] Veículos (23)`, `[2] Personagens (48)`, `[3] Objetos (29)`, `[4] Materiais PBR (26)` e `[5] Pista & Lombas`.
 - `shared/`:
+  - `surface_layers.js` — **Regra Anti-Sobreposição de Texturas (`window.SurfaceLayers`)**: hierarquia de cotas `Y` não-coplanares, registo de zonas reservadas para prédios OSM e guarda em tempo real `enforceBoxNoOverlap()` contra Z-fighting.
   - `game_ui.css` — Enquadramento **4:3 clássico** obrigatório em PC, tipografia **`Helvetica` normal (`font-weight: 400`)** global (`Helvetica Bold` apenas em `MISSÃO CUMPRIDA`), HUD e radar.
   - `ui_shell.js` — Ecrã inicial 4 Artistas (4 painéis clicáveis em qualquer zona + teclas `1–4`/`Enter`), HUD, Pausa, Editor F10 e minimapa circular a **preto e branco sem quadrados pretos** (ícones/letras brancas com contorno preto grosso).
   - `player_locomotion.js` — Motor orgânico de locomoção v2 (`window.PlayerLocomotion`: molas de 2.ª ordem Hooke spring-damper, arranque em curva S, desaceleração com passos de assentamento, pivot 180°, raio de viragem dinâmico, fadiga pós-sprint, micro-lag da câmara + camadas esqueléticas procedurais nos 19 ossos reais para Three.js e Babylon.js).
@@ -41,4 +42,8 @@ Jogo 3D de navegador inspirado em **GTA San Andreas / GTA IV** para o álbum **�
    - Máximo **7 luzes totais** na cena (pool fixo de 4 `PointLight` reutilizáveis — nunca criar luzes extra por poste nem usar `light.setEnabled()` por frame).
    - Normalizar sempre modelos na origem `(0, 0, 0)` **antes** de atribuir `.parent`.
 6. **Arranque Web / WebGL:** construir `renderer`/`engine`, `scene` e o apartamento **1.º Direito** sincronamente **antes** de qualquer `await` (ex.: `AudioEngine.loadPlaylist()` corre em paralelo sem bloquear o clique nos painéis).
-7. **Estética obrigatória:** 4:3 PS2 em PC, `Helvetica` normal (`400`), DJ Samuka em rosa `#EC4899`, *cache-busting* `?v=N` nos `<script>`/`<link>` sempre que alterar JS/CSS.
+7. **Estética e HUD obrigatórios:** 4:3 clássico em PC, `Helvetica` normal (`400`), DJ Samuka em rosa `#EC4899`, **sem relógio (horas) nem badge de localização no canto direito do HUD**, músicas **apenas sob pedido** (Piano, dentro do Bar «Music Box» e Discoteca «Elecuente», ou no Menu Músicas), e *cache-busting* `?v=N` nos `<script>`/`<link>` sempre que alterar JS/CSS.
+8. **REGRA OBRIGATÓRIA ANTI-SOBREPOSIÇÃO DE TEXTURAS (Zero Z-Fighting):**
+   - **Nunca** colocar duas texturas diferentes na mesma cota/plano exato `(X, Y, Z)`.
+   - Usar sempre `web/shared/surface_layers.js` (`SurfaceLayers.Y` + `enforceBoxNoOverlap()` em `makeBox` + `isFootprintClear()` em edifícios OSM).
+   - Hierarquia oficial: Península topo `y = 0.00` · Bases de prédios `y = 0.02` · Estradas/Avenida `y = 0.04` (cortadas antes da Rotunda e nunca atravessando prédios) · Rotunda topo `y = 0.065` · Marcações/Passadeiras `y = 0.08` · Parque de Testes `y = 0.14` · Passeios `y = 0.18` (separados do lancil `y = 0.20`) · R/C Prédio Saldanha termina em `y = 3.96` (`24 cm` abaixo do chão em taco do 1.º Direito `y = 4.20`, nunca coplanar!) · Tapete/Azulejos `y = 4.206..4.26` · Teto 1.º Direito `8.00..8.24` · Pisos 2–4 começam em `y = 8.26`.

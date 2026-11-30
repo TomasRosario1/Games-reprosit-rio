@@ -214,6 +214,14 @@
   }
 
   function makeBox(w, h, d, mat, x, y, z, collide = false, editName = null, parent = null, camBlock = false) {
+    if (!parent && window.SurfaceLayers) {
+      const safe = window.SurfaceLayers.enforceBoxNoOverlap({
+        w, h, d, x, y, z,
+        matId: (mat && mat.name) || "mat",
+        label: editName || "box"
+      });
+      x = safe.x; y = safe.y; z = safe.z;
+    }
     const m = BABYLON.MeshBuilder.CreateBox("box_" + (nextEditId++), { width: w, height: h, depth: d }, scene);
     m.material = mat;
     m.position.set(x, y, z);
@@ -244,7 +252,7 @@
     const normals = []; BABYLON.VertexData.ComputeNormals(positions, indices, normals);
     vd.normals = normals; vd.applyToMesh(wallMesh);
     wallMesh.material = wallMat;
-    wallMesh.position.set(bx, 0, bz);
+    wallMesh.position.set(bx, window.SurfaceLayers ? window.SurfaceLayers.Y.BUILDING_BASE : 0.02, bz);
 
     let minX = 999, maxX = -999, minZ = 999, maxZ = -999;
     ring.forEach(pt => { if (pt[0] < minX) minX = pt[0]; if (pt[0] > maxX) maxX = pt[0]; if (pt[1] < minZ) minZ = pt[1]; if (pt[1] > maxZ) maxZ = pt[1]; });
@@ -291,41 +299,66 @@
     waterMesh.position.y = -2.2;
     waterMesh.material = getImgMat(PBR_BASE + "P1140080E_Water.jpg", null, 55, 55, { color: "#122a44", spec: 0.85, specPower: 90 });
 
+    // Registo central da regra anti-sobreposição (Zero Z-Fighting)
+    const SL = window.SurfaceLayers;
+    const SY = SL ? SL.Y : { PENINSULA_TOP: 0, BUILDING_BASE: 0.02, ROAD_MAIN: 0.04, ROTUNDA_TOP: 0.065, ROAD_MARKINGS: 0.08, TEST_PARK_TOP: 0.14, SIDEWALK_TOP: 0.18, KERB_TOP: 0.20 };
+    if (SL) {
+      SL.reset();
+      SL.addReservedFootprint(-22.8, 22.8, -195, 180, "Avenida + Passeios");
+      SL.addReservedCircle(0, 72, 27.5, "Rotunda Saldanha");
+      SL.addReservedFootprint(-43.5, 43.5, -126, 36, "Edificios Herois");
+      SL.addReservedFootprint(62, 138, 44, 100, "Parque de Testes");
+      [-102, -63, -17, 0, 72].forEach(rz => SL.addReservedFootprint(-160, 160, rz - 6.4, rz + 6.4, "Rua Transversal " + rz));
+    }
+
     const landMat = getImgMat(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 58, 62, { color: "#a4a8b2", spec: 0.14 });
-    makeBox(360, 4.4, 390, landMat, 0, -2.2, -10, false);
+    makeBox(360, 4.4, 390, landMat, 0, SY.PENINSULA_TOP - 2.2, -10, false);
 
-    // Avenida da República com ASFALTO FOTORREALISTA HÚMIDO (Asphalt010 + brilho especular clássico!)
-    const wetAsphalt = getImgMat(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 45, { color: "#bcc4d0", spec: 0.55, specPower: 56 });
-    const ave = BABYLON.MeshBuilder.CreateGround("avenida", { width: 22, height: 365 }, scene);
-    ave.position.set(0, 0.03, -7.5); ave.material = wetAsphalt;
+    // Avenida da República (cortada antes/depois da Rotunda — ZERO sobreposição com Rotunda nem ruas transversais!)
+    const wetAsphaltN = getImgMat(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 30, { color: "#bcc4d0", spec: 0.55, specPower: 56 });
+    const aveN = BABYLON.MeshBuilder.CreateGround("avenidaN", { width: 21.7, height: 241.5 }, scene);
+    aveN.position.set(0, SY.ROAD_MAIN, -69.25); aveN.material = wetAsphaltN;
 
-    const crossAsphalt = getImgMat(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 34, 2, { color: "#b6beca", spec: 0.5, specPower: 48 });
-    [-102, -63, -17, 0, 72].forEach(rz => {
-      const road = BABYLON.MeshBuilder.CreateGround("cross_" + rz, { width: 310, height: 11 }, scene);
-      road.position.set(0, 0.025, rz); road.material = crossAsphalt;
+    const wetAsphaltS = getImgMat(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 10, { color: "#bcc4d0", spec: 0.55, specPower: 56 });
+    const aveS = BABYLON.MeshBuilder.CreateGround("avenidaS", { width: 21.7, height: 82.5 }, scene);
+    aveS.position.set(0, SY.ROAD_MAIN, 133.75); aveS.material = wetAsphaltS;
+
+    // Estradas transversais: apenas nos troços livres (NUNCA passam por dentro de prédios, passeios nem Parque de Testes!)
+    const crossAsphalt = getImgMat(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 12, 2, { color: "#b6beca", spec: 0.5, specPower: 48 });
+    const crossSegments = [
+      { z: -102, x0: -155, x1: -22.2 }, { z: -102, x0: 42.4, x1: 155 },
+      { z: -63,  x0: -155, x1: -42.4 }, { z: -63,  x0: 38.4, x1: 155 },
+      { z: -17,  x0: -155, x1: -22.2 }, { z: -17,  x0: 38.4, x1: 155 },
+      { z: 0,    x0: -155, x1: -38.4 }, { z: 0,    x0: 22.2, x1: 155 },
+      { z: 72,   x0: -155, x1: -22.5 }, { z: 72,   x0: 22.5, x1: 67.6 }, { z: 72, x0: 132.4, x1: 155 }
+    ];
+    crossSegments.forEach((seg, si) => {
+      const road = BABYLON.MeshBuilder.CreateGround("cross_" + si, { width: seg.x1 - seg.x0, height: 11 }, scene);
+      road.position.set((seg.x0 + seg.x1) / 2, SY.ROAD_MAIN, seg.z); road.material = crossAsphalt;
     });
 
-    // Passadeiras fotográficas de zebra + marcações das 4 faixas
+    // Passadeiras fotográficas de zebra + marcações das 4 faixas (4 cm acima do asfalto — zero z-fighting!)
     const zebraMat = getImgMat(PBR_BASE + "road_marking_crossing.png", null, 6, 1, { hasAlpha: true, spec: 0.2 });
     [-90, -50, -10, 26].forEach(zz => {
       const zm = BABYLON.MeshBuilder.CreateGround("zeb_" + zz, { width: 20.5, height: 3.6 }, scene);
-      zm.position.set(0, 0.05, zz); zm.material = zebraMat;
+      zm.position.set(0, SY.ROAD_MARKINGS, zz); zm.material = zebraMat;
     });
 
     const matYellow = getColorMat("#f2b705", { emissive: "#553f00" });
     const matWhite = getColorMat("#cfd6e2", { emissive: "#22262e" });
     for (let z = -180; z <= 165; z += 9) {
-      if (Math.abs(z - 72) < 23) continue;
-      makeBox(0.28, 0.02, 4.6, matYellow, 0, 0.045, z, false);
-      makeBox(0.18, 0.02, 3.6, matWhite, -5.5, 0.045, z, false);
-      makeBox(0.18, 0.02, 3.6, matWhite, 5.5, 0.045, z, false);
+      if (Math.abs(z - 72) < 25) continue;
+      makeBox(0.28, 0.016, 4.6, matYellow, 0, SY.ROAD_MARKINGS, z, false);
+      makeBox(0.18, 0.016, 3.6, matWhite, -5.5, SY.ROAD_MARKINGS, z, false);
+      makeBox(0.18, 0.016, 3.6, matWhite, 5.5, SY.ROAD_MARKINGS, z, false);
     }
 
+    // Passeios separados do lancil de granito — ZERO sobreposição!
     const calcadaMat = getImgMat(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 4, 92, { spec: 0.22 });
     const kerbMat = getColorMat("#747882", { spec: 0.2 });
-    [-16.5, 16.5].forEach(sx => {
-      makeBox(11, 0.18, 360, calcadaMat, sx, 0.09, -7.5, false);
-      makeBox(0.25, 0.2, 360, kerbMat, sx < 0 ? -11.0 : 11.0, 0.1, -7.5, false);
+    [-1, 1].forEach(side => {
+      makeBox(10.84, 0.17, 360, calcadaMat, side * 16.58, SY.SIDEWALK_TOP - 0.085, -7.5, false);
+      makeBox(0.24, 0.19, 360, kerbMat, side * 11.02, SY.KERB_TOP - 0.095, -7.5, false);
     });
 
     // Árvores reais ao longo da avenida (arbaro_tree_broad_leaved.png)
@@ -348,17 +381,17 @@
       });
     }
 
-    // Praça Duque de Saldanha
-    const rotRoad = BABYLON.MeshBuilder.CreateCylinder("rotRoad", { diameter: 46, height: 0.06, tessellation: 36 }, scene);
-    rotRoad.position.set(0, 0.02, 72); rotRoad.material = getImgMat(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 6, 6, { spec: 0.5 });
-    const rotIsland = BABYLON.MeshBuilder.CreateCylinder("rotIsl", { diameterTop: 22.5, diameterBottom: 24, height: 0.36, tessellation: 32 }, scene);
-    rotIsland.position.set(0, 0.18, 72); rotIsland.material = getImgMat(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 5, 5);
+    // Praça Duque de Saldanha (topo y = 0.065, separado da avenida 0.04 sem piscar!)
+    const rotRoad = BABYLON.MeshBuilder.CreateCylinder("rotRoad", { diameter: 46, height: 0.055, tessellation: 44 }, scene);
+    rotRoad.position.set(0, SY.ROTUNDA_TOP - 0.0275, 72); rotRoad.material = getImgMat(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 6, 6, { spec: 0.5 });
+    const rotIsland = BABYLON.MeshBuilder.CreateCylinder("rotIsl", { diameterTop: 22.5, diameterBottom: 24, height: 0.32, tessellation: 32 }, scene);
+    rotIsland.position.set(0, SY.ROTUNDA_TOP + 0.16, 72); rotIsland.material = getImgMat(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 5, 5);
     addCollider(-10.5, 10.5, 61.5, 82.5, 0, 18);
 
     const ped = BABYLON.MeshBuilder.CreateCylinder("ped", { diameterTop: 5.0, diameterBottom: 6.8, height: 9.5, tessellation: 16 }, scene);
-    ped.position.set(0, 4.9, 72); ped.material = getImgMat(PBR_BASE + "Marble001_Color.jpg", PBR_BASE + "Marble001_Normal.jpg", 2, 4);
+    ped.position.set(0, 5.15, 72); ped.material = getImgMat(PBR_BASE + "Marble001_Color.jpg", PBR_BASE + "Marble001_Normal.jpg", 2, 4);
     const statue = BABYLON.MeshBuilder.CreateCylinder("statue", { diameterTop: 1.3, diameterBottom: 1.8, height: 3.8, tessellation: 12 }, scene);
-    statue.position.set(0, 11.4, 72); statue.material = getColorMat("#3b4f47", { spec: 0.55 });
+    statue.position.set(0, 11.82, 72); statue.material = getColorMat("#3b4f47", { spec: 0.55 });
     addLightFixture(0, 10, 72, "#ffba6b", 2.0, 46, "rotunda");
 
     // Skyline perimetral
@@ -373,7 +406,8 @@
       const m = getImgMat(TEX_BASE + `facade_${b.st}.png`, TEX_BASE + `facade_${b.st}_normal.png`, Math.max(2, Math.round(b.w / 7)), Math.max(3, Math.round(b.h / 8)), {
         emissiveMap: TEX_BASE + `facade_${b.st}_emission.png`, emissiveColor: "#b8d2ff"
       });
-      osmMeshes.push(makeBox(b.w, b.h, b.d, m, b.x, b.h / 2, b.z, true, `Torre Skyline ${i + 1}`));
+      osmMeshes.push(makeBox(b.w, b.h, b.d, m, b.x, b.h / 2 + SY.BUILDING_BASE, b.z, true, `Torre Skyline ${i + 1}`));
+      if (SL) SL.addReservedFootprint(b.x - b.w / 2, b.x + b.w / 2, b.z - b.d / 2, b.z + b.d / 2, `Skyline ${i + 1}`);
     });
   }
 
@@ -389,12 +423,22 @@
       );
       const roofMat = getImgMat(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 2, 2);
 
+      const SL = window.SurfaceLayers;
       for (const b of data.buildings || []) {
-        if (Math.abs(b.x) < 42 && b.z > -126 && b.z < 36) continue;
-        if (b.x > 56 && b.x < 142 && b.z > 40 && b.z < 104) continue; // Área reservada ao Parque de Testes Saldanha
         if (!b.ring || b.ring.length < 3) continue;
+        let minX = 999, maxX = -999, minZ = 999, maxZ = -999;
+        for (const pt of b.ring) {
+          if (pt[0] < minX) minX = pt[0]; if (pt[0] > maxX) maxX = pt[0];
+          if (pt[1] < minZ) minZ = pt[1]; if (pt[1] > maxZ) maxZ = pt[1];
+        }
+        const x0 = b.x + minX, x1 = b.x + maxX, z0 = b.z + minZ, z1 = b.z + maxZ;
+        if (SL && !SL.isFootprintClear(x0, x1, z0, z1, 0.8)) continue;
         const mesh = buildPolygonBuilding(b.ring, Math.max(8, Math.min(48, b.h || 16)), facadeMats[(b.style || 0) % 4], roofMat, b.x, b.z);
-        if (mesh) { osmMeshes.push(mesh); camBlockMeshes.add(mesh); }
+        if (mesh) {
+          osmMeshes.push(mesh);
+          camBlockMeshes.add(mesh);
+          if (SL) SL.addReservedFootprint(x0, x1, z0, z1, "OSM");
+        }
       }
 
       // Candeeiros com GlowLayer + feixes volumétricos noturnos!
@@ -438,20 +482,21 @@
     const azulejo = getImgMat(TEX_BASE + "azulejo_blue.png", TEX_BASE + "azulejo_blue_normal.png", 4, 3, { spec: 0.45 });
     const glassDoorMat = createLisbonDoorMat();
 
-    makeBox(16.4, 13.4, 34.4, extMat, -30.0, 14.8, 7.0, false, "Prédio Saldanha (Pisos 2-4)");
-    makeBox(16.8, 0.8, 34.8, getImgMat(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 5, 8), -30.0, 21.9, 7.0, false);
+    makeBox(16.4, 13.4, 34.4, extMat, -30.0, 14.96, 7.0, false, "Prédio Saldanha (Pisos 2-4)");
+    makeBox(16.8, 0.8, 34.8, getImgMat(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 5, 8), -30.0, 22.08, 7.0, false);
 
-    makeBox(16.0, 4.2, 19.5, extMat, -30.0, 2.1, 14.0, true, null, null, true);
-    makeBox(16.0, 4.2, 6.0, extMat, -30.0, 2.1, -7.2, true, null, null, true);
-    makeBox(12.2, 0.18, 8.6, marbleMat, -28.0, 0.09, 0, false);
-    makeBox(0.35, 8.4, 8.8, wallMat, -34.0, 4.2, 0, true, null, null, true);
-    makeBox(12.0, 4.2, 0.3, wallMat, -28.0, 2.1, -4.2, true, null, null, true);
-    makeBox(12.0, 4.2, 0.3, wallMat, -28.0, 2.1, 4.2, true, null, null, true);
-    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.18, -4.02, false);
-    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.18, 4.02, false);
-    makeBox(0.35, 4.2, 2.8, extMat, -22.0, 2.1, -3.0, true, null, null, true);
-    makeBox(0.35, 4.2, 2.8, extMat, -22.0, 2.1, 3.0, true, null, null, true);
-    makeBox(0.35, 1.2, 3.2, extMat, -22.0, 3.6, 0, false, null, null, true);
+    // R/C fechado termina em y = 3.96 (24 cm abaixo do chão taco 4.20 do 1.º Direito — zero piscar!)
+    makeBox(15.76, 3.94, 19.4, extMat, -30.0, 1.99, 14.0, true, null, null, true);
+    makeBox(15.76, 4.14, 5.8, extMat, -30.0, 2.09, -7.25, true, null, null, true);
+    makeBox(11.6, 0.16, 8.0, marbleMat, -28.0, 0.10, 0, false);
+    makeBox(0.35, 7.96, 8.0, wallMat, -34.0, 4.00, 0, true, null, null, true);
+    makeBox(11.6, 4.14, 0.3, wallMat, -28.0, 2.09, -4.15, true, null, null, true);
+    makeBox(11.6, 4.14, 0.3, wallMat, -28.0, 2.09, 4.15, true, null, null, true);
+    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.28, -3.92, false);
+    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.28, 3.92, false);
+    makeBox(0.35, 4.14, 2.6, extMat, -22.02, 2.09, -2.9, true, null, null, true);
+    makeBox(0.35, 4.14, 2.6, extMat, -22.02, 2.09, 2.9, true, null, null, true);
+    makeBox(0.35, 1.16, 3.2, extMat, -22.02, 3.58, 0, false, null, null, true);
     addLightFixture(-24.2, 3.5, 0, "#ffcb80", 1.25, 12, "lobby");
 
     // Elevador Central + Escada em Caracol
@@ -473,29 +518,29 @@
       tr.rotation.y = -ang;
     }
 
-    makeBox(3.4, 0.2, 8.4, parquet, -23.8, 4.1, 0, false);
-    makeBox(1.2, 2.4, 0.16, darkTrim, -23.8, 5.4, -4.05, true);
-    makeBox(0.3, 3.8, 8.4, wallMat, -22.1, 6.1, 0, true, null, null, true);
+    makeBox(3.25, 0.2, 7.6, parquet, -23.88, 4.10, -0.18, false);
+    makeBox(1.2, 2.4, 0.16, darkTrim, -23.8, 5.42, -3.95, true);
+    makeBox(0.3, 3.78, 7.6, wallMat, -22.1, 6.10, -0.18, true, null, null, true);
     addLightFixture(-23.8, 7.4, 0, "#ffcf8b", 1.15, 10, "landing");
 
-    // 1.º DIREITO T7 (pé-direito 3,8m!)
+    // 1.º DIREITO T7 (pé-direito 3,8m — sem qualquer sobreposição de piso ou cantos!)
     const Y0 = 4.2, H = 3.8;
-    makeBox(16.0, 0.22, 20.4, parquet, -30.0, Y0 - 0.11, 13.8, false);
-    makeBox(16.0, 0.24, 20.4, wallMat, -30.0, Y0 + H + 0.12, 13.8, false, null, null, true);
+    makeBox(15.5, 0.22, 20.1, parquet, -30.0, Y0 - 0.11, 13.70, false);
+    makeBox(15.8, 0.24, 20.2, wallMat, -30.0, Y0 + H + 0.12, 13.75, false, null, null, true);
 
-    makeBox(0.32, 1.0, 20.4, wallMat, -22.1, Y0 + 0.5, 13.8, true, null, null, true);
-    makeBox(0.32, 1.0, 20.4, wallMat, -22.1, Y0 + 3.3, 13.8, false, null, null, true);
-    makeBox(0.32, 1.8, 2.0, wallMat, -22.1, Y0 + 1.9, 4.6, true, null, null, true);
-    makeBox(0.32, 1.8, 14.5, wallMat, -22.1, Y0 + 1.9, 16.75, true, null, null, true);
+    makeBox(0.32, 1.0, 20.2, wallMat, -22.1, Y0 + 0.5, 13.75, true, null, null, true);
+    makeBox(0.32, 1.0, 20.2, wallMat, -22.1, Y0 + 3.3, 13.75, false, null, null, true);
+    makeBox(0.32, 1.8, 1.95, wallMat, -22.1, Y0 + 1.9, 4.62, true, null, null, true);
+    makeBox(0.32, 1.8, 14.35, wallMat, -22.1, Y0 + 1.9, 16.68, true, null, null, true);
     makeBox(0.16, 0.1, 3.9, darkTrim, -22.1, Y0 + 1.02, 7.55, false);
     makeBox(0.16, 0.1, 3.9, darkTrim, -22.1, Y0 + 2.8, 7.55, false);
     makeBox(0.16, 1.8, 0.08, darkTrim, -22.1, Y0 + 1.9, 7.55, false);
     makeBox(0.04, 1.75, 3.85, getColorMat("#8bb9d9", { alpha: 0.22, spec: 0.9 }), -22.1, Y0 + 1.9, 7.55, false);
 
-    makeBox(0.32, H, 20.4, wallMat, -37.9, Y0 + H / 2, 13.8, true, null, null, true);
-    makeBox(16.0, H, 0.32, wallMat, -30.0, Y0 + H / 2, 23.9, true, null, null, true);
-    makeBox(12.2, H, 0.32, wallMat, -31.8, Y0 + H / 2, 3.8, true, null, null, true);
-    makeBox(1.5, H, 0.32, wallMat, -22.8, Y0 + H / 2, 3.8, true, null, null, true);
+    makeBox(0.32, H, 20.2, wallMat, -37.9, Y0 + H / 2, 13.75, true, null, null, true);
+    makeBox(15.46, H, 0.32, wallMat, -30.0, Y0 + H / 2, 23.9, true, null, null, true);
+    makeBox(11.9, H, 0.32, wallMat, -31.78, Y0 + H / 2, 3.8, true, null, null, true);
+    makeBox(1.3, H, 0.32, wallMat, -22.92, Y0 + H / 2, 3.8, true, null, null, true);
 
     makeBox(0.22, H, 2.0, wallMat, -28.0, Y0 + H / 2, 4.9, true, null, null, true);
     makeBox(0.22, H, 5.4, wallMat, -28.0, Y0 + H / 2, 10.1, true, null, null, true);
@@ -517,7 +562,7 @@
     });
 
     // Sala com Tapete Persa real, Sofá com almofadas tecido verde Fabric023, Mesa vidro 4 pernas, Louceiro, Abajur vermelho, Piano!
-    makeBox(3.6, 0.03, 4.6, createPersianRugMat(), -25.3, Y0 + 0.018, 7.6, false, "Tapete Persa Sala");
+    makeBox(3.6, 0.03, 4.6, createPersianRugMat(), -25.3, Y0 + 0.02, 7.6, false, "Tapete Persa Sala");
     const greenFab = getImgMat(PBR_BASE + "Fabric023_Color.jpg", PBR_BASE + "Fabric023_Normal.jpg", 3, 2, { color: "#2d6644", spec: 0.08 });
     const sofaNode = new BABYLON.TransformNode("sofa", scene); sofaNode.position.set(-25.2, Y0, 4.95);
     makeBox(2.3, 0.38, 0.88, woodReal, 0, 0.19, 0, false, null, sofaNode);
@@ -573,7 +618,7 @@
     createRedObjectArrow(-23.2, Y0 + 2.45, 10.4);
 
     // Cozinha + Ventoinha + WC + 7 Quartos
-    makeBox(5.6, 0.06, 5.3, kitchenTile, -25.1, Y0 + 0.03, 15.25, false);
+    makeBox(5.45, 0.054, 5.15, kitchenTile, -25.1, Y0 + 0.033, 15.25, false);
     makeBox(0.75, 0.9, 4.6, darkTrim, -22.7, Y0 + 0.45, 15.2, true, "Armários Cozinha");
     makeBox(0.8, 0.08, 4.65, getColorMat("#15171c", { spec: 0.75 }), -22.7, Y0 + 0.93, 15.2, false);
     ceilingFanNode = new BABYLON.TransformNode("fan", scene); ceilingFanNode.position.set(-25.1, Y0 + 3.45, 15.2);
@@ -584,7 +629,7 @@
     }
     addLightFixture(-25.1, Y0 + 3.15, 15.2, "#ffe0b0", 1.2, 9.5, "kitchen");
 
-    makeBox(5.6, 0.06, 5.6, azulejo, -25.1, Y0 + 0.03, 20.9, false);
+    makeBox(5.45, 0.054, 5.45, azulejo, -25.1, Y0 + 0.033, 20.9, false);
     makeBox(1.8, 0.55, 0.85, getColorMat("#eef2f5", { spec: 0.6 }), -23.4, Y0 + 0.28, 22.9, true);
     addLightFixture(-25.1, Y0 + 3.1, 20.8, "#d4e8ff", 0.95, 8.0, "wc");
 
@@ -606,15 +651,15 @@
     const ext1 = getImgMat(PBR_BASE + "Bricks029_Color.jpg", PBR_BASE + "Bricks029_Normal.jpg", 3, 2, { color: "#9c7b68" });
     const woodW = getImgMat(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 2, { color: "#4d2e1e" });
     const floorW = getImgMat(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 4, { color: "#6b4c35" });
-    makeBox(16.0, 0.2, 18.0, floorW, 30, 0.1, -17, false);
-    makeBox(16.0, 0.3, 18.0, ext1, 30, 4.4, -17, false, null, null, true);
-    makeBox(16.0, 12.0, 18.0, getImgMat(TEX_BASE + "facade_1.png", TEX_BASE + "facade_1_normal.png", 3, 2, { emissiveMap: TEX_BASE + "facade_1_emission.png", emissiveColor: "#ffc488" }), 30, 10.5, -17, false, "Prédio Music Box");
-    makeBox(0.35, 4.4, 18.0, woodW, 37.9, 2.2, -17, true, null, null, true);
-    makeBox(16.0, 4.4, 0.35, woodW, 30, 2.2, -25.9, true, null, null, true);
-    makeBox(16.0, 4.4, 0.35, woodW, 30, 2.2, -8.1, true, null, null, true);
-    makeBox(0.35, 4.4, 7.0, ext1, 22.1, 2.2, -22.5, true, null, null, true);
-    makeBox(0.35, 4.4, 7.0, ext1, 22.1, 2.2, -11.5, true, null, null, true);
-    makeBox(0.35, 1.3, 4.0, ext1, 22.1, 3.75, -17.0, false, null, null, true);
+    makeBox(15.4, 0.18, 17.4, floorW, 30, 0.11, -17, false);
+    makeBox(16.0, 0.3, 18.0, ext1, 30, 4.40, -17, false, null, null, true);
+    makeBox(16.0, 12.0, 18.0, getImgMat(TEX_BASE + "facade_1.png", TEX_BASE + "facade_1_normal.png", 3, 2, { emissiveMap: TEX_BASE + "facade_1_emission.png", emissiveColor: "#ffc488" }), 30, 10.56, -17, false, "Prédio Music Box");
+    makeBox(0.35, 4.22, 18.0, woodW, 37.9, 2.13, -17, true, null, null, true);
+    makeBox(15.4, 4.22, 0.35, woodW, 30, 2.13, -25.9, true, null, null, true);
+    makeBox(15.4, 4.22, 0.35, woodW, 30, 2.13, -8.1, true, null, null, true);
+    makeBox(0.35, 4.22, 7.0, ext1, 22.1, 2.13, -22.5, true, null, null, true);
+    makeBox(0.35, 4.22, 7.0, ext1, 22.1, 2.13, -11.5, true, null, null, true);
+    makeBox(0.35, 1.24, 4.0, ext1, 22.1, 3.62, -17.0, false, null, null, true);
     makeBox(0.25, 0.7, 5.2, getColorMat("#ff6b35", { emissive: "#ff6b35" }), 21.85, 3.85, -17.0, false, "Néon Music Box");
     makeBox(1.1, 1.15, 8.5, woodW, 32.8, 0.58, -17.0, true, "Balcão Music Box");
     addLightFixture(30.0, 3.6, -17.0, "#ffb057", 1.7, 16, "musicbox");
@@ -638,31 +683,31 @@
       { name: "Bar do Arco", x: 30, z: -62, color: "#2ed573", st: 1 }
     ].forEach(b => {
       const m = getImgMat(TEX_BASE + `facade_${b.st}.png`, TEX_BASE + `facade_${b.st}_normal.png`, 3, 3, { emissiveMap: TEX_BASE + `facade_${b.st}_emission.png`, emissiveColor: "#b8d0ff" });
-      makeBox(16, 15, 16, m, b.x, 7.5, b.z, true, b.name, null, true);
+      makeBox(16, 15, 16, m, b.x, 7.52, b.z, true, b.name, null, true);
       makeBox(0.25, 0.6, 4.2, getColorMat(b.color, { emissive: b.color }), b.x > 0 ? 21.8 : -22.8, 3.6, b.z, false);
     });
 
     // Elecuente
     const darkClub = getImgMat(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 3, 2, { color: "#1e1928" });
     const ext2 = getImgMat(TEX_BASE + "facade_2.png", TEX_BASE + "facade_2_normal.png", 3, 3, { color: "#453b52", emissiveMap: TEX_BASE + "facade_2_emission.png", emissiveColor: "#a478ff" });
-    makeBox(20.0, 0.2, 26.0, getColorMat("#16141f", { spec: 0.55 }), -32, 0.1, -63, false);
-    makeBox(20.0, 0.35, 26.0, darkClub, -32, 5.2, -63, false, null, null, true);
-    makeBox(20.0, 12.0, 26.0, ext2, -32, 11.4, -63, false, "Prédio Elecuente");
-    makeBox(0.4, 5.2, 26.0, darkClub, -41.8, 2.6, -63, true, null, null, true);
-    makeBox(20.0, 5.2, 0.4, darkClub, -32, 2.6, -75.8, true, null, null, true);
-    makeBox(20.0, 5.2, 0.4, darkClub, -32, 2.6, -50.2, true, null, null, true);
-    makeBox(0.4, 5.2, 11.0, ext2, -22.2, 2.6, -70.5, true, null, null, true);
-    makeBox(0.4, 5.2, 11.0, ext2, -22.2, 2.6, -55.5, true, null, null, true);
-    makeBox(0.4, 1.5, 4.0, ext2, -22.2, 4.45, -63.0, false, null, null, true);
+    makeBox(19.2, 0.18, 25.2, getColorMat("#16141f", { spec: 0.55 }), -32, 0.11, -63, false);
+    makeBox(20.0, 0.35, 26.0, darkClub, -32, 5.205, -63, false, null, null, true);
+    makeBox(20.0, 12.0, 26.0, ext2, -32, 11.40, -63, false, "Prédio Elecuente");
+    makeBox(0.4, 5.0, 26.0, darkClub, -41.8, 2.52, -63, true, null, null, true);
+    makeBox(19.2, 5.0, 0.4, darkClub, -32, 2.52, -75.8, true, null, null, true);
+    makeBox(19.2, 5.0, 0.4, darkClub, -32, 2.52, -50.2, true, null, null, true);
+    makeBox(0.4, 5.0, 11.0, ext2, -22.2, 2.52, -70.5, true, null, null, true);
+    makeBox(0.4, 5.0, 11.0, ext2, -22.2, 2.52, -55.5, true, null, null, true);
+    makeBox(0.4, 1.4, 4.0, ext2, -22.2, 4.32, -63.0, false, null, null, true);
     makeBox(0.28, 0.85, 6.4, getColorMat("#c850ff", { emissive: "#c850ff" }), -21.85, 4.2, -63.0, false, "Néon Elecuente");
     addLightFixture(-20.2, 3.8, -63.0, "#c850ff", 2.0, 22, "elecuente_ext");
 
     const tL = getColorMat("#261f35", { spec: 0.6 }), tD = getColorMat("#0d0b14", { spec: 0.6 });
     for (let ix = 0; ix < 6; ix++) {
-      for (let iz = 0; iz < 8; iz++) makeBox(2.0, 0.03, 2.0, (ix + iz) % 2 === 0 ? tL : tD, -24.5 - ix * 2.0, 0.22, -56 - iz * 2.0, false);
+      for (let iz = 0; iz < 8; iz++) makeBox(2.0, 0.03, 2.0, (ix + iz) % 2 === 0 ? tL : tD, -24.5 - ix * 2.0, 0.24, -56 - iz * 2.0, false);
     }
-    makeBox(5.2, 0.65, 11.5, getColorMat("#1a1626", { spec: 0.35 }), -38.6, 0.32, -63.0, false, "Palco DJ Elecuente");
-    makeBox(1.0, 1.1, 3.2, getColorMat("#0d0e14", { emissive: "#ec4899" }), -37.2, 1.15, -63.0, true, "Mesa DJ Elecuente");
+    makeBox(5.2, 0.44, 11.5, getColorMat("#1a1626", { spec: 0.35 }), -38.6, 0.43, -63.0, false, "Palco DJ Elecuente");
+    makeBox(1.0, 1.1, 3.2, getColorMat("#0d0e14", { emissive: "#ec4899" }), -37.2, 1.21, -63.0, true, "Mesa DJ Elecuente");
     createRedObjectArrow(-36.5, 2.6, -63.0);
 
     ["#c850ff", "#ec4899", "#38bdf8"].forEach((col, i) => {
@@ -672,15 +717,15 @@
     // Garagem com PORTA REAL DE GARAGEM FOTOGRÁFICA!
     const conc = getImgMat(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 4, 2, { color: "#525660" });
     const ext3 = getImgMat(PBR_BASE + "Facade005_Color.jpg", PBR_BASE + "Facade005_Normal.jpg", 3, 2, { color: "#999895" });
-    makeBox(20.0, 0.16, 20.0, getImgMat(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 3, { spec: 0.45 }), 32, 0.08, -102, false);
-    makeBox(20.0, 0.35, 20.0, conc, 32, 4.8, -102, false, null, null, true);
+    makeBox(19.2, 0.14, 19.2, getImgMat(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 3, { spec: 0.45 }), 32, 0.09, -102, false);
+    makeBox(20.0, 0.35, 20.0, conc, 32, 4.805, -102, false, null, null, true);
     makeBox(20.0, 10.0, 20.0, ext3, 32, 10.0, -102, false, "Prédio Garagem Videoclip");
-    makeBox(0.4, 4.8, 20.0, conc, 41.8, 2.4, -102, true, null, null, true);
-    makeBox(20.0, 4.8, 0.4, conc, 32, 2.4, -111.8, true, null, null, true);
-    makeBox(20.0, 4.8, 0.4, conc, 32, 2.4, -92.2, true, null, null, true);
-    makeBox(0.4, 4.8, 7.0, ext3, 22.2, 2.4, -108.5, true, null, null, true);
-    makeBox(0.4, 4.8, 7.0, ext3, 22.2, 2.4, -95.5, true, null, null, true);
-    makeBox(0.4, 1.0, 6.2, ext3, 22.2, 4.3, -102.0, false, null, null, true);
+    makeBox(0.4, 4.6, 20.0, conc, 41.8, 2.32, -102, true, null, null, true);
+    makeBox(19.2, 4.6, 0.4, conc, 32, 2.32, -111.8, true, null, null, true);
+    makeBox(19.2, 4.6, 0.4, conc, 32, 2.32, -92.2, true, null, null, true);
+    makeBox(0.4, 4.6, 7.0, ext3, 22.2, 2.32, -108.5, true, null, null, true);
+    makeBox(0.4, 4.6, 7.0, ext3, 22.2, 2.32, -95.5, true, null, null, true);
+    makeBox(0.4, 0.9, 6.2, ext3, 22.2, 4.17, -102.0, false, null, null, true);
 
     const doorMat = getImgMat(PBR_BASE + "DE20F1GarageDoor00001.jpg", PBR_BASE + "CorrugatedSteel005_Normal.jpg", 1, 1, { spec: 0.45 });
     garageDoorMesh = makeBox(0.24, 3.85, 6.0, doorMat, 22.2, 1.92, -102.0, false, "Porta Automática Garagem");
@@ -1036,7 +1081,7 @@
   // ---------- PARQUE DE TESTES IN-WORLD (ESTE DA ROTUNDA SALDANHA, z=72) ----------
   function buildInWorldTestPark() {
     const padMat = getImgMat(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 12, 10);
-    makeBox(64, 0.14, 48, padMat, 100, 0.07, 72, false, "Piso Parque de Testes");
+    makeBox(64, 0.13, 48, padMat, 100, 0.075, 72, false, "Piso Parque de Testes");
     makeBox(0.35, 4.6, 0.35, getColorMat("#1d222c"), 69, 2.3, 66.5, true);
     makeBox(0.35, 4.6, 0.35, getColorMat("#1d222c"), 69, 2.3, 77.5, true);
     makeBox(0.4, 0.65, 11.4, getColorMat("#2ed573", { emissive: "#2ed573" }), 69, 4.4, 72, false, "Arco Parque de Testes");

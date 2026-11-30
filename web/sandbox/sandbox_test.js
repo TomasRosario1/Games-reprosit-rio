@@ -328,16 +328,16 @@
     yard.receiveShadow = true;
     scene.add(yard);
 
-    // Praça Central em Calçada Portuguesa
+    // Praça Central em Calçada Portuguesa (separada 6 cm do piso central — zero z-fighting!)
     const plaza = new THREE.Mesh(
-      new THREE.CylinderGeometry(8.8, 9.2, 0.05, 36),
+      new THREE.CylinderGeometry(8.8, 9.2, 0.06, 36),
       makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 6, 6, { roughness: 0.85 })
     );
-    plaza.position.set(0, 0.025, 2);
+    plaza.position.set(0, 0.04, 2);
     plaza.receiveShadow = true;
     scene.add(plaza);
 
-    // Tapetes de setor no chão para orientar visualmente cada zona
+    // Tapetes de setor no chão (3 cm acima do piso central — nunca coplanares!)
     const sectorPads = [
       { x: 0,   z: -24, w: 108, d: 34, col: 0x2a2f3a }, // Zona 1: Veículos
       { x: 38,  z: 31,  w: 58,  d: 52, col: 0x2d2436 }, // Zona 2: Personagens
@@ -350,40 +350,40 @@
         new THREE.MeshStandardMaterial({ color: p.col, roughness: 0.88 })
       );
       m.rotation.x = -Math.PI / 2;
-      m.position.set(p.x, 0.015, p.z);
+      m.position.set(p.x, 0.03, p.z);
       m.receiveShadow = true;
       scene.add(m);
     });
 
-    // Pista de Condução Perimetral em Asfalto Real (Asphalt010) — largura 14m à volta de tudo!
+    // Pista de Condução Perimetral em Asfalto Real — retas laterais cortadas a 134 m para ZERO sobreposição nos 4 cantos!
     const asphaltMat = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 24, 2, { color: 0xc5cad2, roughness: 0.64 });
-    const asphaltSide = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 2, 24, { color: 0xc5cad2, roughness: 0.64 });
+    const asphaltSide = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 2, 20, { color: 0xc5cad2, roughness: 0.64 });
     const trackPieces = [
       { w: 184, d: 14, x: 0,   z: -57, mat: asphaltMat },
       { w: 184, d: 14, x: 0,   z: 91,  mat: asphaltMat },
-      { w: 14,  d: 162,x: -85, z: 17,  mat: asphaltSide },
-      { w: 14,  d: 162,x: 85,  z: 17,  mat: asphaltSide }
+      { w: 14,  d: 134,x: -85, z: 17,  mat: asphaltSide },
+      { w: 14,  d: 134,x: 85,  z: 17,  mat: asphaltSide }
     ];
     trackPieces.forEach(tp => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(tp.w, tp.d), tp.mat);
       m.rotation.x = -Math.PI / 2;
-      m.position.set(tp.x, 0.025, tp.z);
+      m.position.set(tp.x, 0.04, tp.z);
       m.receiveShadow = true;
       scene.add(m);
     });
 
-    // Linhas tracejadas amarelas da pista de testes
+    // Linhas tracejadas amarelas da pista de testes (4 cm acima do asfalto)
     const yMat = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
     for (let x = -78; x <= 78; x += 8) {
       [-57, 91].forEach(rz => {
         const dash = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.25), yMat);
-        dash.rotation.x = -Math.PI / 2; dash.position.set(x, 0.04, rz); scene.add(dash);
+        dash.rotation.x = -Math.PI / 2; dash.position.set(x, 0.08, rz); scene.add(dash);
       });
     }
     for (let z = -48; z <= 84; z += 8) {
       [-85, 85].forEach(rx => {
         const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 4.2), yMat);
-        dash.rotation.x = -Math.PI / 2; dash.position.set(rx, 0.04, z); scene.add(dash);
+        dash.rotation.x = -Math.PI / 2; dash.position.set(rx, 0.08, z); scene.add(dash);
       });
     }
 
