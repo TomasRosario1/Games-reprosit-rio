@@ -1,0 +1,11 @@
+# Ficheiros temporários / sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.bak
+
+# Backups locais fora do deploy web
+pbr_2k_backup/
+node_modules/

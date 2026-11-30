@@ -1,135 +1,182 @@
-# Álbum Visual — Lisboa Noturna
+# Álbum Experimental — Bíblia Criativa, Artística e Técnica
+### Banda «Ódio Puro no Meu Peito» · Saldanha, Lisboa · Edição Web GTA HD (Three.js · Babylon.js · Sandbox 3D) & Edição Desktop Godot 4
 
-Jogo **desktop, offline e em terceira pessoa**, em Godot 4 Compatibility, para o álbum de «Odio puro no meu peito». Exploração e música continuam no centro, numa Lisboa noturna compacta.
+> **Jogar Agora Online (24/7 no Browser — PC e Telemóvel):**
+> - **Portal Web (Escolher Versão):** https://tomasrosario1.github.io/Games-reprosit-rio/
+> - **Versão A (Three.js · GTA San Andreas PS2):** https://tomasrosario1.github.io/Games-reprosit-rio/web/versao-a/
+> - **Versão B (Babylon.js · GTA III / IV Liberty Night):** https://tomasrosario1.github.io/Games-reprosit-rio/web/versao-b/
+> - **Sandbox 3D (Sítio de Testes Completo):** https://tomasrosario1.github.io/Games-reprosit-rio/web/sandbox/
 
-**Revisão de 22 de outubro:** mapa contínuo em forma de península, com **Saldanha, Bairro Alto e Pink Street**, ruas alternativas, margem do rio e Ponte 25 de Abril estilizada. A sessão começa no telhado de um prédio do Saldanha com escadas interiores de madeira. Há **18 estabelecimentos com interiores**, três prédios com pisos e terraços acessíveis, e uma atuação de DJ na discoteca da Pink Street. [Alterações e capturas desta revisão](docs/REVISAO_LISBOA.md).
+> **Propósito deste documento:** Obra de referência definitiva de *«Álbum Experimental»*, consolidando neste único repositório (`TomasRosario1/Games-reprosit-rio`) **todas as referências originais ([Ter como referencia](<Ter como referencia>)), todos os modelos 3D (`.glb`/`.gltf`), os 22 efeitos/filtros PS2, a Edição Web jogável (`web/`) e a Edição Desktop Godot 4 (`project.godot`)**.
 
-O `Maps.rar` enviado pelo criador fornece os **598 contornos OSM** dos três bairros. A composição acrescenta **290 edifícios próprios**, terreno com desníveis, arquitetura, texturas e interiores produzidos para o jogo. A península ocupa cerca de **0,77 km²**, repartida em **191 setores de construções**; os setores próximos carregam à medida que o jogador se desloca. As distâncias, a costa e o relevo são adaptações de desenho, não uma reprodução geográfica de Lisboa à escala 1:1. [Origem dos dados e validação](docs/VALIDACAO_MAPAS.md).
+---
 
-O editor continua disponível em **F10 → Ir para… → bairro → Testar neste bairro**. Conserva as alterações ao descarregar setores; o mapa da pausa mostra a península, ruas, bairros, ponte e posição do jogador. A versão para descarregar está na branch **main**.
+## 1. Identidade, Visão Criativa e Filosofia de Produção
 
-## Arquivo de personagens e revisão em vídeo
+- **Título Oficial do Jogo:** **Álbum Experimental**
+- **Universo Musical:** Disco e narrativa interativa da banda **«Ódio Puro no Meu Peito»**, passada numa noite densa e vibrante na zona do **Saldanha, em Lisboa** (expandindo para Bairro Alto e Pink Street na arquitetura de península).
+- **Objetivo Central:** Reproduzir a estética, o peso e a atmosfera da era dourada de *Grand Theft Auto* (**GTA III**, **Vice City**, **San Andreas**, **GTA IV** e **GTA V**), sem cair em estética de cubos (*Minecraft / Roblox*) e respeitando as **74 técnicas gráficas da era PS2** documentadas em [Ter como referencia](<Ter como referencia>).
+- **Formato de Ecrã Obrigatório (PC):** **Proporção clássica `4:3` PS2** com moldura negra lateral em monitores panorâmicos.
+- **Tipografia Oficial Global:** **`Helvetica` normal (`400`)** em todo o jogo (`Helvetica Bold 700` exclusivamente no banner dourado **`MISSÃO CUMPRIDA`**).
 
-Os vinte modelos atuais e o Emmet enviado estão organizados no [arquivo de personagens](arquivo/personagens/README.md), separado do jogo. A [revisão 06 do Emmet](arquivo/personagens/emmet/revisao_06/README.md) revê a montagem na mota e na bicicleta: a mão esquerda agarra primeiro, o veículo inclina e só depois a perna passa por cima. O carro da revisão 05 e a trotinete da revisão 04 permanecem intactos. Há vídeos individuais e uma sequência de 32 segundos; a caminhada da revisão 03 continua preservada. As novas animações aguardam feedback antes das variantes e integração.
+### 1.1. Edição Web Completa (`web/` — 2 Motores Paralelos + Sandbox 3D)
+Todas as versões Web partilham os mesmos modelos 3D reais (`web/assets/`), texturas PBR fotográficas de Lisboa otimizadas (`~32 MB` total), músicas `.ogg` (`web/musicas/`) e módulos partilhados (`web/shared/`):
 
-## Descarregar e abrir no Windows
+| Dimensão | Versão A — **Three.js** (*GTA San Andreas PS2*) | Versão B — **Babylon.js** (*GTA III / IV Liberty Night*) | **Sandbox 3D** (*Sítio de Testes*) |
+| :--- | :--- | :--- | :--- |
+| **Pasta** | `web/versao-a/` | `web/versao-b/` | `web/sandbox/` |
+| **Motor 3D** | `Three.js r128` + `GLTFLoader` + `SkeletonUtils` | `Babylon.js` + `babylonjs.loaders` + `GlowLayer` | `Three.js r128` (Showroom 60 FPS) |
+| **Assinatura Visual** | Noite quente de vapor de sódio âmbar, neblina *RenderWare*, sombras suaves | Noite húmida de alto contraste, *bloom* real nos néons, velas e candeeiros, asfalto especular | Iluminação comutável (`L`): Dia Claro · Estúdio · Noite Lisboa |
+| **Física Automóvel** | Estilo `handling.cfg` *GTA San Andreas* (ágil, drift fácil, *SpeedFX FoV*) | Peso e suspensão profunda estilo *GTA IV* | **23 veículos** conduzíveis em pista oval + lombas |
+| **Efeitos PS2** | `PS2 · GTA San Andreas` (+ **22 filtros PS1/PS2/CRT editáveis**) | `PS2 · GTA III Liberty` (+ **22 filtros PS1/PS2/CRT editáveis**) | Ciclo rápido dos **22 filtros** com tecla `T` |
 
-1. Abre [o projeto no GitHub](https://github.com/TomasRosario1/Games-reprosit-rio/tree/main), com a tua conta ligada. Confirma a branch **main**.
-2. Clica no botão verde **Code → Download ZIP**. Não uses «Guardar como» sobre a página.
-3. Na pasta Transferências, clica no ZIP com o botão direito → **Extrair tudo → Extrair**.
-4. Abre o Godot → **Importar** → procura a pasta extraída → seleciona **project.godot → Importar e editar**.
-5. Mantém o renderizador **Compatibility**. Aguarda a importação e carrega em **F5**.
-6. Escolhe **Artista 01**, **02** ou **03** para começar no telhado do Saldanha.
+---
 
-Podes experimentar com o Godot 4.7.2 que tens; a versão validada neste ambiente foi **4.6.3, em Linux**. Se houver erro, o texto do erro permite identificar a incompatibilidade. Esta entrega é o projeto para abrir no Godot; ainda não inclui um executável Windows exportado.
+## 2. Ecrã Principal — Estilo *GTA IV: Episodes from Liberty City*
 
-Não precisas de Python, Blender, conta, Internet ou IA para jogar. Os GLB, texturas e áudios já estão incluídos.
+Câmara 3D a sobrevoar a Avenida da República noturna atrás de **4 painéis verticais expansíveis** (clicáveis em qualquer zona ou via teclas `1–4` / `Enter`):
 
-## Primeiro percurso
+| Painel | Protagonista | Cor-Assinatura | Papel na Banda | Arranque |
+| :--- | :--- | :--- | :--- | :--- |
+| **História 01** | **Nero Dancho** | **Bordeaux** (`#C7332E`) | Voz & Letras | Acorda no `1.º Direito` pronto para descer até ao Saldanha. |
+| **História 02** | **Delyk Desosa** | **Azul-Noite** (`#2980AD`) | Produção, Piano & Beats | Afina os acordes no piano vertical da sala antes de atravessar a avenida. |
+| **História 03** | **Santana** | **Verde Bomber** (`#338F52`) | Rua & Logística | Domina as esquinas, os contactos dos bares e os carros da avenida. |
+| **História 04** | **DJ Samuka** | **Cor-de-Rosa** (`#EC4899`) | DJ & Mistura Ao Vivo | Comanda os pratos, o grave e as luzes da Discoteca *Elecuente* em identidade rosa. |
 
-**Telhado do Saldanha → escadas de madeira → rua → explorar os três bairros → discoteca da Pink Street.**
+---
 
-- Desce pelo vão de escadas do prédio inicial até à entrada alta para a rua.
-- Experimenta o carro, a mota, a bicicleta ou a trotinete estacionados junto da frente do quarteirão. **E** permite entrar e sair depois de abrandar.
-- Usa as ruas do mapa para chegar ao Bairro Alto e à Pink Street. Os bares e restaurantes têm portas e interiores; três prédios permitem subir até ao terraço.
-- Na discoteca da Pink Street, aproxima-te da mesa do DJ e carrega em **E** para abrir as músicas em papel, com pré-escuta e dificuldade. Esta atuação não exige desbloquear o Lado B.
-- Durante a atuação, acerta **D F J K** na linha inferior. Acertos recuperam público; erros levam pessoas a caminhar até à saída.
+## 3. Geografia, Escala Real e Península do Saldanha
 
-O percurso anterior **pulseira → segurança → Lado B** permanece acessível na praça da Madrugada, a poente do Saldanha. A pulseira vermelha abre esse bar e o acesso fica guardado.
+- **Escala métrica real (`1 unidade = 1 metro`):** Península de **`360 m × 390 m`** sobre muralhas de cais envolvida por estuário noturno (`1400 m × 1400 m`) e delimitada naturalmente por **12 torres de skyline (`46–74 m`)** em vez de paredes invisíveis arbitrárias.
+- **Malha Real do Saldanha (`Saldenha.osm`):** **129 edifícios reais** (`web/assets/maps/saldanha_osm.json`) com fachadas lisboetas (`facade_0..3.png`), mapas de janelas emissivas, mapas normais e telhados em terracota.
+- **Avenida da República:** 4 faixas de trânsito (`22 m` de largura), passeios amplos de calçada portuguesa (`11 m` cada lado), 5 ruas transversais, **Praça Duque de Saldanha** (`46 m` de diâmetro com monumento) e **Parque de Testes In-World** a Este da rotunda (`x = 68..132 m, z = 48..96 m`).
 
-As três faixas incluídas são **ensaios instrumentais sintetizados**, não as músicas da banda. Os vinte modelos de habitantes são originais; os três protagonistas ainda precisam das identidades e recursos finais dos músicos.
+```mermaid
+flowchart TD
+  MARN["ÁGUA & SKYLINE NORTE (z = -200m)"]
+  GAR["G · GARAGEM DO VIDEOCLIP (Este · z = -102m · Porta Automática)"]
+  ELE["E · DISCOTECA «ELECUENTE» (Oeste · z = -63m · Palco 5 Pistas)"]
+  BARS["BARES & ESPLANADAS EXTRA (Taberna da República · Bar do Arco · Café Saldanha)"]
+  MB["M · BAR «MUSIC BOX» + ESPLANADA (Este · z = -17m)"]
+  CASA["CASA · PRÉDIO SALDANHA (Oeste · z = 0..+24m · Escada Caracol + Elevador + 1.º Direito T7)"]
+  ROT["PRAÇA DUQUE DE SALDANHA (Centro · z = +72m · Rotunda Monumental)"]
+  TEST["PARQUE DE TESTES IN-WORLD (Este da Rotunda · x = 68..132m, z = 72m)"]
+  MARS["ÁGUA & CAIS SUL (z = +185m)"]
 
-## Controlos iniciais
-
-| Ação | Teclado e rato | Comando padrão |
-| --- | --- | --- |
-| Andar / conduzir | WASD / setas | Stick esquerdo |
-| Câmara | Rato | Stick direito |
-| Correr | Shift | LB / L1 |
-| Saltar / obstáculo baixo | Espaço | A / cruz |
-| Agachar, mantendo premido | Ctrl | R3 |
-| Interagir / entrar ou sair de veículo | E | Y / triângulo |
-| Soco simples | Botão esquerdo do rato | X / quadrado |
-| Travar veículo | Espaço | B / círculo; A também aceite inicialmente |
-| Buzina | H | RB / R1 |
-| Bolsa de oito espaços | B ou Tab | View / Select |
-| Pausa / voltar | Esc | Menu / Start |
-| Notas musicais, da esquerda para a direita | D F J K | Cruz direcional: esquerda, cima, baixo, direita |
-| Modo criador | F10 ou menu Editor | Menu Editor |
-| Navegar nos menus | Rato ou setas + Enter | Cruz direcional + A / cruz |
-
-Em **Esc → Controlos**, podes redefinir teclas, botões do rato e botões do comando. O remapeamento preserva os eixos dos sticks. Os textos de ajuda apresentam os controlos iniciais; consulta o menu para as tuas alterações. O comando foi testado com eventos simulados; falta experimentar um comando físico no teu computador.
-
-## O que mudou nesta revisão
-
-- **Cidade:** terreno contínuo, costa, rio, desníveis, rotunda e ruas dos três bairros. Fachadas com janelas, molduras, varandas apoiadas, telhas, portas e letreiros; restaurantes portugueses, franceses e italianos, kebabs, conveniências, fado, bares e discoteca, com esplanadas. O percurso anterior continua acessível.
-- **Pessoas:** catálogo original de **10 homens e 10 mulheres**, em GLB, com pele deformável, esqueleto e roupa de silhuetas diferentes. Esta revisão corrige os pés virados para trás e o agachar: a bacia baixa, os joelhos dobram na direção certa e a cápsula acompanha a postura. A personagem sobe degraus baixos sem ter de saltar; a passada acompanha a velocidade real.
-- **NPCs:** cinco perfis independentes da roupa; observação, desvio, encontrão, recuo/irritação e regresso ao percurso. O menu ajusta o orçamento de peões próximos para 6, 10 ou 16; clientes do bar, segurança e polícia são grupos adicionais.
-- **Discoteca:** o DJ funciona na Pink Street e no Lado B. Cada pista tem oito clientes persistentes que dançam, visitam o balcão e atravessam a porta para sair/regressar. Recuperar público traz de volta as mesmas pessoas, caminhando. Luzes e néons respondem ao som.
-- **Veículos:** carro, mota, bicicleta e trotinete disponíveis junto do prédio inicial, com entrada/saída, poses articuladas e pedalada. Rodas acompanham inclinações e ressaltos baixos; impactos fortes deformam a carroçaria e danificam elementos visuais. A saída exige pouca velocidade e espaço livre. O trânsito usa os mesmos veículos físicos, com condutores e orçamento próximo por qualidade.
-- **Polícia e combate secundário:** soco simples, dano, patrulha/perseguição por visão e pressão policial. Encontrões não aumentam a pressão. Agressões a civis observadas pela polícia e agressões à polícia podem aumentá-la. Ainda não há combos nem combate final.
-- **HUD:** sempre visível durante exploração, com objeto/punho, barra de vida, dinheiro em **€000000000** e indicador policial contínuo de cinco partes que se preenche gradualmente e desaparece sem pressão.
-- **Pausa:** menu escuro com brief, mapa esquemático, qualidade baixa/média/alta, população, legendas de diálogo, brilho, controlos, quatro volumes, guardar/carregar, editor e saída confirmada.
-- **Editor:** câmara de voo, seleção, transformações, materiais/luzes, catálogo de peças, NPCs, missões simples e veículos, desfazer/refazer e ficheiro de mundo separado. Inclui cliente para IA local com proposta e pré-visualização; o modelo não está incluído.
-
-Os veículos e personagens desta entrega são **modelos originais do projeto**. O SanAndreasUnity foi estudado como referência de sistemas; os modelos GTA que ele carrega dependem de uma instalação externa do jogo e não fazem parte desta entrega. [Ficheiros e versões consultados](docs/REFERENCIAS_NPCS.md).
-
-## Editor e IA local
-
-Carrega em **F10**, fora de um veículo, ou usa **Esc → Editor**. Na primeira utilização defines uma palavra-passe local com pelo menos quatro caracteres. Não existe uma palavra-passe universal.
-
-Mantém o **botão direito do rato** para orientar a câmara e usa **WASD**, **Q/E** para descer/subir e **Shift** para acelerar. Seleciona um objeto por clique ou pela lista; altera posição, rotação, escala, material ou luz no painel. **Guardar** grava o mundo, **Desfazer/Refazer** recuperam alterações. Consulta [o guia passo a passo](docs/EDITOR.md).
-
-A IA está preparada para o **Ollama local**, por exemplo `qwen2.5:3b` ou um modelo Llama compatível já instalado. Recebe IDs e propriedades da seleção/vizinhança e propõe alterações de objetos e luzes. **A ligação ainda não foi validada com um modelo real instalado.** As operações estruturadas, rejeição de propostas inválidas, pré-visualização, Aplicar, Cancelar e Desfazer foram testadas. Esta versão não gera animações, modelos ou código arbitrário por texto.
-
-## Regras preservadas
-
-- Música espacial com aproximação/afastamento suaves e relógio virtual quando o áudio distante é suspenso. A pré-escuta é separada; a atuação reinicia a faixa selecionada.
-- Luzes reativas aos graves, analisados antes da atenuação por distância.
-- Fácil/normal acumulam **10 € por acerto**, difícil **15 €**. O pagamento acontece uma única vez no fim de uma atuação bem-sucedida. Falhar ou interromper não paga.
-- Durante a atuação, o jogador não ataca nem recebe ataques.
-- Bolsa de oito espaços e objeto equipado separado. A morte perde dinheiro e o objeto na mão; preserva a bolsa e os acessos.
-- Queda fatal, distorção de imagem/som, fecho em funil e botão de renascimento perto do último ponto seguro.
-- Progresso automático em JSON com backup. Reabrir a aplicação começa no telhado; **Carregar** no menu recupera também a posição e vida do espaço manual.
-
-## Dados locais e limites
-
-No Windows, os dados ficam normalmente em:
-
-```text
-%APPDATA%\Godot\app_userdata\Álbum Visual — Lisboa Noturna\
+  MARN --- GAR
+  GAR --- ELE
+  ELE --- BARS
+  BARS --- MB
+  MB --- CASA
+  CASA --- ROT
+  ROT --- TEST
+  ROT --- MARS
 ```
 
-| Ficheiro | Conteúdo |
-| --- | --- |
-| `album_save.json` e `.bak` | Progresso automático, dinheiro, bolsa e acessos |
-| `manual_save.json` e `.bak` | Espaço de gravação manual |
-| `manual_position.json` | Posição e vida da gravação manual |
-| `world_edits.json` e `.bak` | Mundo criado/alterado no editor |
-| `menu_settings.cfg` | Qualidade, áudio, brilho e controlos |
-| `editor_access.cfg` | Verificação da palavra-passe local |
+---
 
-Antes de limpar dados, fecha o jogo e copia os ficheiros para outra pasta. As edições do mundo são locais; não modificam automaticamente o código no GitHub. A revisão conserva os IDs dos edifícios importados e migra a altura das edições antigas do Bairro Alto para acompanhar o novo patamar.
+## 4. Direção de Fotografia, Efeitos PS2 (22 Filtros) e Regra Estrita de Escuridão
 
-Ainda faltam músicas e personagens definitivas da banda, animações de interação trabalhadas à mão, combos, vocalizações, expansão das missões, efeitos dos consumíveis e escalada completa. Os 18 interiores entregues não tornam todos os edifícios visitáveis, e o trânsito não é ainda uma simulação completa de semáforos e cruzamentos. O editor altera propriedades e cria situações simples; não substitui o Godot ou o Blender. A avaliação artística continua a depender do criador.
+- **Regra Global de Iluminação Realista:** Nenhuma divisão fechada sem fonte luminosa acesa pode ficar artificialmente iluminada. No exterior dominam o luar baixo, os **candeeiros de vapor de sódio (`#FFA445`)**, néons das fachadas e faróis reais; nos interiores a luz ambiente desce para `~0,03` e apenas as fontes físicas iluminam (lustres, abajur vermelho, velas do piano, ventoinha da cozinha, interruptor `E` no Quarto 1, holofotes da *Elecuente* reativos aos graves e holofotes brancos da Garagem).
+- **22 Efeitos & Filtros PS2 / PS1 / CRT Editáveis (`web/shared/filters_20.js`):** Inspirados diretamente nas **74 técnicas da PS2** de [Ter como referencia](<Ter como referencia>) — nevoeiro atmosférico, *bloom/glow*, *color grading*, vinheta, *scanlines 480i*, *dithering*, contraste cinematográfico, *SpeedFX FoV* e sliders em tempo real (Intensidade, Contraste, Saturação, Brilho e Scanlines guardados em `localStorage`):
+  - **PS1:** *Clássico 1998*, *Noite Dither*
+  - **PS2:** *GTA San Andreas*, *GTA III Liberty*, *Vice City Néon*, *Interlaced 480i*
+  - **Xbox 360:** *GTA IV Cinza*, *HD Bloom*
+  - **Retro:** *TV CRT Trinitron*, *VHS 2002*, *Dreamcast*
+  - **Lisboa:** *Sódio Âmbar*, *Noite Húmida*
+  - **Banda:** *DJ Samuka Rosa Club*, *Nero Bordeaux*, *Delyk Azul*, *Santana Verde*
+  - **Cinema:** *Noir P&B*, *Película 35mm*, *Arcade Elecuente*, *CCTV Saldanha*, *Limpo*
+- **Biblioteca Real de Texturas PBR (`web/assets/textures/`):** Fachadas pombalinas/modernistas (`facade_0..3` + emissão), calçada portuguesa, asfalto, terracota, azulejo azul lisboeta, estuque, soalho de madeira, tijolo, betão, aço ondulado, portão real de garagem, tapete persa e porta de vidro martelado — otimizadas para carregamento web rápido e baixo consumo de VRAM.
 
-**60 FPS no HP EliteBook é um objetivo por medir no equipamento real.** Gaussian splatting não foi adicionado: nesta fase usamos geometria texturada, limites de desenho, nevoeiro e simulação por distância.
+---
 
-## Desenvolvimento e validação
+## 5. Prédio Saldanha (`1.º Direito` T7) e Locais Visitáveis da Avenida
 
-- [Referência acrescentada pelo criador](<Ter como referencia>)
-- [Auditoria das 19 etapas — 21 de outubro](docs/ESTADO_19_ETAPAS.md)
-- [Plano técnico do mapa contínuo](docs/PLANO_MAPA_CONTINUO.md)
-- [Design e decisões](docs/GDD.md)
-- [Próximas etapas](docs/ROADMAP.md)
-- [Resultados dos testes e capturas reais](docs/VALIDACAO.md)
-- [Editor e instalação opcional da IA](docs/EDITOR.md)
-- [Validação da atualização do editor e motion blur](docs/VALIDACAO_EDITOR.md)
-- [Entrega e recorte dos mapas do criador](docs/ENTREGAR_MAPAS.md)
-- [Revisão da península, interiores e movimento](docs/REVISAO_LISBOA.md)
-- [Referências técnicas](docs/REFERENCIAS_NPCS.md)
-- [Créditos dos recursos](assets/CREDITOS.md)
+### 5.1. Prédio Saldanha (`x = -38..-22 m, z = -10..+24 m`)
+Prédio lisboeta de 5 pisos onde apenas o R/C, a caixa de escadas/elevador e o **`1.º Direito`** estão abertos:
+- **Elevador Central (`x = -28, z = 0`):** No olho central das escadas; tecla **`E`** desloca a cabine entre o R/C (`y = 0 m`) e o 1.º Andar (`y = 4,2 m`).
+- **Escada em Caracol:** 26 degraus radiais em madeira escura a 360° em torno do elevador.
+- **Apartamento `1.º Direito` T7 (`y = 4,2..7,6 m`):**
+  1. **Corredor Estreito Tradicional** com 2 lustres de cristal vintage.
+  2. **Sala de Estar + Piano Vertical (Ponto de Arranque):** Janelas transparentes sobre a avenida, tapete persa vermelho-carmim, sofás de verga com almofadas verde-escuro, mesa de centro, louceiro, candeeiro vermelho vivo e **Piano Vertical Preto (`-22,75, 10,2`)** com 2 velas acesas, candeeiro metálico, 3 cadeiras verde-menta e seta vermelha (`E` abre o **Treino Musical de 5 Pistas**).
+  3. **Cozinha:** Armários de madeira escura, tampo de granito preto e ventoinha dourada de 4 pás com luz a rodar.
+  4. **Casa de Banho:** Azulejos azuis tradicionais (`azulejo_blue.png`).
+  5. **7 Quartos:** Camas em madeira escura; **Quarto 1** com interruptor interativo (`E`).
 
-Com Godot no PATH, executa `./tools/run_checks.sh` em Linux. O script importa os recursos e verifica ritmo, persistência, personagens, movimento, mundo, NPCs, público, polícia, veículos, menus, editor, música e integração. As verificações de transformações MultiMesh exigem também execução com renderização nativa; o modo headless identifica as duas omissões explicitamente.
+### 5.2. Locais Visitáveis na Avenida da República
+1. **Bar «Music Box» + Esplanada (`+22..+38, -26..-8`):** 4 mesas sob guarda-sóis bordeaux, néon laranja-fogo, balcão de `8,5 m`, áudio espacial 3D e o Gerente (Missão 1).
+2. **Bares Complementares:** **Café Saldanha**, **Taberna da República** e **Bar do Arco**.
+3. **Discoteca «Elecuente» (`-42..-22, -76..-50`):** Néon púrpura-elétrico, porteiro, pista em xadrez, 3 holofotes móveis reativos aos graves reais (`AnalyserNode`), palco DJ (`E` inicia concerto 5 pistas) e público dinâmico intercalado (Homem · Mulher) que entra e sai pela porta consoante a atuação.
+4. **Garagem do Videoclip (`+22..+42, -112..-92`):** Portão metálico automático (`6,0 × 3,85 m`) com sensor de proximidade (`11,5 m`) e som elétrico, interior escuro com holofotes brancos de estúdio e câmara de cinema em tripé.
 
-Para regenerar recursos opcionalmente: `tools/generate_assets.py` e `tools/generate_city_textures.py` usam Python, NumPy, Pillow e FFmpeg conforme o gerador; `tools/generate_characters.py` é executado pelo Blender. O jogo usa os recursos já exportados, sem executar estes geradores.
+---
+
+## 6. Modelos 3D Reais (`.glb`/`.gltf`), Movimentação Orgânica GTA e Frota
+
+### 6.1. Personagens, Variantes e Intercalação Homem · Mulher
+- **Modelos GTA San Andreas (`web/assets/characters/gta/`):** `emmet_andar.glb` (21 ossos, root-motion removido para ficar 100% no pivô central), `emmet_rigged.glb`, `gta_sa_emmet.glb` e `gta_sa_denise_robinson.glb`.
+- **Catálogo de 20 Humanos Lisboetas (`web/assets/characters/person_00..19.glb`):** 10 homens (`00..09`) e 10 mulheres (`10..19`) de 6 estilos urbanos (*beto, alternativo, chunga, emo, normal, indie*), 18 ossos e **11 animações esqueléticas nativas**.
+- **Variantes de Cor, Volume Corporal e Altura (`web/shared/npc_variants.js`):** 16 paletas urbanas, 6 volumes corporais independentes (`0,82x` a `1,40x`) e alturas (`1,56 m` a `1,98 m`).
+- **Intercalação 1-a-1 (Homem · Mulher):** Todas as 4 filas da Zona 2 do Sandbox (**48 personagens**), Parque de Testes, ambos os passeios da Avenida da República e pista da Elecuente.
+
+### 6.2. Motor Orgânico de Locomoção GTA v2 (`web/shared/gta_locomotion.js`)
+Inspirado em **GTA San Andreas** (ginga/swagger), **GTA IV Euphoria** (peso, inércia e equilíbrio) e **GTA V RAGE** (camadas procedurais na coluna e olhar):
+- **Molas físicas de 2.ª ordem (*Hooke spring-damper*):** Arranque em curva S com transferência de peso, desaceleração com passos de assentamento, raio de viragem dinâmico mais largo em sprint e **Pivot de 180°** com pé plantado e inclinação contra a inércia.
+- **Camadas esqueléticas procedurais nos 19 ossos reais** (`pelvis`, `spine`, `chest`, `neck`, `head`, braços e pernas): *idle* vivo com braços caídos ao lado do casaco e respiração ofegante pós-sprint, *hip sway* + queda vertical da anca, contra-rotação dos ombros, *lag/lead* de tronco nas curvas, olhar procedural na cabeça, cotovelos fletidos em sprint, agachamento real dobrando os joelhos (`C` no jogo / `X` no Sandbox) e reflexo de equilíbrio nos braços.
+- **Escudo Anti-Clipping da Câmara (3 Camadas):** 5 raios em cruz + interseção exata AABB (paredes/mobília/veículos) + limites de teto/chão interior + aproximação instantânea (*pull-in*) + micro-lag elástico GTA.
+- **Combate & Falas Portuguesas (`web/shared/frases_feitas.js`):** Combo de 4 socos (`Clique Esquerdo`) com mira circular carmim, animação de 5 minutos parado (`300 s`) e expressões idiomáticas portuguesas reais dentro do raio de `50 m`.
+
+### 6.3. Frota Completa (7 Modelos 3D Reais — Todos Alinhados a `+Z`)
+- **Monza SL/E 84** (`monza_sle_84_low_poly.glb`), **Táxi de Lisboa Preto & Verde** (`car_blender.glb`), **Sedan** (`car.gltf`), **Hatchback** (`car_hatchback.gltf`), **Motas** (`motorbike_blender.glb`, 4 cores), **Bicicletas** (`bicycle_blender.glb`) e **Trotinetes Elétricas** (`scooter_blender.glb` — verde-água, branca e laranja).
+- **Tráfego de 4 Faixas em Loop (`1200 s`):** 12 veículos autónomos que travam, buzinam e podem ser conduzidos com **`F`** (buzina `H`, travão de mão/drift `Espaço`, faróis reais).
+
+---
+
+## 7. HUD, Minimapa GTA SA Preto e Branco, Campanha (3 Missões · 6 Cutscenes) e 5 Pistas
+
+- **Radar Circular GTA San Andreas Preto e Branco (`web/shared/ui_shell.js`):** Moldura circular preta (`5 px`), `N` rotativo e **ícones/letras brancas com contorno preto grosso sem quadrados pretos** — letras de missão (`A`, `M`, `P`, `E`, `R`, `G`), casa, copos de cocktail nos 4 bares, nota musical `♫` na Elecuente, chave inglesa na Garagem e bandeira axadrezada no Parque de Testes.
+- **3 Missões · 6 Cutscenes Cinematográficas (5 enquadramentos GTA clássicos):**
+  1. ***«Noite no Music Box»*** (`€150`) — Amigo da Esquina → Gerente do *Music Box*.
+  2. ***«Estreia na Elecuente»*** (`€250`) — Promotor → Visita guiada à *Elecuente* → Concerto Ao Vivo em **5 Pistas**.
+  3. ***«Carro para o Videoclip»*** (`€400`) — Realizador → Levar carro da avenida para dentro da Garagem automática sob os holofotes.
+- **Jogo Musical de 5 Pistas (`web/shared/rhythm_5lane.js`):** Teclas `D`, `F`, `G`, `J`, `K` em 3 dificuldades (*Fácil*, *Média*, *Difícil*), jogável no **Piano do `1.º Direito`** e no **Palco da *Elecuente***, com áudio espacial e importação de `.mp3`/`.ogg`/`.wav` em `IndexedDB`.
+- **Menu de Pausa (`ESC`) & Mini-Blender Ao Vivo (`F10`):** Seleção 3D por *raycast*, edição em tempo real, criação de 10 tipos de ativos, teleportes rápidos, **22 filtros PS2/PS1/CRT**, perfis gráficos/LOD e Assistente IA híbrido preparado para **Ollama local (`RX 7600 XT`)**.
+
+### Controlos da Edição Web
+| Ação | Tecla |
+| :--- | :--- |
+| Mover / Conduzir | `W A S D` ou Setas |
+| Andar Calmo / Correr / Tap-Sprint | `Alt` · `Shift` (2× para *Tap-Sprint*) |
+| Agachar (Joelho Esquelético) | `C` (Versões A e B) · `X` ou `Ctrl` (Sandbox) |
+| Saltar / Travão de Mão (Drift) | `Espaço` |
+| Câmara / Combo 4 Socos | Rato + Roda · `Clique Esquerdo` |
+| Interagir / Entrar Veículo / Buzina | `E` · `F` · `H` |
+| Pausa / Mini-Blender IA / Músicas | `ESC` · `F10` · `M` |
+| Atalhos do Sandbox 3D | `0–5` Zonas · `L` Luz · `V` Animação · `T` Filtros · `C` Câmara Livre |
+
+### Correr a Edição Web Localmente & Sincronizar Entre 2 PCs
+- **Local no Windows (zero dependências):** duplo clique em [web/abrir_jogo.bat](web/abrir_jogo.bat) e abrir `http://127.0.0.1:8080/`.
+- **Sincronizar entre os 2 PCs (Antigravity):** fazer `git pull` neste repositório (`TomasRosario1/Games-reprosit-rio`) e consultar [web/PROJECT_CONTEXT.md](web/PROJECT_CONTEXT.md). Qualquer `git push` em `main` atualiza automaticamente o site 24/7 em https://tomasrosario1.github.io/Games-reprosit-rio/.
+
+---
+---
+
+## 8. Edição Desktop Offline — Godot 4 (`project.godot` · Revisão 22 de Outubro)
+
+Todo o protótipo **desktop, offline e em terceira pessoa em Godot 4 Compatibility** permanece preservado intacto na raiz deste repositório:
+
+- **Mapa Contínuo em Península (`0,77 km²`):** **Saldanha, Bairro Alto e Pink Street**, margem do rio, Ponte 25 de Abril estilizada, **598 contornos OSM** (`Maps.rar`), **290 edifícios próprios**, **191 setores dinâmicos**, **18 estabelecimentos com interiores** e atuação de DJ na Pink Street ([Alterações e capturas](docs/REVISAO_LISBOA.md) · [Origem e validação dos mapas](docs/VALIDACAO_MAPAS.md)).
+- **Arquivo de Personagens e Revisão em Vídeo:** [arquivo/personagens/README.md](arquivo/personagens/README.md) e [revisão 06 do Emmet](arquivo/personagens/emmet/revisao_06/README.md) (montagem na mota/bicicleta, carro revisão 05, trotinete revisão 04 e caminhada revisão 03).
+- **Como abrir no Godot 4 (Windows):** `Code → Download ZIP` (ou `git clone`), abrir no Godot 4 → **Importar → `project.godot`**, manter renderizador **Compatibility** e premir **`F5`**.
+- **Percurso Godot:** Telhado do Saldanha → escadas de madeira → rua (carro/mota/bicicleta/trotinete com `E`) → Bairro Alto & Pink Street → mesa de DJ (`D F J K`). O percurso *pulseira → segurança → Lado B* continua acessível na praça da Madrugada.
+- **Controlos Godot:** `WASD` andar/conduzir · `Rato` câmara · `Shift` correr · `Espaço` saltar/travar · `Ctrl` agachar · `E` interagir/veículo · `Clique Esquerdo` soco · `H` buzina · `B`/`Tab` bolsa · `ESC` pausa · `F10` Editor + IA local Ollama (`qwen2.5:3b`) · `D F J K` ritmo (com suporte a comando e remapeamento em `ESC → Controlos`).
+- **Dados locais Godot (Windows):** `%APPDATA%\Godot\app_userdata\Álbum Visual — Lisboa Noturna\` (`album_save.json`, `manual_save.json`, `world_edits.json`, `menu_settings.cfg`, `editor_access.cfg`).
+
+### Documentação e Referências Preservadas no Repositório
+- **[Referência Mestre do Criador — 74 Técnicas PS2 e Conceito GTA Lisboa](<Ter como referencia>)**
+- **[Contexto Técnico da Edição Web (Antigravity)](web/PROJECT_CONTEXT.md)**
+- [Auditoria das 19 etapas — 21 de outubro](docs/ESTADO_19_ETAPAS.md) · [Plano técnico do mapa contínuo](docs/PLANO_MAPA_CONTINUO.md)
+- [Design e decisões (GDD)](docs/GDD.md) · [Próximas etapas (Roadmap)](docs/ROADMAP.md)
+- [Resultados dos testes e capturas reais](docs/VALIDACAO.md) · [Revisão da península, interiores e movimento](docs/REVISAO_LISBOA.md)
+- [Editor e instalação opcional da IA](docs/EDITOR.md) · [Validação do editor e motion blur](docs/VALIDACAO_EDITOR.md)
+- [Entrega e recorte dos mapas](docs/ENTREGAR_MAPAS.md) · [Referências técnicas de NPCs](docs/REFERENCIAS_NPCS.md) · [Créditos dos recursos](assets/CREDITOS.md)

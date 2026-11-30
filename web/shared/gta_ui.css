@@ -1,0 +1,991 @@
+/* ============================================================================
+   ÁLBUM EXPERIMENTAL — GTA IV / GTA SAN ANDREAS 4:3 UI & HUD
+   Tipografia global: Helvetica normal (Helvetica Bold em MISSÃO CUMPRIDA)
+   Formato obrigatório 4:3 para PC (barras laterais pretas em monitores wide)
+   ============================================================================ */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 400;
+  user-select: none;
+}
+
+html, body {
+  width: 100vw;
+  height: 100vh;
+  background: #000000;
+  color: #f4f4f6;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Contentor 4:3 retangular horizontal obrigatório estilo PS2 / TV clássica */
+#viewport-4x3 {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  width: min(96vw, calc(94vh * 4 / 3));
+  height: min(94vh, calc(96vw * 3 / 4));
+  background: #05060a;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #000000, 0 20px 80px rgba(0, 0, 0, 0.95);
+}
+
+/* Apenas telemóveis reais (touch) abrem em ecrã inteiro; no PC mantém sempre o retângulo 4:3 */
+@media (hover: none) and (pointer: coarse) and (max-width: 640px) {
+  #viewport-4x3 {
+    width: 100vw;
+    height: 100vh;
+    aspect-ratio: auto;
+    border: none;
+    border-radius: 0;
+  }
+}
+
+#game-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: #04050a;
+  outline: none;
+}
+
+/* Camada de filtros retro (PS1 / PS2 / Xbox 360 / CRT / VHS / etc.) */
+#filter-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  mix-blend-mode: normal;
+}
+
+#filter-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+  opacity: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0,0,0,0) 0px,
+    rgba(0,0,0,0) 2px,
+    rgba(0,0,0,0.34) 3px,
+    rgba(0,0,0,0.34) 4px
+  );
+}
+
+#filter-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  background: radial-gradient(circle at center, rgba(0,0,0,0) 56%, rgba(0,0,0,0.48) 100%);
+}
+
+/* ============================================================================
+   ECRÃ PRINCIPAL — GTA IV: EPISODES FROM LIBERTY CITY (4 PAINÉIS VERTICAIS)
+   ============================================================================ */
+#start-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: #030305;
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.45s ease;
+}
+
+#start-screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.start-topbar {
+  height: 76px;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.68) 100%);
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  z-index: 2;
+}
+
+.brand-block .brand-title {
+  font-size: 26px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.brand-block .brand-sub {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #f2b705;
+  margin-top: 2px;
+  text-transform: uppercase;
+}
+
+.version-switcher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.version-pill {
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 6px 11px;
+  border: 1px solid rgba(255,255,255,0.22);
+  background: rgba(255,255,255,0.06);
+  color: #ffffff;
+  text-decoration: none;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.version-pill.active {
+  border-color: #f2b705;
+  color: #f2b705;
+  background: rgba(242,183,5,0.12);
+}
+
+.version-pill:hover {
+  background: rgba(255,255,255,0.16);
+}
+
+/* 4 painéis verticais expansíveis lado a lado */
+.story-panels {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  padding: 8px;
+  background: #000000;
+}
+
+.story-panel {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.14);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 20px 16px;
+  transition: flex 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s, filter 0.25s;
+  filter: saturate(0.82) brightness(0.86);
+}
+
+.story-panel:hover,
+.story-panel.selected {
+  flex: 1.85;
+  filter: saturate(1.12) brightness(1.04);
+  border-color: var(--accent, #f2b705);
+  box-shadow: inset 0 0 0 2px var(--accent, #f2b705);
+}
+
+.story-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 24%, color-mix(in srgb, var(--accent) 44%, transparent) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(6,7,12,0.22) 0%, rgba(6,7,12,0.58) 54%, rgba(0,0,0,0.94) 100%);
+  z-index: 0;
+}
+
+.story-silhouette {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0.38;
+  z-index: 0;
+}
+
+.story-silhouette svg {
+  width: 78%;
+  max-height: 75%;
+  filter: drop-shadow(0 12px 24px rgba(0,0,0,0.9));
+}
+
+.story-content {
+  position: relative;
+  z-index: 2;
+}
+
+.story-tag {
+  display: inline-block;
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  background: var(--accent);
+  color: #050507;
+  margin-bottom: 8px;
+}
+
+.story-name {
+  font-size: 21px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.9);
+}
+
+.story-role {
+  font-size: 12px;
+  color: rgba(255,255,255,0.78);
+  margin-top: 4px;
+}
+
+.story-desc {
+  font-size: 11px;
+  line-height: 1.45;
+  color: rgba(255,255,255,0.74);
+  margin-top: 8px;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-height 0.35s ease, opacity 0.3s ease;
+}
+
+.story-panel:hover .story-desc,
+.story-panel.selected .story-desc {
+  max-height: 120px;
+  opacity: 1;
+}
+
+.story-play-btn {
+  margin-top: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  background: rgba(0,0,0,0.78);
+  color: #ffffff;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.story-panel:hover .story-play-btn,
+.story-panel.selected .story-play-btn {
+  background: var(--accent);
+  color: #050507;
+}
+
+.start-footer {
+  height: 46px;
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #050508;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  font-size: 11px;
+  color: rgba(255,255,255,0.68);
+}
+
+.start-footer span strong {
+  color: #f2b705;
+  font-weight: 400;
+}
+
+/* ============================================================================
+   HUD IN-GAME (ESTILO GTA IV + CAIXA ITEM GTA SA + RADAR GTA SA)
+   ============================================================================ */
+#hud-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+#hud-layer.visible {
+  opacity: 1;
+}
+
+/* Topo direito — estilo GTA San Andreas / GTA IV */
+.hud-topright {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.hud-sa-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hud-stats-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.hud-clock-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  letter-spacing: 1.4px;
+  color: #e8ecf2;
+  text-shadow: 0 2px 4px #000000, 1px 1px 0 #000000;
+}
+
+.hud-fps {
+  font-size: 11px;
+  color: rgba(255,255,255,0.62);
+  letter-spacing: 0.6px;
+}
+
+/* Barra de vida estilo GTA SA / IV */
+.hud-bar-wrap {
+  width: 126px;
+  height: 11px;
+  background: rgba(0,0,0,0.82);
+  border: 2px solid #000000;
+  padding: 1px;
+}
+
+.hud-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: #b92b27;
+  transition: width 0.2s ease;
+}
+
+.hud-bar-wrap.stamina {
+  height: 7px;
+}
+
+.hud-bar-wrap.stamina .hud-bar-fill {
+  background: #d8dce3;
+}
+
+/* Dinheiro verde clássico GTA */
+.hud-money {
+  font-size: 21px;
+  letter-spacing: 1.2px;
+  color: #39a94b;
+  text-shadow: 0 2px 4px #000000, 1px 1px 0 #000000;
+}
+
+/* Caixa de Item Equipado (GTA San Andreas topo direito) */
+.hud-item-box {
+  width: 64px;
+  height: 64px;
+  background: rgba(8, 10, 14, 0.78);
+  border: 2px solid rgba(255,255,255,0.28);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.75);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.hud-item-icon {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.hud-item-label {
+  position: absolute;
+  bottom: 2px;
+  font-size: 9px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.85);
+}
+
+.hud-zone-badge {
+  margin-top: 2px;
+  font-size: 12px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: rgba(242,183,5,0.95);
+  text-shadow: 0 2px 6px #000000;
+}
+
+/* Canto inferior esquerdo — Radar circular estilo GTA San Andreas (aro preto espesso clássico) */
+.hud-radar-wrap {
+  position: absolute;
+  bottom: 18px;
+  left: 18px;
+  width: 152px;
+  height: 152px;
+  border-radius: 50%;
+  border: 5px solid #000000;
+  box-shadow: 0 0 0 1.5px #4a4e57, 0 8px 24px rgba(0,0,0,0.88);
+  overflow: hidden;
+  background: #1a2430;
+}
+
+#radar-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* O N agora roda dinamicamente no aro do próprio canvas igual ao GTA San Andreas */
+.radar-north {
+  display: none;
+}
+
+/* Velocímetro discreto ao conduzir */
+#hud-speedo {
+  position: absolute;
+  bottom: 24px;
+  left: 184px;
+  background: rgba(6, 7, 11, 0.72);
+  border-left: 3px solid #f2b705;
+  padding: 6px 12px;
+  display: none;
+}
+
+#hud-speedo.visible {
+  display: block;
+}
+
+.speedo-val {
+  font-size: 20px;
+  color: #ffffff;
+}
+
+.speedo-sub {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.7);
+}
+
+/* Mira circular no centro do ecrã — MODO DE LUTA */
+#fight-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  margin-top: -22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.85), inset 0 0 10px rgba(255, 71, 87, 0.45);
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  pointer-events: none;
+}
+
+#fight-crosshair::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #ff4757;
+}
+
+#fight-crosshair.active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Prompt contextual discreto (E / F) */
+#interaction-prompt {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  max-width: 340px;
+  background: rgba(5, 6, 10, 0.86);
+  border-left: 3px solid #f2b705;
+  padding: 9px 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #f3f4f8;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+#interaction-prompt.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Frase feita de NPC próximo (< 50m) */
+#npc-chatter {
+  position: absolute;
+  bottom: 112px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 78%;
+  text-align: center;
+  font-size: 14px;
+  color: #f8f9fb;
+  text-shadow: 0 2px 5px #000000, 1px 1px 0 #000000, -1px -1px 0 #000000;
+  background: rgba(0, 0, 0, 0.48);
+  padding: 5px 14px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+#npc-chatter.visible {
+  opacity: 1;
+}
+
+/* Título da Missão — canto inferior direito no início e depois desaparece */
+#mission-title-corner {
+  position: absolute;
+  right: 26px;
+  bottom: 42px;
+  text-align: right;
+  font-size: 27px;
+  letter-spacing: 1px;
+  color: #f2b705;
+  text-shadow: 0 3px 10px #000000, 2px 2px 0 #000000;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+#mission-title-corner.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ============================================================================
+   CUTSCENES — BARRAS PRETAS 11vh + LEGENDAS CENTRADAS A BRANCO
+   ============================================================================ */
+#cutscene-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+#cutscene-layer.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.letterbox-top,
+.letterbox-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 11.5%;
+  background: #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 36px;
+}
+
+.letterbox-top {
+  top: 0;
+  justify-content: flex-end;
+}
+
+.letterbox-bottom {
+  bottom: 0;
+}
+
+#cutscene-subtitle {
+  color: #ffffff;
+  font-size: 16px;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 2px 4px #000000;
+  max-width: 92%;
+}
+
+.cutscene-skip {
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.22);
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.cutscene-skip:hover {
+  color: #ffffff;
+  border-color: #f2b705;
+}
+
+/* ============================================================================
+   BANNER MISSÃO CUMPRIDA — HELVETICA BOLD (OBRIGATÓRIO)
+   ============================================================================ */
+#mission-passed-banner {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  background: radial-gradient(circle, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 70%);
+}
+
+#mission-passed-banner.visible {
+  opacity: 1;
+}
+
+.mp-title {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 700 !important;
+  font-size: 44px;
+  letter-spacing: 2px;
+  color: #f2b705;
+  text-shadow: 0 4px 18px #000000, 3px 3px 0 #000000;
+}
+
+.mp-reward {
+  margin-top: 8px;
+  font-size: 22px;
+  color: #ffffff;
+  text-shadow: 0 2px 10px #000000, 2px 2px 0 #000000;
+}
+
+/* ============================================================================
+   MINI-JOGO DE RITMO 5 PISTAS (GUITAR HERO — ELECUENTE & PIANO)
+   ============================================================================ */
+#rhythm-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 32;
+  background: rgba(4, 4, 10, 0.88);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+#rhythm-overlay.active {
+  display: flex;
+}
+
+#rhythm-setup {
+  width: 86%;
+  max-width: 540px;
+  background: #0b0c12;
+  border: 1px solid rgba(255,255,255,0.18);
+  padding: 22px;
+}
+
+.rhythm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.rhythm-header h2 {
+  font-size: 19px;
+  color: #f2b705;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+}
+
+.rhythm-play-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+}
+
+.rhythm-play-stage.active {
+  display: flex;
+}
+
+.rhythm-hud-bar {
+  width: 92%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0,0,0,0.75);
+  border: 1px solid rgba(255,255,255,0.16);
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+#rhythm-canvas {
+  width: 92%;
+  height: 76%;
+  background: radial-gradient(ellipse at bottom, rgba(40,18,68,0.45) 0%, rgba(5,5,10,0.92) 72%);
+  border: 1px solid rgba(255,255,255,0.14);
+}
+
+/* ============================================================================
+   MENU DE PAUSA / BRIEFING / MINI-BLENDER EDITOR + IA / GRÁFICOS / 20 FILTROS
+   ============================================================================ */
+#pause-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 36;
+  background: rgba(6, 7, 10, 0.94);
+  display: none;
+  flex-direction: column;
+}
+
+#pause-modal.open {
+  display: flex;
+}
+
+/* Modo Editor Flutuante (permite ver o cenário 3D ao vivo tipo Mini-Blender!) */
+#pause-modal.editor-live {
+  background: transparent;
+  pointer-events: none;
+  justify-content: flex-start;
+  align-items: flex-end;
+}
+
+#pause-modal.editor-live .pause-header,
+#pause-modal.editor-live .pause-body {
+  pointer-events: auto;
+  width: 390px;
+  background: rgba(8, 9, 14, 0.9);
+  border-left: 1px solid rgba(242, 183, 5, 0.4);
+}
+
+#pause-modal.editor-live .pause-tabs {
+  flex-wrap: wrap;
+}
+
+.pause-header {
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #060609;
+}
+
+.pause-title {
+  font-size: 17px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #f2b705;
+}
+
+.pause-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 18px;
+  background: #0b0c12;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.pause-tab {
+  padding: 7px 11px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.78);
+  cursor: pointer;
+}
+
+.pause-tab.active {
+  background: #f2b705;
+  color: #050507;
+  border-color: #f2b705;
+}
+
+.pause-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px;
+}
+
+.tab-pane {
+  display: none;
+}
+
+.tab-pane.active {
+  display: block;
+}
+
+.gta-card {
+  background: rgba(255,255,255,0.035);
+  border: 1px solid rgba(255,255,255,0.12);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.gta-card h3 {
+  font-size: 13px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #f2b705;
+  margin-bottom: 8px;
+}
+
+.gta-card p, .gta-card li {
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(255,255,255,0.85);
+}
+
+.gta-btn {
+  padding: 7px 12px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border: 1px solid rgba(255,255,255,0.24);
+  background: rgba(255,255,255,0.07);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.gta-btn:hover {
+  border-color: #f2b705;
+  background: rgba(242,183,5,0.18);
+}
+
+.gta-btn.primary {
+  background: #f2b705;
+  color: #050507;
+  border-color: #f2b705;
+}
+
+.gta-btn.danger {
+  border-color: #ff4757;
+  color: #ff8b94;
+}
+
+.gta-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.gta-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.gta-field {
+  margin-bottom: 8px;
+}
+
+.gta-field label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: rgba(255,255,255,0.78);
+  margin-bottom: 4px;
+}
+
+.gta-field input[type="range"] {
+  width: 100%;
+  accent-color: #f2b705;
+}
+
+.gta-field input[type="text"],
+.gta-field input[type="number"],
+.gta-field select,
+.gta-field textarea {
+  width: 100%;
+  background: #07080d;
+  border: 1px solid rgba(255,255,255,0.2);
+  color: #ffffff;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.filter-chip {
+  padding: 7px 8px;
+  font-size: 11px;
+  text-align: left;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.14);
+  color: #e4e6ed;
+  cursor: pointer;
+}
+
+.filter-chip.active {
+  border-color: #f2b705;
+  background: rgba(242,183,5,0.2);
+  color: #ffffff;
+}
+
+#ai-chat-log {
+  height: 110px;
+  overflow-y: auto;
+  background: #05060a;
+  border: 1px solid rgba(255,255,255,0.12);
+  padding: 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+
+.ai-msg-user { color: #f2b705; margin-bottom: 4px; }
+.ai-msg-bot  { color: #9be7c4; margin-bottom: 6px; }
+
+/* Painel de Loading discreto */
+#loading-badge {
+  position: absolute;
+  bottom: 14px;
+  right: 16px;
+  z-index: 45;
+  background: rgba(0,0,0,0.85);
+  border: 1px solid rgba(242,183,5,0.5);
+  padding: 6px 12px;
+  font-size: 11px;
+  color: #f2b705;
+  display: none;
+  pointer-events: none;
+}
+
+#loading-badge.visible {
+  display: block;
+}

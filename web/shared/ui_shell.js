@@ -1,0 +1,953 @@
+/* ============================================================================
+   UI SHELL COMPARTILHADO — MONTA ECRÃ 4:3, GTA IV START, HUD, PAUSA & EDITOR
+   ============================================================================ */
+window.UIShell = (() => {
+  let activeMissionId = 1;
+  let pauseOpen = false;
+  let liveEditorMode = false;
+  let onGraphicsChange = null;
+  let onStoryStart = null;
+  let onResumeCallback = null;
+
+  function mount(opts = {}) {
+    const versionCode = opts.version || "A";
+    const engineLabel = opts.engineLabel || "Three.js · GTA San Andreas PS2";
+    onGraphicsChange = opts.onGraphicsChange || null;
+    onStoryStart = opts.onStoryStart || null;
+    onResumeCallback = opts.onResume || null;
+
+    const root = document.getElementById("viewport-4x3");
+    if (!root) return;
+
+    const otherUrl = versionCode === "A" ? "../versao-b/index.html" : "../versao-a/index.html";
+    const otherLabel = versionCode === "A" ? "Testar Versão B (Babylon.js)" : "Testar Versão A (Three.js)";
+
+    const panelsHTML = window.MissionsData.PROTAGONISTS.map((p, idx) => `
+      <div class="story-panel ${idx === 0 ? "selected" : ""}" data-story="${p.id}" style="--accent:${p.accent};">
+        <div class="story-silhouette">
+          <svg viewBox="0 0 120 220" fill="none">
+            <circle cx="60" cy="40" r="21" fill="${p.accent}" fill-opacity="0.72"/>
+            <path d="M26 92 C26 70 94 70 94 92 L102 152 L82 154 L78 214 L42 214 L38 154 L18 152 Z" fill="${p.accent}" fill-opacity="0.58"/>
+          </svg>
+        </div>
+        <div class="story-content">
+          <div class="story-tag">História 0${idx + 1}</div>
+          <div class="story-name">${p.name}</div>
+          <div class="story-role">${p.role}</div>
+          <div class="story-desc">${p.desc}</div>
+          <button class="story-play-btn" data-start-story="${p.id}">Jogar com ${p.name}</button>
+        </div>
+      </div>
+    `).join("");
+
+    const filtersHTML = window.FiltersSystem.PRESETS.map(f => `
+      <button class="filter-chip" data-filter="${f.id}">${f.name}</button>
+    `).join("");
+
+    root.innerHTML = `
+      <canvas id="game-canvas" tabindex="0"></canvas>
+      <div id="filter-overlay"></div>
+      <div id="filter-scanlines"></div>
+      <div id="filter-vignette"></div>
+
+      <!-- ECRÃ INICIAL — GTA IV EPISODES FROM LIBERTY CITY (4 PAINÉIS) -->
+      <div id="start-screen">
+        <div class="start-topbar">
+          <div class="brand-block">
+            <div class="brand-title">Álbum Experimental</div>
+            <div class="brand-sub">«Ódio Puro no Meu Peito» · Saldanha, Lisboa · ${engineLabel}</div>
+          </div>
+          <div class="version-switcher">
+            <a class="version-pill" href="../index.html">Portal</a>
+            <span class="version-pill active">Versão ${versionCode}</span>
+            <a class="version-pill" href="${otherUrl}">${otherLabel}</a>
+            <a class="version-pill" href="../sandbox/index.html" style="border-color:rgba(46,213,115,0.65); color:#86efac;">Sítio de Testes</a>
+          </div>
+        </div>
+        <div class="story-panels">${panelsHTML}</div>
+        <div class="start-footer">
+          <span>Formato <strong>4:3 PS2</strong> · Tipografia <strong>Helvetica</strong> · Modelos 3D Reais (.glb) + Mapa <strong>Saldenha.osm</strong></span>
+          <span><strong>ESC</strong> Pausa/Briefing · <strong>F10</strong> Mini-Blender + IA · <strong>E</strong> Interagir · <strong>F</strong> Entrar Carro</span>
+        </div>
+      </div>
+
+      <!-- HUD IN-GAME (GTA IV + CAIXA ITEM GTA SA + RADAR GTA SA) -->
+      <div id="hud-layer">
+        <div id="interaction-prompt"></div>
+
+        <div class="hud-topright">
+          <div class="hud-sa-row">
+            <div class="hud-stats-col">
+              <div class="hud-clock-row">
+                <span id="hud-fps" class="hud-fps">60 FPS</span>
+                <span id="hud-clock">22:15</span>
+              </div>
+              <div class="hud-bar-wrap"><div id="hud-health-fill" class="hud-bar-fill"></div></div>
+              <div class="hud-bar-wrap stamina"><div id="hud-stamina-fill" class="hud-bar-fill"></div></div>
+              <div id="hud-money" class="hud-money">€000000050</div>
+            </div>
+            <div class="hud-item-box" title="Item Equipado (Estilo GTA San Andreas)">
+              <div id="hud-item-icon" class="hud-item-icon">✊</div>
+              <div id="hud-item-label" class="hud-item-label">Punho</div>
+            </div>
+          </div>
+          <div id="hud-zone" class="hud-zone-badge">1.º Direito · Prédio Saldanha</div>
+        </div>
+
+        <div id="fight-crosshair"></div>
+        <div id="npc-chatter"></div>
+        <div id="mission-title-corner"></div>
+
+        <div class="hud-radar-wrap">
+          <canvas id="radar-canvas" width="152" height="152"></canvas>
+          <div class="radar-north">N</div>
+        </div>
+
+        <div id="hud-speedo">
+          <div id="speedo-val" class="speedo-val">0 km/h</div>
+          <div id="speedo-veh" class="speedo-sub">Monza SL/E 84</div>
+        </div>
+      </div>
+
+      <!-- CUTSCENES (BARRAS PRETAS 11vh + LEGENDAS CENTRADAS A BRANCO) -->
+      <div id="cutscene-layer">
+        <div class="letterbox-top">
+          <button id="cutscene-skip-btn" class="cutscene-skip">Saltar [Enter / Espaço]</button>
+        </div>
+        <div class="letterbox-bottom">
+          <div id="cutscene-subtitle"></div>
+        </div>
+      </div>
+
+      <!-- BANNER MISSÃO CUMPRIDA (HELVETICA BOLD) -->
+      <div id="mission-passed-banner">
+        <div class="mp-title">MISSÃO CUMPRIDA</div>
+        <div id="mp-reward-text" class="mp-reward">+ €150</div>
+      </div>
+
+      <!-- MINI-JOGO 5 PISTAS (GUITAR HERO — ELECUENTE & PIANO) -->
+      <div id="rhythm-overlay">
+        <div id="rhythm-setup">
+          <div class="rhythm-header">
+            <h2 id="rhythm-mode-title">Modo 5 Pistas</h2>
+            <button id="rhythm-close-btn" class="gta-btn">Sair</button>
+          </div>
+          <div class="gta-field">
+            <label>Escolhe a Música (com pré-escuta)</label>
+            <div style="display:flex; gap:6px;">
+              <select id="rhythm-track-select"></select>
+              <button id="rhythm-preview-btn" class="gta-btn">Ouvir</button>
+            </div>
+          </div>
+          <div class="gta-field">
+            <label>Dificuldade</label>
+            <select id="rhythm-diff-select">
+              <option value="facil">Fácil (Aquecimento)</option>
+              <option value="media" selected>Média (Ritmo de Palco)</option>
+              <option value="dificil">Difícil (Modo Solo + Acordes)</option>
+            </select>
+          </div>
+          <div class="gta-card" style="margin-top:10px;">
+            <p>Teclas das 5 Pistas: <span style="color:#ff4757">D</span> · <span style="color:#f2b705">F</span> · <span style="color:#c850ff">G</span> · <span style="color:#2ed573">J</span> · <span style="color:#1e90ff">K</span></p>
+          </div>
+          <button id="rhythm-start-btn" class="gta-btn primary" style="width:100%; padding:10px;">Começar Atuação</button>
+        </div>
+        <div id="rhythm-play-stage" class="rhythm-play-stage">
+          <div class="rhythm-hud-bar">
+            <span id="rhythm-score">Pontos: 0</span>
+            <span id="rhythm-combo">Combo: x0</span>
+            <span id="rhythm-crowd">Público: 8/22</span>
+            <span id="rhythm-time">28s</span>
+            <button id="rhythm-abort-btn" class="gta-btn">Parar</button>
+          </div>
+          <canvas id="rhythm-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- MENU DE PAUSA / BRIEFING / MINI-BLENDER + IA / GRÁFICOS / 22 FILTROS / MP3 -->
+      <div id="pause-modal">
+        <div class="pause-header">
+          <div class="pause-title">Menu · Álbum Experimental (Versão ${versionCode})</div>
+          <div style="display:flex; gap:6px;">
+            <button id="pause-live-toggle" class="gta-btn">Vista 3D Ao Vivo</button>
+            <button id="pause-resume-btn" class="gta-btn primary">Retomar [ESC]</button>
+          </div>
+        </div>
+        <div class="pause-tabs">
+          <button class="pause-tab active" data-tab="briefing">Briefing</button>
+          <button class="pause-tab" data-tab="editor">Mini-Blender + IA</button>
+          <button class="pause-tab" data-tab="graficos">Gráficos / LOD</button>
+          <button class="pause-tab" data-tab="filtros">Filtros (22)</button>
+          <button class="pause-tab" data-tab="musicas">Músicas (MP3)</button>
+          <button class="pause-tab" data-tab="controlos">Controlos</button>
+        </div>
+        <div class="pause-body">
+          <!-- TAB BRIEFING -->
+          <div class="tab-pane active" id="tab-briefing">
+            <div class="gta-card">
+              <h3 id="brief-title">Missão 1 · Noite no Music Box</h3>
+              <p id="brief-summary" style="margin-bottom:8px;"></p>
+              <ul id="brief-steps" style="padding-left:18px; margin-bottom:8px;"></ul>
+              <p id="brief-tip" style="color:#f2b705;"></p>
+            </div>
+            <div class="gta-card">
+              <h3>Ações Rápidas & História</h3>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <button class="gta-btn" id="btn-switch-story">Trocar Protagonista</button>
+                <button class="gta-btn" data-tp="testes" style="border-color:#2ed573; color:#86efac;">TP Parque de Testes (No Mapa)</button>
+                <a class="gta-btn" href="../sandbox/index.html" style="text-decoration:none; border-color:#2ed573; color:#86efac;">Sítio de Testes Completo (Sandbox)</a>
+                <a class="gta-btn" href="${otherUrl}" style="text-decoration:none;">${otherLabel}</a>
+                <a class="gta-btn" href="../index.html" style="text-decoration:none;">Portal das 2 Versões</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB MINI-BLENDER + IA -->
+          <div class="tab-pane" id="tab-editor">
+            <div class="gta-card">
+              <h3>Objeto Selecionado (clica no cenário 3D em Vista Ao Vivo)</h3>
+              <p id="ed-selected-name" style="color:#f2b705; margin-bottom:8px;">Nenhum (ativa "Vista 3D Ao Vivo" e clica num objeto)</p>
+              <div class="gta-grid-3">
+                <div class="gta-field"><label>Pos X</label><input id="ed-pos-x" type="number" step="0.5" value="0"></div>
+                <div class="gta-field"><label>Pos Y</label><input id="ed-pos-y" type="number" step="0.5" value="0"></div>
+                <div class="gta-field"><label>Pos Z</label><input id="ed-pos-z" type="number" step="0.5" value="0"></div>
+                <div class="gta-field"><label>Escala X</label><input id="ed-scl-x" type="number" step="0.1" value="1"></div>
+                <div class="gta-field"><label>Escala Y</label><input id="ed-scl-y" type="number" step="0.1" value="1"></div>
+                <div class="gta-field"><label>Escala Z</label><input id="ed-scl-z" type="number" step="0.1" value="1"></div>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center; margin-top:6px;">
+                <input id="ed-color" type="color" value="#f2b705" style="width:42px; height:30px; background:none; border:1px solid rgba(255,255,255,0.2);">
+                <button id="ed-apply-btn" class="gta-btn primary">Aplicar</button>
+                <button id="ed-undo-btn" class="gta-btn">Undo</button>
+                <button id="ed-delete-btn" class="gta-btn danger">Eliminar</button>
+              </div>
+            </div>
+
+            <div class="gta-card">
+              <h3>Criar Objeto à Frente da Câmara</h3>
+              <div style="display:flex; gap:6px; margin-bottom:8px;">
+                <select id="ed-spawn-kind">
+                  <option value="candeeiro">Candeeiro de Sódio</option>
+                  <option value="holofote">Holofote de Estúdio</option>
+                  <option value="monza">Carro Monza SL/E 84 (.glb)</option>
+                  <option value="taxi">Táxi Preto & Verde Lisboa</option>
+                  <option value="mota">Mota Urbana</option>
+                  <option value="trotinete">Trotinete Verde-Água</option>
+                  <option value="bicicleta">Bicicleta Urbana</option>
+                  <option value="mesa">Mesa de Esplanada</option>
+                  <option value="arvore">Árvore da Avenida</option>
+                  <option value="banco">Banco de Calçada</option>
+                </select>
+                <button id="ed-spawn-btn" class="gta-btn primary">Criar</button>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <button class="gta-btn" data-tp="casa">TP Casa (1.º Dir)</button>
+                <button class="gta-btn" data-tp="musicbox">TP Music Box</button>
+                <button class="gta-btn" data-tp="elecuente">TP Elecuente</button>
+                <button class="gta-btn" data-tp="garagem">TP Garagem</button>
+                <button class="gta-btn" data-tp="rotunda">TP Rotunda</button>
+                <button class="gta-btn" data-tp="testes" style="border-color:#2ed573; color:#86efac;">TP Parque Testes</button>
+                <button id="ed-save-btn" class="gta-btn">Guardar Local</button>
+                <button id="ed-export-btn" class="gta-btn">Exportar JSON</button>
+              </div>
+            </div>
+
+            <div class="gta-card">
+              <h3>Assistente IA (Local + Ollama RX 7600 XT)</h3>
+              <div id="ai-chat-log"></div>
+              <div style="display:flex; gap:6px; margin-bottom:6px;">
+                <input id="ai-prompt-input" type="text" placeholder="Ex: cria um táxi / pinta de rosa / filtro PS1 / vai para garagem">
+                <button id="ai-send-btn" class="gta-btn primary">Enviar</button>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px; font-size:11px;">
+                <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                  <input id="ai-use-ollama" type="checkbox"> Usar Ollama (127.0.0.1:11434)
+                </label>
+                <input id="ai-ollama-model" type="text" value="qwen2.5:7b" style="width:120px; padding:3px 6px;">
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB GRÁFICOS / LOD -->
+          <div class="tab-pane" id="tab-graficos">
+            <div class="gta-card">
+              <h3>Definições Gráficas Estilo GTA</h3>
+              <div class="gta-grid-3" style="margin-bottom:10px;">
+                <button class="gta-btn" data-gfx-preset="low">Baixo (Portátil)</button>
+                <button class="gta-btn primary" data-gfx-preset="med">Médio (PS2+)</button>
+                <button class="gta-btn" data-gfx-preset="high">Alto (RX 7600 XT)</button>
+              </div>
+              <div class="gta-field">
+                <label><span>Escala de Resolução</span><span id="gfx-res-val">100%</span></label>
+                <input id="gfx-res" type="range" min="0.5" max="1.5" step="0.1" value="1.0">
+              </div>
+              <div class="gta-field">
+                <label><span>Distância LOD / Neblina (Fog)</span><span id="gfx-lod-val">185m</span></label>
+                <input id="gfx-lod" type="range" min="80" max="320" step="10" value="185">
+              </div>
+              <div class="gta-field">
+                <label><span>Raio Personalidade NPCs</span><span id="gfx-npc-radius-val">50m</span></label>
+                <input id="gfx-npc-radius" type="range" min="20" max="100" step="5" value="50">
+              </div>
+              <div class="gta-field">
+                <label><span>Volume Geral</span><span id="gfx-vol-val">72%</span></label>
+                <input id="gfx-vol" type="range" min="0" max="1" step="0.05" value="0.72">
+              </div>
+              <div style="display:flex; gap:14px; font-size:12px; margin-top:6px;">
+                <label style="cursor:pointer;"><input id="gfx-subs" type="checkbox" checked> Legendas Ativas</label>
+                <label style="cursor:pointer;"><input id="gfx-shadows" type="checkbox" checked> Sombras Dinâmicas</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 22 FILTROS -->
+          <div class="tab-pane" id="tab-filtros">
+            <div class="gta-card">
+              <h3>22 Filtros Visuais (PS1 · PS2 · Xbox 360 · CRT · Banda)</h3>
+              <div class="filter-grid">${filtersHTML}</div>
+              <div class="gta-field">
+                <label><span>Intensidade do Filtro</span><span id="flt-int-val">100%</span></label>
+                <input id="flt-int" type="range" min="0" max="1" step="0.05" value="1">
+              </div>
+              <div class="gta-grid-2">
+                <div class="gta-field"><label>Contraste</label><input id="flt-con" type="range" min="0.7" max="1.6" step="0.02" value="1.14"></div>
+                <div class="gta-field"><label>Saturação</label><input id="flt-sat" type="range" min="0" max="1.8" step="0.02" value="1.18"></div>
+                <div class="gta-field"><label>Brilho</label><input id="flt-bri" type="range" min="0.7" max="1.35" step="0.02" value="1.02"></div>
+                <div class="gta-field"><label>Scanlines CRT</label><input id="flt-scn" type="range" min="0" max="0.6" step="0.02" value="0.14"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB MÚSICAS MP3 -->
+          <div class="tab-pane" id="tab-musicas">
+            <div class="gta-card">
+              <h3>Playlist Real (/musicas + Carregar MP3 Local)</h3>
+              <div id="music-playlist-list" style="margin-bottom:10px;"></div>
+              <input id="music-upload-input" type="file" accept="audio/*" multiple style="font-size:12px; color:#fff;">
+              <p style="margin-top:6px; color:rgba(255,255,255,0.65);">Os ficheiros .mp3/.ogg/.wav carregados ficam guardados automaticamente em IndexedDB.</p>
+            </div>
+          </div>
+
+          <!-- TAB CONTROLOS -->
+          <div class="tab-pane" id="tab-controlos">
+            <div class="gta-card">
+              <h3>Controlos Estilo GTA San Andreas</h3>
+              <div class="gta-grid-2">
+                <p><strong>W A S D</strong> — Correr (Jog) / Conduzir</p>
+                <p><strong>Alt</strong> — Andar Calmo (Ginga GTA)</p>
+                <p><strong>Shift / Shift ×2</strong> — Sprint / Tap-Sprint CJ</p>
+                <p><strong>C</strong> — Agachar / Stealth (Crouch)</p>
+                <p><strong>Espaço</strong> — Saltar / Travão de Mão (Drift)</p>
+                <p><strong>Rato (Clique)</strong> — Combo 4 Socos (Modo Luta)</p>
+                <p><strong>E</strong> — Interagir / Falar / Elevador / Piano / Palco</p>
+                <p><strong>F</strong> — Entrar / Roubar / Sair de Veículo</p>
+                <p><strong>H</strong> — Buzina no Veículo · <strong>M</strong> — Músicas</p>
+                <p><strong>F10</strong> — Mini-Blender + IA · <strong>D F G J K</strong> — 5 Pistas</p>
+                <p><strong>ESC</strong> — Pausa / Briefing / Definições</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="loading-badge">A carregar modelos 3D reais (.glb) e Saldanha OSM...</div>
+    `;
+
+    bindUIEvents();
+    refreshBriefing(1);
+  }
+
+  function launchStory(id) {
+    const startEl = document.getElementById("start-screen");
+    if (startEl) {
+      startEl.classList.add("hidden");
+      startEl.style.display = "none";
+    }
+    document.getElementById("hud-layer")?.classList.add("visible");
+    try {
+      if (window.AudioEngine) {
+        window.AudioEngine.ensureInit();
+        window.AudioEngine.playTrack(0);
+      }
+    } catch (_) {}
+    try {
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      document.getElementById("game-canvas")?.focus();
+    } catch (_) {}
+    if (onStoryStart) onStoryStart(id);
+  }
+
+  function bindUIEvents() {
+    // Painéis de história: hover destaca, clique em QUALQUER zona do painel ou no botão inicia logo!
+    document.querySelectorAll(".story-panel").forEach(panel => {
+      panel.addEventListener("mouseenter", () => {
+        document.querySelectorAll(".story-panel").forEach(p => p.classList.remove("selected"));
+        panel.classList.add("selected");
+      });
+      panel.addEventListener("click", () => {
+        const id = panel.dataset.story;
+        if (id) launchStory(id);
+      });
+    });
+
+    document.querySelectorAll("[data-start-story]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        launchStory(btn.dataset.startStory);
+      });
+    });
+
+    // Atalhos de teclado no Ecrã Inicial (Enter ou 1-4 iniciam logo o protagonista!)
+    window.addEventListener("keydown", (e) => {
+      const startEl = document.getElementById("start-screen");
+      if (!startEl || startEl.classList.contains("hidden") || startEl.style.display === "none") return;
+      if (e.code === "Enter") {
+        const sel = startEl.querySelector(".story-panel.selected")?.dataset.story || "nero";
+        launchStory(sel);
+      } else if (["Digit1", "Digit2", "Digit3", "Digit4"].includes(e.code)) {
+        const idx = Number(e.code.slice(-1)) - 1;
+        const p = window.MissionsData?.PROTAGONISTS?.[idx];
+        if (p) launchStory(p.id);
+      }
+    });
+
+    // Tabs do menu de pausa
+    document.querySelectorAll(".pause-tab").forEach(tab => {
+      tab.addEventListener("click", () => switchPauseTab(tab.dataset.tab));
+    });
+
+    document.getElementById("pause-resume-btn")?.addEventListener("click", () => setPause(false));
+    document.getElementById("pause-live-toggle")?.addEventListener("click", () => {
+      liveEditorMode = !liveEditorMode;
+      document.getElementById("pause-modal")?.classList.toggle("editor-live", liveEditorMode);
+    });
+    document.getElementById("btn-switch-story")?.addEventListener("click", () => {
+      setPause(false);
+      const startEl = document.getElementById("start-screen");
+      if (startEl) {
+        startEl.style.display = "";
+        startEl.classList.remove("hidden");
+      }
+    });
+
+    // Rhythm buttons
+    document.getElementById("rhythm-close-btn")?.addEventListener("click", () => window.Rhythm5Lane.close(true));
+    document.getElementById("rhythm-abort-btn")?.addEventListener("click", () => window.Rhythm5Lane.close(true));
+    document.getElementById("rhythm-start-btn")?.addEventListener("click", () => window.Rhythm5Lane.startShow());
+    document.getElementById("rhythm-preview-btn")?.addEventListener("click", () => window.Rhythm5Lane.previewTrack());
+
+    // Filtros
+    document.querySelectorAll("[data-filter]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const p = window.FiltersSystem.selectPreset(btn.dataset.filter);
+        syncFilterUI();
+        if (p) highlightFilterChip(p.id);
+      });
+    });
+    const bindRange = (id, key, labelId, mult = 1, suffix = "") => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("input", () => {
+        window.FiltersSystem.updateParam(key, el.value);
+        if (labelId) {
+          const lb = document.getElementById(labelId);
+          if (lb) lb.textContent = Math.round(el.value * mult) + suffix;
+        }
+      });
+    };
+    bindRange("flt-int", "intensity", "flt-int-val", 100, "%");
+    bindRange("flt-con", "contrast");
+    bindRange("flt-sat", "saturate");
+    bindRange("flt-bri", "brightness");
+    bindRange("flt-scn", "scan");
+
+    // Gráficos
+    document.querySelectorAll("[data-gfx-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const p = btn.dataset.gfxPreset;
+        const map = { low: { res: 0.7, lod: 120, shadows: false }, med: { res: 1.0, lod: 185, shadows: true }, high: { res: 1.3, lod: 270, shadows: true } }[p];
+        if (!map) return;
+        document.getElementById("gfx-res").value = map.res;
+        document.getElementById("gfx-lod").value = map.lod;
+        document.getElementById("gfx-shadows").checked = map.shadows;
+        emitGraphics();
+      });
+    });
+    ["gfx-res", "gfx-lod", "gfx-npc-radius", "gfx-vol", "gfx-subs", "gfx-shadows"].forEach(id => {
+      document.getElementById(id)?.addEventListener("input", emitGraphics);
+      document.getElementById(id)?.addEventListener("change", emitGraphics);
+    });
+
+    // Upload MP3
+    document.getElementById("music-upload-input")?.addEventListener("change", async (e) => {
+      if (!e.target.files?.length || !window.AudioEngine) return;
+      await window.AudioEngine.addLocalFiles(e.target.files);
+      renderPlaylistUI();
+    });
+  }
+
+  function emitGraphics() {
+    const res = parseFloat(document.getElementById("gfx-res")?.value || 1);
+    const lod = parseFloat(document.getElementById("gfx-lod")?.value || 185);
+    const npcRadius = parseFloat(document.getElementById("gfx-npc-radius")?.value || 50);
+    const vol = parseFloat(document.getElementById("gfx-vol")?.value || 0.72);
+    const subs = !!document.getElementById("gfx-subs")?.checked;
+    const shadows = !!document.getElementById("gfx-shadows")?.checked;
+
+    const s = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    s("gfx-res-val", Math.round(res * 100) + "%");
+    s("gfx-lod-val", Math.round(lod) + "m");
+    s("gfx-npc-radius-val", Math.round(npcRadius) + "m");
+    s("gfx-vol-val", Math.round(vol * 100) + "%");
+
+    if (window.AudioEngine) window.AudioEngine.setVolume(vol);
+    if (onGraphicsChange) onGraphicsChange({ res, lod, npcRadius, vol, subs, shadows });
+  }
+
+  function highlightFilterChip(id) {
+    document.querySelectorAll("[data-filter]").forEach(el => {
+      el.classList.toggle("active", el.dataset.filter === id);
+    });
+  }
+
+  function syncFilterUI() {
+    const st = window.FiltersSystem.getState();
+    const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+    set("flt-int", st.intensity);
+    set("flt-con", st.contrast);
+    set("flt-sat", st.saturate);
+    set("flt-bri", st.brightness);
+    set("flt-scn", st.scan);
+    const lbl = document.getElementById("flt-int-val");
+    if (lbl) lbl.textContent = Math.round(st.intensity * 100) + "%";
+    highlightFilterChip(st.presetId);
+  }
+
+  function renderPlaylistUI() {
+    const box = document.getElementById("music-playlist-list");
+    if (!box || !window.AudioEngine) return;
+    const list = window.AudioEngine.getPlaylist();
+    const cur = window.AudioEngine.getCurrentTrackIdx();
+    box.innerHTML = list.map((t, i) => `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; margin-bottom:4px; background:rgba(255,255,255,${i === cur ? "0.14" : "0.04"}); border:1px solid rgba(255,255,255,0.1);">
+        <span style="font-size:12px;">${i + 1}. ${t.title} <small style="color:#f2b705;">(${t.source})</small></span>
+        <button class="gta-btn" data-play-track="${i}">Tocar</button>
+      </div>
+    `).join("");
+    box.querySelectorAll("[data-play-track]").forEach(b => {
+      b.addEventListener("click", () => {
+        window.AudioEngine.playTrack(Number(b.dataset.playTrack));
+        renderPlaylistUI();
+      });
+    });
+  }
+
+  function switchPauseTab(tabName) {
+    document.querySelectorAll(".pause-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tabName));
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
+    if (tabName === "musicas") renderPlaylistUI();
+    if (tabName === "filtros") syncFilterUI();
+  }
+
+  function setPause(open, tabName = null, live = false) {
+    pauseOpen = open;
+    liveEditorMode = open ? live : false;
+    const modal = document.getElementById("pause-modal");
+    if (!modal) return;
+    modal.classList.toggle("open", open);
+    modal.classList.toggle("editor-live", liveEditorMode);
+    if (open && tabName) switchPauseTab(tabName);
+    if (open && document.pointerLockElement) document.exitPointerLock();
+    if (!open && onResumeCallback) onResumeCallback();
+  }
+
+  function refreshBriefing(missionId) {
+    activeMissionId = missionId;
+    const m = window.MissionsData.MISSIONS.find(x => x.id === missionId);
+    const t = document.getElementById("brief-title");
+    const s = document.getElementById("brief-summary");
+    const ul = document.getElementById("brief-steps");
+    const tip = document.getElementById("brief-tip");
+    if (!m) {
+      if (t) t.textContent = "Modo Livre · Saldanha, Lisboa";
+      if (s) s.textContent = "Concluíste todas as 3 missões de «Ódio Puro no Meu Peito»! Podes explorar a península, conduzir o Monza ou táxis, treinar no piano do 1.º Direito, atuar na Elecuente ou editar o mapa com o Mini-Blender + IA (F10).";
+      if (ul) ul.innerHTML = "";
+      if (tip) tip.textContent = "Dica: Usa F10 para testar o Mini-Blender + IA em Vista 3D Ao Vivo.";
+      return;
+    }
+    if (t) t.textContent = `Missão ${m.id} · ${m.title}`;
+    if (s) s.textContent = m.briefing.resumo;
+    if (ul) ul.innerHTML = m.briefing.passos.map(p => `<li>${p}</li>`).join("");
+    if (tip) tip.textContent = "Dica: " + m.briefing.dica;
+  }
+
+  // Título da missão aparece no canto inferior direito no início e desaparece depois!
+  let cornerTimer = null;
+  function showMissionTitleCorner(title) {
+    const el = document.getElementById("mission-title-corner");
+    if (!el) return;
+    el.textContent = title;
+    el.classList.add("visible");
+    if (cornerTimer) clearTimeout(cornerTimer);
+    cornerTimer = setTimeout(() => el.classList.remove("visible"), 4600);
+  }
+
+  // Banner MISSÃO CUMPRIDA em Helvetica Bold
+  function showMissionPassed(reward) {
+    const b = document.getElementById("mission-passed-banner");
+    const r = document.getElementById("mp-reward-text");
+    if (r) r.textContent = `+ €${reward}`;
+    if (b) b.classList.add("visible");
+    if (window.AudioEngine) window.AudioEngine.playMissionPassed();
+    setTimeout(() => b?.classList.remove("visible"), 4200);
+  }
+
+  // Frase feita de NPC (< 50m)
+  let chatterTimer = null;
+  function showNpcChatter(speaker, text) {
+    const subs = document.getElementById("gfx-subs");
+    if (subs && !subs.checked) return;
+    const el = document.getElementById("npc-chatter");
+    if (!el) return;
+    el.textContent = `${speaker}: «${text}»`;
+    el.classList.add("visible");
+    if (chatterTimer) clearTimeout(chatterTimer);
+    chatterTimer = setTimeout(() => el.classList.remove("visible"), 4200);
+  }
+
+  function setPrompt(text) {
+    const el = document.getElementById("interaction-prompt");
+    if (!el) return;
+    if (text) {
+      el.textContent = text;
+      el.classList.add("visible");
+    } else {
+      el.classList.remove("visible");
+    }
+  }
+
+  function setFightCrosshair(active) {
+    document.getElementById("fight-crosshair")?.classList.toggle("active", !!active);
+  }
+
+  function setLoading(text) {
+    const el = document.getElementById("loading-badge");
+    if (!el) return;
+    if (text) {
+      el.textContent = text;
+      el.classList.add("visible");
+    } else {
+      el.classList.remove("visible");
+    }
+  }
+
+  // Radar circular estilo GTA San Andreas com 1.ª letra dos locais (C, M, E, G)
+  function drawRadar(playerPos, camYaw, targetPos, vehicles = [], npcs = []) {
+    const canvas = document.getElementById("radar-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const scale = 0.72; // px por metro
+
+    ctx.clearRect(0, 0, w, h);
+    // Água da península (tons clássicos sóbrios de mapa GTA San Andreas)
+    ctx.fillStyle = "#223447";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-camYaw);
+
+    const toLocal = (wx, wz) => ({
+      x: (wx - playerPos.x) * scale,
+      y: (wz - playerPos.z) * scale
+    });
+
+    // Península de terra (cinzento urbano GTA SA)
+    const pTL = toLocal(-175, -200);
+    ctx.fillStyle = "#3c4046";
+    ctx.fillRect(pTL.x, pTL.y, 350 * scale, 385 * scale);
+
+    // Quarteirões urbanos subtis de Saldanha (efeito mapa GTA SA)
+    ctx.fillStyle = "#30343a";
+    [
+      [-150, -175, 118, 66], [32, -175, 118, 66],
+      [-150, -96, 118, 28],  [32, -96, 118, 28],
+      [-150, -56, 118, 34],  [32, -56, 118, 34],
+      [-150, -10, 118, 74],  [32, -10, 118, 74],
+      [-150, 82, 118, 74],   [32, 82, 118, 74]
+    ].forEach(([bx, bz, bw, bd]) => {
+      const b = toLocal(bx, bz);
+      ctx.fillRect(b.x, b.y, bw * scale, bd * scale);
+    });
+
+    // Ruas transversais com rebordo preto fino estilo GTA SA
+    [-102, -63, -17, 0, 72].forEach(rz => {
+      const rL = toLocal(-160, rz - 4.8);
+      ctx.fillStyle = "#181a1e";
+      ctx.fillRect(rL.x, rL.y, 320 * scale, 9.6 * scale);
+      const rIn = toLocal(-160, rz - 3.8);
+      ctx.fillStyle = "#5c616a";
+      ctx.fillRect(rIn.x, rIn.y, 320 * scale, 7.6 * scale);
+    });
+
+    // Avenida da República (4 faixas com rebordo preto estilo GTA SA)
+    const avOuter = toLocal(-12.2, -185);
+    ctx.fillStyle = "#181a1e";
+    ctx.fillRect(avOuter.x, avOuter.y, 24.4 * scale, 350 * scale);
+    const avTL = toLocal(-11, -185);
+    ctx.fillStyle = "#626770";
+    ctx.fillRect(avTL.x, avTL.y, 22 * scale, 350 * scale);
+    ctx.strokeStyle = "rgba(255,255,255,0.32)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    const avMid1 = toLocal(0, -185);
+    const avMid2 = toLocal(0, 165);
+    ctx.beginPath();
+    ctx.moveTo(avMid1.x, avMid1.y);
+    ctx.lineTo(avMid2.x, avMid2.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Rotunda Duque de Saldanha
+    const rot = toLocal(0, 72);
+    ctx.beginPath();
+    ctx.arc(rot.x, rot.y, 21 * scale, 0, Math.PI * 2);
+    ctx.fillStyle = "#181a1e";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(rot.x, rot.y, 19.5 * scale, 0, Math.PI * 2);
+    ctx.fillStyle = "#626770";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(rot.x, rot.y, 9.2 * scale, 0, Math.PI * 2);
+    ctx.fillStyle = "#364f3b";
+    ctx.fill();
+
+    // Veículos próximos (discretos em cinzento-claro)
+    ctx.fillStyle = "rgba(225,230,238,0.55)";
+    for (const v of vehicles) {
+      const p = toLocal(v.x, v.z);
+      if (p.x * p.x + p.y * p.y > 68 * 68) continue;
+      ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+    }
+
+    // Ícones 100% PRETO E BRANCO SEM QUADRADOS — apenas o delinear preto à volta da própria silhueta (estilo GTA SA!)
+    const drawPoiSymbol = (icon) => {
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+
+      if (icon === "house") {
+        // Casa (silhueta branca com contorno preto espesso)
+        const traceHouse = () => {
+          ctx.beginPath();
+          ctx.moveTo(0, -6.2);
+          ctx.lineTo(2.0, -4.3);
+          ctx.lineTo(2.0, -5.6);
+          ctx.lineTo(3.6, -5.6);
+          ctx.lineTo(3.6, -2.8);
+          ctx.lineTo(6.0, -0.5);
+          ctx.lineTo(4.4, -0.5);
+          ctx.lineTo(4.4, 5.4);
+          ctx.lineTo(-4.4, 5.4);
+          ctx.lineTo(-4.4, -0.5);
+          ctx.lineTo(-6.0, -0.5);
+          ctx.closePath();
+        };
+        traceHouse();
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 3.8;
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        // Portinha preta recortada
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(-1.4, 1.5, 2.8, 3.9);
+      } else if (icon === "bar") {
+        // Bar (Taça de cocktail branca com contorno preto seguindo o formato da taça!)
+        const traceGlass = () => {
+          ctx.beginPath();
+          ctx.moveTo(-5.2, -5.2);
+          ctx.lineTo(5.2, -5.2);
+          ctx.lineTo(0, 0.8);
+          ctx.closePath();
+        };
+        const traceStem = () => {
+          ctx.beginPath();
+          ctx.moveTo(0, 0.5);
+          ctx.lineTo(0, 5.2);
+          ctx.moveTo(-3.4, 5.2);
+          ctx.lineTo(3.4, 5.2);
+        };
+        // Contorno preto espesso primeiro
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 4.2;
+        traceGlass(); ctx.stroke();
+        traceStem();  ctx.stroke();
+        // Preenchimento branco puro por cima
+        ctx.fillStyle = "#ffffff";
+        traceGlass(); ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.7;
+        traceStem();  ctx.stroke();
+        // Azeitona preta no topo do copo
+        ctx.fillStyle = "#000000";
+        ctx.beginPath();
+        ctx.arc(1.2, -3.2, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (icon === "club") {
+        // Discoteca (Dupla nota musical ♫ branca delineada a preto)
+        const traceHeads = () => {
+          ctx.beginPath();
+          ctx.ellipse(-3.4, 3.8, 2.2, 1.6, -0.35, 0, Math.PI * 2);
+          ctx.moveTo(4.6, 2.7);
+          ctx.ellipse(2.4, 2.7, 2.2, 1.6, -0.35, 0, Math.PI * 2);
+        };
+        const traceStems = () => {
+          ctx.beginPath();
+          ctx.moveTo(-1.4, 3.4); ctx.lineTo(-1.4, -4.2);
+          ctx.lineTo(4.4, -5.3); ctx.lineTo(4.4, 2.3);
+          ctx.moveTo(-1.4, -2.0); ctx.lineTo(4.4, -3.1);
+        };
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 4.2;
+        traceHeads(); ctx.stroke();
+        traceStems(); ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        traceHeads(); ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.7;
+        traceStems(); ctx.stroke();
+      } else if (icon === "garage") {
+        // Garagem (Chave inglesa branca delineada a preto — estilo GTA SA)
+        ctx.save();
+        ctx.rotate(-Math.PI / 4);
+        const traceWrench = () => {
+          ctx.beginPath();
+          ctx.moveTo(-1.5, 5.8);
+          ctx.lineTo(1.5, 5.8);
+          ctx.lineTo(1.5, -1.2);
+          ctx.arc(0, -3.6, 3.1, 0.45, -0.55, true);
+          ctx.lineTo(1.2, -5.6);
+          ctx.lineTo(1.2, -3.2);
+          ctx.lineTo(-1.2, -3.2);
+          ctx.lineTo(-1.2, -5.6);
+          ctx.arc(0, -3.6, 3.1, Math.PI + 0.55, Math.PI - 0.45, true);
+          ctx.lineTo(-1.5, -1.2);
+          ctx.closePath();
+        };
+        traceWrench();
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 3.6;
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.restore();
+      } else {
+        // Parque de Testes (Bandeira axadrezada solta c/ contorno preto fino)
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 3.4;
+        ctx.strokeRect(-5.1, -3.8, 10.2, 7.6);
+        const cw = 10.2 / 3, ch = 7.6 / 2;
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 3; c++) {
+            ctx.fillStyle = (r + c) % 2 === 0 ? "#ffffff" : "#000000";
+            ctx.fillRect(-5.1 + c * cw, -3.8 + r * ch, cw + 0.2, ch + 0.2);
+          }
+        }
+      }
+    };
+
+    for (const poi of window.MissionsData.RADAR_POIS) {
+      let lx = (poi.x - playerPos.x) * scale;
+      let ly = (poi.z - playerPos.z) * scale;
+      const dist = Math.hypot(lx, ly);
+      const maxR = 60;
+      if (dist > maxR) {
+        lx = (lx / dist) * maxR;
+        ly = (ly / dist) * maxR;
+      }
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(camYaw);
+      drawPoiSymbol(poi.icon);
+      ctx.restore();
+    }
+
+    // Missão ativa — LETRA SOLTA BRANCA COM CONTORNO PRETO ESPESSO (100% estilo GTA San Andreas!)
+    if (targetPos) {
+      let tx = (targetPos.x - playerPos.x) * scale;
+      let ty = (targetPos.z - playerPos.z) * scale;
+      const td = Math.hypot(tx, ty);
+      if (td > 60) {
+        tx = (tx / td) * 60;
+        ty = (ty / td) * 60;
+      }
+      const mLetter = targetPos.letter || "M";
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.rotate(camYaw);
+      ctx.lineJoin = "round";
+      ctx.font = "400 17px Helvetica, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 4.6;
+      ctx.strokeText(mLetter, 0, 1);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(mLetter, 0, 1);
+      ctx.restore();
+    }
+
+    // Marcador Norte "N" real do GTA San Andreas — letra N branca com delinear preto a rodar no aro!
+    ctx.save();
+    ctx.translate(0, -61);
+    ctx.rotate(camYaw);
+    ctx.lineJoin = "round";
+    ctx.font = "400 13px Helvetica, Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.strokeStyle = "#000000";
+    ctx.lineWidth = 4.0;
+    ctx.strokeText("N", 0, 0.8);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText("N", 0, 0.8);
+    ctx.restore();
+
+    ctx.restore();
+
+    // Seta central do jogador (branca pura com contorno preto espesso estilo GTA San Andreas)
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#000000";
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 7.5);
+    ctx.lineTo(cx + 5.8, cy + 5.8);
+    ctx.lineTo(cx, cy + 2.4);
+    ctx.lineTo(cx - 5.8, cy + 5.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  return {
+    mount,
+    setPause,
+    isPaused: () => pauseOpen,
+    isLiveEditor: () => pauseOpen && liveEditorMode,
+    switchPauseTab,
+    refreshBriefing,
+    showMissionTitleCorner,
+    showMissionPassed,
+    showNpcChatter,
+    setPrompt,
+    setFightCrosshair,
+    setLoading,
+    drawRadar,
+    syncFilterUI,
+    renderPlaylistUI
+  };
+})();

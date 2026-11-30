@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Álbum Experimental — Versão B (Babylon.js · GTA III / IV Liberty Night)</title>
+  <link rel="stylesheet" href="../shared/gta_ui.css?v=13">
+</head>
+<body>
+  <div id="viewport-4x3"></div>
+
+  <!-- Babylon.js + glTF Loader (sem bundler, pronto para localhost e GitHub Pages) -->
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+
+  <!-- Módulos Partilhados -->
+  <script>window.GAME_VERSION = "b";</script>
+  <script src="../shared/frases_feitas.js?v=13"></script>
+  <script src="../shared/filters_20.js?v=13"></script>
+  <script src="../shared/audio_engine.js?v=13"></script>
+  <script src="../shared/rhythm_5lane.js?v=13"></script>
+  <script src="../shared/missions_data.js?v=13"></script>
+  <script src="../shared/npc_variants.js?v=13"></script>
+  <script src="../shared/gta_locomotion.js?v=13"></script>
+  <script src="../shared/ai_editor_core.js?v=13"></script>
+  <script src="../shared/ui_shell.js?v=13"></script>
+
+  <!-- Motor Versão B — Babylon.js GTA Liberty / SA Night -->
+  <script src="./game_b.js?v=13"></script>
+</body>
+</html>

@@ -1,0 +1,2244 @@
+/* ============================================================================
+   ÁLBUM EXPERIMENTAL — VERSÃO A (THREE.JS · GTA SAN ANDREAS PS2/HD ENGINE)
+   - Personagens REAIS descarregadas de GTA San Andreas:
+       • emmet_andar.glb (Emmet articulado com animação esquelética!)
+       • gta_sa_denise_robinson.glb (Denise Robinson real GTA SA!)
+   - Frota 100% Modelos 3D Reais (.glb/.gltf):
+       • monza_sle_84_low_poly.glb + car_blender.glb (36 meshes!) + car.gltf + car_hatchback.gltf
+       • motorbike_blender.glb (4 cores) + bicycle_blender.glb + scooter_blender.glb (verde-água, branca, laranja)
+       • Táxi de Lisboa (Preto & Verde com sinal luminoso sobre chassis 3D real!)
+   - Texturas Fotorrealistas PBR (CC0 + Lisboa reais) + Céu Noturno Estrelado + Feixes de Luz Sódio
+   - Câmara 3.ª Pessoa com Raycast Real Anti-Clipping (nunca corta tetos nem paredes!)
+   - Prédio Saldanha (Escada Caracol + Elevador Central + 1.º Direito T7 c/ Piano + Molduras/Portas)
+   - Bar Music Box + Esplanada + Discoteca Elecuente + Garagem Porta Automática Real
+   ============================================================================ */
+(() => {
+  "use strict";
+
+  const TEX_BASE = "../assets/textures/";
+  const PBR_BASE = "../assets/textures/pbr/";
+  const GTA_CHAR_BASE = "../assets/characters/gta/";
+  const VEH_BASE = "../assets/vehicles/";
+
+  const state = {
+    started: false,
+    protagonist: window.MissionsData.PROTAGONISTS[0],
+    money: 50,
+    health: 100,
+    stamina: 100,
+    gameMinutes: 22 * 60 + 25,
+    missionId: 1,
+    missionPhase: "wait_start",
+    cutscene: null,
+    drivingVehicle: null,
+    npcRadius: 50,
+    lodDistance: 210,
+    shadows: true,
+    idleSeconds: 0,
+    fightTimer: 0,
+    punchStep: 0,
+    punchCooldown: 0,
+    elevatorFloor: 1,
+    elevatorY: 4.2,
+    elevatorTargetY: 4.2,
+    elevatorMoving: false,
+    garageOpenAmt: 0,
+    garageWasOpen: false,
+    bedroomLightOn: false,
+    ambientBoost: 0,
+    elecuenteCrowdTarget: 8,
+    trafficLoopTime: 0
+  };
+
+  const keys = {};
+  // Câmara inicial dentro da Sala olhando para o protagonista, Piano e Janelas da Avenida!
+  let camYaw = 2.65;
+  let camPitch = 0.14;
+  let camDist = 3.2;
+  let smoothCamDist = 3.2;
+  let smoothCarCamDist = 7.2;
+  let mouseDragging = false;
+  let lastMouseX = 0, lastMouseY = 0;
+
+  let renderer, scene, camera, gltfLoader, texLoader;
+  let hemiLight, moonLight, waterMesh, carHeadlight;
+  const texCache = {};
+  const colliders = [];
+  const cameraWallMeshes = []; // Para raycast real anti-clipping da câmara!
+  const editableObjects = [];
+  let selectedEditable = null;
+  let selectionBoxHelper = null;
+  let nextEditId = 1;
+
+  // Templates 3D carregados uma única vez e clonados com segurança
+  const templates = {
+    emmet: null,       // { scene, clips }
+    denise: null,      // { scene, clips }
+    monza: null,
+    carBlender: null,
+    carSedan: null,
+    carHatch: null,
+    motorbike: null,
+    bicycle: null,
+    scooter: null
+  };
+
+  const player = {
+    group: null,
+    model: null,
+    mixer: null,
+    walkAction: null,
+    armatureNode: null,
+    loco: window.GTALocomotion.createController(0.4),
+    pos: new THREE.Vector3(-25.4, 4.2, 7.6),
+    vel: new THREE.Vector3(),
+    yaw: 0.4,
+    grounded: true,
+    jumpLeg: 1,
+    isEmmet: true
+  };
+
+  const vehicles = [];
+  const npcs = [];
+  const missionNpcs = {};
+  const clubDancers = [];
+  const clubSpotlights = [];
+  const osmBuildingMeshes = [];
+  let ceilingFanBlades = null;
+  let elevatorCabin = null;
+  let garageDoorMesh = null;
+  let blueCylinderMarker = null;
+  let bedroomLampLight = null;
+  const redArrows = [];
+
+  // ---------- TEXTURAS FOTORREALISTAS PBR + TAPETE PERSA DETALHADO ----------
+  function loadImgTex(fullPath, repX = 1, repY = 1, isColor = true) {
+    const key = `${fullPath}_${repX}_${repY}_${isColor}`;
+    if (texCache[key]) return texCache[key];
+    const t = texLoader.load(fullPath);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repX, repY);
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    if (isColor) t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 4;
+    texCache[key] = t;
+    return t;
+  }
+
+  function makePBR(colorPath, normalPath, repX = 1, repY = 1, extra = {}) {
+    const opts = {
+      map: loadImgTex(colorPath, repX, repY, true),
+      roughness: extra.roughness !== undefined ? extra.roughness : 0.82,
+      metalness: extra.metalness !== undefined ? extra.metalness : 0.06,
+      color: extra.color !== undefined ? extra.color : 0xffffff
+    };
+    if (normalPath) {
+      opts.normalMap = loadImgTex(normalPath, repX, repY, false);
+      opts.normalScale = new THREE.Vector2(extra.normalScale || 0.85, extra.normalScale || 0.85);
+    }
+    if (extra.emissiveMap) {
+      opts.emissiveMap = loadImgTex(extra.emissiveMap, repX, repY, true);
+      opts.emissive = new THREE.Color(extra.emissiveColor || 0xffc670);
+      opts.emissiveIntensity = extra.emissiveIntensity !== undefined ? extra.emissiveIntensity : 0.88;
+    }
+    if (extra.side) opts.side = extra.side;
+    if (extra.transparent) { opts.transparent = true; opts.alphaTest = extra.alphaTest || 0; }
+    return new THREE.MeshStandardMaterial(opts);
+  }
+
+  // Tapete Persa tradicional rico (bordô profundo + medalhão ouro/azul-marinho) — ZERO rosa chapado!
+  function createPersianRugTexture() {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 512;
+    const g = c.getContext("2d");
+    g.fillStyle = "#4d0f15";
+    g.fillRect(0, 0, 512, 512);
+    // Moldura exterior dourada e azul-noite
+    g.strokeStyle = "#b58b38"; g.lineWidth = 18; g.strokeRect(22, 22, 468, 468);
+    g.strokeStyle = "#16243d"; g.lineWidth = 28; g.strokeRect(48, 48, 416, 416);
+    g.strokeStyle = "#c89f48"; g.lineWidth = 6;  g.strokeRect(70, 70, 372, 372);
+    // Padrão geométrico interior
+    g.fillStyle = "#6e161d";
+    g.fillRect(76, 76, 360, 360);
+    g.save();
+    g.translate(256, 256);
+    g.rotate(Math.PI / 4);
+    g.fillStyle = "#182946"; g.fillRect(-92, -92, 184, 184);
+    g.strokeStyle = "#d4aa4c"; g.lineWidth = 8; g.strokeRect(-86, -86, 172, 172);
+    g.fillStyle = "#7a1b22"; g.fillRect(-52, -52, 104, 104);
+    g.fillStyle = "#d4aa4c"; g.fillRect(-18, -18, 36, 36);
+    g.restore();
+    // Trama de tecido subtil
+    for (let y = 0; y < 512; y += 3) {
+      g.fillStyle = y % 6 === 0 ? "rgba(0,0,0,0.14)" : "rgba(255,235,200,0.04)";
+      g.fillRect(0, y, 512, 1);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  // Porta clássica lisboeta branca com quadrados de vidro martelado + puxador dourado
+  function createLisbonGlassDoorTexture() {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 512;
+    const g = c.getContext("2d");
+    g.fillStyle = "#ded9ce";
+    g.fillRect(0, 0, 256, 512);
+    g.strokeStyle = "#b5aea0"; g.lineWidth = 10; g.strokeRect(10, 10, 236, 492);
+    // 10 quadrados de vidro martelado
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 2; col++) {
+        const x = 32 + col * 102;
+        const y = 32 + row * 62;
+        const gr = g.createLinearGradient(x, y, x + 86, y + 52);
+        gr.addColorStop(0, "#aebfc4");
+        gr.addColorStop(1, "#7b8d94");
+        g.fillStyle = gr;
+        g.fillRect(x, y, 86, 50);
+        g.strokeStyle = "#eae5da"; g.lineWidth = 5; g.strokeRect(x, y, 86, 50);
+      }
+    }
+    // Almofada inferior + puxador latão
+    g.strokeStyle = "#bcb5a6"; g.lineWidth = 6; g.strokeRect(32, 362, 192, 118);
+    g.fillStyle = "#c89e3c"; g.fillRect(216, 260, 18, 42);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function addCollider(minX, maxX, minZ, maxZ, minY = -2, maxY = 30) {
+    colliders.push({ minX, maxX, minZ, maxZ, minY, maxY });
+  }
+
+  function registerEditable(obj, name, type, colorHex = "#cccccc") {
+    const rec = { id: "ed_" + (nextEditId++), name, type, obj, colorHex };
+    obj.userData.editableId = rec.id;
+    obj.traverse(ch => { ch.userData.editableId = rec.id; });
+    editableObjects.push(rec);
+    return rec;
+  }
+
+  function makeBox(w, h, d, mat, x, y, z, collide = false, editName = null, camBlock = false) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    m.castShadow = h > 0.3 && h < 16;
+    m.receiveShadow = true;
+    scene.add(m);
+    if (collide) addCollider(x - w / 2, x + w / 2, z - d / 2, z + d / 2, y - h / 2, y + h / 2);
+    // Todos os objetos sólidos, paredes, tetos e mobília bloqueiam a câmara!
+    if (camBlock || collide || h >= 0.35) cameraWallMeshes.push(m);
+    if (editName) registerEditable(m, editName, "arquitetura");
+    return m;
+  }
+
+  // ---------- CÉU NOTURNO ESTRELADO GTA SAN ANDREAS + PENÍNSULA + AVENIDA ----------
+  function buildSkyAndPeninsula() {
+    // Cúpula celeste com degradê noturno de Lisboa + estrelas + lua!
+    const skyCanvas = document.createElement("canvas");
+    skyCanvas.width = 512; skyCanvas.height = 256;
+    const sc = skyCanvas.getContext("2d");
+    const sg = sc.createLinearGradient(0, 0, 0, 256);
+    sg.addColorStop(0.0, "#050814");
+    sg.addColorStop(0.45, "#0d1328");
+    sg.addColorStop(0.72, "#1c182a");
+    sg.addColorStop(0.88, "#331f1b"); // Brilho âmbar de sódio sobre Lisboa!
+    sg.addColorStop(1.0, "#120d12");
+    sc.fillStyle = sg;
+    sc.fillRect(0, 0, 512, 256);
+    // Estrelas subtis
+    for (let i = 0; i < 260; i++) {
+      const sx = Math.random() * 512, sy = Math.random() * 145;
+      sc.fillStyle = `rgba(255,248,235,${(0.25 + Math.random() * 0.7).toFixed(2)})`;
+      sc.fillRect(sx, sy, Math.random() > 0.85 ? 2 : 1, Math.random() > 0.85 ? 2 : 1);
+    }
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    skyTex.encoding = THREE.sRGBEncoding;
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(480, 24, 16),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+    );
+    scene.add(skyDome);
+
+    // Lua luminosa
+    const moon = new THREE.Mesh(
+      new THREE.SphereGeometry(9, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfff1d6, fog: false })
+    );
+    moon.position.set(160, 190, -240);
+    scene.add(moon);
+
+    // Água oceânica / Tejo com textura fotográfica real de água
+    const waterGeo = new THREE.PlaneGeometry(1400, 1400, 24, 24);
+    waterGeo.rotateX(-Math.PI / 2);
+    const waterMat = makePBR(PBR_BASE + "P1140080E_Water.jpg", null, 55, 55, {
+      color: 0x16314d,
+      roughness: 0.22,
+      metalness: 0.65
+    });
+    waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    waterMesh.position.y = -2.2;
+    scene.add(waterMesh);
+
+    // Base da Península (cais de pedra + terra)
+    const landMat = makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 60, 65, { roughness: 0.9, color: 0xaeb0b5 });
+    const land = new THREE.Mesh(new THREE.BoxGeometry(360, 4.4, 390), landMat);
+    land.position.set(0, -2.2, -10);
+    land.receiveShadow = true;
+    scene.add(land);
+
+    // Avenida da República com ASFALTO FOTORREALISTA CC0 (Asphalt010)!
+    const asphaltMat = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 45, { roughness: 0.66, metalness: 0.14, color: 0xc8cdd4 });
+    const ave = new THREE.Mesh(new THREE.PlaneGeometry(22, 365), asphaltMat);
+    ave.rotation.x = -Math.PI / 2;
+    ave.position.set(0, 0.03, -7.5);
+    ave.receiveShadow = true;
+    scene.add(ave);
+
+    const crossMat = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 34, 2, { roughness: 0.68, color: 0xc0c5cc });
+    [-102, -63, -17, 0, 72].forEach(rz => {
+      const road = new THREE.Mesh(new THREE.PlaneGeometry(310, 11), crossMat);
+      road.rotation.x = -Math.PI / 2;
+      road.position.set(0, 0.025, rz);
+      road.receiveShadow = true;
+      scene.add(road);
+    });
+
+    // Passadeiras fotográficas de zebra + marcações das 4 faixas
+    const crossTex = loadImgTex(PBR_BASE + "road_marking_crossing.png", 6, 1, true);
+    const zebraMat = new THREE.MeshBasicMaterial({ map: crossTex, transparent: true, opacity: 0.85 });
+    [-90, -50, -10, 26].forEach(zz => {
+      const zMesh = new THREE.Mesh(new THREE.PlaneGeometry(20.5, 3.6), zebraMat);
+      zMesh.rotation.x = -Math.PI / 2;
+      zMesh.position.set(0, 0.05, zz);
+      scene.add(zMesh);
+    });
+
+    const lineWhite = new THREE.MeshBasicMaterial({ color: 0xd9dee6 });
+    const lineYellow = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
+    for (let z = -182; z <= 165; z += 9) {
+      if (Math.abs(z - 72) < 23) continue;
+      const mid = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 4.5), lineYellow);
+      mid.rotation.x = -Math.PI / 2; mid.position.set(0, 0.045, z); scene.add(mid);
+      [-5.5, 5.5].forEach(lx => {
+        const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 3.6), lineWhite);
+        dash.rotation.x = -Math.PI / 2; dash.position.set(lx, 0.045, z); scene.add(dash);
+      });
+    }
+
+    // Passeios amplos em Calçada Portuguesa com lancil de granito
+    const calcadaMat = makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 4, 95, { roughness: 0.88 });
+    const kerbMat = new THREE.MeshStandardMaterial({ color: 0x7c7e85, roughness: 0.85 });
+    [-16.5, 16.5].forEach(sx => {
+      const sw = new THREE.Mesh(new THREE.BoxGeometry(11, 0.18, 360), calcadaMat);
+      sw.position.set(sx, 0.09, -7.5); sw.receiveShadow = true; scene.add(sw);
+      const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.2, 360), kerbMat);
+      kerb.position.set(sx < 0 ? -11.0 : 11.0, 0.1, -7.5); scene.add(kerb);
+    });
+
+    // Árvores reais ao longo da Avenida da República (folhagem real arbaro_tree_broad_leaved.png!)
+    const trunkMat = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 1, 3, { color: 0x5c4635, roughness: 0.95 });
+    const leafMat = new THREE.MeshStandardMaterial({
+      map: loadImgTex(PBR_BASE + "arbaro_tree_broad_leaved.png", 1, 1, true),
+      transparent: true,
+      alphaTest: 0.35,
+      side: THREE.DoubleSide,
+      roughness: 0.85
+    });
+    for (let z = -118; z <= 52; z += 22) {
+      [-13.4, 13.4].forEach(tx => {
+        if (tx > 0 && Math.abs(z + 17) < 12) return; // Não tapar entrada Music Box
+        if (tx < 0 && Math.abs(z + 63) < 12) return; // Não tapar entrada Elecuente
+        if (tx > 0 && Math.abs(z + 102) < 12) return; // Não tapar Garagem
+        const tg = new THREE.Group();
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 3.6, 8), trunkMat);
+        tr.position.y = 1.8; tg.add(tr);
+        // 3 planos cruzados de folhagem natural + copa esférica orgânica
+        for (let a = 0; a < 3; a++) {
+          const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), leafMat);
+          pl.position.y = 4.6;
+          pl.rotation.y = (a * Math.PI) / 3;
+          tg.add(pl);
+        }
+        tg.position.set(tx, 0.16, z);
+        scene.add(tg);
+        addCollider(tx - 0.35, tx + 0.35, z - 0.35, z + 0.35, 0, 4);
+      });
+    }
+
+    // Praça Duque de Saldanha (z = 72)
+    const rotAsphalt = new THREE.Mesh(new THREE.CylinderGeometry(23, 23, 0.06, 40), makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 6, 6));
+    rotAsphalt.position.set(0, 0.02, 72); rotAsphalt.receiveShadow = true; scene.add(rotAsphalt);
+    const rotIsland = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 12.2, 0.35, 36), makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 5, 5));
+    rotIsland.position.set(0, 0.17, 72); rotIsland.receiveShadow = true; scene.add(rotIsland);
+    addCollider(-10.5, 10.5, 61.5, 82.5, 0, 18);
+
+    const marbleStone = makePBR(PBR_BASE + "Marble001_Color.jpg", PBR_BASE + "Marble001_Normal.jpg", 2, 4, { color: 0xe6e0d4, roughness: 0.55 });
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.5, 9.5, 16), marbleStone);
+    ped.position.set(0, 4.9, 72); scene.add(ped);
+    const statue = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.9, 3.8, 12), new THREE.MeshStandardMaterial({ color: 0x3b4a42, metalness: 0.65, roughness: 0.35 }));
+    statue.position.set(0, 11.4, 72); scene.add(statue);
+    const rotLight = new THREE.PointLight(0xffb45c, 2.2, 48);
+    rotLight.position.set(0, 10, 72); scene.add(rotLight);
+
+    // Skyline perimetral (prédios altos a fechar o horizonte da península)
+    const skylineSpecs = [
+      { x: -165, z: -185, w: 28, d: 22, h: 54, st: 0 }, { x: -110, z: -192, w: 34, d: 20, h: 66, st: 1 },
+      { x: -45,  z: -194, w: 30, d: 20, h: 50, st: 2 }, { x: 48,   z: -194, w: 32, d: 20, h: 60, st: 3 },
+      { x: 118,  z: -190, w: 34, d: 22, h: 72, st: 0 }, { x: 165,  z: -140, w: 22, d: 34, h: 56, st: 1 },
+      { x: 166,  z: -50,  w: 22, d: 38, h: 68, st: 2 }, { x: 166,  z: 45,   w: 22, d: 34, h: 54, st: 3 },
+      { x: 158,  z: 165,  w: 26, d: 24, h: 46, st: 0 }, { x: -162, z: -95,  w: 22, d: 36, h: 60, st: 1 },
+      { x: -164, z: 20,   w: 22, d: 40, h: 56, st: 2 }, { x: -158, z: 145,  w: 26, d: 28, h: 50, st: 3 }
+    ];
+    skylineSpecs.forEach((b, i) => {
+      const mat = makePBR(TEX_BASE + `facade_${b.st}.png`, TEX_BASE + `facade_${b.st}_normal.png`, Math.max(2, Math.round(b.w / 7)), Math.max(3, Math.round(b.h / 8)), {
+        emissiveMap: TEX_BASE + `facade_${b.st}_emission.png`, emissiveColor: 0xffc97a, emissiveIntensity: 0.78
+      });
+      osmBuildingMeshes.push(makeBox(b.w, b.h, b.d, mat, b.x, b.h / 2, b.z, true, `Torre Skyline ${i + 1}`));
+    });
+  }
+
+  async function loadSaldanhaOSM() {
+    try {
+      const res = await fetch("../assets/maps/saldanha_osm.json");
+      if (!res.ok) return;
+      const data = await res.json();
+
+      const facadeMats = [0, 1, 2, 3].map(st =>
+        makePBR(TEX_BASE + `facade_${st}.png`, TEX_BASE + `facade_${st}_normal.png`, 0.14, 0.14, {
+          emissiveMap: TEX_BASE + `facade_${st}_emission.png`, emissiveColor: 0xffc876, emissiveIntensity: 0.82
+        })
+      );
+      const roofMat = makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 0.25, 0.25, { roughness: 0.9 });
+
+      for (const b of data.buildings || []) {
+        if (Math.abs(b.x) < 42 && b.z > -126 && b.z < 36) continue;
+        if (b.x > 56 && b.x < 142 && b.z > 40 && b.z < 104) continue; // Área reservada ao Parque de Testes Saldanha
+        if (!b.ring || b.ring.length < 3) continue;
+        const shape = new THREE.Shape();
+        b.ring.forEach((pt, idx) => idx === 0 ? shape.moveTo(pt[0], -pt[1]) : shape.lineTo(pt[0], -pt[1]));
+        shape.closePath();
+        const height = Math.max(8, Math.min(48, b.h || 16));
+        const geom = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
+        geom.rotateX(-Math.PI / 2);
+        const mesh = new THREE.Mesh(geom, [roofMat, facadeMats[(b.style || 0) % 4]]);
+        mesh.position.set(b.x, 0, b.z);
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+        osmBuildingMeshes.push(mesh);
+        cameraWallMeshes.push(mesh);
+
+        let minX = 999, maxX = -999, minZ = 999, maxZ = -999;
+        for (const pt of b.ring) {
+          if (pt[0] < minX) minX = pt[0]; if (pt[0] > maxX) maxX = pt[0];
+          if (pt[1] < minZ) minZ = pt[1]; if (pt[1] > maxZ) maxZ = pt[1];
+        }
+        addCollider(b.x + minX, b.x + maxX, b.z + minZ, b.z + maxZ, 0, height);
+      }
+
+      // Candeeiros de sódio com feixe volumétrico de luz noturna (ASSINATURA VISUAL GTA SAN ANDREAS!)
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e222a, metalness: 0.72, roughness: 0.35 });
+      const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffc366 });
+      const beamMat = new THREE.MeshBasicMaterial({
+        color: 0xffa445,
+        transparent: true,
+        opacity: 0.085,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide
+      });
+      let idx = 0;
+      for (let z = -125; z <= 90; z += 24) {
+        [-12.2, 12.2].forEach(lx => {
+          const g = new THREE.Group();
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 7.0, 8), poleMat);
+          pole.position.y = 3.5; g.add(pole);
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 0.1), poleMat);
+          arm.position.set(lx < 0 ? 0.85 : -0.85, 6.85, 0); g.add(arm);
+          const bx = lx < 0 ? 1.6 : -1.6;
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), bulbMat);
+          bulb.position.set(bx, 6.72, 0); g.add(bulb);
+          // Feixe volumétrico suave estilo GTA PS2
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(3.2, 6.5, 14, 1, true), beamMat);
+          cone.position.set(bx, 3.45, 0); g.add(cone);
+
+          if (idx % 4 === 0) {
+            const pl = new THREE.PointLight(0xffa445, 2.2, 34, 1.45);
+            pl.position.set(bx, 6.3, 0); g.add(pl);
+          }
+          g.position.set(lx, 0, z);
+          scene.add(g);
+          registerEditable(g, `Candeeiro Sódio ${idx + 1}`, "luz", "#ffa445");
+          idx++;
+        });
+      }
+    } catch (err) {
+      console.warn("OSM aviso:", err);
+    }
+  }
+
+  // ---------- HERÓI 1: PRÉDIO SALDANHA + 1.º DIREITO T7 (ACABAMENTO DE INTERIOR REALISTA!) ----------
+  function buildPredioSaldanha() {
+    const extMat = makePBR(TEX_BASE + "facade_0.png", TEX_BASE + "facade_0_normal.png", 4, 4, { emissiveMap: TEX_BASE + "facade_0_emission.png", emissiveIntensity: 0.48 });
+    const wallMat = makePBR(TEX_BASE + "plaster_plain.png", TEX_BASE + "plaster_plain_normal.png", 3, 2, { color: 0xd8d1c4, roughness: 0.9 });
+    const woodReal = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 2, 2, { color: 0x7a5436, roughness: 0.56 });
+    const parquet = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 5, 7, { color: 0x9b7048, roughness: 0.48 });
+    const darkTrim = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 1, 1, { color: 0x3b2416, roughness: 0.52 });
+    const marbleMat = makePBR(PBR_BASE + "Marble001_Color.jpg", PBR_BASE + "Marble001_Normal.jpg", 4, 3, { roughness: 0.35 });
+    const kitchenTile = makePBR(PBR_BASE + "Tiles036_Color.jpg", PBR_BASE + "Tiles036_Normal.jpg", 4, 4, { color: 0xd6cab8, roughness: 0.55 });
+    const azulejo = makePBR(TEX_BASE + "azulejo_blue.png", TEX_BASE + "azulejo_blue_normal.png", 4, 3, { roughness: 0.38 });
+    const glassDoorMat = new THREE.MeshStandardMaterial({ map: createLisbonGlassDoorTexture(), roughness: 0.42 });
+
+    // Andares superiores fechados (y = 8.1 até 21.4) + telhado terracota real
+    makeBox(16.4, 13.4, 34.4, extMat, -30.0, 14.8, 7.0, false, "Prédio Saldanha (Pisos 2-4)");
+    makeBox(16.8, 0.8, 34.8, makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 5, 8), -30.0, 21.9, 7.0, false);
+
+    // R/C fechado fora da caixa de escadas
+    makeBox(16.0, 4.2, 19.5, extMat, -30.0, 2.1, 14.0, true, null, true);
+    makeBox(16.0, 4.2, 6.0, extMat, -30.0, 2.1, -7.2, true, null, true);
+
+    // Átrio R/C em Mármore Real
+    makeBox(12.2, 0.18, 8.6, marbleMat, -28.0, 0.09, 0, false);
+    makeBox(0.35, 8.4, 8.8, wallMat, -34.0, 4.2, 0, true, null, true);
+    makeBox(12.0, 4.2, 0.3, wallMat, -28.0, 2.1, -4.2, true, null, true);
+    makeBox(12.0, 4.2, 0.3, wallMat, -28.0, 2.1, 4.2, true, null, true);
+    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.18, -4.02, false);
+    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.18, 4.02, false);
+    makeBox(0.35, 4.2, 2.8, extMat, -22.0, 2.1, -3.0, true, null, true);
+    makeBox(0.35, 4.2, 2.8, extMat, -22.0, 2.1, 3.0, true, null, true);
+    makeBox(0.35, 1.2, 3.2, extMat, -22.0, 3.6, 0, false, null, true);
+    const lobbyLight = new THREE.PointLight(0xffcb80, 1.35, 11, 2);
+    lobbyLight.position.set(-24.2, 3.5, 0); scene.add(lobbyLight);
+
+    // Elevador Central (-28, y, 0) no olho da Escada em Caracol
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x261d17, metalness: 0.65, roughness: 0.38 });
+    [[-1.15, -1.15], [1.15, -1.15], [-1.15, 1.15], [1.15, 1.15]].forEach(([dx, dz]) => {
+      makeBox(0.14, 8.4, 0.14, ironMat, -28.0 + dx, 4.2, dz, false);
+    });
+    elevatorCabin = new THREE.Group();
+    const cabFloor = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.14, 2.1), parquet); cabFloor.position.y = 0.07; elevatorCabin.add(cabFloor);
+    const cabCeil = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 2.1), darkTrim); cabCeil.position.y = 2.65; elevatorCabin.add(cabCeil);
+    const cabBack = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.55, 2.1), woodReal); cabBack.position.set(-1.0, 1.35, 0); elevatorCabin.add(cabBack);
+    const cabL = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.55, 0.1), woodReal); cabL.position.set(0, 1.35, -1.0); elevatorCabin.add(cabL);
+    const cabR = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.55, 0.1), woodReal); cabR.position.set(0, 1.35, 1.0); elevatorCabin.add(cabR);
+    const cabLight = new THREE.PointLight(0xffd796, 1.1, 6, 2); cabLight.position.set(0, 2.35, 0); elevatorCabin.add(cabLight);
+    elevatorCabin.position.set(-28.0, state.elevatorY, 0);
+    scene.add(elevatorCabin);
+
+    // Escada em Caracol de madeira a envolver o elevador central
+    for (let i = 0; i < 26; i++) {
+      const t = i / 25;
+      const ang = Math.PI * 0.16 + t * Math.PI * 1.68;
+      const tread = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.16, 0.72), woodReal);
+      tread.position.set(-28.0 + Math.cos(ang) * 2.65, t * 4.15, Math.sin(ang) * 2.65);
+      tread.rotation.y = -ang;
+      tread.receiveShadow = true;
+      scene.add(tread);
+    }
+
+    // Patamar do 1.º Andar (pé-direito alto clássico 3,8m: y=4.2 até 8.0!)
+    makeBox(3.4, 0.2, 8.4, parquet, -23.8, 4.1, 0, false);
+    makeBox(1.2, 2.4, 0.16, darkTrim, -23.8, 5.4, -4.05, true);
+    makeBox(0.3, 3.8, 8.4, wallMat, -22.1, 6.1, 0, true, null, true);
+    const landLight = new THREE.PointLight(0xffcf8b, 1.1, 9, 2);
+    landLight.position.set(-23.8, 7.4, 0); scene.add(landLight);
+
+    // =========================================================================
+    // 1.º DIREITO — APARTAMENTO T7 (y = 4.2 até 8.0, pé-direito alto 3.8m!)
+    // =========================================================================
+    const Y0 = 4.2;
+    const H = 3.8;
+    makeBox(16.0, 0.22, 20.4, parquet, -30.0, Y0 - 0.11, 13.8, false);
+    makeBox(16.0, 0.24, 20.4, wallMat, -30.0, Y0 + H + 0.12, 13.8, false, null, true);
+
+    // 4 Paredes Exteriores + Janela emoldurada na Sala a dar para a Avenida da República
+    makeBox(0.32, 1.0, 20.4, wallMat, -22.1, Y0 + 0.5, 13.8, true, null, true);
+    makeBox(0.32, 1.0, 20.4, wallMat, -22.1, Y0 + 3.3, 13.8, false, null, true);
+    makeBox(0.32, 1.8, 2.0, wallMat, -22.1, Y0 + 1.9, 4.6, true, null, true);
+    makeBox(0.32, 1.8, 14.5, wallMat, -22.1, Y0 + 1.9, 16.75, true, null, true);
+    // Caixilho de madeira + vidro da janela panorâmica da Sala
+    makeBox(0.16, 0.1, 3.9, darkTrim, -22.1, Y0 + 1.02, 7.55, false);
+    makeBox(0.16, 0.1, 3.9, darkTrim, -22.1, Y0 + 2.8, 7.55, false);
+    makeBox(0.16, 1.8, 0.08, darkTrim, -22.1, Y0 + 1.9, 7.55, false);
+    makeBox(0.04, 1.75, 3.85, new THREE.MeshStandardMaterial({ color: 0x8bb9d9, transparent: true, opacity: 0.22, roughness: 0.1 }), -22.1, Y0 + 1.9, 7.55, false);
+
+    makeBox(0.32, H, 20.4, wallMat, -37.9, Y0 + H / 2, 13.8, true, null, true);
+    makeBox(16.0, H, 0.32, wallMat, -30.0, Y0 + H / 2, 23.9, true, null, true);
+    makeBox(12.2, H, 0.32, wallMat, -31.8, Y0 + H / 2, 3.8, true, null, true);
+    makeBox(1.5, H, 0.32, wallMat, -22.8, Y0 + H / 2, 3.8, true, null, true);
+
+    // Divisória Corredor Estreito + Rodapés de madeira escura + Portas brancas com vidro martelado abertas
+    makeBox(0.22, H, 2.0, wallMat, -28.0, Y0 + H / 2, 4.9, true, null, true);
+    makeBox(0.22, H, 5.4, wallMat, -28.0, Y0 + H / 2, 10.1, true, null, true);
+    makeBox(0.22, H, 4.0, wallMat, -28.0, Y0 + H / 2, 16.4, true, null, true);
+    makeBox(0.22, H, 3.8, wallMat, -28.0, Y0 + H / 2, 21.9, true, null, true);
+    // Folhas abertas de portas brancas de vidro fosco (inspiradas nas fotos reais!)
+    [6.0, 12.9, 18.5].forEach(dz => {
+      makeBox(0.95, 2.25, 0.06, glassDoorMat, -27.5, Y0 + 1.12, dz - 0.08, false);
+      makeBox(0.28, 0.12, 1.65, darkTrim, -28.0, Y0 + 2.3, dz + 0.72, false); // Verga de madeira
+    });
+
+    makeBox(5.9, H, 0.22, wallMat, -25.05, Y0 + H / 2, 12.5, true, null, true);
+    makeBox(5.9, H, 0.22, wallMat, -25.05, Y0 + H / 2, 18.0, true, null, true);
+    // Rodapé contínuo da Sala (dá profundidade imediata contra o taco!)
+    makeBox(0.06, 0.16, 8.6, darkTrim, -27.85, Y0 + 0.08, 8.15, false);
+    makeBox(5.7, 0.16, 0.06, darkTrim, -25.1, Y0 + 0.08, 12.35, false);
+
+    // 2 Lustres de Cristal vintage no corredor
+    [7.8, 16.5].forEach(cz => {
+      const crystal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.28, 1),
+        new THREE.MeshStandardMaterial({ color: 0xfff3d4, emissive: 0xffc66e, emissiveIntensity: 0.9, roughness: 0.2 })
+      );
+      crystal.position.set(-29.2, Y0 + 3.3, cz); scene.add(crystal);
+      const pl = new THREE.PointLight(0xffcf88, 1.05, 8.5, 2);
+      pl.position.set(-29.2, Y0 + 3.1, cz); scene.add(pl);
+    });
+
+    // --- SALA DE ESTAR + PIANO (COM TEXTURAS PBR DE TECIDO E TAPETE PERSA REAL!) ---
+    const rugMat = new THREE.MeshStandardMaterial({
+      map: createPersianRugTexture(),
+      normalMap: loadImgTex(PBR_BASE + "Fabric032_Normal.jpg", 3, 4, false),
+      roughness: 0.94
+    });
+    makeBox(3.6, 0.03, 4.6, rugMat, -25.3, Y0 + 0.018, 7.6, false, "Tapete Persa Sala");
+
+    // Sofá de verga/madeira real com almofadas de tecido verde-floresta (Fabric023!)
+    const greenFabric = makePBR(PBR_BASE + "Fabric023_Color.jpg", PBR_BASE + "Fabric023_Normal.jpg", 3, 2, { color: 0x2d6644, roughness: 0.88 });
+    const sofaGroup = new THREE.Group();
+    const sBase = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.38, 0.88), woodReal); sBase.position.set(0, 0.19, 0); sofaGroup.add(sBase);
+    // 3 almofadas de assento separadas + 3 almofadas de encosto + braços em madeira!
+    [-0.68, 0, 0.68].forEach(ax => {
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.18, 0.72), greenFabric); seat.position.set(ax, 0.45, 0.05); sofaGroup.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.52, 0.2), greenFabric); back.position.set(ax, 0.76, -0.28); back.rotation.x = -0.14; sofaGroup.add(back);
+    });
+    [-1.08, 1.08].forEach(ax => {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.88), woodReal); arm.position.set(ax, 0.46, 0); sofaGroup.add(arm);
+    });
+    sofaGroup.position.set(-25.2, Y0, 4.95);
+    scene.add(sofaGroup);
+    addCollider(-26.4, -24.0, 4.4, 5.5, Y0, Y0 + 1.2);
+    registerEditable(sofaGroup, "Sofá Verde Sala", "mobilia", "#2d6644");
+
+    // Mesa de centro em madeira escura com 4 pernas e tampo de vidro translúcido
+    const tblGroup = new THREE.Group();
+    [[-0.56, -0.3], [0.56, -0.3], [-0.56, 0.3], [0.56, 0.3]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.42, 8), darkTrim);
+      leg.position.set(lx, 0.21, lz); tblGroup.add(leg);
+    });
+    const tFrame = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.06, 0.74), darkTrim); tFrame.position.y = 0.42; tblGroup.add(tFrame);
+    const tGlass = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.03, 0.62), new THREE.MeshStandardMaterial({ color: 0xaad8ec, transparent: true, opacity: 0.42, roughness: 0.08, metalness: 0.2 }));
+    tGlass.position.y = 0.455; tblGroup.add(tGlass);
+    tblGroup.position.set(-25.2, Y0, 6.6);
+    scene.add(tblGroup);
+    addCollider(-25.9, -24.5, 6.15, 7.05, Y0, Y0 + 0.6);
+    registerEditable(tblGroup, "Mesa Centro Vidro", "mobilia", "#3b2416");
+
+    // Louceiro escuro clássico com moldura e vidro
+    makeBox(0.58, 2.25, 1.9, darkTrim, -27.55, Y0 + 1.12, 9.2, true, "Louceiro Clássico");
+    makeBox(0.06, 1.0, 1.55, new THREE.MeshStandardMaterial({ color: 0x6f8d9c, transparent: true, opacity: 0.35, roughness: 0.1 }), -27.24, Y0 + 1.62, 9.2, false);
+
+    // Candeeiro de pé com abajur carmim (fonte real quente acolhedora — sem estourar a sala!)
+    const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.16, 1.68, 10), darkTrim);
+    lampPole.position.set(-23.2, Y0 + 0.84, 5.0); scene.add(lampPole);
+    const redShade = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.35, 0.4, 14),
+      new THREE.MeshStandardMaterial({ color: 0x991820, emissive: 0xd9382e, emissiveIntensity: 0.9 })
+    );
+    redShade.position.set(-23.2, Y0 + 1.72, 5.0); scene.add(redShade);
+    const salaLight = new THREE.PointLight(0xffa662, 1.35, 9.5, 2);
+    salaLight.position.set(-23.5, Y0 + 1.9, 5.3); scene.add(salaLight);
+
+    // PIANO VERTICAL PRETO (foto real do utilizador!)
+    const pianoGroup = new THREE.Group();
+    const pianoBlack = new THREE.MeshStandardMaterial({ color: 0x101116, roughness: 0.18, metalness: 0.42 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.22 });
+    const pBody = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.34, 1.58), pianoBlack); pBody.position.set(0, 0.67, 0); pianoGroup.add(pBody);
+    const pKeys = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 1.36), new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.25 }));
+    pKeys.position.set(-0.36, 0.76, 0); pianoGroup.add(pKeys);
+    for (let k = -0.58; k <= 0.58; k += 0.12) {
+      const bk = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.04), pianoBlack);
+      bk.position.set(-0.32, 0.82, k); pianoGroup.add(bk);
+    }
+    // 2 pedais de latão + 2 castiçais com velas brancas + candeeiro metálico + 3 cadeiras verde-menta!
+    [-0.1, 0.1].forEach(pz => {
+      const pedM = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 0.05), brassMat);
+      pedM.position.set(-0.35, 0.08, pz); pianoGroup.add(pedM);
+    });
+    const candleMat = new THREE.MeshStandardMaterial({ color: 0xfff8e8, emissive: 0xffc970, emissiveIntensity: 0.95 });
+    [-0.95, 0.95].forEach(cz => {
+      const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.06, 8), brassMat); holder.position.set(0.16, 1.52, cz); pianoGroup.add(holder);
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.24, 8), candleMat); c.position.set(0.16, 1.66, cz); pianoGroup.add(c);
+    });
+    const pLamp = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12, 0.22, 0.24, 12),
+      new THREE.MeshStandardMaterial({ color: 0xb8bdc6, metalness: 0.85, roughness: 0.22, emissive: 0xffdfa8, emissiveIntensity: 0.7 })
+    );
+    pLamp.position.set(-0.08, 2.1, 0); pianoGroup.add(pLamp);
+    const pianoLight = new THREE.PointLight(0xffd796, 1.25, 7.0, 2);
+    pianoLight.position.set(-0.45, 2.0, 0); pianoGroup.add(pianoLight);
+
+    const mintWood = new THREE.MeshStandardMaterial({ color: 0x7cb89a, roughness: 0.58 });
+    [[-1.08, 0], [-1.08, -0.8], [-1.08, 0.8]].forEach(([cx, cz]) => {
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.44), mintWood); seat.position.set(cx, 0.46, cz); pianoGroup.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.48, 0.44), mintWood); back.position.set(cx - 0.19, 0.72, cz); pianoGroup.add(back);
+      [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.46, 6), mintWood);
+        leg.position.set(cx + lx, 0.23, cz + lz); pianoGroup.add(leg);
+      });
+    });
+    pianoGroup.position.set(-22.75, Y0, 10.4);
+    scene.add(pianoGroup);
+    addCollider(-23.5, -22.2, 9.4, 11.4, Y0, Y0 + 2);
+    registerEditable(pianoGroup, "Piano Vertical 1.º Direito", "piano", "#101116");
+    createRedObjectArrow(-23.2, Y0 + 2.45, 10.4);
+
+    // --- COZINHA (Tiles036 + Armários Wood026 + Granito Preto + Ventoinha Dourada) ---
+    makeBox(5.6, 0.06, 5.3, kitchenTile, -25.1, Y0 + 0.03, 15.25, false);
+    makeBox(0.75, 0.9, 4.6, darkTrim, -22.7, Y0 + 0.45, 15.2, true, "Armários Cozinha");
+    makeBox(0.8, 0.08, 4.65, new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.2, metalness: 0.25 }), -22.7, Y0 + 0.93, 15.2, false);
+    ceilingFanBlades = new THREE.Group();
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.16, 12), brassMat);
+    ceilingFanBlades.add(hub);
+    for (let i = 0; i < 4; i++) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.03, 0.18), darkTrim);
+      blade.rotation.y = (i * Math.PI) / 2;
+      blade.position.set(Math.cos((i * Math.PI) / 2) * 0.55, 0, Math.sin((i * Math.PI) / 2) * 0.55);
+      ceilingFanBlades.add(blade);
+    }
+    ceilingFanBlades.position.set(-25.1, Y0 + 3.45, 15.2); scene.add(ceilingFanBlades);
+    const kitchenLight = new THREE.PointLight(0xffe0b0, 1.3, 8.5, 2);
+    kitchenLight.position.set(-25.1, Y0 + 3.15, 15.2); scene.add(kitchenLight);
+
+    // --- CASA DE BANHO (Azulejo Azul Lisboa) ---
+    makeBox(5.6, 0.06, 5.6, azulejo, -25.1, Y0 + 0.03, 20.9, false);
+    makeBox(1.8, 0.55, 0.85, new THREE.MeshStandardMaterial({ color: 0xeef2f5, roughness: 0.2 }), -23.4, Y0 + 0.28, 22.9, true);
+    const wcLight = new THREE.PointLight(0xd4e8ff, 0.95, 7.0, 2);
+    wcLight.position.set(-25.1, Y0 + 3.1, 20.8); scene.add(wcLight);
+
+    // --- 7 QUARTOS DO T7 (Escuros quando sem lâmpada acesa!) ---
+    const sheetMat = makePBR(PBR_BASE + "Fabric023_Color.jpg", PBR_BASE + "Fabric023_Normal.jpg", 2, 2, { color: 0xc4bdb2, roughness: 0.9 });
+    for (let q = 0; q < 7; q++) {
+      const zMid = 5.2 + q * 2.8;
+      if (q > 0) makeBox(7.2, H, 0.18, wallMat, -34.2, Y0 + H / 2, zMid - 1.4, true, null, true);
+      makeBox(0.2, H, 1.5, wallMat, -30.5, Y0 + H / 2, zMid - 0.55, true, null, true);
+      makeBox(2.0, 0.5, 1.25, darkTrim, -35.8, Y0 + 0.25, zMid, true, `Cama Quarto ${q + 1}`);
+      makeBox(1.9, 0.18, 1.15, sheetMat, -35.8, Y0 + 0.56, zMid, false);
+      if (q === 0) {
+        bedroomLampLight = new THREE.PointLight(0xffb778, 0.0, 7.5, 2);
+        bedroomLampLight.position.set(-34.2, Y0 + 1.6, zMid); scene.add(bedroomLampLight);
+      }
+    }
+  }
+
+  // ---------- HERÓIS 2, 3, 4: MUSIC BOX + BARES + ELECUENTE + GARAGEM (PORTA REAL!) ----------
+  function buildVenues() {
+    // 1. Bar Music Box + Esplanada
+    const ext1 = makePBR(PBR_BASE + "Bricks029_Color.jpg", PBR_BASE + "Bricks029_Normal.jpg", 3, 2, { color: 0x9c7b68 });
+    const woodW = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 2, { color: 0x4d2e1e });
+    const floorW = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 4, { color: 0x6b4c35 });
+    makeBox(16.0, 0.2, 18.0, floorW, 30, 0.1, -17, false);
+    makeBox(16.0, 0.3, 18.0, ext1, 30, 4.4, -17, false, null, true);
+    makeBox(16.0, 12.0, 18.0, makePBR(TEX_BASE + "facade_1.png", TEX_BASE + "facade_1_normal.png", 3, 2, { emissiveMap: TEX_BASE + "facade_1_emission.png", emissiveIntensity: 0.6 }), 30, 10.5, -17, false, "Prédio Music Box");
+    makeBox(0.35, 4.4, 18.0, woodW, 37.9, 2.2, -17, true, null, true);
+    makeBox(16.0, 4.4, 0.35, woodW, 30, 2.2, -25.9, true, null, true);
+    makeBox(16.0, 4.4, 0.35, woodW, 30, 2.2, -8.1, true, null, true);
+    makeBox(0.35, 4.4, 7.0, ext1, 22.1, 2.2, -22.5, true, null, true);
+    makeBox(0.35, 4.4, 7.0, ext1, 22.1, 2.2, -11.5, true, null, true);
+    makeBox(0.35, 1.3, 4.0, ext1, 22.1, 3.75, -17.0, false, null, true);
+    makeBox(0.25, 0.7, 5.2, new THREE.MeshBasicMaterial({ color: 0xff6b35 }), 21.85, 3.85, -17.0, false, "Néon Music Box");
+    makeBox(1.1, 1.15, 8.5, woodW, 32.8, 0.58, -17.0, true, "Balcão Music Box");
+
+    const mbL = new THREE.PointLight(0xffa652, 2.0, 15, 1.8); mbL.position.set(30.0, 3.6, -17.0); scene.add(mbL);
+    const mbExt = new THREE.PointLight(0xff7733, 2.0, 18, 1.8); mbExt.position.set(20.5, 3.7, -17.0); scene.add(mbExt);
+
+    const tMat = new THREE.MeshStandardMaterial({ color: 0x22252c, metalness: 0.65, roughness: 0.35 });
+    const uMat = makePBR(PBR_BASE + "Fabric032_Color.jpg", PBR_BASE + "Fabric032_Normal.jpg", 2, 2, { color: 0x8f1d22 });
+    [-22.5, -19.5, -14.2, -11.0].forEach((tz, i) => {
+      const g = new THREE.Group();
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.06, 14), tMat); top.position.y = 0.78; g.add(top);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 0.78, 8), tMat); leg.position.y = 0.39; g.add(leg);
+      const umb = new THREE.Mesh(new THREE.ConeGeometry(1.35, 0.45, 12), uMat); umb.position.y = 2.45; g.add(umb);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), tMat); pole.position.y = 1.2; g.add(pole);
+      g.position.set(17.8, 0.16, tz); scene.add(g);
+      addCollider(17.1, 18.5, tz - 0.7, tz + 0.7, 0, 2.5);
+      registerEditable(g, `Mesa Esplanada ${i + 1}`, "esplanada", "#8f1d22");
+    });
+
+    // Bares extra
+    [
+      { name: "Café Saldanha", x: 30, z: 12, color: 0xf2b705, st: 2 },
+      { name: "Taberna da República", x: -31, z: -34, color: 0x38bdf8, st: 3 },
+      { name: "Bar do Arco", x: 30, z: -62, color: 0x2ed573, st: 1 }
+    ].forEach(b => {
+      const m = makePBR(TEX_BASE + `facade_${b.st}.png`, TEX_BASE + `facade_${b.st}_normal.png`, 3, 3, { emissiveMap: TEX_BASE + `facade_${b.st}_emission.png`, emissiveIntensity: 0.75 });
+      makeBox(16, 15, 16, m, b.x, 7.5, b.z, true, b.name, true);
+      makeBox(0.25, 0.6, 4.2, new THREE.MeshBasicMaterial({ color: b.color }), b.x > 0 ? 21.8 : -22.8, 3.6, b.z, false);
+    });
+
+    // 2. Discoteca «Elecuente»
+    const darkClub = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 3, 2, { color: 0x1e1928, roughness: 0.85 });
+    const ext2 = makePBR(TEX_BASE + "facade_2.png", TEX_BASE + "facade_2_normal.png", 3, 3, { color: 0x453b52, emissiveMap: TEX_BASE + "facade_2_emission.png", emissiveIntensity: 0.45 });
+    makeBox(20.0, 0.2, 26.0, new THREE.MeshStandardMaterial({ color: 0x16141f, roughness: 0.4 }), -32, 0.1, -63, false);
+    makeBox(20.0, 0.35, 26.0, darkClub, -32, 5.2, -63, false, null, true);
+    makeBox(20.0, 12.0, 26.0, ext2, -32, 11.4, -63, false, "Prédio Elecuente");
+    makeBox(0.4, 5.2, 26.0, darkClub, -41.8, 2.6, -63, true, null, true);
+    makeBox(20.0, 5.2, 0.4, darkClub, -32, 2.6, -75.8, true, null, true);
+    makeBox(20.0, 5.2, 0.4, darkClub, -32, 2.6, -50.2, true, null, true);
+    makeBox(0.4, 5.2, 11.0, ext2, -22.2, 2.6, -70.5, true, null, true);
+    makeBox(0.4, 5.2, 11.0, ext2, -22.2, 2.6, -55.5, true, null, true);
+    makeBox(0.4, 1.5, 4.0, ext2, -22.2, 4.45, -63.0, false, null, true);
+    makeBox(0.28, 0.85, 6.4, new THREE.MeshBasicMaterial({ color: 0xc850ff }), -21.85, 4.2, -63.0, false, "Néon Elecuente");
+    const entL = new THREE.PointLight(0xc850ff, 2.4, 22, 1.8); entL.position.set(-20.2, 3.8, -63.0); scene.add(entL);
+
+    const tL = new THREE.MeshStandardMaterial({ color: 0x261f35, roughness: 0.35, metalness: 0.25 });
+    const tD = new THREE.MeshStandardMaterial({ color: 0x0d0b14, roughness: 0.35, metalness: 0.25 });
+    for (let ix = 0; ix < 6; ix++) {
+      for (let iz = 0; iz < 8; iz++) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), (ix + iz) % 2 === 0 ? tL : tD);
+        m.rotation.x = -Math.PI / 2; m.position.set(-24.5 - ix * 2.0, 0.22, -56 - iz * 2.0); scene.add(m);
+      }
+    }
+    makeBox(5.2, 0.65, 11.5, new THREE.MeshStandardMaterial({ color: 0x1a1626, roughness: 0.5 }), -38.6, 0.32, -63.0, false, "Palco DJ Elecuente");
+    makeBox(1.0, 1.1, 3.2, new THREE.MeshStandardMaterial({ color: 0x0d0e14, emissive: 0xec4899, emissiveIntensity: 0.6 }), -37.2, 1.15, -63.0, true, "Mesa DJ Elecuente");
+    createRedObjectArrow(-36.5, 2.6, -63.0);
+
+    [0xc850ff, 0xec4899, 0x38bdf8].forEach((col, i) => {
+      const pl = new THREE.PointLight(col, 2.2, 20, 1.8);
+      pl.position.set(-30 - i * 3.5, 4.6, -63 + (i - 1) * 5.2);
+      scene.add(pl);
+      clubSpotlights.push(pl);
+    });
+
+    // 3. Garagem do Videoclip (Betão PBR + PORTA METÁLICA FOTOGRÁFICA REAL!)
+    const conc = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 4, 2, { color: 0x525660, roughness: 0.92 });
+    const ext3 = makePBR(PBR_BASE + "Facade005_Color.jpg", PBR_BASE + "Facade005_Normal.jpg", 3, 2, { color: 0x999895 });
+    makeBox(20.0, 0.16, 20.0, makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 3, { roughness: 0.58 }), 32, 0.08, -102, false);
+    makeBox(20.0, 0.35, 20.0, conc, 32, 4.8, -102, false, null, true);
+    makeBox(20.0, 10.0, 20.0, ext3, 32, 10.0, -102, false, "Prédio Garagem Videoclip");
+    makeBox(0.4, 4.8, 20.0, conc, 41.8, 2.4, -102, true, null, true);
+    makeBox(20.0, 4.8, 0.4, conc, 32, 2.4, -111.8, true, null, true);
+    makeBox(20.0, 4.8, 0.4, conc, 32, 2.4, -92.2, true, null, true);
+    makeBox(0.4, 4.8, 7.0, ext3, 22.2, 2.4, -108.5, true, null, true);
+    makeBox(0.4, 4.8, 7.0, ext3, 22.2, 2.4, -95.5, true, null, true);
+    makeBox(0.4, 1.0, 6.2, ext3, 22.2, 4.3, -102.0, false, null, true);
+
+    // PORTA AUTOMÁTICA COM TEXTURA REAL DE PORTÃO DE GARAGEM (DE20F1GarageDoor00001.jpg!)
+    const doorMat = makePBR(PBR_BASE + "DE20F1GarageDoor00001.jpg", PBR_BASE + "CorrugatedSteel005_Normal.jpg", 1, 1, { metalness: 0.5, roughness: 0.48 });
+    garageDoorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.85, 6.0), doorMat);
+    garageDoorMesh.position.set(22.2, 1.92, -102.0);
+    scene.add(garageDoorMesh);
+    registerEditable(garageDoorMesh, "Porta Automática Garagem", "garagem", "#666c75");
+
+    const spot1 = new THREE.SpotLight(0xffffff, 4.2, 24, Math.PI / 3.4, 0.45, 1.2);
+    spot1.position.set(32, 4.5, -102); spot1.target.position.set(32, 0, -102);
+    scene.add(spot1); scene.add(spot1.target);
+    const halo = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.8, 32), new THREE.MeshBasicMaterial({ color: 0xf2b705, side: THREE.DoubleSide }));
+    halo.rotation.x = -Math.PI / 2; halo.position.set(32, 0.19, -102); scene.add(halo);
+
+    const camMat = new THREE.MeshStandardMaterial({ color: 0x16171d, metalness: 0.75, roughness: 0.3 });
+    makeBox(0.45, 0.32, 0.65, camMat, 36.2, 1.55, -106.2, false, "Câmara de Cinema");
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.42, 1.45, 6), camMat);
+    tr.position.set(36.2, 0.72, -106.2); scene.add(tr);
+  }
+
+  // ---------- MARCADORES 3D ----------
+  function createRedObjectArrow(x, y, z) {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: 0xff2e44 });
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.48, 8), mat);
+    cone.rotation.x = Math.PI; cone.position.y = -0.14; g.add(cone);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.32, 8), mat);
+    stem.position.y = 0.22; g.add(stem);
+    g.position.set(x, y, z); g.userData.baseY = y;
+    scene.add(g); redArrows.push(g);
+    return g;
+  }
+
+  function createBlueMissionCylinder() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64; canvas.height = 128;
+    const c = canvas.getContext("2d");
+    const grad = c.createLinearGradient(0, 128, 0, 0);
+    grad.addColorStop(0.0, "rgba(30, 165, 255, 0.92)");
+    grad.addColorStop(0.45, "rgba(56, 189, 248, 0.45)");
+    grad.addColorStop(1.0, "rgba(56, 189, 248, 0.0)");
+    c.fillStyle = grad; c.fillRect(0, 0, 64, 128);
+    const tex = new THREE.CanvasTexture(canvas);
+    blueCylinderMarker = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.15, 1.15, 1.85, 28, 1, true),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
+    );
+    blueCylinderMarker.position.set(-17.0, 0.95, -4.0);
+    scene.add(blueCylinderMarker);
+  }
+
+  // ---------- CARREGAMENTO DOS MODELOS 3D REAIS DO UTILIZADOR (ZERO PIXELIZAÇÃO!) ----------
+  function smoothMaterialsAndNormalize(root, targetHeight, isVehicle = false, targetLen = 4.2, frontRotY = 0) {
+    root.traverse(ch => {
+      if (ch.isMesh) {
+        ch.castShadow = true;
+        ch.receiveShadow = true;
+        const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+        mats.forEach(m => {
+          if (!m) return;
+          // Eliminar filtro pixelizado NearestFilter -> filtragem linear suave GTA HD!
+          if (m.map) {
+            m.map.magFilter = THREE.LinearFilter;
+            m.map.minFilter = THREE.LinearMipmapLinearFilter;
+            m.map.anisotropy = 8;
+            m.map.needsUpdate = true;
+          }
+          if (m.roughness !== undefined) m.roughness = isVehicle ? Math.min(0.42, m.roughness) : Math.max(0.52, m.roughness);
+        });
+      }
+    });
+
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const wrap = new THREE.Group();
+    wrap.add(root);
+
+    if (isVehicle) {
+      const maxD = Math.max(size.x, size.y, size.z) || 1;
+      const sc = targetLen / maxD;
+      root.scale.multiplyScalar(sc);
+      if (size.x > size.z * 1.15) root.rotation.y += Math.PI / 2;
+      // Alinhar frente (faróis / guiador) de TODOS os veículos exatamente para +Z!
+      if (frontRotY) root.rotation.y += frontRotY;
+      root.updateMatrixWorld(true);
+      const box2 = new THREE.Box3().setFromObject(root);
+      const center = new THREE.Vector3();
+      box2.getCenter(center);
+      root.position.set(-center.x, -box2.min.y, -center.z);
+    } else {
+      const h = size.y || 1.8;
+      const sc = targetHeight / h;
+      root.scale.multiplyScalar(sc);
+      root.updateMatrixWorld(true);
+      const box2 = new THREE.Box3().setFromObject(root);
+      const center = new THREE.Vector3();
+      box2.getCenter(center);
+      root.position.set(-center.x, -box2.min.y, -center.z);
+    }
+    return wrap;
+  }
+
+  function loadGLTFAsync(url) {
+    return new Promise((resolve) => {
+      gltfLoader.load(url, gltf => resolve(gltf), undefined, () => resolve(null));
+    });
+  }
+
+  async function preloadAllRealModels() {
+    UIShell.setLoading("A carregar Emmet & Denise (GTA SA) + Frota 3D Blender real...");
+    const [emmet, denise, monza, carB, carS, carH, moto, bici, scoot] = await Promise.all([
+      loadGLTFAsync(GTA_CHAR_BASE + "emmet_andar.glb"),
+      loadGLTFAsync(GTA_CHAR_BASE + "gta_sa_denise_robinson.glb"),
+      loadGLTFAsync(VEH_BASE + "monza_sle_84_low_poly.glb"),
+      loadGLTFAsync(VEH_BASE + "car_blender.glb"),
+      loadGLTFAsync(VEH_BASE + "car.gltf"),
+      loadGLTFAsync(VEH_BASE + "car_hatchback.gltf"),
+      loadGLTFAsync(VEH_BASE + "motorbike_blender.glb"),
+      loadGLTFAsync(VEH_BASE + "bicycle_blender.glb"),
+      loadGLTFAsync(VEH_BASE + "scooter_blender.glb")
+    ]);
+
+    if (emmet) templates.emmet = { scene: emmet.scene, clips: emmet.animations || [] };
+    if (denise) templates.denise = { scene: denise.scene, clips: denise.animations || [] };
+    // Monza, car_blender, mota, bicicleta e trotinete têm frente nativa em -Z -> Math.PI alinha tudo a +Z!
+    if (monza) templates.monza = smoothMaterialsAndNormalize(monza.scene, 1.4, true, 4.28, Math.PI);
+    if (carB) templates.carBlender = smoothMaterialsAndNormalize(carB.scene, 1.4, true, 4.25, Math.PI);
+    if (carS) templates.carSedan = smoothMaterialsAndNormalize(carS.scene, 1.4, true, 4.2, 0);
+    if (carH) templates.carHatch = smoothMaterialsAndNormalize(carH.scene, 1.4, true, 3.95, 0);
+    if (moto) templates.motorbike = smoothMaterialsAndNormalize(moto.scene, 1.1, true, 2.15, Math.PI);
+    if (bici) templates.bicycle = smoothMaterialsAndNormalize(bici.scene, 1.05, true, 1.78, Math.PI);
+    if (scoot) templates.scooter = smoothMaterialsAndNormalize(scoot.scene, 1.15, true, 1.18, Math.PI);
+
+    spawnPlayer(state.protagonist);
+    spawnWorldNPCs();
+    populateVehicles();
+    buildInWorldTestPark();
+    UIShell.setLoading(null);
+  }
+
+  // ---------- PARQUE DE TESTES IN-WORLD (ESTE DA ROTUNDA SALDANHA, z=72) ----------
+  function buildInWorldTestPark() {
+    const padMat = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 12, 10, { color: 0x767c88, roughness: 0.86 });
+    makeBox(64, 0.14, 48, padMat, 100, 0.07, 72, false, "Piso Parque de Testes");
+    // Pórtico luminoso de entrada
+    const neonGreen = new THREE.MeshBasicMaterial({ color: 0x2ed573 });
+    makeBox(0.35, 4.6, 0.35, new THREE.MeshStandardMaterial({ color: 0x1d222c }), 69, 2.3, 66.5, true);
+    makeBox(0.35, 4.6, 0.35, new THREE.MeshStandardMaterial({ color: 0x1d222c }), 69, 2.3, 77.5, true);
+    makeBox(0.4, 0.65, 11.4, neonGreen, 69, 4.4, 72, false, "Arco Parque de Testes");
+    const flood1 = new THREE.PointLight(0xeef5ff, 2.2, 48, 1.4); flood1.position.set(88, 11, 72); scene.add(flood1);
+    const flood2 = new THREE.PointLight(0xffe2b0, 2.0, 48, 1.4); flood2.position.set(114, 11, 72); scene.add(flood2);
+
+    // Fila Norte (z=56): Todos os 7 tipos de veículos + variantes conduzíveis [F]
+    [
+      { kind: "monza", name: "Teste · Monza Original", x: 75, colorHex: null },
+      { kind: "monza", name: "Teste · Monza Azul", x: 81, colorHex: "#294f7a" },
+      { kind: "taxi",  name: "Teste · Táxi Lisboa", x: 87, colorHex: "#14161b" },
+      { kind: "sedan", name: "Teste · Sedan Prata", x: 93, colorHex: "#9aa3b2" },
+      { kind: "coupe", name: "Teste · Hatchback Verm.", x: 99, colorHex: "#b92b27" },
+      { kind: "coupe", name: "Teste · Coupe Ouro", x: 105, colorHex: "#d49a1a" },
+      { kind: "mota",  name: "Teste · Mota Vermelha", x: 111, colorHex: "#dc2626" },
+      { kind: "mota",  name: "Teste · Mota Preta", x: 115, colorHex: "#1e293b" },
+      { kind: "bicicleta", name: "Teste · Bicicleta Verde", x: 119, colorHex: "#16a34a" },
+      { kind: "trotinete", name: "Teste · Trotinete Verde-Água", x: 123, colorHex: "#2dd4bf" }
+    ].forEach(sp => createVehicleEntity({ ...sp, z: 56, yaw: 0, ai: false }));
+
+    // Fila Sul (z=86): 8 variantes intercaladas (Homem · Mulher) de cor, volume corporal e altura!
+    const charShowcase = [
+      { denise: false, tint: "#d94040", h: 1.62, vx: 0.83, vz: 0.85, str: 0.45, col: 0xd94040 }, // 1. H · Baixo & Magro
+      { denise: true,  tint: "#ec4899", h: 1.56, vx: 0.84, vz: 0.86, str: 0.48, col: 0xec4899 }, // 2. M · Baixa & Magra
+      { denise: false, tint: "#2b6cb0", h: 1.78, vx: 1.00, vz: 1.00, str: 0.48, col: 0x2b6cb0 }, // 3. H · Médio Azul
+      { denise: true,  tint: "#9b4dca", h: 1.72, vx: 1.00, vz: 1.00, str: 0.46, col: 0x9b4dca }, // 4. M · Média Roxo
+      { denise: false, tint: "#2f9e5b", h: 1.90, vx: 1.16, vz: 1.10, str: 0.46, col: 0x2f9e5b }, // 5. H · Alto & Atlético
+      { denise: true,  tint: "#e0a82e", h: 1.80, vx: 1.24, vz: 1.20, str: 0.44, col: 0xe0a82e }, // 6. M · Robusta Ouro
+      { denise: false, tint: "#303642", h: 1.98, vx: 1.38, vz: 1.32, str: 0.54, col: 0x94a3b8 }, // 7. H · Gigante & Largo
+      { denise: true,  tint: "#28a8a8", h: 1.87, vx: 1.36, vz: 1.30, str: 0.46, col: 0x28a8a8 }  // 8. M · Alta & Larga
+    ];
+    charShowcase.forEach((c, i) => {
+      const cx = 76 + i * 5.8, cz = 86;
+      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.14, 18), new THREE.MeshStandardMaterial({ color: 0x1b1e28 }));
+      plinth.position.set(cx, 0.21, cz); scene.add(plinth);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.05, 20), new THREE.MeshBasicMaterial({ color: c.col, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; ring.position.set(cx, 0.29, cz); scene.add(ring);
+      const g = new THREE.Group(); g.position.set(cx, 0.28, cz); g.rotation.y = Math.PI; scene.add(g);
+      const inst = createGTACharInstance(c.denise, c.tint, c.h, c.vx, c.vz, c.str);
+      g.add(inst.root);
+    });
+
+    // Objetos de amostra no topo Este (5 Néons + Portão Garagem + Painel Fachadas)
+    [0xff6b35, 0xc850ff, 0xf2b705, 0x38bdf8, 0x2ed573].forEach((col, i) => {
+      makeBox(0.28, 0.42, 2.8, new THREE.MeshBasicMaterial({ color: col }), 128, 1.0 + i * 0.65, 72, false);
+    });
+    makeBox(0.3, 3.4, 5.2, makePBR(PBR_BASE + "DE20F1GarageDoor00001.jpg", PBR_BASE + "CorrugatedSteel005_Normal.jpg", 1, 1), 128, 1.85, 80, true, "Portão Garagem Teste");
+  }
+
+  function stripRootMotionClips(clips) {
+    return (clips || []).map(cl => {
+      const c = cl.clone();
+      c.tracks = c.tracks.filter(tr => {
+        const nm = (tr.name || "").toLowerCase();
+        return !(nm.endsWith(".position") && (nm.includes("emmet_rig") || nm.includes("armature") || nm.startsWith("root.")));
+      });
+      return c;
+    });
+  }
+
+  // Instancia uma personagem REAL GTA San Andreas (Emmet com skeleton/walk ou Denise Robinson!)
+  function createGTACharInstance(useDenise = false, tintHex = null, height = 1.8, volX = 1.0, volZ = 1.0, tintStrength = 0.28) {
+    const src = (useDenise && templates.denise) ? templates.denise : (templates.emmet || templates.denise);
+    if (!src) {
+      const fb = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.75, 12), new THREE.MeshStandardMaterial({ color: 0x3b82f6 }));
+      fb.position.y = 0.88;
+      return { root: fb, mixer: null, walkAction: null, armatureNode: null, isRigged: false };
+    }
+
+    const cloned = (THREE.SkeletonUtils && src.clips.length > 0)
+      ? THREE.SkeletonUtils.clone(src.scene)
+      : src.scene.clone(true);
+
+    let armatureNode = null;
+    cloned.traverse(ch => {
+      const nm = (ch.name || "").toLowerCase();
+      if (nm.includes("emmet_rig") || nm.includes("armature")) {
+        armatureNode = ch;
+        ch.position.x = 0;
+        ch.position.z = 0;
+      }
+      if (ch.isMesh) {
+        ch.castShadow = true;
+        ch.receiveShadow = true;
+        if (ch.material) {
+          ch.material = ch.material.clone();
+          if (ch.material.map) {
+            ch.material.map.magFilter = THREE.LinearFilter;
+            ch.material.map.minFilter = THREE.LinearMipmapLinearFilter;
+            ch.material.map.anisotropy = 8;
+            ch.material.map.needsUpdate = true;
+          }
+          if (tintHex && ch.material.color) {
+            const c = new THREE.Color(tintHex);
+            ch.material.color.lerp(c, tintStrength);
+          }
+          if (ch.material.roughness !== undefined) ch.material.roughness = 0.62;
+        }
+      }
+    });
+
+    // Normalizar altura exata e assentar pés em y = 0 (centro X=0, Z=0)
+    const wrap = smoothMaterialsAndNormalize(cloned, height, false);
+    // Aplicar volume corporal (X/Z) no wrap interior, deixando poseGroup livre para crouch/lean!
+    wrap.scale.set(volX, 1.0, volZ);
+    // Tanto emmet_andar.glb como gta_sa_denise_robinson.glb têm frente nativa em +Z!
+    wrap.rotation.y = 0;
+    const poseGroup = new THREE.Group();
+    poseGroup.add(wrap);
+
+    let mixer = null, walkAction = null;
+    const rig = window.GTALocomotion
+      ? window.GTALocomotion.captureRigThree(cloned, 0, true)
+      : null;
+    if (src.clips.length > 0) {
+      const cleanClips = stripRootMotionClips(src.clips);
+      mixer = new THREE.AnimationMixer(cloned);
+      walkAction = mixer.clipAction(cleanClips[0]); // 01_andar sem root-motion Z!
+      walkAction.play();
+      walkAction.time = 0;
+      walkAction.timeScale = 0;
+    }
+    return { root: poseGroup, mixer, walkAction, armatureNode, rig, isRigged: !!walkAction };
+  }
+
+  function spawnPlayer(protag) {
+    if (!scene) return;
+    if (!player.group) {
+      player.group = new THREE.Group();
+      player.group.position.copy(player.pos);
+      scene.add(player.group);
+    }
+    if (player.model) {
+      player.group.remove(player.model);
+      player.model = null;
+    }
+    const useDenise = (protag.id === "samuka");
+    const tint = protag.id === "nero" ? null : protag.accent;
+    const inst = createGTACharInstance(useDenise, tint, useDenise ? 1.76 : 1.82);
+    player.model = inst.root;
+    player.mixer = inst.mixer;
+    player.walkAction = inst.walkAction;
+    player.armatureNode = inst.armatureNode;
+    player.rig = inst.rig;
+    player.isEmmet = !useDenise;
+    player.loco.yaw = player.yaw;
+    player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0; player.loco.walkWeight = 0;
+    player.group.add(inst.root);
+  }
+
+  function spawnWorldNPCs() {
+    // NPCs de Missão com perfis únicos de cor, volume corporal e altura!
+    const MP = window.NPCVariants.MISSION_PROFILES;
+    const mSpecs = [
+      { key: "m1_start", name: "Amigo da Esquina", denise: true, x: -17.0, z: -4.0, yaw: Math.PI * 0.5 },
+      { key: "m1_gerente", name: "Gerente do Music Box", denise: false, x: 31.4, z: -17.0, yaw: -Math.PI * 0.5 },
+      { key: "m2_promotor", name: "Promotor da Noite", denise: true, x: 17.5, z: -36.0, yaw: -Math.PI * 0.5 },
+      { key: "m2_porteiro", name: "Porteiro Elecuente", denise: false, x: -21.2, z: -61.0, yaw: Math.PI * 0.5 },
+      { key: "m3_realizador", name: "Realizador Videoclip", denise: false, x: 17.5, z: -94.0, yaw: -Math.PI * 0.5 }
+    ];
+    mSpecs.forEach(sp => {
+      const prof = MP[sp.key] || { tint: null, tintStrength: 0.35, height: 1.8, volX: 1, volZ: 1 };
+      const g = new THREE.Group();
+      g.position.set(sp.x, 0.18, sp.z);
+      g.rotation.y = sp.yaw;
+      scene.add(g);
+      const inst = createGTACharInstance(sp.denise, prof.tint, prof.height, prof.volX, prof.volZ, prof.tintStrength);
+      g.add(inst.root);
+      missionNpcs[sp.key] = { ...sp, group: g, mixer: inst.mixer, walkAction: inst.walkAction };
+    });
+
+    // 20 Peões Lisboetas reais GTA San Andreas com variantes únicas de COR, VOLUME e ALTURA!
+    for (let i = 0; i < 20; i++) {
+      const side = i % 2 === 0 ? -15.5 : 15.5;
+      const z = -118 + i * 11.4;
+      const g = new THREE.Group();
+      g.position.set(side + (Math.random() - 0.5) * 2.4, 0.18, z);
+      scene.add(g);
+      // Intercalar Homem/Mulher EM AMBOS os passeios (Oeste e Este)!
+      const isFem = ((Math.floor(i / 2) + (i % 2)) % 2 === 1);
+      const v = window.NPCVariants.getVariant(i, isFem);
+      const inst = createGTACharInstance(isFem, v.tint, v.height, v.volX, v.volZ, v.tintStrength);
+      if (inst.walkAction) inst.walkAction.timeScale = 1.05 * v.speedMult;
+      g.add(inst.root);
+      npcs.push({
+        name: `${isFem ? "Lisboeta" : "Saldanha"} #${i + 1} (${v.volumeLabel})`,
+        group: g,
+        model: inst.root,
+        pos: g.position,
+        dir: i % 2 === 0 ? 1 : -1,
+        speed: (1.42 + (i % 4) * 0.18) * v.speedMult,
+        mixer: inst.mixer,
+        walkAction: inst.walkAction,
+        phase: i * 1.1,
+        flinchTimer: 0,
+        talkCooldown: 4 + Math.random() * 14,
+        activeAI: false
+      });
+    }
+
+    // Público dinâmico da Discoteca Elecuente com variantes distintas de cor, volume e altura!
+    for (let d = 0; d < 14; d++) {
+      const g = new THREE.Group();
+      const spotX = -25.5 - (d % 4) * 2.4;
+      const spotZ = -56.5 - Math.floor(d / 4) * 3.6;
+      const activeInit = d < state.elecuenteCrowdTarget;
+      g.position.set(activeInit ? spotX : -20.0, 0.2, activeInit ? spotZ : -63.0);
+      g.visible = activeInit;
+      scene.add(g);
+      const isFem = (((d % 4) + Math.floor(d / 4)) % 2 === 0);
+      const v = window.NPCVariants.getVariant(d + 25, isFem);
+      const inst = createGTACharInstance(isFem, v.tint, v.height, v.volX, v.volZ, v.tintStrength);
+      g.add(inst.root);
+      clubDancers.push({
+        group: g, model: inst.root, homeX: spotX, homeZ: spotZ,
+        mixer: inst.mixer, walkAction: inst.walkAction, phase: d * 0.8
+      });
+    }
+  }
+
+  // ---------- FROTA 100% MODELOS 3D BLENDER REAIS ----------
+  function tintVehicleModel(clone, hex, isTaxi = false) {
+    if (!hex && !isTaxi) return;
+    clone.traverse(ch => {
+      if (ch.isMesh && ch.material) {
+        ch.material = ch.material.clone();
+        const nm = (ch.name + " " + (ch.material.name || "")).toLowerCase();
+        if (isTaxi) {
+          if (nm.includes("roof") || nm.includes("top") || nm.includes("cabin")) {
+            ch.material.color?.set("#178048");
+          } else if (!nm.includes("wheel") && !nm.includes("tire") && !nm.includes("glass") && !nm.includes("window") && !nm.includes("light")) {
+            ch.material.color?.set("#14161b");
+          }
+        } else if (hex && !nm.includes("wheel") && !nm.includes("tire") && !nm.includes("glass") && !nm.includes("window") && !nm.includes("light") && !nm.includes("chrome")) {
+          if (ch.material.color) ch.material.color.lerp(new THREE.Color(hex), 0.72);
+        }
+      }
+    });
+  }
+
+  function createVehicleEntity(opts) {
+    const g = new THREE.Group();
+    const bodyHolder = new THREE.Group();
+    g.add(bodyHolder);
+
+    let tpl = null;
+    if (opts.kind === "monza") tpl = templates.monza || templates.carBlender;
+    else if (opts.kind === "taxi") tpl = templates.carBlender || templates.carSedan || templates.monza;
+    else if (opts.kind === "coupe") tpl = templates.carHatch || templates.carBlender || templates.monza;
+    else if (opts.kind === "sedan") tpl = templates.carSedan || templates.carBlender || templates.monza;
+    else if (opts.kind === "mota") tpl = templates.motorbike;
+    else if (opts.kind === "bicicleta") tpl = templates.bicycle;
+    else if (opts.kind === "trotinete") tpl = templates.scooter;
+
+    if (tpl) {
+      const clone = tpl.clone(true);
+      tintVehicleModel(clone, opts.colorHex, opts.kind === "taxi");
+      bodyHolder.add(clone);
+      // Sinal luminoso amarelo real no tejadilho do Táxi de Lisboa!
+      if (opts.kind === "taxi") {
+        const sign = new THREE.Mesh(
+          new THREE.BoxGeometry(0.58, 0.2, 0.24),
+          new THREE.MeshBasicMaterial({ color: 0xf2b705 })
+        );
+        sign.position.set(0, 1.56, 0.0);
+        bodyHolder.add(sign);
+      }
+    }
+
+    const groundY = Math.abs(opts.x) >= 11.0 && Math.abs(opts.x) <= 22.0 ? 0.18 : 0.04;
+    g.position.set(opts.x, groundY, opts.z);
+    g.rotation.y = opts.yaw || 0;
+    scene.add(g);
+
+    const isTwo = (opts.kind === "mota" || opts.kind === "bicicleta" || opts.kind === "trotinete");
+    const v = {
+      id: "veh_" + vehicles.length,
+      name: opts.name || "Monza SL/E 84",
+      kind: opts.kind,
+      group: g,
+      bodyHolder,
+      pos: g.position,
+      yaw: opts.yaw || 0,
+      speed: opts.ai ? (opts.cruiseSpeed || 11.5) : 0,
+      roll: 0,
+      pitch: 0,
+      maxSpeed: opts.kind === "trotinete" ? 10 : opts.kind === "bicicleta" ? 13 : opts.kind === "mota" ? 28 : 26,
+      accel: isTwo ? 14 : 12.5,
+      radius: isTwo ? 0.85 : 1.9,
+      ai: !!opts.ai,
+      dirZ: opts.dirZ || 1,
+      cruiseSpeed: opts.cruiseSpeed || 11.5,
+      honkCooldown: 0
+    };
+    vehicles.push(v);
+    registerEditable(g, v.name, "veiculo", opts.colorHex || "#cccccc");
+    return v;
+  }
+
+  function populateVehicles() {
+    // Monza SL/E 84 real + Táxi de Lisboa real prontos no sentido certo de cada faixa da avenida!
+    createVehicleEntity({ kind: "monza", name: "Monza SL/E 84 (Clássico)", x: -12.8, z: 12.5, yaw: 0, ai: false, colorHex: null });
+    createVehicleEntity({ kind: "taxi", name: "Táxi de Lisboa (Preto & Verde)", x: 12.8, z: -29.0, yaw: Math.PI, ai: false, colorHex: "#14161b" });
+
+    // Tráfego 4 faixas em loop determinístico de 20 minutos (12 veículos 3D reais!)
+    const lanes = [
+      { x: -8.2, dirZ: 1, yaw: 0 }, { x: -3.0, dirZ: 1, yaw: 0 },
+      { x: 3.0,  dirZ: -1, yaw: Math.PI }, { x: 8.2,  dirZ: -1, yaw: Math.PI }
+    ];
+    const palette = [
+      { kind: "monza", name: "Monza SL/E 84", color: null },
+      { kind: "taxi",  name: "Táxi Lisboa",   color: "#121418" },
+      { kind: "coupe", name: "Hatchback Saldanha", color: "#b92b27" },
+      { kind: "sedan", name: "Sedan Prata",   color: "#9aa3b2" },
+      { kind: "monza", name: "Monza Azul",    color: "#294f7a" },
+      { kind: "coupe", name: "Coupe Ouro",    color: "#d49a1a" }
+    ];
+    for (let i = 0; i < 12; i++) {
+      const ln = lanes[i % 4], sp = palette[i % palette.length];
+      createVehicleEntity({ kind: sp.kind, name: sp.name, colorHex: sp.color, x: ln.x, z: -145 + i * 24, yaw: ln.yaw, dirZ: ln.dirZ, ai: true, cruiseSpeed: 9.5 + (i % 3) * 2.2 });
+    }
+
+    // 4 Motas 3D reais + Bicicletas 3D reais + Trotinetes 3D reais (verde-água, branca, laranja!)
+    [
+      { kind: "mota", name: "Mota Urbana Vermelha", x: -13.8, z: -22, yaw: 0.4, colorHex: "#dc2626" },
+      { kind: "mota", name: "Mota Café Racer Preta", x: 13.8, z: -5, yaw: -0.6, colorHex: "#1e293b" },
+      { kind: "mota", name: "Mota Desportiva Azul", x: -13.8, z: -52, yaw: 0.2, colorHex: "#2563eb" },
+      { kind: "mota", name: "Mota Amarela", x: 13.8, z: -85, yaw: -0.3, colorHex: "#eab308" },
+      { kind: "bicicleta", name: "Bicicleta Lisboa Verde", x: -14.8, z: -8.5, yaw: 0.9, colorHex: "#16a34a" },
+      { kind: "bicicleta", name: "Bicicleta Urbana Azul", x: 14.5, z: -42, yaw: -1.1, colorHex: "#0ea5e9" },
+      { kind: "trotinete", name: "Trotinete Verde-Água", x: -14.2, z: 4.0, yaw: 0.3, colorHex: "#2dd4bf" },
+      { kind: "trotinete", name: "Trotinete Branca", x: 14.4, z: -15.0, yaw: -0.5, colorHex: "#f8fafc" },
+      { kind: "trotinete", name: "Trotinete Laranja", x: -14.0, z: -69.0, yaw: 0.7, colorHex: "#fb923c" }
+    ].forEach(e => createVehicleEntity({ ...e, ai: false }));
+  }
+
+  // ---------- CUTSCENES, MISSÕES & INTERAÇÃO ----------
+  function getActiveMission() { return window.MissionsData.MISSIONS.find(m => m.id === state.missionId) || null; }
+  function getRadarTarget() {
+    const m = getActiveMission();
+    if (!m) return null;
+    if (state.missionPhase === "wait_start") return { ...m.startPos, letter: m.startLetter || "A", isStart: true };
+    if (m.id === 2 && state.missionPhase === "goto_target") return { ...m.clubDoorPos, letter: m.targetLetter || "E", isStart: false };
+    return { ...m.targetPos, letter: m.targetLetter || "M", isStart: false };
+  }
+
+  function startCutscene(csDef, anchorPos, onDone) {
+    state.cutscene = {
+      shots: csDef.shots, idx: 0, timer: 0,
+      anchor: anchorPos ? new THREE.Vector3(anchorPos.x, anchorPos.y || 0, anchorPos.z) : player.pos.clone(),
+      onDone
+    };
+    document.getElementById("cutscene-layer")?.classList.add("active");
+    document.getElementById("hud-layer")?.classList.remove("visible");
+    applyCutsceneShot(0);
+  }
+
+  function applyCutsceneShot(idx) {
+    const cs = state.cutscene;
+    if (!cs) return;
+    const shot = cs.shots[idx];
+    if (!shot) { endCutscene(); return; }
+    const sub = document.getElementById("cutscene-subtitle");
+    if (sub) sub.textContent = `${shot.speaker}: ${shot.text}`;
+    if (window.AudioEngine) window.AudioEngine.playVoiceBlip(shot.speaker === "Protagonista" ? 210 : 175);
+  }
+
+  function endCutscene() {
+    const cs = state.cutscene;
+    state.cutscene = null;
+    document.getElementById("cutscene-layer")?.classList.remove("active");
+    document.getElementById("hud-layer")?.classList.add("visible");
+    if (cs && cs.onDone) cs.onDone();
+  }
+
+  function updateCutscene(dt) {
+    const cs = state.cutscene;
+    if (!cs) return;
+    cs.timer += dt;
+    const shot = cs.shots[cs.idx];
+    if (!shot) { endCutscene(); return; }
+    const drift = Math.sin(cs.timer * 0.55) * 0.25;
+    if (shot.camPos && shot.lookPos) {
+      camera.position.set(shot.camPos.x + drift, shot.camPos.y, shot.camPos.z);
+      camera.lookAt(shot.lookPos.x, shot.lookPos.y, shot.lookPos.z);
+    } else {
+      const a = cs.anchor;
+      camera.position.set(a.x + shot.camOffset.x + drift, a.y + shot.camOffset.y, a.z + shot.camOffset.z);
+      camera.lookAt(a.x + shot.lookOffset.x, a.y + shot.lookOffset.y, a.z + shot.lookOffset.z);
+    }
+    if (cs.timer >= shot.dur) { cs.idx++; cs.timer = 0; applyCutsceneShot(cs.idx); }
+  }
+
+  function completeCurrentMission() {
+    const m = getActiveMission();
+    if (!m) return;
+    state.money += m.reward;
+    UIShell.showMissionPassed(m.reward);
+    state.missionId++;
+    state.missionPhase = state.missionId <= 3 ? "wait_start" : "done_all";
+    UIShell.refreshBriefing(state.missionId <= 3 ? state.missionId : 0);
+  }
+
+  function handleInteractE() {
+    if (state.cutscene || window.Rhythm5Lane.isActive() || UIShell.isPaused() || state.drivingVehicle) return;
+    const p = player.pos;
+
+    if (Math.hypot(p.x - (-28.0), p.z) < 3.4 && p.y < 6.5) {
+      state.elevatorFloor = state.elevatorFloor === 1 ? 0 : 1;
+      state.elevatorTargetY = state.elevatorFloor === 1 ? 4.2 : 0.0;
+      state.elevatorMoving = true;
+      player.pos.set(-28.0, state.elevatorY + 0.16, 0);
+      if (window.AudioEngine) window.AudioEngine.playElevatorBell();
+      UIShell.showNpcChatter("Elevador Central", state.elevatorFloor === 1 ? "A subir para o 1.º Direito..." : "A descer para o R/C (Avenida da República)...");
+      return;
+    }
+    if (p.y > 3.2 && Math.hypot(p.x - (-23.2), p.z - 10.4) < 2.8) {
+      window.Rhythm5Lane.open({
+        mode: "piano",
+        onFinish: (res) => { if (res.completed) UIShell.showNpcChatter("Treino Piano", `Excelente ensaio! ${res.score} pts.`); }
+      });
+      return;
+    }
+    if (p.y > 3.2 && Math.hypot(p.x - (-31.2), p.z - 5.2) < 2.6 && bedroomLampLight) {
+      state.bedroomLightOn = !state.bedroomLightOn;
+      bedroomLampLight.intensity = state.bedroomLightOn ? 1.55 : 0.0;
+      UIShell.showNpcChatter("Quarto 1", state.bedroomLightOn ? "Candeeiro aceso." : "Candeeiro apagado (escuridão total).");
+      return;
+    }
+    if (Math.hypot(p.x - (-36.5), p.z - (-63.0)) < 4.2) {
+      window.Rhythm5Lane.open({
+        mode: "elecuente",
+        onCrowdChange: (c) => { state.elecuenteCrowdTarget = c; },
+        onFinish: (res) => {
+          if (res.completed) {
+            if (state.missionId === 2 && (state.missionPhase === "club_tour_done" || state.missionPhase === "goto_target")) completeCurrentMission();
+            else { state.money += 60; UIShell.showNpcChatter("Elecuente", `Pista ao rubro! +€60 (${res.score} pts)`); }
+          }
+        }
+      });
+      return;
+    }
+    const m = getActiveMission();
+    if (m) {
+      if (state.missionPhase === "wait_start" && Math.hypot(p.x - m.startPos.x, p.z - m.startPos.z) < 3.6) {
+        startCutscene(m.cutsceneStart, m.startPos, () => {
+          state.missionPhase = "goto_target";
+          UIShell.showMissionTitleCorner(m.title);
+          UIShell.refreshBriefing(m.id);
+        });
+        return;
+      }
+      if (m.id === 1 && state.missionPhase === "goto_target" && Math.hypot(p.x - m.targetPos.x, p.z - m.targetPos.z) < 4.2) {
+        startCutscene(m.cutsceneEnd, m.targetPos, completeCurrentMission);
+      }
+    }
+  }
+
+  function handleVehicleToggleF() {
+    if (state.cutscene || window.Rhythm5Lane.isActive() || UIShell.isPaused()) return;
+    if (state.drivingVehicle) {
+      const v = state.drivingVehicle;
+      v.speed *= 0.3;
+      player.pos.set(v.pos.x - Math.cos(v.yaw) * 2.1, 0.18, v.pos.z + Math.sin(v.yaw) * 2.1);
+      player.group.visible = true;
+      state.drivingVehicle = null;
+      document.getElementById("hud-speedo")?.classList.remove("visible");
+      document.getElementById("hud-item-icon").textContent = "✊";
+      document.getElementById("hud-item-label").textContent = "Punho";
+      return;
+    }
+    let nearest = null, bestD = 4.2;
+    for (const v of vehicles) {
+      const d = Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z);
+      if (d < bestD && Math.abs(player.pos.y) < 1.5) { bestD = d; nearest = v; }
+    }
+    if (nearest) {
+      if (nearest.ai) { nearest.ai = false; UIShell.showNpcChatter("Condutor", window.FrasesFeitas.randomTraffic()); }
+      state.drivingVehicle = nearest;
+      player.group.visible = false;
+      document.getElementById("hud-speedo")?.classList.add("visible");
+      document.getElementById("speedo-veh").textContent = nearest.name;
+      document.getElementById("hud-item-icon").textContent = nearest.kind === "mota" ? "🏍" : nearest.kind === "trotinete" ? "🛴" : "🚗";
+      document.getElementById("hud-item-label").textContent = nearest.kind;
+    }
+  }
+
+  function triggerPunchCombo() {
+    if (!state.started || state.cutscene || state.drivingVehicle || UIShell.isPaused() || window.Rhythm5Lane.isActive()) return;
+    if (state.punchCooldown > 0) return;
+    state.punchStep = (state.punchStep % 4) + 1;
+    state.punchCooldown = 0.28;
+    state.fightTimer = 2.6;
+    state.idleSeconds = 0;
+    UIShell.setFightCrosshair(true);
+    if (window.AudioEngine) window.AudioEngine.playPunch();
+    window.GTALocomotion.triggerMeleeLunge(player.loco, state.punchStep);
+
+    const fwdX = Math.sin(player.yaw), fwdZ = Math.cos(player.yaw);
+    for (const npc of npcs) {
+      const dx = npc.pos.x - player.pos.x, dz = npc.pos.z - player.pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 2.4 && (dx * fwdX + dz * fwdZ) / (dist || 1) > 0.2) {
+        npc.flinchTimer = 1.6;
+        UIShell.showNpcChatter(npc.name, window.FrasesFeitas.randomCombat());
+      }
+    }
+  }
+
+  // ---------- FÍSICA, COLISÕES & CÂMARA ANTI-CLIPPING REAL ----------
+  function resolveCollisions(pos, radius) {
+    pos.x = Math.max(-172, Math.min(172, pos.x));
+    pos.z = Math.max(-198, Math.min(178, pos.z));
+    for (const c of colliders) {
+      if (pos.y + 1.6 < c.minY || pos.y + 0.25 > c.maxY) continue;
+      const cx = Math.max(c.minX, Math.min(pos.x, c.maxX));
+      const cz = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
+      const dx = pos.x - cx, dz = pos.z - cz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < radius * radius) {
+        const d = Math.sqrt(d2) || 0.001;
+        pos.x = cx + (dx / d) * radius;
+        pos.z = cz + (dz / d) * radius;
+      }
+    }
+    for (const v of vehicles) {
+      if (v === state.drivingVehicle || pos.y > 2.0) continue;
+      const dx = pos.x - v.pos.x, dz = pos.z - v.pos.z;
+      const minD = radius + v.radius * 0.72;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < minD * minD) {
+        const d = Math.sqrt(d2) || 0.001;
+        pos.x = v.pos.x + (dx / d) * minD;
+        pos.z = v.pos.z + (dz / d) * minD;
+      }
+    }
+  }
+
+  function getFloorHeightAt(x, z, currentY) {
+    if (x >= -38.2 && x <= -22.0 && z >= 3.6 && z <= 24.2 && currentY >= 2.8) return 4.2;
+    if (x >= -25.6 && x <= -22.0 && z >= -4.2 && z <= 4.2 && currentY >= 2.8) return 4.2;
+    const rSpiral = Math.hypot(x - (-28.0), z);
+    if (rSpiral >= 1.5 && rSpiral <= 3.7 && x <= -24.1 && x >= -32.2 && Math.abs(z) <= 3.9) {
+      let ang = Math.atan2(z, x - (-28.0));
+      if (ang < 0) ang += Math.PI * 2;
+      const t = Math.max(0, Math.min(1, (ang - Math.PI * 0.16) / (Math.PI * 1.68)));
+      const targetH = t * 4.2;
+      if (Math.abs(targetH - currentY) < 1.35) return targetH;
+      return currentY > 2.2 ? 4.2 : 0.18;
+    }
+    if (x <= -35.8 && x >= -41.5 && z >= -69 && z <= -57) return 0.65;
+    if (Math.abs(x) >= 11 && Math.abs(x) <= 22) return 0.18;
+    return 0.04;
+  }
+
+  // Teste exato de segmento de raio contra caixa AABB expandida (garante que a câmara NUNCA entra em nenhum objeto!)
+  function raySegmentBoxDist(ox, oy, oz, dx, dy, dz, maxT, b, pad) {
+    let tMin = 0, tMax = maxT;
+    const checkAxis = (o, d, bMin, bMax) => {
+      if (Math.abs(d) < 1e-6) return o >= bMin && o <= bMax;
+      let t1 = (bMin - o) / d, t2 = (bMax - o) / d;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      tMin = Math.max(tMin, t1);
+      tMax = Math.min(tMax, t2);
+      return tMin <= tMax;
+    };
+    if (!checkAxis(ox, dx, b.minX - pad, b.maxX + pad)) return maxT;
+    if (!checkAxis(oy, dy, b.minY - pad, b.maxY + pad)) return maxT;
+    if (!checkAxis(oz, dz, b.minZ - pad, b.maxZ + pad)) return maxT;
+    return tMin > 0.02 ? tMin : maxT;
+  }
+
+  const camRay = new THREE.Raycaster();
+  function computeSafeCameraDist(pivot, dir, maxLen, ignoreVeh = null) {
+    if (maxLen < 0.05) return maxLen;
+    let best = maxLen;
+
+    // Camada 1: Feixe de 5 raios (centro + esquerda/direita/cima/baixo) contra paredes, tetos, prédios e mobília
+    const up = new THREE.Vector3(0, 1, 0);
+    const right = new THREE.Vector3().crossVectors(dir, up).normalize();
+    const camUp = new THREE.Vector3().crossVectors(right, dir).normalize();
+    const offsets = [
+      [0, 0], [0.26, 0], [-0.26, 0], [0, 0.22], [0, -0.22]
+    ];
+    for (const [rx, ry] of offsets) {
+      const origin = pivot.clone().addScaledVector(right, rx).addScaledVector(camUp, ry);
+      camRay.set(origin, dir);
+      camRay.far = best;
+      const hits = camRay.intersectObjects(cameraWallMeshes, false);
+      if (hits.length > 0 && hits[0].distance < best) {
+        best = Math.max(0.55, hits[0].distance - 0.38);
+      }
+    }
+
+    // Camada 2: Teste exato contra TODOS os colliders AABB (sofás, piano, mesas, camas, árvores, prédios OSM!)
+    const pad = 0.36;
+    for (const c of colliders) {
+      const t = raySegmentBoxDist(pivot.x, pivot.y, pivot.z, dir.x, dir.y, dir.z, best, c, pad);
+      if (t < best) best = Math.max(0.55, t - 0.08);
+    }
+
+    // Camada 3: Evitar entrar dentro de carros estacionados/trânsito quando a pé
+    for (const v of vehicles) {
+      if (v === ignoreVeh) continue;
+      const vr = v.radius * 0.85;
+      const box = { minX: v.pos.x - vr, maxX: v.pos.x + vr, minY: v.pos.y, maxY: v.pos.y + 1.65, minZ: v.pos.z - vr, maxZ: v.pos.z + vr };
+      const t = raySegmentBoxDist(pivot.x, pivot.y, pivot.z, dir.x, dir.y, dir.z, best, box, 0.28);
+      if (t < best) best = Math.max(0.55, t - 0.08);
+    }
+
+    return best;
+  }
+
+  function clampCameraBounds(pos, refFloorY, inApt) {
+    if (pos.y < refFloorY + 0.35) pos.y = refFloorY + 0.35;
+    if (inApt && pos.y > 7.55) pos.y = 7.55;
+    return pos;
+  }
+
+  function updatePlayerOnFoot(dt, elapsed) {
+    if (state.elevatorMoving) {
+      const diff = state.elevatorTargetY - state.elevatorY;
+      state.elevatorY += Math.sign(diff) * Math.min(Math.abs(diff), dt * 2.4);
+      if (elevatorCabin) elevatorCabin.position.y = state.elevatorY;
+      player.pos.set(-28.0, state.elevatorY + 0.16, 0);
+      if (Math.abs(diff) < 0.05) {
+        state.elevatorY = state.elevatorTargetY;
+        state.elevatorMoving = false;
+        player.pos.set(-25.4, state.elevatorY + 0.16, 0);
+      }
+      player.group.position.copy(player.pos);
+      return;
+    }
+
+    // Locomoção orgânica GTA (SA Swagger + IV Peso/Inércia + V Camadas Esqueléticas)
+    const canvasEl = renderer ? renderer.domElement : null;
+    const mouseActive = mouseDragging || (document.pointerLockElement === canvasEl);
+    const hasFullRig = !!(player.rig && player.rig.hasBones);
+    const res = window.GTALocomotion.step(player.loco, {
+      keys,
+      camYaw,
+      grounded: player.grounded,
+      stamina: state.stamina,
+      dt,
+      elapsed,
+      allowCrouch: true,
+      hasSkeletalWalk: !!player.walkAction,
+      hasFullRig,
+      mouseActive
+    });
+
+    state.stamina = res.stamina;
+    state.idleSeconds = player.loco.idleSeconds;
+    player.pos.x += res.dx;
+    player.pos.z += res.dz;
+    player.yaw = player.loco.yaw;
+    if (!mouseActive) camYaw += player.loco.camAutoYawDelta;
+
+    if (res.jumpImpulse > 0) {
+      player.vel.y = res.jumpImpulse;
+      player.grounded = false;
+      player.jumpLeg = player.loco.jumpLeg;
+    }
+
+    player.vel.y -= 17.5 * dt;
+    player.pos.y += player.vel.y * dt;
+    resolveCollisions(player.pos, 0.42);
+    const fy = getFloorHeightAt(player.pos.x, player.pos.z, player.pos.y);
+    if (player.pos.y <= fy) { player.pos.y = fy; player.vel.y = 0; player.grounded = true; }
+
+    // 1. Repor ossos -> 2. Atualizar clip sem congelar a meio do passo -> 3. Camadas procedurais GTA nos ossos!
+    if (player.rig) window.GTALocomotion.resetRigThree(player.rig);
+    if (player.walkAction) {
+      player.walkAction.timeScale = player.loco.animSpeed;
+    }
+    if (player.mixer) player.mixer.update(dt);
+    if (player.rig) window.GTALocomotion.applyProceduralRigThree(player.rig, player.loco, THREE);
+    if (player.armatureNode) {
+      player.armatureNode.position.x = 0;
+      player.armatureNode.position.z = 0;
+    }
+    if (player.model) {
+      player.model.position.set(0, player.loco.bodyOffsetY, 0);
+      player.model.rotation.set(player.loco.bodyPitch, player.loco.bodyYawOffset, player.loco.bodyRoll);
+      player.model.scale.set(1, player.loco.bodyScaleY, 1);
+    }
+
+    player.group.position.copy(player.pos);
+    player.group.rotation.y = player.yaw;
+
+    // Câmara 3.ª pessoa GTA (micro-lag de inércia orgânica + Escudo Anti-Clipping imediato!)
+    camera.fov += ((res.sprinting ? 66 : 60) - camera.fov) * dt * 5.2;
+    camera.updateProjectionMatrix();
+
+    const inApt = player.pos.y >= 3.2 && player.pos.x < -21.8;
+    const effDist = inApt ? Math.min(camDist, 2.85) : (camDist + player.loco.camDistExtra);
+    const pivot = new THREE.Vector3(
+      player.pos.x + (inApt ? player.loco.camTargetOffX * 0.35 : player.loco.camTargetOffX),
+      player.pos.y + (1.48 - player.loco.crouchAmt * 0.34) + player.loco.camTargetOffY,
+      player.pos.z + (inApt ? player.loco.camTargetOffZ * 0.35 : player.loco.camTargetOffZ)
+    );
+    const dir = new THREE.Vector3(
+      Math.sin(camYaw) * Math.cos(camPitch),
+      Math.sin(camPitch),
+      Math.cos(camYaw) * Math.cos(camPitch)
+    ).normalize();
+    const safeDist = computeSafeCameraDist(pivot, dir, effDist, null);
+    if (safeDist < smoothCamDist) smoothCamDist = safeDist; // Pull-IN imediato -> ZERO atravessamento!
+    else smoothCamDist += (safeDist - smoothCamDist) * Math.min(1, dt * 6.5);
+
+    const finalCamPos = clampCameraBounds(pivot.clone().addScaledVector(dir, smoothCamDist), fy, inApt);
+    camera.position.copy(finalCamPos);
+    camera.lookAt(pivot);
+  }
+
+  function updateVehicles(dt) {
+    state.trafficLoopTime = (state.trafficLoopTime + dt) % 1200;
+    if (!state.drivingVehicle && carHeadlight) carHeadlight.intensity = 0;
+
+    for (const v of vehicles) {
+      if (v === state.drivingVehicle) {
+        let throttle = 0, steerIn = 0;
+        if (keys.KeyW || keys.ArrowUp) throttle += 1;
+        if (keys.KeyS || keys.ArrowDown) throttle -= 1;
+        if (keys.KeyA || keys.ArrowLeft) steerIn += 1;
+        if (keys.KeyD || keys.ArrowRight) steerIn -= 1;
+        const hb = !!keys.Space;
+
+        if (throttle > 0) v.speed += v.accel * dt;
+        else if (throttle < 0) v.speed -= (v.speed > 0.5 ? 24 : 9) * dt;
+        else v.speed *= Math.pow(0.45, dt);
+        if (hb) v.speed *= Math.pow(0.28, dt);
+        v.speed = Math.max(-9, Math.min(v.maxSpeed, v.speed));
+
+        const tf = Math.min(1, Math.abs(v.speed) / 4.5) * (v.speed >= 0 ? 1 : -1);
+        const dm = hb ? 1.55 : 1.0;
+        v.yaw += steerIn * 2.15 * dm * tf * dt;
+
+        const tRoll = -steerIn * Math.min(0.11, Math.abs(v.speed) * 0.0055) * dm;
+        const tPitch = -throttle * 0.045;
+        v.roll += (tRoll - v.roll) * Math.min(1, dt * 9);
+        v.pitch += (tPitch - v.pitch) * Math.min(1, dt * 9);
+        v.bodyHolder.rotation.z = v.roll;
+        v.bodyHolder.rotation.x = v.pitch;
+
+        v.pos.x += Math.sin(v.yaw) * v.speed * dt;
+        v.pos.z += Math.cos(v.yaw) * v.speed * dt;
+        const px = v.pos.x, pz = v.pos.z;
+        resolveCollisions(v.pos, v.radius * 0.85);
+        if (Math.hypot(v.pos.x - px, v.pos.z - pz) > 0.05) v.speed *= -0.25;
+
+        v.group.rotation.y = v.yaw;
+        player.pos.set(v.pos.x, 0.3, v.pos.z);
+
+        if (carHeadlight) {
+          carHeadlight.intensity = 3.2;
+          carHeadlight.position.set(v.pos.x + Math.sin(v.yaw) * 1.9, 0.95, v.pos.z + Math.cos(v.yaw) * 1.9);
+          carHeadlight.target.position.set(v.pos.x + Math.sin(v.yaw) * 14, 0.2, v.pos.z + Math.cos(v.yaw) * 14);
+        }
+
+        const kmh = Math.abs(v.speed) * 3.6;
+        const se = document.getElementById("speedo-val");
+        if (se) se.textContent = `${Math.round(kmh)} km/h`;
+        camera.fov += ((62 + Math.min(17, kmh * 0.18)) - camera.fov) * dt * 5;
+        camera.updateProjectionMatrix();
+
+        const carPivot = new THREE.Vector3(v.pos.x, 1.45, v.pos.z);
+        const carDir = new THREE.Vector3(-Math.sin(v.yaw), 0.22, -Math.cos(v.yaw)).normalize();
+        const safeCarDist = computeSafeCameraDist(carPivot, carDir, 7.2, v);
+        if (safeCarDist < smoothCarCamDist) smoothCarCamDist = safeCarDist;
+        else smoothCarCamDist += (safeCarDist - smoothCarCamDist) * Math.min(1, dt * 5.5);
+        const carCamPos = clampCameraBounds(carPivot.clone().addScaledVector(carDir, smoothCarCamDist), 0.04, false);
+        camera.position.copy(carCamPos);
+        camera.lookAt(v.pos.x + Math.sin(v.yaw) * 3, 1.15, v.pos.z + Math.cos(v.yaw) * 3);
+      } else if (v.ai) {
+        let blocked = false;
+        const lookZ = v.pos.z + v.dirZ * 6.5;
+        if (Math.hypot(player.pos.x - v.pos.x, player.pos.z - lookZ) < 4.5 && player.pos.y < 2) {
+          blocked = true;
+          if (v.honkCooldown <= 0) {
+            v.honkCooldown = 4.0;
+            if (window.AudioEngine) window.AudioEngine.playHorn();
+            UIShell.showNpcChatter("Trânsito Saldanha", window.FrasesFeitas.randomTraffic());
+          }
+        }
+        for (const o of vehicles) {
+          if (o === v) continue;
+          if (Math.abs(o.pos.x - v.pos.x) < 2.2) {
+            const ah = (o.pos.z - v.pos.z) * v.dirZ;
+            if (ah > 0 && ah < 8.5) blocked = true;
+          }
+        }
+        if (v.honkCooldown > 0) v.honkCooldown -= dt;
+        v.speed += ((blocked ? 0 : v.cruiseSpeed) - v.speed) * Math.min(1, dt * 4.5);
+        v.pos.z += v.dirZ * v.speed * dt;
+        if (v.pos.z > 160 && v.dirZ > 0) v.pos.z = -170;
+        if (v.pos.z < -170 && v.dirZ < 0) v.pos.z = 160;
+        v.group.rotation.y = v.yaw;
+      }
+    }
+  }
+
+  function updateNPCs(dt, elapsed) {
+    for (const k in missionNpcs) {
+      if (missionNpcs[k].mixer) missionNpcs[k].mixer.update(dt);
+    }
+    for (const npc of npcs) {
+      const dist = Math.hypot(npc.pos.x - player.pos.x, npc.pos.z - player.pos.z);
+      npc.activeAI = dist <= state.npcRadius;
+      npc.group.visible = dist <= state.lodDistance;
+      if (!npc.activeAI) continue;
+      if (npc.flinchTimer > 0) {
+        npc.flinchTimer -= dt;
+        if (npc.walkAction) npc.walkAction.timeScale = 0;
+        npc.model.rotation.z = Math.sin(elapsed * 22) * 0.14;
+      } else {
+        npc.model.rotation.z = 0;
+        npc.pos.z += npc.dir * npc.speed * dt;
+        if (npc.pos.z > 95) npc.dir = -1;
+        if (npc.pos.z < -125) npc.dir = 1;
+        npc.group.rotation.y = npc.dir > 0 ? 0 : Math.PI;
+        if (npc.walkAction) npc.walkAction.timeScale = 1.0;
+        else npc.model.position.y = Math.abs(Math.sin(elapsed * 7 + npc.phase)) * 0.05;
+
+        npc.talkCooldown -= dt;
+        if (npc.talkCooldown <= 0 && dist < 11 && !state.cutscene && !window.Rhythm5Lane.isActive()) {
+          npc.talkCooldown = 16 + Math.random() * 18;
+          UIShell.showNpcChatter(npc.name, window.FrasesFeitas.randomAmbient());
+        }
+      }
+      if (npc.mixer) npc.mixer.update(dt);
+    }
+
+    clubDancers.forEach((d, idx) => {
+      const want = idx < state.elecuenteCrowdTarget;
+      const tx = want ? d.homeX : -20.5, tz = want ? d.homeZ : -63.0;
+      const dx = tx - d.group.position.x, dz = tz - d.group.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.35) {
+        d.group.visible = true;
+        d.group.position.x += (dx / dist) * 2.2 * dt;
+        d.group.position.z += (dz / dist) * 2.2 * dt;
+        d.group.rotation.y = Math.atan2(dx, dz);
+        if (d.walkAction) d.walkAction.timeScale = 1.0;
+      } else {
+        d.group.visible = want;
+        if (want) {
+          d.group.rotation.y = -Math.PI * 0.5;
+          if (d.walkAction) d.walkAction.timeScale = 0.65;
+          d.model.position.y = Math.abs(Math.sin(elapsed * 5.2 + d.phase)) * 0.08;
+        }
+      }
+      if (d.group.visible && d.mixer) d.mixer.update(dt);
+    });
+  }
+
+  function updateEnvironmentAndTriggers(dt, elapsed) {
+    const inApt = player.pos.y >= 3.2 && player.pos.x < -21.8 && player.pos.z > 3.2;
+    const inMB = player.pos.x > 22.0 && player.pos.x < 38.2 && player.pos.z > -26.2 && player.pos.z < -7.8;
+    const inEL = player.pos.x < -22.0 && player.pos.x > -42.2 && player.pos.z > -76.2 && player.pos.z < -49.8;
+    const inG = player.pos.x > 22.0 && player.pos.x < 42.2 && player.pos.z > -112.2 && player.pos.z < -91.8;
+    const indoors = inApt || inMB || inEL || inG;
+
+    hemiLight.intensity += (Math.max(0.02, (indoors ? 0.03 : 0.24) + state.ambientBoost) - hemiLight.intensity) * Math.min(1, dt * 5);
+    moonLight.intensity += (Math.max(0.0, (indoors ? 0.01 : 0.36) + state.ambientBoost * 0.6) - moonLight.intensity) * Math.min(1, dt * 5);
+
+    const zEl = document.getElementById("hud-zone");
+    if (zEl) {
+      zEl.textContent = inApt ? "1.º Direito · Prédio Saldanha"
+        : inMB ? "Bar «Music Box»"
+        : inEL ? "Discoteca «Elecuente»"
+        : inG ? "Garagem do Videoclip"
+        : (player.pos.x > 64 && player.pos.z > 46 && player.pos.z < 98) ? "Parque de Testes · Saldanha"
+        : Math.hypot(player.pos.x, player.pos.z - 72) < 28 ? "Praça Duque de Saldanha"
+        : "Avenida da República · Saldanha";
+    }
+
+    if (ceilingFanBlades) ceilingFanBlades.rotation.y += dt * 3.4;
+
+    const bass = window.AudioEngine ? window.AudioEngine.getBassLevel() : 0;
+    clubSpotlights.forEach((pl, i) => {
+      pl.intensity = 1.6 + bass * 4.5 + Math.sin(elapsed * 4 + i * 2.1) * 0.4;
+      pl.position.z = -63 + Math.sin(elapsed * (1.2 + i * 0.4) + i) * 7.5;
+    });
+
+    if (garageDoorMesh) {
+      const ref = state.drivingVehicle ? state.drivingVehicle.pos : player.pos;
+      const dg = Math.hypot(ref.x - 22.5, ref.z - (-102.0));
+      const wantOpen = dg < 11.5 || inG;
+      if (wantOpen !== state.garageWasOpen) {
+        state.garageWasOpen = wantOpen;
+        if (window.AudioEngine && dg < 22) window.AudioEngine.playDoorMotor();
+      }
+      state.garageOpenAmt += ((wantOpen ? 1 : 0) - state.garageOpenAmt) * Math.min(1, dt * 3.2);
+      garageDoorMesh.position.y = 1.92 + state.garageOpenAmt * 3.45;
+    }
+
+    if (waterMesh) waterMesh.position.y = -2.2 + Math.sin(elapsed * 1.1) * 0.08;
+
+    const m = getActiveMission();
+    if (blueCylinderMarker) {
+      if (m && state.missionPhase === "wait_start") {
+        blueCylinderMarker.visible = true;
+        blueCylinderMarker.position.set(m.startPos.x, 0.95, m.startPos.z);
+        const pulse = 1.0 + Math.sin(elapsed * 3.2) * 0.16;
+        blueCylinderMarker.scale.set(pulse, 1.0 + Math.sin(elapsed * 2.4) * 0.08, pulse);
+      } else {
+        blueCylinderMarker.visible = false;
+      }
+    }
+    redArrows.forEach((arr, i) => {
+      arr.rotation.y = elapsed * 2.6 + i;
+      arr.position.y = arr.userData.baseY + Math.sin(elapsed * 3.5 + i) * 0.14;
+    });
+
+    if (m && !state.cutscene && !window.Rhythm5Lane.isActive()) {
+      if (m.id === 2 && state.missionPhase === "goto_target" && Math.hypot(player.pos.x - m.clubDoorPos.x, player.pos.z - m.clubDoorPos.z) < 4.8) {
+        state.missionPhase = "club_tour_done";
+        startCutscene(m.cutsceneTour, m.clubDoorPos, () => {});
+      }
+      if (m.id === 3 && state.missionPhase === "goto_target" && state.drivingVehicle) {
+        const v = state.drivingVehicle;
+        if (Math.hypot(v.pos.x - m.targetPos.x, v.pos.z - m.targetPos.z) < 4.5 && Math.abs(v.speed) < 5.5) {
+          v.speed = 0;
+          startCutscene(m.cutsceneEnd, m.targetPos, completeCurrentMission);
+        }
+      }
+    }
+
+    for (const bm of osmBuildingMeshes) {
+      const d = Math.hypot(bm.position.x - player.pos.x, bm.position.z - player.pos.z);
+      bm.visible = d <= state.lodDistance + 75;
+    }
+  }
+
+  function updatePrompts() {
+    if (!state.started || state.cutscene || window.Rhythm5Lane.isActive() || UIShell.isPaused()) { UIShell.setPrompt(""); return; }
+    if (state.drivingVehicle) { UIShell.setPrompt("[W/S] Acelerar · [A/D] Virar · [Espaço] Drift · [H] Buzina · [F] Sair"); return; }
+    const p = player.pos;
+    if (Math.hypot(p.x - (-28.0), p.z) < 3.4 && p.y < 6.5) {
+      UIShell.setPrompt(state.elevatorFloor === 1 ? "[E] Descer Elevador Central para a Rua (R/C)" : "[E] Subir Elevador Central para o 1.º Direito"); return;
+    }
+    if (p.y > 3.2 && Math.hypot(p.x - (-23.2), p.z - 10.4) < 2.8) { UIShell.setPrompt("[E] Treinar no Piano Vertical (5 Pistas)"); return; }
+    if (p.y > 3.2 && Math.hypot(p.x - (-31.2), p.z - 5.2) < 2.6) { UIShell.setPrompt("[E] Ligar / Desligar Candeeiro do Quarto 1"); return; }
+    if (Math.hypot(p.x - (-36.5), p.z - (-63.0)) < 4.2) { UIShell.setPrompt("[E] Subir ao Palco DJ da Elecuente (Atuação 5 Pistas)"); return; }
+    const m = getActiveMission();
+    if (m && state.missionPhase === "wait_start" && Math.hypot(p.x - m.startPos.x, p.z - m.startPos.z) < 3.6) {
+      UIShell.setPrompt(`[E] Falar com ${m.startNpcName} — Iniciar Missão ${m.id}`); return;
+    }
+    if (m && m.id === 1 && state.missionPhase === "goto_target" && Math.hypot(p.x - m.targetPos.x, p.z - m.targetPos.z) < 4.2) {
+      UIShell.setPrompt("[E] Falar com o Gerente do Bar «Music Box»"); return;
+    }
+    for (const v of vehicles) {
+      if (Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 3.8 && Math.abs(p.y) < 1.5) {
+        UIShell.setPrompt(`[F] Entrar em ${v.name}`); return;
+      }
+    }
+    UIShell.setPrompt("");
+  }
+
+  // ---------- MINI-BLENDER RAYCAST & ADAPTER IA ----------
+  function serializeEd(rec) {
+    return {
+      id: rec.id, name: rec.name, type: rec.type,
+      x: rec.obj.position.x, y: rec.obj.position.y, z: rec.obj.position.z,
+      sx: rec.obj.scale.x, sy: rec.obj.scale.y, sz: rec.obj.scale.z, color: rec.colorHex
+    };
+  }
+
+  function selectEditableByClick(clientX, clientY) {
+    const canvas = renderer.domElement;
+    const rect = canvas.getBoundingClientRect();
+    const mouse = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(mouse, camera);
+    const hits = ray.intersectObjects(editableObjects.map(r => r.obj), true);
+    if (!hits.length) return;
+    const rec = editableObjects.find(r => r.id === hits[0].object.userData.editableId);
+    if (!rec) return;
+    selectedEditable = rec;
+    if (selectionBoxHelper) scene.remove(selectionBoxHelper);
+    selectionBoxHelper = new THREE.BoxHelper(rec.obj, 0xf2b705);
+    scene.add(selectionBoxHelper);
+    window.EditorAICore.syncSelectionUI(serializeEd(rec));
+  }
+
+  function buildEditorAdapter() {
+    return {
+      updateSelected(patch) {
+        if (!selectedEditable) return null;
+        selectedEditable.obj.position.set(patch.x, patch.y, patch.z);
+        selectedEditable.obj.scale.set(patch.sx, patch.sy, patch.sz);
+        if (patch.color && patch.color !== selectedEditable.colorHex) {
+          selectedEditable.colorHex = patch.color;
+          selectedEditable.obj.traverse(ch => {
+            if (ch.isMesh && ch.material && ch.material.color) {
+              ch.material = ch.material.clone(); ch.material.color.set(patch.color);
+            }
+          });
+        }
+        if (selectionBoxHelper) selectionBoxHelper.update();
+        return serializeEd(selectedEditable);
+      },
+      restoreObject(id, snap) {
+        const rec = editableObjects.find(r => r.id === id);
+        if (!rec) return null;
+        selectedEditable = rec;
+        return this.updateSelected(snap);
+      },
+      deleteObject(id) {
+        const idx = editableObjects.findIndex(r => r.id === id);
+        if (idx === -1) return;
+        scene.remove(editableObjects[idx].obj);
+        editableObjects.splice(idx, 1);
+        if (selectionBoxHelper) { scene.remove(selectionBoxHelper); selectionBoxHelper = null; }
+        selectedEditable = null;
+      },
+      spawnAsset(kind) {
+        const dir = new THREE.Vector3(); camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
+        const sx = player.pos.x + dir.x * 5.2, sz = player.pos.z + dir.z * 5.2, sy = player.pos.y;
+        let rec = null;
+        if (["monza", "taxi", "mota", "trotinete", "bicicleta"].includes(kind)) {
+          createVehicleEntity({ kind, name: `Novo ${kind}`, x: sx, z: sz, yaw: player.yaw, ai: false, colorHex: kind === "trotinete" ? "#2dd4bf" : "#f2b705" });
+          rec = editableObjects[editableObjects.length - 1];
+        } else if (kind === "holofote" || kind === "candeeiro") {
+          const g = new THREE.Group();
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x22262e }));
+          pole.position.y = 2.1; g.add(pole);
+          const pl = new THREE.PointLight(kind === "holofote" ? 0xffffff : 0xffaa44, 2.6, 22);
+          pl.position.y = 4.2; g.add(pl);
+          g.position.set(sx, sy, sz); scene.add(g);
+          rec = registerEditable(g, kind === "holofote" ? "Holofote Estúdio" : "Candeeiro Sódio", "luz", "#ffaa44");
+        } else {
+          const col = kind === "arvore" ? 0x2f6b3c : kind === "banco" ? 0x7c5334 : 0xa62626;
+          const m = new THREE.Mesh(kind === "arvore" ? new THREE.ConeGeometry(1.4, 3.6, 10) : new THREE.BoxGeometry(1.6, 0.9, 0.8), new THREE.MeshStandardMaterial({ color: col, roughness: 0.75 }));
+          m.position.set(sx, sy + (kind === "arvore" ? 1.8 : 0.45), sz); scene.add(m);
+          rec = registerEditable(m, `Novo ${kind}`, "prop", "#" + col.toString(16).padStart(6, "0"));
+        }
+        selectedEditable = rec;
+        if (selectionBoxHelper) scene.remove(selectionBoxHelper);
+        selectionBoxHelper = new THREE.BoxHelper(rec.obj, 0xf2b705);
+        scene.add(selectionBoxHelper);
+        return serializeEd(rec);
+      },
+      teleport(dest) {
+        const spots = { casa: { x: -25.4, y: 4.2, z: 7.6 }, musicbox: { x: 19.5, y: 0.18, z: -17.0 }, elecuente: { x: -19.5, y: 0.18, z: -63.0 }, garagem: { x: 18.0, y: 0.18, z: -102.0 }, rotunda: { x: 0.0, y: 0.18, z: 48.0 }, testes: { x: 73.0, y: 0.18, z: 72.0, yaw: Math.PI / 2, camYaw: -Math.PI / 2 } };
+        const sp = spots[dest];
+        if (!sp) return;
+        if (state.drivingVehicle) handleVehicleToggleF();
+        player.pos.set(sp.x, sp.y, sp.z); player.vel.set(0, 0, 0);
+        if (sp.yaw !== undefined) { player.yaw = sp.yaw; player.loco.yaw = sp.yaw; }
+        player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0;
+        if (sp.camYaw !== undefined) camYaw = sp.camYaw;
+        state.elevatorFloor = sp.y > 2 ? 1 : 0; state.elevatorY = sp.y > 2 ? 4.2 : 0;
+      },
+      adjustLighting(delta) { state.ambientBoost = Math.max(-0.18, Math.min(0.45, state.ambientBoost + delta)); },
+      exportCustomizations() { return { version: "A-ThreeJS-GTAHD", exportedAt: new Date().toISOString(), objects: editableObjects.slice(-40).map(serializeEd) }; }
+    };
+  }
+
+  // ---------- INIT ----------
+  async function init() {
+    UIShell.mount({
+      version: "A",
+      engineLabel: "Three.js · GTA San Andreas HD (Emmet & Denise + Frota 3D)",
+      onStoryStart: (storyId) => {
+        const p = window.MissionsData.PROTAGONISTS.find(x => x.id === storyId) || window.MissionsData.PROTAGONISTS[0];
+        state.protagonist = p;
+        state.started = true;
+        spawnPlayer(p);
+        UIShell.refreshBriefing(state.missionId);
+        UIShell.showMissionTitleCorner("1.º Direito · Saldanha");
+      },
+      onGraphicsChange: (cfg) => {
+        state.lodDistance = cfg.lod; state.npcRadius = cfg.npcRadius; state.shadows = cfg.shadows;
+        if (renderer) { renderer.setPixelRatio(Math.min(2, window.devicePixelRatio * cfg.res)); renderer.shadowMap.enabled = cfg.shadows; }
+        if (scene?.fog) scene.fog.far = cfg.lod + 45;
+      }
+    });
+
+    // Criar WebGL + Casa 1.º Direito SINCRONAMENTE antes de qualquer await (evita corrida em ligações web!)
+    window.FiltersSystem.loadSaved("ps2_sa");
+    UIShell.syncFilterUI();
+
+    const canvas = document.getElementById("game-canvas");
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "default" });
+    } catch (_) {
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "low-power" });
+      } catch (e2) {
+        UIShell.setLoading("Erro WebGL no browser — fecha outros separadores 3D e recarrega (F5).");
+        console.error("WebGL init falhou:", e2);
+        return;
+      }
+    }
+    canvas.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      UIShell.setLoading("A recuperar placa gráfica (WebGL)... aguarda 1s ou recarrega [F5].");
+    }, false);
+    canvas.addEventListener("webglcontextrestored", () => {
+      UIShell.setLoading(null);
+      if (renderer && canvas) renderer.setSize(canvas.clientWidth || 800, canvas.clientHeight || 600, false);
+    }, false);
+
+    renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+    renderer.setSize(canvas.clientWidth || 800, canvas.clientHeight || 600, false);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.94;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090c16);
+    scene.fog = new THREE.Fog(0x10121f, 38, 240);
+
+    camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.15, 560);
+    gltfLoader = new THREE.GLTFLoader();
+    texLoader = new THREE.TextureLoader();
+
+    hemiLight = new THREE.HemisphereLight(0x41568a, 0x261a14, 0.24);
+    scene.add(hemiLight);
+    moonLight = new THREE.DirectionalLight(0xffcb8c, 0.36);
+    moonLight.position.set(45, 78, -40);
+    moonLight.castShadow = true;
+    moonLight.shadow.mapSize.set(1024, 1024);
+    scene.add(moonLight);
+
+    carHeadlight = new THREE.SpotLight(0xfff1cc, 0, 38, Math.PI / 4.0, 0.55, 1.3);
+    scene.add(carHeadlight); scene.add(carHeadlight.target);
+
+    buildSkyAndPeninsula();
+    buildPredioSaldanha();
+    buildVenues();
+    createBlueMissionCylinder();
+
+    window.EditorAICore.init(buildEditorAdapter());
+    setupInputListeners(canvas);
+    animate();
+
+    // Carregamentos assíncronos em paralelo (NUNCA bloqueiam o 1.º Direito nem o clique inicial!)
+    window.AudioEngine.loadPlaylist().catch(() => {});
+    loadSaldanhaOSM();
+    preloadAllRealModels();
+  }
+
+  function setupInputListeners(canvas) {
+    const syncViewportSize = () => {
+      if (!renderer || !canvas) return;
+      const w = canvas.clientWidth || 800;
+      const h = canvas.clientHeight || 600;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    window.addEventListener("resize", syncViewportSize);
+    if (window.ResizeObserver) {
+      new ResizeObserver(syncViewportSize).observe(canvas);
+    }
+    syncViewportSize();
+    const setKeyFlag = (e, down) => {
+      keys[e.code] = down;
+      const k = (e.key || "").toLowerCase();
+      if (k === "w") keys.KeyW = down;
+      else if (k === "s") keys.KeyS = down;
+      else if (k === "a") keys.KeyA = down;
+      else if (k === "d") keys.KeyD = down;
+    };
+    window.addEventListener("blur", () => { Object.keys(keys).forEach(k => { keys[k] = false; }); });
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+      setKeyFlag(e, true);
+      if (window.Rhythm5Lane.isActive()) { if (window.Rhythm5Lane.handleKeyDown(e.code)) e.preventDefault(); return; }
+      if (state.cutscene && (e.code === "Enter" || e.code === "Space")) { e.preventDefault(); endCutscene(); return; }
+      if (e.code === "Escape" && state.started) { UIShell.setPause(!UIShell.isPaused()); return; }
+      if (e.code === "F10" && state.started) { e.preventDefault(); UIShell.setPause(!UIShell.isPaused() || !UIShell.isLiveEditor(), "editor", true); return; }
+      if (e.code === "KeyM" && state.started && !UIShell.isPaused()) { UIShell.setPause(true, "musicas", false); return; }
+      if (e.code === "KeyE") handleInteractE();
+      if (e.code === "KeyF") handleVehicleToggleF();
+      if (e.code === "KeyC" && !e.repeat && state.started && !state.drivingVehicle && !UIShell.isPaused()) window.GTALocomotion.toggleCrouch(player.loco);
+      if (e.code === "KeyH" && state.drivingVehicle && window.AudioEngine) window.AudioEngine.playHorn();
+    });
+    window.addEventListener("keyup", (e) => { setKeyFlag(e, false); });
+    document.getElementById("cutscene-skip-btn")?.addEventListener("click", endCutscene);
+
+    canvas.addEventListener("mousedown", (e) => {
+      if (UIShell.isLiveEditor()) { selectEditableByClick(e.clientX, e.clientY); return; }
+      if (!state.started || UIShell.isPaused() || state.cutscene || window.Rhythm5Lane.isActive()) return;
+      if (e.button === 0) {
+        triggerPunchCombo();
+        if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
+      } else if (e.button === 2) {
+        mouseDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
+      }
+    });
+    window.addEventListener("mouseup", () => { mouseDragging = false; });
+    window.addEventListener("mousemove", (e) => {
+      if (!state.started || UIShell.isPaused() || state.cutscene) return;
+      if (document.pointerLockElement === canvas) {
+        camYaw -= e.movementX * 0.0028;
+        camPitch = Math.max(-0.18, Math.min(0.75, camPitch + e.movementY * 0.0022));
+      } else if (mouseDragging) {
+        camYaw -= (e.clientX - lastMouseX) * 0.004;
+        camPitch = Math.max(-0.18, Math.min(0.75, camPitch + (e.clientY - lastMouseY) * 0.003));
+        lastMouseX = e.clientX; lastMouseY = e.clientY;
+      }
+    });
+    canvas.addEventListener("wheel", (e) => { camDist = Math.max(2.2, Math.min(9.5, camDist + Math.sign(e.deltaY) * 0.45)); }, { passive: true });
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
+
+  let lastTs = performance.now(), fpsFrames = 0, fpsAcc = 0;
+  function animate(now = performance.now()) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    const elapsed = now * 0.001;
+
+    fpsFrames++; fpsAcc += dt;
+    if (fpsAcc >= 0.6) {
+      const el = document.getElementById("hud-fps");
+      if (el) el.textContent = `${Math.round(fpsFrames / fpsAcc)} FPS`;
+      fpsFrames = 0; fpsAcc = 0;
+    }
+
+    if (!state.started) {
+      camera.position.set(Math.sin(elapsed * 0.14) * 38, 17, -18 + Math.cos(elapsed * 0.14) * 44);
+      camera.lookAt(0, 4, -22);
+      renderer.render(scene, camera);
+      return;
+    }
+
+    if (!UIShell.isPaused() || UIShell.isLiveEditor()) {
+      if (state.cutscene) {
+        updateCutscene(dt);
+      } else if (!window.Rhythm5Lane.isActive()) {
+        if (!UIShell.isLiveEditor()) {
+          if (!state.drivingVehicle) updatePlayerOnFoot(dt, elapsed);
+          updateVehicles(dt);
+        }
+        updateNPCs(dt, elapsed);
+      }
+      updateEnvironmentAndTriggers(dt, elapsed);
+      updatePrompts();
+
+      if (state.punchCooldown > 0) state.punchCooldown -= dt;
+      if (state.fightTimer > 0) {
+        state.fightTimer -= dt;
+        if (state.fightTimer <= 0) UIShell.setFightCrosshair(false);
+      }
+
+      state.gameMinutes = (state.gameMinutes + dt * 0.8) % (24 * 60);
+      const clk = document.getElementById("hud-clock");
+      if (clk) clk.textContent = `${String(Math.floor(state.gameMinutes / 60)).padStart(2, "0")}:${String(Math.floor(state.gameMinutes % 60)).padStart(2, "0")}`;
+      const mon = document.getElementById("hud-money");
+      if (mon) mon.textContent = "€" + String(state.money).padStart(9, "0");
+      const hf = document.getElementById("hud-health-fill"); if (hf) hf.style.width = `${state.health}%`;
+      const sf = document.getElementById("hud-stamina-fill"); if (sf) sf.style.width = `${state.stamina}%`;
+
+      if (window.AudioEngine) window.AudioEngine.updateSpatial(player.pos, state.drivingVehicle ? state.drivingVehicle.speed : null);
+      UIShell.drawRadar(player.pos, state.drivingVehicle ? (state.drivingVehicle.yaw + Math.PI) : camYaw, getRadarTarget(), vehicles.map(v => ({ x: v.pos.x, z: v.pos.z })));
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener("DOMContentLoaded", init);
+})();

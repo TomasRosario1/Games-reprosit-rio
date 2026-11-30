@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Álbum Experimental — Comparador das 2 Versões Web (Saldanha, Lisboa)</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 400; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #171926 0%, #050508 72%);
+      color: #f3f4f8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 18px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 1020px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(8, 9, 14, 0.92);
+      box-shadow: 0 24px 80px rgba(0,0,0,0.85);
+    }
+    header {
+      padding: 24px 28px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .kicker { font-size: 11px; letter-spacing: 2.2px; text-transform: uppercase; color: #f2b705; margin-bottom: 6px; }
+    h1 { font-size: 30px; letter-spacing: 2px; text-transform: uppercase; }
+    .sub { font-size: 13px; color: rgba(255,255,255,0.72); margin-top: 6px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge {
+      font-size: 11px;
+      padding: 5px 10px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.04);
+      color: rgba(255,255,255,0.86);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+      padding: 24px 28px;
+    }
+    .card {
+      border: 1px solid rgba(255,255,255,0.16);
+      background: linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(0,0,0,0.45) 100%);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.25s, transform 0.25s;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .card-tag {
+      display: inline-block;
+      font-size: 10px;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      background: var(--accent);
+      color: #050507;
+      margin-bottom: 12px;
+    }
+    .card h2 { font-size: 22px; margin-bottom: 8px; }
+    .card p { font-size: 13px; line-height: 1.55; color: rgba(255,255,255,0.78); margin-bottom: 14px; }
+    .card ul { padding-left: 18px; margin-bottom: 20px; }
+    .card li { font-size: 12px; line-height: 1.6; color: rgba(255,255,255,0.82); }
+    .launch {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      padding: 13px 16px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #050507;
+      font-size: 13px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      transition: filter 0.2s;
+    }
+    .launch:hover { filter: brightness(1.12); }
+    footer {
+      padding: 18px 28px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: rgba(255,255,255,0.72);
+    }
+    footer strong { color: #f2b705; font-weight: 400; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="kicker">Banda «Ódio Puro no Meu Peito» · Saldanha, Lisboa</div>
+        <h1>Álbum Experimental</h1>
+        <p class="sub">Duas versões 3D Web independentes feitas de raiz para comparares e escolheres a tua base favorita antes de afinar Lisboa ao detalhe.</p>
+      </div>
+      <div class="badge-row">
+        <span class="badge">Formato 4:3 PS2</span>
+        <span class="badge">20 Personagens .glb</span>
+        <span class="badge">Monza SL/E 84 .glb</span>
+        <span class="badge">129 Edifícios Saldenha.osm</span>
+        <span class="badge">40 Texturas Reais</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card" style="--accent:#f2b705;">
+        <div>
+          <span class="card-tag">Versão A · Three.js</span>
+          <h2>GTA San Andreas PS2</h2>
+          <p>Construída de raiz em <strong>Three.js + GLTFLoader</strong>, afinada para o calor noturno de sódio, resposta ágil de condução arcade e visual clássico RenderWare da era PS2.</p>
+          <ul>
+            <li>Iluminação quente âmbar de sódio + sombras suaves</li>
+            <li>Condução estilo <code>handling.cfg</code> GTA SA (drift + FoV SpeedFX)</li>
+            <li>Filtro base <strong>PS2 · GTA San Andreas</strong> (22 filtros editáveis)</li>
+            <li>Mini-Blender Raycast (F10) com seleção visual por contorno</li>
+          </ul>
+        </div>
+        <a class="launch" href="./versao-a/index.html">Abrir Versão A (Three.js)</a>
+      </div>
+
+      <div class="card" style="--accent:#ec4899;">
+        <div>
+          <span class="card-tag">Versão B · Babylon.js</span>
+          <h2>GTA III / IV Liberty Night</h2>
+          <p>Construída de raiz em <strong>Babylon.js + GlowLayer</strong>, com néons a brilhar com bloom real, asfalto húmido especular e física automóvel mais pesada estilo GTA IV.</p>
+          <ul>
+            <li><code>GlowLayer</code> nativo nos néons, velas do piano e faróis</li>
+            <li>Asfalto húmido noturno + suspensão corporal profunda GTA IV</li>
+            <li>Filtro base <strong>PS2 · GTA III Liberty</strong> (22 filtros editáveis)</li>
+            <li>Mini-Blender Raycast (F10) + Assistente IA / Ollama RX 7600 XT</li>
+          </ul>
+        </div>
+        <a class="launch" href="./versao-b/index.html">Abrir Versão B (Babylon.js)</a>
+      </div>
+
+      <div class="card" style="--accent:#2ed573;">
+        <div>
+          <span class="card-tag">Sandbox 3D · Showroom Completo</span>
+          <h2>Sítio de Testes (Todos os Assets)</h2>
+          <p>Arena aberta de testes com <strong>todos os 23 veículos e variantes</strong> (conduzíveis na pista oval), <strong>todos os 43 personagens e variantes</strong> (GTA SA + catálogo 20 .glb) e <strong>todos os objetos, mobília e 26 materiais PBR</strong>.</p>
+          <ul>
+            <li><strong>Zona 1:</strong> Monza, Táxi Lisboa, Blender, Sedan, Hatch, Motas, Bikes & Trotinetes (<code>F</code> conduzir)</li>
+            <li><strong>Zona 2:</strong> Emmet, Denise, 4 Protagonistas, Peões + <code>person_00..19.glb</code> (<code>E</code> vestir/jogar)</li>
+            <li><strong>Zona 3 & 4:</strong> 29 objetos/mobília do 1.º Direito e ruas + 26 texturas & fachadas PBR</li>
+            <li>Iluminação <strong>Dia / Estúdio / Noite</strong> (<code>L</code>), Animações (<code>V</code>) e Câmara Livre (<code>C</code>)</li>
+          </ul>
+        </div>
+        <a class="launch" href="./sandbox/index.html">Abrir Sítio de Testes (Sandbox 3D)</a>
+      </div>
+    </div>
+
+    <footer>
+      <div>
+        <strong>Incluído nas 2 versões:</strong> Ecrã GTA IV com os 4 artistas (Nero Dancho, Delyk Desosa, Santana e <strong>DJ Samuka Rosa</strong>), Prédio Saldanha com escada em caracol + elevador central + 1.º Direito T7 com Piano 5 pistas, Music Box, Elecuente e Garagem com porta automática.
+      </div>
+      <div>
+        <strong>Controlos principais:</strong> <code>WASD</code> andar/conduzir · <code>Shift</code> correr · <code>Espaço</code> saltar/drift · <code>Clique</code> combo 4 socos + mira · <code>E</code> interagir · <code>F</code> entrar/roubar carro · <code>F10</code> Mini-Blender + IA · <code>ESC</code> Pausa/Briefing.
+      </div>
+      <div>
+        <strong>Importante:</strong> Abre sempre através de <code>abrir_jogo.bat</code> em <code>http://localhost:8080/</code> (ou no GitHub Pages) para o navegador carregar os ficheiros <code>.glb</code>, texturas <code>.png</code> e músicas <code>.ogg</code> sem bloqueios locais.
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,1960 @@
+/* ============================================================================
+   ÁLBUM EXPERIMENTAL — SÍTIO DE TESTES (SANDBOX 3D COMPLETO)
+   - Zona 1: TODOS os 23 veículos e variantes 3D reais (.glb/.gltf) 100% conduzíveis [F]
+   - Zona 2: TODOS os 43 personagens e variantes (GTA SA reais + Protagonistas +
+             Peões + Catálogo completo person_00..19.glb) vestíveis/jogáveis [E]
+   - Zona 3: TODOS os 29 objetos, mobília, luzes, palcos, portões e marcadores do jogo
+   - Zona 4: TODAS as 26 fachadas, telhados, pavimentos e texturas PBR reais
+   - Zona 5: Pista oval de testes + lombas de suspensão + slalom
+   - Câmara 3.ª Pessoa com Escudo Anti-Clipping em 3 Camadas + Modo Livre [C]
+   - Iluminação Dia Claro / Estúdio / Noite Lisboa [L] + Animações [V] + 22 Filtros [T]
+   ============================================================================ */
+(() => {
+  "use strict";
+
+  const TEX_BASE = "../assets/textures/";
+  const PBR_BASE = "../assets/textures/pbr/";
+  const CHAR_BASE = "../assets/characters/";
+  const GTA_CHAR_BASE = "../assets/characters/gta/";
+  const VEH_BASE = "../assets/vehicles/";
+
+  const LIGHT_MODES = [
+    { id: "day",    label: "Dia Claro",    bg: 0x6ea0d4, fog: 0x7ba9d6, fogNear: 120, fogFar: 360, hemiSky: 0xdcecff, hemiGnd: 0x5c5852, hemiInt: 0.95, sunCol: 0xfff5e4, sunInt: 1.15, fillInt: 0.42, exposure: 1.05, nightEmissive: 0.25 },
+    { id: "studio", label: "Estúdio",      bg: 0x1e222e, fog: 0x1e222e, fogNear: 110, fogFar: 340, hemiSky: 0xeef3ff, hemiGnd: 0x454a5a, hemiInt: 0.88, sunCol: 0xffffff, sunInt: 0.92, fillInt: 0.55, exposure: 1.00, nightEmissive: 0.55 },
+    { id: "night",  label: "Noite Lisboa", bg: 0x090c16, fog: 0x101322, fogNear: 55,  fogFar: 260, hemiSky: 0x445a90, hemiGnd: 0x261a14, hemiInt: 0.32, sunCol: 0xffc888, sunInt: 0.42, fillInt: 0.14, exposure: 0.96, nightEmissive: 1.00 }
+  ];
+
+  const ANIM_MODES = [
+    { id: "walk",  label: "Andar" },
+    { id: "idle",  label: "Parado" },
+    { id: "run",   label: "Correr" },
+    { id: "dance", label: "Dançar" }
+  ];
+
+  const FILTER_CYCLE = [
+    "clean_raw", "ps2_sa", "ps2_gta3", "ps2_vc", "x360_gta4", "x360_hd",
+    "ps1_raw", "ps1_dither", "ps2_interl", "crt_sony", "vhs_2002",
+    "lisbon_gold", "lisbon_rain", "samuka_pink", "nero_red", "delyk_blue",
+    "santana_grn", "noir_pb", "film_35mm", "dreamcast", "arcade_neon", "cctv_cam"
+  ];
+
+  const ZONES = {
+    center:     { x: 0,    y: 0.05, z: 4,    yaw: Math.PI,     camYaw: 0.0,           label: "Praça Central do Showroom" },
+    vehicles:   { x: 0,    y: 0.05, z: -9,   yaw: Math.PI,     camYaw: 0.0,           label: "Zona 1 · Veículos & Variantes (23)" },
+    characters: { x: 26,   y: 0.05, z: 7.5,  yaw: 0,           camYaw: Math.PI,       label: "Zona 2 · Personagens & Variantes (48)" },
+    objects:    { x: -28,  y: 0.05, z: 7.5,  yaw: 0,           camYaw: Math.PI,       label: "Zona 3 · Objetos, Mobília & Props (29)" },
+    materials:  { x: 0,    y: 0.05, z: 61.5, yaw: 0,           camYaw: Math.PI,       label: "Zona 4 · Fachadas & Materiais PBR (26)" },
+    track:      { x: 0,    y: 0.05, z: -55,  yaw: Math.PI / 2, camYaw: -Math.PI / 2,  label: "Zona 5 · Pista Oval & Lombas de Teste" }
+  };
+
+  const state = {
+    lightIdx: 0,
+    animIdx: 0,
+    filterIdx: 0,
+    freeCam: false,
+    wideMode: false,
+    drivingVehicle: null,
+    garageOpen: false,
+    garageAmt: 0,
+    activeCharName: "Nero Dancho (Emmet)",
+    punchStep: 0,
+    punchCooldown: 0
+  };
+
+  const keys = {};
+  let camYaw = 0.0;
+  let camPitch = 0.18;
+  let camDist = 4.6;
+  let smoothCamDist = 4.6;
+  let smoothCarCamDist = 7.4;
+  let mouseDragging = false;
+  let lastMouseX = 0, lastMouseY = 0;
+
+  let renderer, scene, camera, gltfLoader, texLoader;
+  let hemiLight, sunLight, fillLight, carHeadlight;
+  const zoneLights = [];
+  const emissiveMaterials = [];
+  const texCache = {};
+  const colliders = [];
+  const cameraWallMeshes = [];
+  const exhibits = [];       // { x, z, tag, name, meta }
+  const vehicles = [];
+  const displayChars = [];   // { name, file, variant, x, z, modelKey, tintHex, height, root, mixer, actions, activeAction, clips, facingOffset }
+  const animatedMixers = [];
+
+  let ceilingFanBlades = null;
+  let garageDoorMesh = null;
+  let blueCylinderMarker = null;
+  let redArrowMesh = null;
+
+  const templates = {
+    emmet: null,
+    emmetRigged: null,
+    emmetStatic: null,
+    denise: null,
+    monza: null,
+    carBlender: null,
+    carSedan: null,
+    carHatch: null,
+    motorbike: null,
+    bicycle: null,
+    scooter: null,
+    persons: {} // person_00 .. person_19
+  };
+
+  const player = {
+    group: null,
+    model: null,
+    mixer: null,
+    actions: {},
+    activeAction: null,
+    armatureNode: null,
+    loco: window.GTALocomotion.createController(Math.PI),
+    facingOffset: 0,
+    pos: new THREE.Vector3(0, 0.05, 4),
+    vel: new THREE.Vector3(),
+    yaw: Math.PI,
+    grounded: true
+  };
+
+  const freeCamPos = new THREE.Vector3(0, 18, 22);
+
+  // ---------- UTILITÁRIOS TEXTURA, PLACAS & COLISÃO ----------
+  function loadImgTex(fullPath, repX = 1, repY = 1, isColor = true) {
+    const key = `${fullPath}_${repX}_${repY}_${isColor}`;
+    if (texCache[key]) return texCache[key];
+    const t = texLoader.load(fullPath);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repX, repY);
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    if (isColor) t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 8;
+    texCache[key] = t;
+    return t;
+  }
+
+  function makePBR(colorPath, normalPath, repX = 1, repY = 1, extra = {}) {
+    const opts = {
+      map: loadImgTex(colorPath, repX, repY, true),
+      roughness: extra.roughness !== undefined ? extra.roughness : 0.78,
+      metalness: extra.metalness !== undefined ? extra.metalness : 0.08,
+      color: extra.color !== undefined ? extra.color : 0xffffff
+    };
+    if (normalPath) {
+      opts.normalMap = loadImgTex(normalPath, repX, repY, false);
+      opts.normalScale = new THREE.Vector2(extra.normalScale || 0.85, extra.normalScale || 0.85);
+    }
+    if (extra.emissiveMap) {
+      opts.emissiveMap = loadImgTex(extra.emissiveMap, repX, repY, true);
+      opts.emissive = new THREE.Color(extra.emissiveColor || 0xffc670);
+      opts.emissiveIntensity = extra.emissiveIntensity !== undefined ? extra.emissiveIntensity : 0.45;
+    }
+    if (extra.transparent) {
+      opts.transparent = true;
+      opts.alphaTest = extra.alphaTest || 0;
+    }
+    if (extra.side) opts.side = extra.side;
+    const mat = new THREE.MeshStandardMaterial(opts);
+    if (extra.emissiveMap) emissiveMaterials.push(mat);
+    return mat;
+  }
+
+  function addCollider(minX, maxX, minZ, maxZ, minY = -1, maxY = 12) {
+    colliders.push({ minX, maxX, minZ, maxZ, minY, maxY });
+  }
+
+  function addBox(w, h, d, mat, x, y, z, collide = false, camBlock = false) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    m.castShadow = h > 0.25 && h < 12;
+    m.receiveShadow = true;
+    scene.add(m);
+    if (collide) addCollider(x - w / 2, x + w / 2, z - d / 2, z + d / 2, y - h / 2, y + h / 2);
+    if (camBlock || collide || h >= 0.4) cameraWallMeshes.push(m);
+    return m;
+  }
+
+  function createLabelTexture(title, subtitle = "", accent = "#f2b705", w = 512, h = 148) {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const g = c.getContext("2d");
+    g.fillStyle = "rgba(8, 10, 16, 0.94)";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = accent;
+    g.fillRect(0, 0, w, 10);
+    g.strokeStyle = "rgba(255,255,255,0.22)";
+    g.lineWidth = 4;
+    g.strokeRect(2, 2, w - 4, h - 4);
+    g.fillStyle = "#ffffff";
+    g.font = "400 32px 'Helvetica Neue', Helvetica, Arial, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(title.slice(0, w >= 700 ? 48 : 34), w / 2, subtitle ? 56 : 78);
+    if (subtitle) {
+      g.fillStyle = accent;
+      g.font = "400 22px 'Helvetica Neue', Helvetica, Arial, sans-serif";
+      g.fillText(subtitle.slice(0, w >= 700 ? 64 : 44), w / 2, 106);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  // Placa de exposição inclinada à frente de cada veículo/personagem/objeto
+  function placePlaque(x, z, rotY, title, subtitle, accent = "#f2b705", width = 2.0) {
+    const g = new THREE.Group();
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x1e222b, metalness: 0.6, roughness: 0.4 });
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.72, 8), postMat);
+    post.position.y = 0.36;
+    g.add(post);
+    const board = new THREE.Mesh(
+      new THREE.PlaneGeometry(width, width * 0.31),
+      new THREE.MeshBasicMaterial({ map: createLabelTexture(title, subtitle, accent), side: THREE.DoubleSide })
+    );
+    board.position.set(0, 0.78, 0.04);
+    board.rotation.x = -0.35;
+    g.add(board);
+    g.position.set(x, 0.02, z);
+    g.rotation.y = rotY;
+    scene.add(g);
+    return g;
+  }
+
+  // Pórtico elevado para identificar cada zona ao longe
+  function buildZoneArch(x, z, rotY, title, subtitle, accentHex) {
+    const g = new THREE.Group();
+    const metal = new THREE.MeshStandardMaterial({ color: 0x1b1f29, metalness: 0.72, roughness: 0.35 });
+    const barMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(accentHex) });
+    [-4.4, 4.4].forEach(px => {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.6, 0.28), metal);
+      col.position.set(px, 2.3, 0);
+      g.add(col);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4.2, 0.32), barMat);
+      strip.position.set(px, 2.3, 0);
+      g.add(strip);
+    });
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.28, 0.35), metal);
+    beam.position.set(0, 4.55, 0);
+    g.add(beam);
+
+    const signMat = new THREE.MeshBasicMaterial({
+      map: createLabelTexture(title, subtitle, accentHex, 768, 180),
+      side: THREE.DoubleSide
+    });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 1.95), signMat);
+    sign.position.set(0, 3.6, 0.19);
+    g.add(sign);
+    const signBack = sign.clone();
+    signBack.position.z = -0.19;
+    signBack.rotation.y = Math.PI;
+    g.add(signBack);
+
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+    scene.add(g);
+  }
+
+  // ---------- TEXTURAS PROCEDURAIS DO JOGO (TAPETE PERSA + PORTA VIDRO) ----------
+  function createPersianRugTexture() {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 512;
+    const g = c.getContext("2d");
+    g.fillStyle = "#4d0f15"; g.fillRect(0, 0, 512, 512);
+    g.strokeStyle = "#b58b38"; g.lineWidth = 18; g.strokeRect(22, 22, 468, 468);
+    g.strokeStyle = "#16243d"; g.lineWidth = 28; g.strokeRect(48, 48, 416, 416);
+    g.strokeStyle = "#c89f48"; g.lineWidth = 6;  g.strokeRect(70, 70, 372, 372);
+    g.fillStyle = "#6e161d"; g.fillRect(76, 76, 360, 360);
+    g.save();
+    g.translate(256, 256); g.rotate(Math.PI / 4);
+    g.fillStyle = "#182946"; g.fillRect(-92, -92, 184, 184);
+    g.strokeStyle = "#d4aa4c"; g.lineWidth = 8; g.strokeRect(-86, -86, 172, 172);
+    g.fillStyle = "#7a1b22"; g.fillRect(-52, -52, 104, 104);
+    g.fillStyle = "#d4aa4c"; g.fillRect(-18, -18, 36, 36);
+    g.restore();
+    for (let y = 0; y < 512; y += 3) {
+      g.fillStyle = y % 6 === 0 ? "rgba(0,0,0,0.14)" : "rgba(255,235,200,0.04)";
+      g.fillRect(0, y, 512, 1);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  function createLisbonGlassDoorTexture() {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 512;
+    const g = c.getContext("2d");
+    g.fillStyle = "#ded9ce"; g.fillRect(0, 0, 256, 512);
+    g.strokeStyle = "#b5aea0"; g.lineWidth = 10; g.strokeRect(10, 10, 236, 492);
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 2; col++) {
+        const x = 32 + col * 102, y = 32 + row * 62;
+        const gr = g.createLinearGradient(x, y, x + 86, y + 52);
+        gr.addColorStop(0, "#aebfc4"); gr.addColorStop(1, "#7b8d94");
+        g.fillStyle = gr; g.fillRect(x, y, 86, 50);
+        g.strokeStyle = "#eae5da"; g.lineWidth = 5; g.strokeRect(x, y, 86, 50);
+      }
+    }
+    g.strokeStyle = "#bcb5a6"; g.lineWidth = 6; g.strokeRect(32, 362, 192, 118);
+    g.fillStyle = "#c89e3c"; g.fillRect(216, 260, 18, 42);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  // ---------- CHÃO, PISTA OVAL DE TESTES & LOMBAS DE SUSPENSÃO ----------
+  function buildArenaAndTestTrack() {
+    // Base exterior de água/horizonte limpo
+    const outerFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(520, 520),
+      makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 40, 40, { color: 0x3b404c, roughness: 0.92 })
+    );
+    outerFloor.rotation.x = -Math.PI / 2;
+    outerFloor.position.y = -0.05;
+    outerFloor.receiveShadow = true;
+    scene.add(outerFloor);
+
+    // Piso central do Sítio de Testes (Calçada + Betão limpo de exposição)
+    const yard = new THREE.Mesh(
+      new THREE.PlaneGeometry(148, 134),
+      makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 24, 22, { color: 0x8e939e, roughness: 0.85 })
+    );
+    yard.rotation.x = -Math.PI / 2;
+    yard.position.set(0, 0.0, 17);
+    yard.receiveShadow = true;
+    scene.add(yard);
+
+    // Praça Central em Calçada Portuguesa
+    const plaza = new THREE.Mesh(
+      new THREE.CylinderGeometry(8.8, 9.2, 0.05, 36),
+      makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 6, 6, { roughness: 0.85 })
+    );
+    plaza.position.set(0, 0.025, 2);
+    plaza.receiveShadow = true;
+    scene.add(plaza);
+
+    // Tapetes de setor no chão para orientar visualmente cada zona
+    const sectorPads = [
+      { x: 0,   z: -24, w: 108, d: 34, col: 0x2a2f3a }, // Zona 1: Veículos
+      { x: 38,  z: 31,  w: 58,  d: 52, col: 0x2d2436 }, // Zona 2: Personagens
+      { x: -40, z: 33,  w: 58,  d: 52, col: 0x25302c }, // Zona 3: Objetos
+      { x: 0,   z: 69.5,w: 112, d: 18, col: 0x2b2824 }  // Zona 4: Materiais
+    ];
+    sectorPads.forEach(p => {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(p.w, p.d),
+        new THREE.MeshStandardMaterial({ color: p.col, roughness: 0.88 })
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(p.x, 0.015, p.z);
+      m.receiveShadow = true;
+      scene.add(m);
+    });
+
+    // Pista de Condução Perimetral em Asfalto Real (Asphalt010) — largura 14m à volta de tudo!
+    const asphaltMat = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 24, 2, { color: 0xc5cad2, roughness: 0.64 });
+    const asphaltSide = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 2, 24, { color: 0xc5cad2, roughness: 0.64 });
+    const trackPieces = [
+      { w: 184, d: 14, x: 0,   z: -57, mat: asphaltMat },
+      { w: 184, d: 14, x: 0,   z: 91,  mat: asphaltMat },
+      { w: 14,  d: 162,x: -85, z: 17,  mat: asphaltSide },
+      { w: 14,  d: 162,x: 85,  z: 17,  mat: asphaltSide }
+    ];
+    trackPieces.forEach(tp => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(tp.w, tp.d), tp.mat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(tp.x, 0.025, tp.z);
+      m.receiveShadow = true;
+      scene.add(m);
+    });
+
+    // Linhas tracejadas amarelas da pista de testes
+    const yMat = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
+    for (let x = -78; x <= 78; x += 8) {
+      [-57, 91].forEach(rz => {
+        const dash = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.25), yMat);
+        dash.rotation.x = -Math.PI / 2; dash.position.set(x, 0.04, rz); scene.add(dash);
+      });
+    }
+    for (let z = -48; z <= 84; z += 8) {
+      [-85, 85].forEach(rx => {
+        const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 4.2), yMat);
+        dash.rotation.x = -Math.PI / 2; dash.position.set(rx, 0.04, z); scene.add(dash);
+      });
+    }
+
+    // Cones de slalom + lombas visuais na reta Norte (z = -57) para testar direção e drift!
+    const coneMat = new THREE.MeshStandardMaterial({ color: 0xff5a1f, roughness: 0.5 });
+    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    for (let i = 0; i < 7; i++) {
+      const cx = -36 + i * 12;
+      const cz = i % 2 === 0 ? -54.5 : -59.5;
+      const cg = new THREE.Group();
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.72, 10), coneMat);
+      cone.position.y = 0.36; cg.add(cone);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.19, 0.14, 10), stripeMat);
+      band.position.y = 0.44; cg.add(band);
+      cg.position.set(cx, 0.02, cz);
+      scene.add(cg);
+    }
+
+    // Muretes de limite exteriores (evita sair do mapa + testam anti-clipping da câmara!)
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x303642, roughness: 0.7, metalness: 0.35 });
+    addBox(196, 1.1, 0.6, railMat, 0, 0.55, -66, true, true);
+    addBox(196, 1.1, 0.6, railMat, 0, 0.55, 100, true, true);
+    addBox(0.6, 1.1, 166, railMat, -94, 0.55, 17, true, true);
+    addBox(0.6, 1.1, 166, railMat, 94, 0.55, 17, true, true);
+
+    // 4 Pórticos elevados das zonas principais
+    buildZoneArch(0,   -7.5, 0,            "ZONA 1 · VEÍCULOS & VARIANTES", "23 Modelos Reais (.glb/.gltf) · Tecla [F] para Conduzir", "#f2b705");
+    buildZoneArch(11.5, 19,  -Math.PI / 2, "ZONA 2 · PERSONAGENS & VARIANTES", "48 Modelos Intercalados (H · M) · Tecla [E] para Usar", "#ec4899");
+    buildZoneArch(-11.5,19,  Math.PI / 2,  "ZONA 3 · OBJETOS, MOBÍLIA & PROPS", "29 Peças do 1.º Direito, Rua, Bares, Elecuente & Garagem", "#2ed573");
+    buildZoneArch(0,   55.5, Math.PI,      "ZONA 4 · FACHADAS & MATERIAIS PBR", "26 Texturas Reais de Lisboa & CC0 · Tecla [L] Dia/Noite", "#38bdf8");
+
+    // 4 Luzes de apoio para o modo Noite Lisboa
+    [
+      { x: 0,   z: -24, col: 0xffb35c },
+      { x: 38,  z: 28,  col: 0xf9a8d4 },
+      { x: -38, z: 32,  col: 0xffe0a8 },
+      { x: 0,   z: 68,  col: 0x9bd4ff }
+    ].forEach(lp => {
+      const pl = new THREE.PointLight(lp.col, 0.0, 75, 1.4);
+      pl.position.set(lp.x, 12, lp.z);
+      scene.add(pl);
+      zoneLights.push(pl);
+    });
+  }
+
+  // ---------- ZONA 3: TODOS OS 29 OBJETOS, MOBÍLIA, LUZES & MARCADORES ----------
+  function buildAllObjectsZone() {
+    const woodReal = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 2, 2, { color: 0x7a5436, roughness: 0.56 });
+    const darkTrim = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 1, 1, { color: 0x3b2416, roughness: 0.52 });
+    const parquet = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 3, 3, { color: 0x9b7048, roughness: 0.48 });
+    const greenFabric = makePBR(PBR_BASE + "Fabric023_Color.jpg", PBR_BASE + "Fabric023_Normal.jpg", 3, 2, { color: 0x2d6644, roughness: 0.88 });
+    const sheetMat = makePBR(PBR_BASE + "Fabric023_Color.jpg", PBR_BASE + "Fabric023_Normal.jpg", 2, 2, { color: 0xc4bdb2, roughness: 0.9 });
+    const glassDoorMat = new THREE.MeshStandardMaterial({ map: createLisbonGlassDoorTexture(), roughness: 0.42 });
+    const azulejo = makePBR(TEX_BASE + "azulejo_blue.png", TEX_BASE + "azulejo_blue_normal.png", 3, 2, { roughness: 0.38 });
+    const marbleStone = makePBR(PBR_BASE + "Marble001_Color.jpg", PBR_BASE + "Marble001_Normal.jpg", 2, 3, { color: 0xe6e0d4, roughness: 0.5 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.22 });
+    const pianoBlack = new THREE.MeshStandardMaterial({ color: 0x101116, roughness: 0.18, metalness: 0.42 });
+
+    const registerObj = (x, z, title, sub, meta) => {
+      placePlaque(x, z - 2.6, Math.PI, title, sub, "#2ed573", 2.15);
+      exhibits.push({ x, z, tag: "ZONA 3 · OBJETO / MOBÍLIA", name: title, meta: `${sub} — ${meta}` });
+    };
+
+    // --- ROW 3A (z = 14): Sala & Piano do 1.º Direito ---
+    const rA = 14;
+    // 1. Piano Vertical Preto + 3 Cadeiras Verde-Menta + Velas + Candeeiro
+    {
+      const x = -16, z = rA;
+      const g = new THREE.Group();
+      const pBody = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.34, 1.58), pianoBlack); pBody.position.set(0, 0.67, 0); g.add(pBody);
+      const pKeys = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 1.36), new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.25 })); pKeys.position.set(-0.36, 0.76, 0); g.add(pKeys);
+      for (let k = -0.58; k <= 0.58; k += 0.12) {
+        const bk = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.04), pianoBlack); bk.position.set(-0.32, 0.82, k); g.add(bk);
+      }
+      [-0.1, 0.1].forEach(pz => {
+        const pedM = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 0.05), brassMat); pedM.position.set(-0.35, 0.08, pz); g.add(pedM);
+      });
+      const candleMat = new THREE.MeshStandardMaterial({ color: 0xfff8e8, emissive: 0xffc970, emissiveIntensity: 0.9 });
+      [-0.95, 0.95].forEach(cz => {
+        const h = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.06, 8), brassMat); h.position.set(0.16, 1.52, cz); g.add(h);
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.24, 8), candleMat); c.position.set(0.16, 1.66, cz); g.add(c);
+      });
+      const pLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.22, 0.24, 12), new THREE.MeshStandardMaterial({ color: 0xb8bdc6, metalness: 0.85, roughness: 0.22, emissive: 0xffdfa8, emissiveIntensity: 0.6 }));
+      pLamp.position.set(-0.08, 2.1, 0); g.add(pLamp);
+      const mintWood = new THREE.MeshStandardMaterial({ color: 0x7cb89a, roughness: 0.58 });
+      [[-1.08, 0], [-1.08, -0.8], [-1.08, 0.8]].forEach(([cx, cz]) => {
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.44), mintWood); seat.position.set(cx, 0.46, cz); g.add(seat);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.48, 0.44), mintWood); back.position.set(cx - 0.19, 0.72, cz); g.add(back);
+        [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.46, 6), mintWood); leg.position.set(cx + lx, 0.23, cz + lz); g.add(leg);
+        });
+      });
+      g.rotation.y = Math.PI / 2;
+      g.position.set(x, 0.02, z);
+      scene.add(g);
+      addCollider(x - 1.2, x + 1.2, z - 1.0, z + 1.0, 0, 2.2);
+      registerObj(x, z, "Piano Vertical + 3 Cadeiras", "1.º Direito · Sala [Tecla E toca nota]", "Piano preto brilhante, pedais latão, castiçais com velas, candeeiro metálico e 3 cadeiras verde-menta.");
+    }
+
+    // 2. Sofá Verde-Floresta
+    {
+      const x = -23, z = rA;
+      const g = new THREE.Group();
+      const sBase = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.38, 0.88), woodReal); sBase.position.set(0, 0.19, 0); g.add(sBase);
+      [-0.68, 0, 0.68].forEach(ax => {
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.18, 0.72), greenFabric); seat.position.set(ax, 0.45, 0.05); g.add(seat);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.52, 0.2), greenFabric); back.position.set(ax, 0.76, -0.28); back.rotation.x = -0.14; g.add(back);
+      });
+      [-1.08, 1.08].forEach(ax => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.88), woodReal); arm.position.set(ax, 0.46, 0); g.add(arm);
+      });
+      g.rotation.y = Math.PI;
+      g.position.set(x, 0.02, z);
+      scene.add(g);
+      addCollider(x - 1.2, x + 1.2, z - 0.6, z + 0.6, 0, 1.2);
+      registerObj(x, z, "Sofá Verde-Floresta", "1.º Direito · Wood026 + Fabric023", "Estrutura em madeira real e 6 almofadas revestidas a tecido PBR verde-floresta.");
+    }
+
+    // 3. Mesa de Centro de Vidro
+    {
+      const x = -30, z = rA;
+      const g = new THREE.Group();
+      [[-0.56, -0.3], [0.56, -0.3], [-0.56, 0.3], [0.56, 0.3]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.42, 8), darkTrim); leg.position.set(lx, 0.21, lz); g.add(leg);
+      });
+      const tf = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.06, 0.74), darkTrim); tf.position.y = 0.42; g.add(tf);
+      const tg = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.03, 0.62), new THREE.MeshStandardMaterial({ color: 0xaad8ec, transparent: true, opacity: 0.48, roughness: 0.08, metalness: 0.2 }));
+      tg.position.y = 0.455; g.add(tg);
+      g.position.set(x, 0.02, z);
+      scene.add(g);
+      addCollider(x - 0.7, x + 0.7, z - 0.45, z + 0.45, 0, 0.6);
+      registerObj(x, z, "Mesa de Centro Vidro", "1.º Direito · Madeira + Vidro", "4 pés torneados, moldura em madeira escura e tampo de vidro translúcido.");
+    }
+
+    // 4. Tapete Persa Procedural
+    {
+      const x = -37, z = rA;
+      const rugMat = new THREE.MeshStandardMaterial({
+        map: createPersianRugTexture(),
+        normalMap: loadImgTex(PBR_BASE + "Fabric032_Normal.jpg", 3, 4, false),
+        roughness: 0.94
+      });
+      addBox(3.4, 0.04, 4.2, rugMat, x, 0.04, z, false, false);
+      registerObj(x, z, "Tapete Persa Clássico", "1.º Direito · Bordô/Ouro + Fabric032", "Padrão persa bordô, medalhão ouro/azul-noite e normal map de tecido entrançado.");
+    }
+
+    // 5. Louceiro Clássico Escuro
+    {
+      const x = -44, z = rA;
+      addBox(1.9, 2.25, 0.58, darkTrim, x, 1.14, z, true, true);
+      addBox(1.55, 1.0, 0.06, new THREE.MeshStandardMaterial({ color: 0x6f8d9c, transparent: true, opacity: 0.4, roughness: 0.1 }), x, 1.62, z - 0.31, false, false);
+      registerObj(x, z, "Louceiro Clássico", "1.º Direito · Madeira Escura + Vidro", "Armário alto de sala lisboeta com cristaleira translúcida.");
+    }
+
+    // 6. Candeeiro de Pé Carmim + Lustre Cristal Vintage
+    {
+      const x = -51, z = rA;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.16, 1.68, 10), darkTrim); pole.position.set(x - 0.7, 0.86, z); scene.add(pole);
+      const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.35, 0.4, 14), new THREE.MeshStandardMaterial({ color: 0x991820, emissive: 0xd9382e, emissiveIntensity: 0.85 }));
+      shade.position.set(x - 0.7, 1.74, z); scene.add(shade);
+      // Suporte + Lustre de Cristal
+      addBox(0.1, 2.9, 0.1, darkTrim, x + 0.9, 1.45, z, false, false);
+      addBox(0.9, 0.1, 0.1, darkTrim, x + 0.5, 2.85, z, false, false);
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 1), new THREE.MeshStandardMaterial({ color: 0xfff3d4, emissive: 0xffc66e, emissiveIntensity: 0.9, roughness: 0.18 }));
+      crystal.position.set(x + 0.4, 2.45, z); scene.add(crystal);
+      registerObj(x, z, "Candeeiro Carmim & Lustre", "1.º Direito · Sala & Corredor", "Abajur carmim da sala junto ao lustre de cristal octaedral vintage do corredor.");
+    }
+
+    // 7. Ventoinha de Teto Dourada (em rotação!)
+    {
+      const x = -58, z = rA;
+      addBox(0.12, 3.0, 0.12, darkTrim, x, 1.5, z + 0.9, false, false);
+      addBox(0.12, 0.12, 1.0, darkTrim, x, 2.95, z + 0.45, false, false);
+      ceilingFanBlades = new THREE.Group();
+      ceilingFanBlades.add(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.16, 12), brassMat));
+      for (let i = 0; i < 4; i++) {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.03, 0.18), darkTrim);
+        blade.rotation.y = (i * Math.PI) / 2;
+        blade.position.set(Math.cos((i * Math.PI) / 2) * 0.55, 0, Math.sin((i * Math.PI) / 2) * 0.55);
+        ceilingFanBlades.add(blade);
+      }
+      ceilingFanBlades.position.set(x, 2.75, z);
+      scene.add(ceilingFanBlades);
+      registerObj(x, z, "Ventoinha de Teto Cozinha", "1.º Direito · Latão + 4 Pás Animadas", "Ventoinha giratória montada na cozinha do apartamento.");
+    }
+
+    // --- ROW 3B (z = 27): Cozinha, WC, Quartos, Portas, Elevador, Escada, Janela ---
+    const rB = 27;
+    // 8. Armários Cozinha + Granito Preto
+    {
+      const x = -16, z = rB;
+      addBox(3.4, 0.9, 0.78, darkTrim, x, 0.47, z, true, true);
+      addBox(3.48, 0.08, 0.84, new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.2, metalness: 0.25 }), x, 0.96, z, false, false);
+      registerObj(x, z, "Bancada Cozinha Granito", "1.º Direito · Wood026 + Granito", "Armários de madeira escura e tampo de granito preto polido.");
+    }
+    // 9. Banheira WC + Azulejo Azul
+    {
+      const x = -23, z = rB;
+      addBox(2.6, 0.08, 1.8, azulejo, x, 0.05, z, false, false);
+      addBox(1.8, 0.55, 0.85, new THREE.MeshStandardMaterial({ color: 0xeef2f5, roughness: 0.2 }), x, 0.34, z, true, true);
+      registerObj(x, z, "Banheira & Azulejo Azul", "1.º Direito · Casa de Banho", "Banheira cerâmica sobre mosaico de azulejo azul tradicional de Lisboa.");
+    }
+    // 10. Cama Quarto T7
+    {
+      const x = -30, z = rB;
+      addBox(2.0, 0.5, 1.25, darkTrim, x, 0.27, z, true, true);
+      addBox(1.9, 0.18, 1.15, sheetMat, x, 0.58, z, false, false);
+      registerObj(x, z, "Cama Quarto T7", "1.º Direito · 7 Quartos", "Estrutura em madeira escura e lençol em tecido PBR Fabric023.");
+    }
+    // 11. Porta Lisboeta Branca c/ 10 Vidros Martelados
+    {
+      const x = -37, z = rB;
+      addBox(1.1, 2.35, 0.08, glassDoorMat, x, 1.2, z, true, true);
+      addBox(1.35, 0.14, 0.22, darkTrim, x, 2.42, z, false, false);
+      registerObj(x, z, "Porta Lisboeta 10 Vidros", "1.º Direito · Baseada nas Fotos Reais", "Porta interior clássica branca com 10 quadrados de vidro martelado e puxador dourado.");
+    }
+    // 12. Cabine do Elevador Central
+    {
+      const x = -44, z = rB;
+      const g = new THREE.Group();
+      const ironMat = new THREE.MeshStandardMaterial({ color: 0x261d17, metalness: 0.65, roughness: 0.38 });
+      [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]].forEach(([dx, dz]) => {
+        const col = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.8, 0.12), ironMat); col.position.set(dx, 1.4, dz); g.add(col);
+      });
+      const cf = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.14, 2.1), parquet); cf.position.y = 0.07; g.add(cf);
+      const cc = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 2.1), darkTrim); cc.position.y = 2.65; g.add(cc);
+      const cb = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.55, 0.1), woodReal); cb.position.set(0, 1.35, 1.0); g.add(cb);
+      const cl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.55, 2.1), woodReal); cl.position.set(-1.0, 1.35, 0); g.add(cl);
+      const cr = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.55, 2.1), woodReal); cr.position.set(1.0, 1.35, 0); g.add(cr);
+      g.position.set(x, 0.02, z);
+      scene.add(g);
+      addCollider(x - 1.15, x + 1.15, z - 1.15, z + 1.15, 0, 2.8);
+      cameraWallMeshes.push(cb, cl, cr, cc);
+      registerObj(x, z, "Cabine Elevador Central", "Prédio Saldanha · R/C ↔ 1.º Dir", "Cabine em madeira + gaiola de ferro posicionada no olho da escada em caracol.");
+    }
+    // 13. Troço de Escada em Caracol
+    {
+      const x = -51, z = rB;
+      for (let i = 0; i < 12; i++) {
+        const t = i / 11;
+        const ang = t * Math.PI * 1.15;
+        const tread = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.14, 0.62), woodReal);
+        tread.position.set(x + Math.cos(ang) * 1.4, 0.15 + t * 2.1, z + Math.sin(ang) * 1.4);
+        tread.rotation.y = -ang;
+        scene.add(tread);
+      }
+      registerObj(x, z, "Escada em Caracol", "Prédio Saldanha · Degraus Madeira", "Troço helicoidal que envolve o elevador central do prédio.");
+    }
+    // 14. Janela Panorâmica da Sala
+    {
+      const x = -58, z = rB;
+      addBox(3.4, 0.12, 0.16, darkTrim, x, 0.7, z, false, false);
+      addBox(3.4, 0.12, 0.16, darkTrim, x, 2.5, z, false, false);
+      addBox(0.12, 1.9, 0.16, darkTrim, x - 1.65, 1.6, z, false, false);
+      addBox(0.12, 1.9, 0.16, darkTrim, x + 1.65, 1.6, z, false, false);
+      addBox(0.08, 1.8, 0.16, darkTrim, x, 1.6, z, false, false);
+      addBox(3.25, 1.75, 0.04, new THREE.MeshStandardMaterial({ color: 0x8bb9d9, transparent: true, opacity: 0.34, roughness: 0.1 }), x, 1.6, z, false, false);
+      registerObj(x, z, "Janela Panorâmica Sala", "1.º Direito · Vista Av. República", "Caixilho de madeira escura com vidro azulado semi-transparente.");
+    }
+
+    // --- ROW 3C (z = 40): Rua, Bares, Discoteca & Iluminação ---
+    const rC = 40;
+    // 15. Candeeiro de Sódio Avenida + Feixe Volumétrico
+    {
+      const x = -15, z = rC;
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e222a, metalness: 0.72, roughness: 0.35 });
+      const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffc366 });
+      const beamMat = new THREE.MeshBasicMaterial({ color: 0xffa445, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+      const g = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 6.2, 8), poleMat); pole.position.y = 3.1; g.add(pole);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.1, 0.1), poleMat); arm.position.set(0.75, 6.05, 0); g.add(arm);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), bulbMat); bulb.position.set(1.4, 5.92, 0); g.add(bulb);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(2.8, 5.8, 14, 1, true), beamMat); cone.position.set(1.4, 3.0, 0); g.add(cone);
+      g.position.set(x, 0.02, z); scene.add(g);
+      registerObj(x, z, "Candeeiro de Sódio GTA", "Av. da República · Feixe Volumétrico", "Poste metálico com lâmpada âmbar de sódio e cone de luz aditivo PS2.");
+    }
+    // 16. Holofote de Estúdio (Mini-Blender)
+    {
+      const x = -22, z = rC;
+      const g = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 4.0, 8), new THREE.MeshStandardMaterial({ color: 0x22262e, metalness: 0.6 })); pole.position.y = 2.0; g.add(pole);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.35, 0.45), new THREE.MeshStandardMaterial({ color: 0x16181f, emissive: 0xffffff, emissiveIntensity: 0.6 })); head.position.y = 4.1; g.add(head);
+      g.position.set(x, 0.02, z); scene.add(g);
+      registerObj(x, z, "Holofote de Estúdio", "Mini-Blender · Spawn de Luz", "Holofote branco de alta potência criável via F10 / Assistente IA.");
+    }
+    // 17. Árvore da Avenida (Folhagem Real)
+    {
+      const x = -29, z = rC;
+      const trunkMat = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 1, 3, { color: 0x5c4635, roughness: 0.95 });
+      const leafMat = new THREE.MeshStandardMaterial({ map: loadImgTex(PBR_BASE + "arbaro_tree_broad_leaved.png", 1, 1, true), transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.85 });
+      const tg = new THREE.Group();
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 3.6, 8), trunkMat); tr.position.y = 1.8; tg.add(tr);
+      for (let a = 0; a < 3; a++) {
+        const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), leafMat); pl.position.y = 4.5; pl.rotation.y = (a * Math.PI) / 3; tg.add(pl);
+      }
+      tg.position.set(x, 0.02, z); scene.add(tg);
+      addCollider(x - 0.35, x + 0.35, z - 0.35, z + 0.35, 0, 4);
+      registerObj(x, z, "Árvore Real Avenida", "arbaro_tree_broad_leaved.png", "Árvore com textura fotográfica de folhagem e tronco PBR Wood026.");
+    }
+    // 18. Árvore Cónica (Variante Mini-Blender)
+    {
+      const x = -36, z = rC;
+      const m = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.6, 10), new THREE.MeshStandardMaterial({ color: 0x2f6b3c, roughness: 0.78 }));
+      m.position.set(x, 1.82, z); scene.add(m);
+      registerObj(x, z, "Árvore Cónica (Variante)", "Mini-Blender · Spawn Rápido", "Variante estilizada criada pelo comando «arvore» do Mini-Blender.");
+    }
+    // 19. Mesa Esplanada Music Box
+    {
+      const x = -43, z = rC;
+      const tMat = new THREE.MeshStandardMaterial({ color: 0x22252c, metalness: 0.65, roughness: 0.35 });
+      const uMat = makePBR(PBR_BASE + "Fabric032_Color.jpg", PBR_BASE + "Fabric032_Normal.jpg", 2, 2, { color: 0x8f1d22 });
+      const g = new THREE.Group();
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.06, 14), tMat); top.position.y = 0.78; g.add(top);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 0.78, 8), tMat); leg.position.y = 0.39; g.add(leg);
+      const umb = new THREE.Mesh(new THREE.ConeGeometry(1.35, 0.45, 12), uMat); umb.position.y = 2.45; g.add(umb);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), tMat); pole.position.y = 1.2; g.add(pole);
+      g.position.set(x, 0.02, z); scene.add(g);
+      addCollider(x - 0.65, x + 0.65, z - 0.65, z + 0.65, 0, 2.5);
+      registerObj(x, z, "Mesa Esplanada Music Box", "Bar Music Box · Chapéu Bordô", "Mesa metálica de esplanada com guarda-sol em tecido bordô Fabric032.");
+    }
+    // 20. Balcão Music Box
+    {
+      const x = -50, z = rC;
+      addBox(3.6, 1.15, 1.0, makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 3, 1, { color: 0x4d2e1e }), x, 0.6, z, true, true);
+      registerObj(x, z, "Balcão Bar Music Box", "Missão 1 · Interior Bar", "Balcão em madeira escura onde está o Gerente do Music Box.");
+    }
+    // 21. Banco de Calçada
+    {
+      const x = -57, z = rC;
+      addBox(1.8, 0.55, 0.65, woodReal, x, 0.3, z, true, true);
+      addBox(1.8, 0.45, 0.12, darkTrim, x, 0.72, z + 0.28, false, false);
+      registerObj(x, z, "Banco de Calçada", "Mobiliário Urbano · Mini-Blender", "Banco de passeio da Avenida da República.");
+    }
+    // 22. Palco + Mesa DJ Néon Rosa + Pista Xadrez (Elecuente)
+    {
+      const x = -64, z = rC;
+      const tL = new THREE.MeshStandardMaterial({ color: 0x261f35, roughness: 0.35, metalness: 0.25 });
+      const tD = new THREE.MeshStandardMaterial({ color: 0x0d0b14, roughness: 0.35, metalness: 0.25 });
+      for (let ix = 0; ix < 2; ix++) for (let iz = 0; iz < 2; iz++) {
+        const tl = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), (ix + iz) % 2 === 0 ? tL : tD);
+        tl.rotation.x = -Math.PI / 2; tl.position.set(x - 0.7 + ix * 1.4, 0.04, z - 0.7 + iz * 1.4); scene.add(tl);
+      }
+      addBox(3.2, 0.5, 2.2, new THREE.MeshStandardMaterial({ color: 0x1a1626, roughness: 0.5 }), x, 0.26, z + 0.6, false, false);
+      addBox(2.4, 1.0, 0.85, new THREE.MeshStandardMaterial({ color: 0x0d0e14, emissive: 0xec4899, emissiveIntensity: 0.75 }), x, 1.0, z + 0.5, true, true);
+      registerObj(x, z, "Palco DJ + Pista Elecuente", "Missão 2 · 5 Pistas Guitar Hero", "Palco da Discoteca Elecuente, mesa DJ com brilho rosa e pavimento xadrez.");
+    }
+
+    // --- ROW 3D (z = 53): 5 Néons, Portão Garagem, Câmara Cinema, Estátua Saldanha, Passadeira, Marcadores ---
+    const rD = 53;
+    // 23. Todas as 5 Variantes de Néons dos Bares
+    {
+      const x = -16, z = rD;
+      const neons = [
+        { c: 0xff6b35, y: 0.6 }, // Music Box
+        { c: 0xc850ff, y: 1.2 }, // Elecuente
+        { c: 0xf2b705, y: 1.8 }, // Café Saldanha
+        { c: 0x38bdf8, y: 2.4 }, // Taberna da República
+        { c: 0x2ed573, y: 3.0 }  // Bar do Arco
+      ];
+      addBox(3.6, 3.4, 0.25, new THREE.MeshStandardMaterial({ color: 0x15171e }), x, 1.72, z + 0.2, true, true);
+      neons.forEach(n => addBox(3.1, 0.36, 0.16, new THREE.MeshBasicMaterial({ color: n.c }), x, n.y, z, false, false));
+      registerObj(x, z, "5 Variantes de Néon", "Music Box · Elecuente · 3 Bares", "Laranja (Music Box), Roxo (Elecuente), Ouro (Café Saldanha), Azul (Taberna) e Verde (Bar do Arco).");
+    }
+    // 24. Portão Automático de Garagem (INTERATIVO COM TECLA E!)
+    {
+      const x = -25, z = rD;
+      const conc = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 2, 2, { color: 0x565b66 });
+      addBox(0.4, 4.1, 0.5, conc, x - 2.3, 2.05, z, true, true);
+      addBox(0.4, 4.1, 0.5, conc, x + 2.3, 2.05, z, true, true);
+      addBox(5.0, 0.5, 0.5, conc, x, 4.1, z, false, true);
+      const doorMat = makePBR(PBR_BASE + "DE20F1GarageDoor00001.jpg", PBR_BASE + "CorrugatedSteel005_Normal.jpg", 1, 1, { metalness: 0.5, roughness: 0.45 });
+      garageDoorMesh = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.6, 0.22), doorMat);
+      garageDoorMesh.position.set(x, 1.82, z);
+      scene.add(garageDoorMesh);
+      cameraWallMeshes.push(garageDoorMesh);
+      registerObj(x, z, "Portão Automático Garagem", "Missão 3 · [Tecla E Abrir/Fechar]", "Textura fotográfica real DE20F1GarageDoor00001 + normal CorrugatedSteel005.");
+    }
+    // 25. Câmara de Cinema em Tripé + Halo Amarelo
+    {
+      const x = -34, z = rD;
+      const camMat = new THREE.MeshStandardMaterial({ color: 0x16171d, metalness: 0.75, roughness: 0.3 });
+      addBox(0.45, 0.32, 0.65, camMat, x, 1.55, z, false, false);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.42, 1.45, 6), camMat); tr.position.set(x, 0.72, z); scene.add(tr);
+      const halo = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.72, 32), new THREE.MeshBasicMaterial({ color: 0xf2b705, side: THREE.DoubleSide }));
+      halo.rotation.x = -Math.PI / 2; halo.position.set(x, 0.05, z); scene.add(halo);
+      registerObj(x, z, "Câmara Cinema + Halo", "Garagem Videoclip · Missão 3", "Câmara de rodagem sobre tripé e anel luminoso de estacionamento.");
+    }
+    // 26. Estátua & Pedestal Praça Duque de Saldanha (Escala 0.45x para inspeção)
+    {
+      const x = -43, z = rD;
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 4.0, 16), marbleStone); ped.position.set(x, 2.02, z); scene.add(ped);
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 1.8, 12), new THREE.MeshStandardMaterial({ color: 0x3b4a42, metalness: 0.65, roughness: 0.35 }));
+      st.position.set(x, 4.9, z); scene.add(st);
+      addCollider(x - 1.5, x + 1.5, z - 1.5, z + 1.5, 0, 5.5);
+      cameraWallMeshes.push(ped);
+      registerObj(x, z, "Monumento Duque Saldanha", "Rotunda z=72 · Mármore + Bronze", "Pedestal em Marble001 e estátua em bronze oxidado (escala de exposição).");
+    }
+    // 27. Passadeira Zebra Fotográfica
+    {
+      const x = -51, z = rD;
+      const zMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 2.8), new THREE.MeshBasicMaterial({ map: loadImgTex(PBR_BASE + "road_marking_crossing.png", 3, 1, true), transparent: true }));
+      zMesh.rotation.x = -Math.PI / 2; zMesh.position.set(x, 0.05, z); scene.add(zMesh);
+      registerObj(x, z, "Passadeira Fotográfica", "road_marking_crossing.png", "Marcação rodoviária usada nos cruzamentos da Avenida da República.");
+    }
+    // 28. Marcador Cilindro Azul de Missão GTA
+    {
+      const x = -58, z = rD;
+      const canvas = document.createElement("canvas");
+      canvas.width = 64; canvas.height = 128;
+      const c = canvas.getContext("2d");
+      const grad = c.createLinearGradient(0, 128, 0, 0);
+      grad.addColorStop(0.0, "rgba(30, 165, 255, 0.92)");
+      grad.addColorStop(0.45, "rgba(56, 189, 248, 0.45)");
+      grad.addColorStop(1.0, "rgba(56, 189, 248, 0.0)");
+      c.fillStyle = grad; c.fillRect(0, 0, 64, 128);
+      blueCylinderMarker = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.1, 1.1, 1.85, 28, 1, true),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
+      );
+      blueCylinderMarker.position.set(x, 0.95, z);
+      scene.add(blueCylinderMarker);
+      registerObj(x, z, "Marcador Azul Missão", "Trigger GTA · Início de Missão", "Cilindro holográfico pulsante que assinala pontos de início de missão.");
+    }
+    // 29. Seta Vermelha Rotativa 3D
+    {
+      const x = -64, z = rD;
+      const g = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({ color: 0xff2e44 });
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.56, 8), mat); cone.rotation.x = Math.PI; cone.position.y = -0.16; g.add(cone);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.36, 8), mat); stem.position.y = 0.26; g.add(stem);
+      g.position.set(x, 1.8, z); scene.add(g);
+      redArrowMesh = g;
+      registerObj(x, z, "Seta Vermelha 3D", "Marcador Interativo · Piano & Palco", "Indicador flutuante acima de objetos interativos importantes.");
+    }
+  }
+
+  // ---------- ZONA 4: TODAS AS 26 FACHADAS, PAREDES & MATERIAIS PBR ----------
+  function buildAllMaterialsZone() {
+    const row1 = [
+      { name: "Fachada Lisboa 0",     sub: "facade_0 + normal + emissão", c: TEX_BASE + "facade_0.png", n: TEX_BASE + "facade_0_normal.png", e: TEX_BASE + "facade_0_emission.png" },
+      { name: "Fachada Lisboa 1",     sub: "facade_1 + normal + emissão", c: TEX_BASE + "facade_1.png", n: TEX_BASE + "facade_1_normal.png", e: TEX_BASE + "facade_1_emission.png" },
+      { name: "Fachada Lisboa 2",     sub: "facade_2 + normal + emissão", c: TEX_BASE + "facade_2.png", n: TEX_BASE + "facade_2_normal.png", e: TEX_BASE + "facade_2_emission.png" },
+      { name: "Fachada Lisboa 3",     sub: "facade_3 + normal + emissão", c: TEX_BASE + "facade_3.png", n: TEX_BASE + "facade_3_normal.png", e: TEX_BASE + "facade_3_emission.png" },
+      { name: "Fachada CC0 005",      sub: "Facade005_Color + Normal",    c: PBR_BASE + "Facade005_Color.jpg", n: PBR_BASE + "Facade005_Normal.jpg" },
+      { name: "Fachada Transp. 005",  sub: "Facade005_Color_Transparent", c: PBR_BASE + "Facade005_Color_Transparent.png", n: PBR_BASE + "Facade005_Normal.jpg", tr: true },
+      { name: "Tijolo Music Box",     sub: "Bricks029 PBR",               c: PBR_BASE + "Bricks029_Color.jpg", n: PBR_BASE + "Bricks029_Normal.jpg" },
+      { name: "Betão Garagem",        sub: "Concrete034 PBR",             c: PBR_BASE + "Concrete034_Color.jpg", n: PBR_BASE + "Concrete034_Normal.jpg" },
+      { name: "Aço Ondulado",         sub: "CorrugatedSteel005 PBR",      c: PBR_BASE + "CorrugatedSteel005_Color.jpg", n: PBR_BASE + "CorrugatedSteel005_Normal.jpg", met: 0.65, rough: 0.4 },
+      { name: "Portão Garagem Real",  sub: "DE20F1GarageDoor00001.jpg",   c: PBR_BASE + "DE20F1GarageDoor00001.jpg", n: PBR_BASE + "CorrugatedSteel005_Normal.jpg" },
+      { name: "Estuque Liso Lisboa",  sub: "plaster_plain + normal",      c: TEX_BASE + "plaster_plain.png", n: TEX_BASE + "plaster_plain_normal.png" },
+      { name: "Azulejo Azul Lisboa",  sub: "azulejo_blue + normal",       c: TEX_BASE + "azulejo_blue.png", n: TEX_BASE + "azulejo_blue_normal.png", rough: 0.35 },
+      { name: "Mármore Saldanha",     sub: "Marble001 PBR",               c: PBR_BASE + "Marble001_Color.jpg", n: PBR_BASE + "Marble001_Normal.jpg", rough: 0.32 }
+    ];
+
+    const row2 = [
+      { name: "Mosaico Cozinha",      sub: "Tiles036 PBR",                c: PBR_BASE + "Tiles036_Color.jpg", n: PBR_BASE + "Tiles036_Normal.jpg", rough: 0.48 },
+      { name: "Madeira PBR Wood026",  sub: "Wood026 (Taco & Mobília)",    c: PBR_BASE + "Wood026_Color.jpg", n: PBR_BASE + "Wood026_Normal.jpg", rough: 0.52 },
+      { name: "Taco Madeira Lisboa",  sub: "wood_floor + normal",         c: TEX_BASE + "wood_floor.png", n: TEX_BASE + "wood_floor_normal.png" },
+      { name: "Porta Madeira Lisboa", sub: "wood_door + normal",          c: TEX_BASE + "wood_door.png", n: TEX_BASE + "wood_door_normal.png" },
+      { name: "Tecido PBR 023",       sub: "Fabric023 (Sofá & Camas)",    c: PBR_BASE + "Fabric023_Color.jpg", n: PBR_BASE + "Fabric023_Normal.jpg", rough: 0.9 },
+      { name: "Tecido PBR 032",       sub: "Fabric032 (Tapete & Espl.)",  c: PBR_BASE + "Fabric032_Color.jpg", n: PBR_BASE + "Fabric032_Normal.jpg", rough: 0.9 },
+      { name: "Asfalto CC0 010",      sub: "Asphalt010 (Avenida)",        c: PBR_BASE + "Asphalt010_Color.png", n: PBR_BASE + "Asphalt010_Normal.jpg", rough: 0.65 },
+      { name: "Asfalto Rua Lisboa",   sub: "street_asphalt + normal",     c: TEX_BASE + "street_asphalt.png", n: TEX_BASE + "street_asphalt_normal.png" },
+      { name: "Calçada Portuguesa",   sub: "calcada_lisbon + normal",     c: TEX_BASE + "calcada_lisbon.png", n: TEX_BASE + "calcada_lisbon_normal.png" },
+      { name: "Pavimento Rosa",       sub: "pink_paving + normal",        c: TEX_BASE + "pink_paving.png", n: TEX_BASE + "pink_paving_normal.png" },
+      { name: "Telha CC0 003",        sub: "RoofingTiles003 PBR",         c: PBR_BASE + "RoofingTiles003_Color.jpg", n: PBR_BASE + "RoofingTiles003_Normal.jpg" },
+      { name: "Telhado Terracota",    sub: "roof_terracotta + normal",    c: TEX_BASE + "roof_terracotta.png", n: TEX_BASE + "roof_terracotta_normal.png" },
+      { name: "Água Oceânica Tejo",   sub: "P1140080E_Water.jpg",         c: PBR_BASE + "P1140080E_Water.jpg", n: null, rough: 0.22, met: 0.55 }
+    ];
+
+    const placeRow = (items, zPos, rotPlaque) => {
+      items.forEach((it, idx) => {
+        const x = -48 + idx * 8;
+        const mat = makePBR(it.c, it.n, 1, 1, {
+          emissiveMap: it.e || null,
+          roughness: it.rough !== undefined ? it.rough : 0.78,
+          metalness: it.met !== undefined ? it.met : 0.08,
+          transparent: !!it.tr
+        });
+        addBox(3.4, 3.4, 0.36, mat, x, 1.72, zPos, true, true);
+        placePlaque(x, zPos + (rotPlaque === Math.PI ? -1.4 : 1.4), rotPlaque, it.name, it.sub, "#38bdf8", 2.0);
+        exhibits.push({ x, z: zPos, tag: "ZONA 4 · MATERIAL PBR / FACHADA", name: it.name, meta: `${it.sub} — Alterna [L] Dia/Noite para ver emissão e relevo normal.` });
+      });
+    };
+
+    placeRow(row1, 64.5, Math.PI);
+    placeRow(row2, 74.5, 0);
+  }
+
+  // ---------- NORMALIZAÇÃO & CARREGAMENTO DE MODELOS 3D ----------
+  function smoothAndNormalize(root, targetHeight, isVehicle = false, targetLen = 4.2, frontRotY = 0) {
+    root.traverse(ch => {
+      if (ch.isMesh) {
+        ch.castShadow = true;
+        ch.receiveShadow = true;
+        const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+        mats.forEach(m => {
+          if (!m) return;
+          if (m.map) {
+            m.map.magFilter = THREE.LinearFilter;
+            m.map.minFilter = THREE.LinearMipmapLinearFilter;
+            m.map.anisotropy = 8;
+            m.map.needsUpdate = true;
+          }
+          if (m.roughness !== undefined) m.roughness = isVehicle ? Math.min(0.42, m.roughness) : Math.max(0.5, m.roughness);
+        });
+      }
+    });
+
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const wrap = new THREE.Group();
+    wrap.add(root);
+
+    if (isVehicle) {
+      const maxD = Math.max(size.x, size.y, size.z) || 1;
+      root.scale.multiplyScalar(targetLen / maxD);
+      if (size.x > size.z * 1.15) root.rotation.y += Math.PI / 2;
+      if (frontRotY) root.rotation.y += frontRotY;
+      root.updateMatrixWorld(true);
+      const box2 = new THREE.Box3().setFromObject(root);
+      const center = new THREE.Vector3();
+      box2.getCenter(center);
+      root.position.set(-center.x, -box2.min.y, -center.z);
+    } else {
+      const h = size.y || 1.8;
+      root.scale.multiplyScalar(targetHeight / h);
+      root.updateMatrixWorld(true);
+      const box2 = new THREE.Box3().setFromObject(root);
+      const center = new THREE.Vector3();
+      box2.getCenter(center);
+      root.position.set(-center.x, -box2.min.y, -center.z);
+    }
+    return wrap;
+  }
+
+  function loadGLTFAsync(url) {
+    return new Promise(resolve => {
+      gltfLoader.load(url, gltf => resolve(gltf), undefined, () => resolve(null));
+    });
+  }
+
+  // ---------- ZONA 1: TODOS OS 23 VEÍCULOS E VARIANTES ----------
+  function tintVehicleModel(clone, hex, isTaxi = false) {
+    if (!hex && !isTaxi) return;
+    clone.traverse(ch => {
+      if (ch.isMesh && ch.material) {
+        ch.material = ch.material.clone();
+        const nm = (ch.name + " " + (ch.material.name || "")).toLowerCase();
+        if (isTaxi) {
+          if (nm.includes("roof") || nm.includes("top") || nm.includes("cabin")) {
+            ch.material.color?.set("#178048");
+          } else if (!nm.includes("wheel") && !nm.includes("tire") && !nm.includes("glass") && !nm.includes("window") && !nm.includes("light")) {
+            ch.material.color?.set("#14161b");
+          }
+        } else if (hex && !nm.includes("wheel") && !nm.includes("tire") && !nm.includes("glass") && !nm.includes("window") && !nm.includes("light") && !nm.includes("chrome")) {
+          if (ch.material.color) ch.material.color.lerp(new THREE.Color(hex), 0.72);
+        }
+      }
+    });
+  }
+
+  function buildAllVehiclesZone() {
+    const carRow = [
+      { kind: "monza", name: "Monza SL/E 84 (Original)",      sub: "monza_sle_84_low_poly.glb",  colorHex: null },
+      { kind: "monza", name: "Monza SL/E 84 (Azul Noite)",    sub: "Variante #294f7a",           colorHex: "#294f7a" },
+      { kind: "monza", name: "Monza SL/E 84 (Bordô Nero)",    sub: "Variante #8b1e24",           colorHex: "#8b1e24" },
+      { kind: "taxi",  name: "Táxi Lisboa (Preto & Verde)",   sub: "car_blender.glb + Sinal",    colorHex: "#14161b" },
+      { kind: "carB",  name: "Carro Blender (Original 36m)",  sub: "car_blender.glb",            colorHex: null },
+      { kind: "carB",  name: "Carro Blender (Ouro Saldanha)", sub: "Variante #f2b705",           colorHex: "#f2b705" },
+      { kind: "sedan", name: "Sedan Urbano (Original)",       sub: "car.gltf",                   colorHex: null },
+      { kind: "sedan", name: "Sedan Urbano (Prata)",          sub: "Variante #9aa3b2",           colorHex: "#9aa3b2" },
+      { kind: "coupe", name: "Hatchback (Original)",          sub: "car_hatchback.gltf",         colorHex: null },
+      { kind: "coupe", name: "Hatchback Saldanha (Verm.)",    sub: "Variante #b92b27",           colorHex: "#b92b27" },
+      { kind: "coupe", name: "Hatchback Coupe (Ouro)",        sub: "Variante #d49a1a",           colorHex: "#d49a1a" }
+    ];
+
+    const twoWheelRow = [
+      { kind: "mota",      name: "Mota Blender (Original)",  sub: "motorbike_blender.glb",  colorHex: null },
+      { kind: "mota",      name: "Mota Urbana Vermelha",     sub: "Variante #dc2626",       colorHex: "#dc2626" },
+      { kind: "mota",      name: "Mota Café Racer Preta",    sub: "Variante #1e293b",       colorHex: "#1e293b" },
+      { kind: "mota",      name: "Mota Desportiva Azul",     sub: "Variante #2563eb",       colorHex: "#2563eb" },
+      { kind: "mota",      name: "Mota Amarela",             sub: "Variante #eab308",       colorHex: "#eab308" },
+      { kind: "bicicleta", name: "Bicicleta (Original)",     sub: "bicycle_blender.glb",    colorHex: null },
+      { kind: "bicicleta", name: "Bicicleta Lisboa Verde",   sub: "Variante #16a34a",       colorHex: "#16a34a" },
+      { kind: "bicicleta", name: "Bicicleta Urbana Azul",    sub: "Variante #0ea5e9",       colorHex: "#0ea5e9" },
+      { kind: "trotinete", name: "Trotinete (Original)",     sub: "scooter_blender.glb",    colorHex: null },
+      { kind: "trotinete", name: "Trotinete Verde-Água",     sub: "Variante #2dd4bf",       colorHex: "#2dd4bf" },
+      { kind: "trotinete", name: "Trotinete Branca",         sub: "Variante #f8fafc",       colorHex: "#f8fafc" },
+      { kind: "trotinete", name: "Trotinete Laranja",        sub: "Variante #fb923c",       colorHex: "#fb923c" }
+    ];
+
+    const bayLineMat = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
+
+    const spawnBayVehicle = (spec, x, z, bayW, bayD) => {
+      // Marcação de baía de estacionamento no chão
+      const lineL = new THREE.Mesh(new THREE.PlaneGeometry(0.12, bayD), bayLineMat);
+      lineL.rotation.x = -Math.PI / 2; lineL.position.set(x - bayW / 2, 0.03, z); scene.add(lineL);
+      const lineR = lineL.clone(); lineR.position.x = x + bayW / 2; scene.add(lineR);
+
+      const g = new THREE.Group();
+      const bodyHolder = new THREE.Group();
+      g.add(bodyHolder);
+
+      let tpl = null;
+      if (spec.kind === "monza") tpl = templates.monza;
+      else if (spec.kind === "taxi" || spec.kind === "carB") tpl = templates.carBlender || templates.monza;
+      else if (spec.kind === "sedan") tpl = templates.carSedan || templates.carBlender;
+      else if (spec.kind === "coupe") tpl = templates.carHatch || templates.carBlender;
+      else if (spec.kind === "mota") tpl = templates.motorbike;
+      else if (spec.kind === "bicicleta") tpl = templates.bicycle;
+      else if (spec.kind === "trotinete") tpl = templates.scooter;
+
+      if (tpl) {
+        const clone = tpl.clone(true);
+        tintVehicleModel(clone, spec.colorHex, spec.kind === "taxi");
+        bodyHolder.add(clone);
+        if (spec.kind === "taxi") {
+          const sign = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.2, 0.24), new THREE.MeshBasicMaterial({ color: 0xf2b705 }));
+          sign.position.set(0, 1.56, 0);
+          bodyHolder.add(sign);
+        }
+      }
+
+      g.position.set(x, 0.04, z);
+      g.rotation.y = 0; // Frente virada para o visitante (+Z)
+      scene.add(g);
+
+      const isTwo = (spec.kind === "mota" || spec.kind === "bicicleta" || spec.kind === "trotinete");
+      const v = {
+        name: spec.name,
+        sub: spec.sub,
+        kind: spec.kind,
+        group: g,
+        bodyHolder,
+        pos: g.position,
+        homeX: x,
+        homeZ: z,
+        yaw: 0,
+        speed: 0,
+        roll: 0,
+        pitch: 0,
+        maxSpeed: spec.kind === "trotinete" ? 11 : spec.kind === "bicicleta" ? 14 : spec.kind === "mota" ? 29 : 27,
+        accel: isTwo ? 14.5 : 13.0,
+        radius: isTwo ? 0.9 : 1.95
+      };
+      vehicles.push(v);
+
+      placePlaque(x, z + (isTwo ? 2.4 : 3.4), 0, spec.name, spec.sub, "#f2b705", isTwo ? 1.85 : 2.25);
+      exhibits.push({ x, z, tag: "ZONA 1 · VEÍCULO CONDUZÍVEL [F]", name: spec.name, meta: `${spec.sub} — Carrega em [F] para conduzir na pista oval!` });
+    };
+
+    carRow.forEach((sp, i) => spawnBayVehicle(sp, -45 + i * 9, -16, 4.2, 6.0));
+    twoWheelRow.forEach((sp, i) => spawnBayVehicle(sp, -44 + i * 8, -33, 2.6, 3.8));
+  }
+
+  // ---------- ZONA 2: TODOS OS 43 PERSONAGENS & VARIANTES ----------
+  function stripRootMotionClips(clips) {
+    return (clips || []).map(cl => {
+      const c = cl.clone();
+      c.tracks = c.tracks.filter(tr => {
+        const nm = (tr.name || "").toLowerCase();
+        return !(nm.endsWith(".position") && (nm.includes("emmet_rig") || nm.includes("armature") || nm.startsWith("root.")));
+      });
+      return c;
+    });
+  }
+
+  function instantiateCharacter(modelKey, tintHex = null, height = 1.8, volX = 1.0, volZ = 1.0, tintStrength = 0.34) {
+    let src = null;
+    // Padronizar TODOS os modelos com frente local em +Z:
+    // • emmet_andar, emmet_rigged, gta_sa_emmet, gta_sa_denise_robinson -> frente nativa = +Z (0)
+    // • person_00..19 -> frente nativa = -Z (Math.PI para alinhar a +Z)
+    let facingOffset = 0;
+    if (modelKey === "emmet") { src = templates.emmet; facingOffset = 0; }
+    else if (modelKey === "emmetRigged") { src = templates.emmetRigged; facingOffset = 0; }
+    else if (modelKey === "emmetStatic") { src = templates.emmetStatic; facingOffset = 0; }
+    else if (modelKey === "denise") { src = templates.denise; facingOffset = 0; }
+    else if (templates.persons[modelKey]) { src = templates.persons[modelKey]; facingOffset = Math.PI; }
+
+    if (!src) {
+      const fb = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, height, 10), new THREE.MeshStandardMaterial({ color: 0xec4899 }));
+      fb.position.y = height / 2;
+      return { root: fb, mixer: null, actions: {}, activeAction: null, armatureNode: null, facingOffset: 0 };
+    }
+
+    const cloned = (THREE.SkeletonUtils && src.clips.length > 0)
+      ? THREE.SkeletonUtils.clone(src.scene)
+      : src.scene.clone(true);
+
+    let armatureNode = null;
+    cloned.traverse(ch => {
+      const nm = (ch.name || "").toLowerCase();
+      if (nm.includes("emmet_rig") || nm.includes("armature")) {
+        armatureNode = ch;
+        ch.position.x = 0;
+        ch.position.z = 0;
+      }
+      if (ch.isMesh) {
+        ch.castShadow = false;
+        ch.receiveShadow = true;
+        if (ch.material) {
+          ch.material = ch.material.clone();
+          if (ch.material.map) {
+            ch.material.map.magFilter = THREE.LinearFilter;
+            ch.material.map.minFilter = THREE.LinearMipmapLinearFilter;
+            ch.material.map.anisotropy = 8;
+            ch.material.map.needsUpdate = true;
+          }
+          if (tintHex && ch.material.color) {
+            ch.material.color.lerp(new THREE.Color(tintHex), tintStrength);
+          }
+          if (ch.material.roughness !== undefined) ch.material.roughness = 0.6;
+        }
+      }
+    });
+
+    const wrap = smoothAndNormalize(cloned, height, false);
+    wrap.scale.set(volX, 1.0, volZ);
+    wrap.rotation.y = facingOffset;
+    // poseHolder neutro orientado a +Z para que bodyPitch/bodyRoll inclinem sempre na direção frontal certa!
+    const poseHolder = new THREE.Group();
+    poseHolder.add(wrap);
+
+    let mixer = null;
+    const actions = {};
+    let activeAction = null;
+    // Capturar rig esquelético na pose neutra (antes do mixer alterar os ossos!) para camadas procedurais GTA
+    const hasMultiClips = src.clips.some(cl => {
+      const k = (cl.name || "").toLowerCase();
+      return k === "idle" || k === "run";
+    });
+    const rig = window.GTALocomotion
+      ? window.GTALocomotion.captureRigThree(cloned, facingOffset, !hasMultiClips)
+      : null;
+
+    if (src.clips.length > 0) {
+      const cleanClips = stripRootMotionClips(src.clips);
+      mixer = new THREE.AnimationMixer(cloned);
+      cleanClips.forEach(cl => {
+        const key = (cl.name || "anim").toLowerCase();
+        actions[key] = mixer.clipAction(cl);
+      });
+      activeAction = actions["walk"] || actions["01_andar"] || Object.values(actions)[0];
+      if (activeAction) activeAction.play();
+    }
+    return { root: poseHolder, mixer, actions, activeAction, armatureNode, facingOffset, rig };
+  }
+
+  function applyCharAnimMode(entry, modeId) {
+    if (!entry.mixer || !entry.actions) return;
+    const keysList = Object.keys(entry.actions);
+    if (!keysList.length) return;
+    let chosen = null;
+    if (modeId === "idle") {
+      chosen = entry.actions["idle"] || null;
+      if (!chosen) {
+        // Para emmet_andar que só tem 1 clip: pausar na pose neutra
+        const first = entry.actions[keysList[0]];
+        if (entry.activeAction && entry.activeAction !== first) entry.activeAction.stop();
+        first.play();
+        first.timeScale = 0;
+        entry.activeAction = first;
+        return;
+      }
+    } else if (modeId === "walk") {
+      chosen = entry.actions["walk"] || entry.actions["01_andar"] || entry.actions[keysList[0]];
+    } else if (modeId === "run") {
+      chosen = entry.actions["run"] || entry.actions["walk"] || entry.actions[keysList[0]];
+    } else if (modeId === "dance") {
+      chosen = entry.actions["dance"] || entry.actions["talk"] || entry.actions[keysList[0]];
+    }
+    if (chosen) {
+      if (entry.activeAction && entry.activeAction !== chosen) entry.activeAction.stop();
+      chosen.reset().play();
+      chosen.timeScale = (modeId === "run" && !entry.actions["run"]) ? 1.75 : (modeId === "dance" && !entry.actions["dance"] ? 1.35 : 1.0);
+      entry.activeAction = chosen;
+    }
+  }
+
+  function addCharacterShowcase(spec, x, z) {
+    // Pedestal circular limpo
+    const plinth = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 1.05, 0.1, 20),
+      new THREE.MeshStandardMaterial({ color: 0x1b1e28, metalness: 0.4, roughness: 0.6 })
+    );
+    plinth.position.set(x, 0.05, z);
+    scene.add(plinth);
+    const rim = new THREE.Mesh(
+      new THREE.RingGeometry(0.92, 1.04, 24),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(spec.accent || "#ec4899"), side: THREE.DoubleSide })
+    );
+    rim.rotation.x = -Math.PI / 2;
+    rim.position.set(x, 0.11, z);
+    scene.add(rim);
+
+    const g = new THREE.Group();
+    g.position.set(x, 0.1, z);
+    // Agora TODOS os 43 modelos têm frente +Z -> Math.PI aponta TODOS de frente para o corredor (-Z)!
+    g.rotation.y = Math.PI;
+    scene.add(g);
+
+    const inst = instantiateCharacter(spec.modelKey, spec.tintHex, spec.height || 1.8, spec.volX || 1.0, spec.volZ || 1.0, spec.tintStrength || 0.34);
+    g.add(inst.root);
+    if (inst.mixer) animatedMixers.push({ mixer: inst.mixer, armatureNode: inst.armatureNode, x, z });
+
+    const entry = {
+      ...spec,
+      x, z,
+      group: g,
+      root: inst.root,
+      mixer: inst.mixer,
+      actions: inst.actions,
+      activeAction: inst.activeAction,
+      facingOffset: inst.facingOffset
+    };
+    applyCharAnimMode(entry, ANIM_MODES[state.animIdx].id);
+    displayChars.push(entry);
+
+    placePlaque(x, z - 1.55, Math.PI, spec.name, spec.sub, spec.accent || "#ec4899", 1.85);
+    exhibits.push({ x, z, tag: "ZONA 2 · PERSONAGEM [E PARA JOGAR]", name: spec.name, meta: `${spec.sub} — Carrega em [E] para controlar este personagem!` });
+  }
+
+  function buildGTACharactersRows() {
+    const MP = window.NPCVariants.MISSION_PROFILES;
+    // ROW 2A (z = 13): 16 modelos reais GTA San Andreas 100% intercalados (Homem · Mulher · Homem · Mulher)
+    const gtaRow = [
+      { name: "Nero Dancho (Emmet)",    sub: "Homem · emmet_andar.glb · 1.82m",      modelKey: "emmet",       tintHex: null,      height: 1.82, volX: 1.00, volZ: 1.00, accent: "#C7332E" },
+      { name: "DJ Samuka (Denise)",     sub: "Mulher · Protagonista Rosa · 1.76m",   modelKey: "denise",      tintHex: "#EC4899", height: 1.76, volX: 1.00, volZ: 1.00, accent: "#EC4899" },
+      { name: "Delyk Desosa (Emmet)",   sub: "Homem · emmet_andar.glb · #2980AD",    modelKey: "emmet",       tintHex: "#2980AD", height: 1.82, volX: 1.00, volZ: 1.00, accent: "#2980AD" },
+      { name: "Denise · Amigo Esquina", sub: `Mulher · Missão 1 · ${MP.m1_start.label}`, modelKey: "denise",  tintHex: MP.m1_start.tint, tintStrength: MP.m1_start.tintStrength, height: MP.m1_start.height, volX: MP.m1_start.volX, volZ: MP.m1_start.volZ, accent: "#f9a8d4" },
+      { name: "Santana (Emmet)",        sub: "Homem · emmet_andar.glb · #338F52",    modelKey: "emmet",       tintHex: "#338F52", height: 1.82, volX: 1.00, volZ: 1.00, accent: "#338F52" },
+      { name: "Promotor da Noite",      sub: `Mulher · Missão 2 · ${MP.m2_promotor.label}`, modelKey: "denise", tintHex: MP.m2_promotor.tint, tintStrength: MP.m2_promotor.tintStrength, height: MP.m2_promotor.height, volX: MP.m2_promotor.volX, volZ: MP.m2_promotor.volZ, accent: "#c026d3" },
+      { name: "Gerente Music Box",      sub: `Homem · Missão 1 · ${MP.m1_gerente.label}`, modelKey: "emmet",  tintHex: MP.m1_gerente.tint, tintStrength: MP.m1_gerente.tintStrength, height: MP.m1_gerente.height, volX: MP.m1_gerente.volX, volZ: MP.m1_gerente.volZ, accent: "#f2b705" },
+      { name: "Denise Original GTA",    sub: "Mulher · gta_sa_denise_robinson.glb",  modelKey: "denise",      tintHex: null,      height: 1.76, volX: 1.00, volZ: 1.00, accent: "#f472b6" },
+      { name: "Porteiro Elecuente",     sub: `Homem · Missão 2 · ${MP.m2_porteiro.label}`, modelKey: "emmet", tintHex: MP.m2_porteiro.tint, tintStrength: MP.m2_porteiro.tintStrength, height: MP.m2_porteiro.height, volX: MP.m2_porteiro.volX, volZ: MP.m2_porteiro.volZ, accent: "#94a3b8" },
+      { name: "Bailarina Elecuente",    sub: "Mulher · Pista Néon · 1.68m",          modelKey: "denise",      tintHex: "#9b4dca", tintStrength: 0.48, height: 1.68, volX: 0.94, volZ: 0.96, accent: "#c084fc" },
+      { name: "Realizador Videoclip",   sub: `Homem · Missão 3 · ${MP.m3_realizador.label}`, modelKey: "emmet", tintHex: MP.m3_realizador.tint, tintStrength: MP.m3_realizador.tintStrength, height: MP.m3_realizador.height, volX: MP.m3_realizador.volX, volZ: MP.m3_realizador.volZ, accent: "#7a9e7e" },
+      { name: "Lisboeta Saldanha",      sub: "Mulher · Av. República · 1.73m",       modelKey: "denise",      tintHex: "#28a8a8", tintStrength: 0.46, height: 1.73, volX: 1.00, volZ: 1.00, accent: "#2dd4bf" },
+      { name: "Emmet Rigged Base",      sub: "Homem · emmet_rigged.glb · 1.82m",     modelKey: "emmetRigged", tintHex: null,      height: 1.82, volX: 1.00, volZ: 1.00, accent: "#f2b705" },
+      { name: "Lisboeta Music Box",     sub: "Mulher · Esplanada Noite · 1.77m",     modelKey: "denise",      tintHex: "#e0a82e", tintStrength: 0.45, height: 1.77, volX: 1.06, volZ: 1.04, accent: "#fbbf24" },
+      { name: "Emmet Estático GTA SA",  sub: "Homem · gta_sa_emmet.glb · 1.82m",     modelKey: "emmetStatic", tintHex: null,      height: 1.82, volX: 1.00, volZ: 1.00, accent: "#f2b705" },
+      { name: "Denise · Garagem Clip",  sub: "Mulher · Figuração Videoclip · 1.70m", modelKey: "denise",      tintHex: "#b84a62", tintStrength: 0.46, height: 1.70, volX: 0.98, volZ: 0.98, accent: "#fb7185" }
+    ];
+    gtaRow.forEach((sp, i) => addCharacterShowcase(sp, 13.0 + i * 3.45, 13));
+
+    // ROW 2B (z = 25): 12 Variantes explícitas de COR + VOLUME CORPORAL + ALTURA (Magro 1.56m até Gigante Largo 1.98m!)
+    window.NPCVariants.SHOWCASE_PEDS.forEach((sp, i) => {
+      addCharacterShowcase(sp, 14 + i * 4.2, 25);
+    });
+  }
+
+  async function loadCatalog20Characters() {
+    const loadEl = document.getElementById("sb-loading");
+    try {
+      const res = await fetch(CHAR_BASE + "catalog.json");
+      if (!res.ok) return;
+      const catalog = await res.json();
+      let done = 0;
+
+      // Carregar em lotes de 4 para manter 60 FPS durante o streaming!
+      for (let i = 0; i < catalog.length; i += 4) {
+        const batch = catalog.slice(i, i + 4);
+        await Promise.all(batch.map(async (item) => {
+          const idStr = String(item.id).padStart(2, "0");
+          const key = `person_${idStr}`;
+          const gltf = await loadGLTFAsync(`${CHAR_BASE}${key}.glb`);
+          if (gltf) {
+            templates.persons[key] = { scene: gltf.scene, clips: gltf.animations || [] };
+            // Intercalar 1-a-1 Homens (00..09) e Mulheres (10..19) nas duas filas (z=37 e z=49)!
+            const isFem = item.gender === "female" || item.id >= 10;
+            const localIdx = isFem ? (item.id - 10) : item.id; // 0..9 dentro do género
+            const isSecondRow = localIdx >= 5;
+            const col = (localIdx % 5) * 2 + (isFem ? 1 : 0); // H nas colunas pares (0,2,4,6,8), M nas ímpares (1,3,5,7,9)!
+            const x = 14 + col * 4.8;
+            const z = isSecondRow ? 49 : 37;
+            addCharacterShowcase({
+              name: `${item.name} (#${idStr})`,
+              sub: `${key}.glb · ${isFem ? "Mulher" : "Homem"} · ${item.style} · ${item.height}m`,
+              modelKey: key,
+              tintHex: null,
+              height: item.height || 1.76,
+              accent: isFem ? "#f472b6" : "#60a5fa"
+            }, x, z);
+          }
+          done++;
+          if (loadEl) loadEl.textContent = `Catálogo 20 personagens (.glb): ${done}/${catalog.length}...`;
+        }));
+      }
+    } catch (e) {
+      console.warn("Catálogo 20 aviso:", e);
+    } finally {
+      if (loadEl) loadEl.classList.add("hidden");
+    }
+  }
+
+  // ---------- JOGADOR (VESTIR QUALQUER PERSONAGEM COM TECLA E) ----------
+  function setPlayerCharacter(modelKey, tintHex, height, displayName, volX = 1.0, volZ = 1.0, tintStrength = 0.34) {
+    if (!player.group) {
+      player.group = new THREE.Group();
+      player.group.position.copy(player.pos);
+      scene.add(player.group);
+    }
+    if (player.model) {
+      player.group.remove(player.model);
+      player.model = null;
+    }
+    const inst = instantiateCharacter(modelKey, tintHex, height || 1.82, volX, volZ, tintStrength);
+    player.model = inst.root;
+    player.mixer = inst.mixer;
+    player.actions = inst.actions;
+    player.activeAction = inst.activeAction;
+    player.armatureNode = inst.armatureNode;
+    player.facingOffset = inst.facingOffset;
+    player.rig = inst.rig;
+    if (player.actions && player.actions["idle"]) {
+      if (player.activeAction && player.activeAction !== player.actions["idle"]) player.activeAction.stop();
+      player.activeAction = player.actions["idle"];
+      player.activeAction.reset().play();
+      player.activeAction.timeScale = 1.0;
+    } else if (player.activeAction) {
+      player.activeAction.timeScale = 0;
+    }
+    player.loco.yaw = player.yaw;
+    player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0; player.loco.walkWeight = 0;
+    player.group.add(inst.root);
+
+    state.activeCharName = displayName;
+    const badge = document.getElementById("sb-player-badge");
+    if (badge) badge.textContent = `Jogador: ${displayName}`;
+  }
+
+  // ---------- ESCUDO ANTI-CLIPPING DA CÂMARA (3 CAMADAS — IGUAL AO JOGO!) ----------
+  const camRaycaster = new THREE.Raycaster();
+  const _rayDir = new THREE.Vector3();
+  const _rayRight = new THREE.Vector3();
+  const _rayUp = new THREE.Vector3();
+  const _rayOrigin = new THREE.Vector3();
+  const _rayTo = new THREE.Vector3();
+  const _worldUp = new THREE.Vector3(0, 1, 0);
+
+  function raySegmentAABB(ox, oy, oz, dx, dy, dz, maxT, b) {
+    let tmin = 0.0, tmax = maxT;
+    const axes = [[ox, dx, b.minX, b.maxX], [oy, dy, b.minY, b.maxY], [oz, dz, b.minZ, b.maxZ]];
+    for (let i = 0; i < 3; i++) {
+      const o = axes[i][0], d = axes[i][1], lo = axes[i][2], hi = axes[i][3];
+      if (Math.abs(d) < 1e-6) {
+        if (o < lo || o > hi) return maxT;
+      } else {
+        let t1 = (lo - o) / d, t2 = (hi - o) / d;
+        if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+        if (t1 > tmin) tmin = t1;
+        if (t2 < tmax) tmax = t2;
+        if (tmin > tmax) return maxT;
+      }
+    }
+    return tmin > 0.05 ? tmin : maxT;
+  }
+
+  function computeSafeCameraDist(target, desiredPos, minD = 0.72, ignoreVeh = null) {
+    _rayDir.subVectors(desiredPos, target);
+    const maxDist = _rayDir.length();
+    if (maxDist < 0.05) return minD;
+    _rayDir.multiplyScalar(1 / maxDist);
+
+    _rayRight.crossVectors(_rayDir, _worldUp);
+    if (_rayRight.lengthSq() < 1e-4) _rayRight.set(1, 0, 0);
+    else _rayRight.normalize();
+    _rayUp.crossVectors(_rayRight, _rayDir).normalize();
+
+    let bestDist = maxDist;
+    const whiskerOffsets = [[0, 0], [0.26, 0], [-0.26, 0], [0, 0.22], [0, -0.22]];
+    for (let i = 0; i < whiskerOffsets.length; i++) {
+      const ox = whiskerOffsets[i][0], oy = whiskerOffsets[i][1];
+      _rayOrigin.copy(target).addScaledVector(_rayRight, ox).addScaledVector(_rayUp, oy);
+      _rayTo.copy(desiredPos).addScaledVector(_rayRight, ox).addScaledVector(_rayUp, oy);
+      const segDir = _rayTo.sub(_rayOrigin);
+      const segLen = segDir.length();
+      if (segLen < 0.05) continue;
+      segDir.multiplyScalar(1 / segLen);
+      camRaycaster.set(_rayOrigin, segDir);
+      camRaycaster.near = 0.08;
+      camRaycaster.far = segLen;
+      const hits = camRaycaster.intersectObjects(cameraWallMeshes, false);
+      if (hits.length > 0) bestDist = Math.min(bestDist, Math.max(minD, hits[0].distance - 0.36));
+    }
+
+    const pad = 0.36;
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      const hitT = raySegmentAABB(target.x, target.y, target.z, _rayDir.x, _rayDir.y, _rayDir.z, bestDist, {
+        minX: c.minX - pad, maxX: c.maxX + pad, minY: c.minY - 0.2, maxY: c.maxY + 0.2, minZ: c.minZ - pad, maxZ: c.maxZ + pad
+      });
+      if (hitT < bestDist) bestDist = Math.max(minD, hitT - 0.14);
+    }
+
+    for (let i = 0; i < vehicles.length; i++) {
+      const v = vehicles[i];
+      if (v === ignoreVeh) continue;
+      const vr = (v.radius || 1.6) + 0.25;
+      const hitT = raySegmentAABB(target.x, target.y, target.z, _rayDir.x, _rayDir.y, _rayDir.z, bestDist, {
+        minX: v.pos.x - vr, maxX: v.pos.x + vr, minY: v.pos.y - 0.1, maxY: v.pos.y + 1.9, minZ: v.pos.z - vr, maxZ: v.pos.z + vr
+      });
+      if (hitT < bestDist) bestDist = Math.max(minD, hitT - 0.14);
+    }
+    return bestDist;
+  }
+
+  // ---------- FÍSICA JOGADOR & VEÍCULOS ----------
+  function resolveCollisions(pos, radius) {
+    pos.x = Math.max(-92, Math.min(92, pos.x));
+    pos.z = Math.max(-64, Math.min(98, pos.z));
+    for (const c of colliders) {
+      if (pos.y + 1.6 < c.minY || pos.y > c.maxY) continue;
+      const nearX = Math.max(c.minX, Math.min(pos.x, c.maxX));
+      const nearZ = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
+      const dx = pos.x - nearX, dz = pos.z - nearZ;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < radius * radius) {
+        const d = Math.sqrt(d2) || 0.0001;
+        pos.x += (dx / d) * (radius - d);
+        pos.z += (dz / d) * (radius - d);
+      }
+    }
+  }
+
+  function updatePlayerOnFoot(dt, elapsed) {
+    const hasWalkClip = !!(player.actions && (player.actions["walk"] || player.actions["01_andar"]));
+    const hasFullRig = !!(player.rig && player.rig.hasBones);
+    const res = window.GTALocomotion.step(player.loco, {
+      keys,
+      camYaw,
+      grounded: player.grounded,
+      stamina: 100,
+      dt,
+      elapsed,
+      allowCrouch: true,
+      hasSkeletalWalk: hasWalkClip,
+      hasFullRig,
+      mouseActive: mouseDragging
+    });
+
+    player.pos.x += res.dx;
+    player.pos.z += res.dz;
+    player.yaw = player.loco.yaw;
+    if (!mouseDragging) camYaw += player.loco.camAutoYawDelta;
+
+    if (res.jumpImpulse > 0) {
+      player.vel.y = res.jumpImpulse;
+      player.grounded = false;
+    }
+    player.vel.y -= 17.5 * dt;
+    player.pos.y += player.vel.y * dt;
+    if (player.pos.y <= 0.04) {
+      player.pos.y = 0.04;
+      player.vel.y = 0;
+      player.grounded = true;
+    }
+    resolveCollisions(player.pos, 0.42);
+
+    // 1. Repor pose neutra antes do mixer -> 2. Crossfade suave -> 3. Camadas procedurais GTA nos ossos reais!
+    if (player.rig) window.GTALocomotion.resetRigThree(player.rig);
+    if (player.mixer) {
+      const m = res.mode;
+      const hasMulti = !!(player.actions && (player.actions["idle"] || player.actions["run"]));
+      let targetAction = null;
+      if (hasMulti) {
+        if (m === "jump") targetAction = player.actions["jump"] || player.actions["fall"] || player.actions["walk"];
+        else if (m === "land") targetAction = player.actions["land"] || player.actions["idle"] || player.actions["walk"];
+        else if (m === "crouch") targetAction = player.actions["crouch"] || player.actions["walk"];
+        else if (m === "crouch_idle") targetAction = player.actions["crouch_idle"] || player.actions["idle"];
+        else if (m === "sprint") targetAction = player.actions["run"] || player.actions["walk"];
+        else if (m === "jog") targetAction = (player.loco.speed > 3.55 && player.actions["run"]) ? player.actions["run"] : (player.actions["walk"] || player.actions["01_andar"]);
+        else if (m === "walk" || m === "skid") targetAction = player.actions["walk"] || player.actions["01_andar"];
+        else targetAction = player.actions["idle"] || player.activeAction;
+
+        if (targetAction && targetAction !== player.activeAction) {
+          const prev = player.activeAction;
+          const warp = (prev === player.actions["walk"] && targetAction === player.actions["run"])
+                    || (prev === player.actions["run"] && targetAction === player.actions["walk"]);
+          const fadeDur = (m === "jump" || m === "land") ? 0.12 : 0.24;
+          targetAction.reset();
+          targetAction.enabled = true;
+          targetAction.setEffectiveWeight(1);
+          targetAction.play();
+          if (prev) prev.crossFadeTo(targetAction, fadeDur, warp);
+          player.activeAction = targetAction;
+        }
+        if (player.activeAction) {
+          if (player.activeAction === player.actions["idle"] || player.activeAction === player.actions["crouch_idle"]) {
+            player.activeAction.timeScale = 1.0;
+          } else if (player.activeAction === player.actions["run"]) {
+            player.activeAction.timeScale = Math.max(0.72, player.loco.speed / 3.9);
+          } else {
+            player.activeAction.timeScale = res.moving ? Math.max(0.55, player.loco.speed / 1.95) : 0.85;
+          }
+        }
+      } else if (player.activeAction) {
+        // Modelo de 1 clip (Emmet): NUNCA congela a meio do passo! Mantém ritmo suave enquanto walkWeight funde para o idle!
+        player.activeAction.timeScale = player.loco.animSpeed;
+      }
+      player.mixer.update(dt);
+    }
+    if (player.rig) window.GTALocomotion.applyProceduralRigThree(player.rig, player.loco, THREE);
+    if (player.armatureNode) {
+      player.armatureNode.position.x = 0;
+      player.armatureNode.position.z = 0;
+    }
+    if (player.model) {
+      player.model.position.set(0, player.loco.bodyOffsetY, 0);
+      player.model.rotation.set(player.loco.bodyPitch, player.loco.bodyYawOffset, player.loco.bodyRoll);
+      player.model.scale.set(1, player.loco.bodyScaleY, 1);
+    }
+    if (player.group) {
+      player.group.position.copy(player.pos);
+      player.group.rotation.y = player.yaw;
+    }
+
+    // Câmara 3.ª Pessoa GTA (com micro-lag de peso orgânico + Escudo Anti-Clipping imediato!)
+    camera.fov += ((res.sprinting ? 66 : 60) - camera.fov) * dt * 5.2;
+    camera.updateProjectionMatrix();
+    const target = new THREE.Vector3(
+      player.pos.x + player.loco.camTargetOffX,
+      player.pos.y + (1.50 - player.loco.crouchAmt * 0.34) + player.loco.camTargetOffY,
+      player.pos.z + player.loco.camTargetOffZ
+    );
+    const effDist = camDist + player.loco.camDistExtra;
+    const desiredPos = new THREE.Vector3(
+      target.x + Math.sin(camYaw) * Math.cos(camPitch) * effDist,
+      target.y + Math.sin(camPitch) * effDist,
+      target.z + Math.cos(camYaw) * Math.cos(camPitch) * effDist
+    );
+    const safeDist = computeSafeCameraDist(target, desiredPos, 0.72, null);
+    if (safeDist < smoothCamDist) smoothCamDist = safeDist;
+    else smoothCamDist += (safeDist - smoothCamDist) * Math.min(1, dt * 6.5);
+
+    const dir = desiredPos.sub(target).normalize();
+    camera.position.copy(target).addScaledVector(dir, smoothCamDist);
+    camera.position.y = Math.max(0.35, camera.position.y);
+    camera.lookAt(target);
+  }
+
+  function updateDriving(dt) {
+    const v = state.drivingVehicle;
+    if (!v) return;
+    const throttle = (keys["KeyW"] || keys["ArrowUp"] ? 1 : 0) - (keys["KeyS"] || keys["ArrowDown"] ? 1 : 0);
+    const steer = (keys["KeyA"] || keys["ArrowLeft"] ? 1 : 0) - (keys["KeyD"] || keys["ArrowRight"] ? 1 : 0);
+    const drift = !!keys["Space"];
+
+    if (throttle > 0) v.speed = Math.min(v.maxSpeed, v.speed + v.accel * dt);
+    else if (throttle < 0) v.speed = Math.max(-9, v.speed - v.accel * 1.15 * dt);
+    else v.speed *= Math.pow(drift ? 0.35 : 0.76, dt * 4);
+    if (drift) v.speed *= Math.pow(0.65, dt * 3);
+
+    const steerRate = (drift ? 2.85 : 2.15) * Math.min(1, Math.abs(v.speed) / 3.2) * (v.speed >= 0 ? 1 : -1);
+    v.yaw += steer * steerRate * dt;
+    v.pos.x += Math.sin(v.yaw) * v.speed * dt;
+    v.pos.z += Math.cos(v.yaw) * v.speed * dt;
+    resolveCollisions(v.pos, v.radius);
+
+    // Simulação de lomba suave na reta sul da pista de testes para testar suspensão!
+    const onBump = Math.abs(v.pos.z - 91) < 6 && (Math.abs(v.pos.x + 25) < 2.2 || Math.abs(v.pos.x) < 2.2 || Math.abs(v.pos.x - 25) < 2.2);
+    const targetPitch = throttle * -0.045 + (onBump ? Math.sin(performance.now() * 0.025) * 0.09 : 0);
+    const targetRoll = -steer * Math.min(1, Math.abs(v.speed) / 14) * (v.kind === "mota" ? 0.24 : 0.095);
+    v.roll += (targetRoll - v.roll) * Math.min(1, dt * 8);
+    v.pitch += (targetPitch - v.pitch) * Math.min(1, dt * 8);
+    v.group.rotation.y = v.yaw;
+    v.bodyHolder.rotation.z = v.roll;
+    v.bodyHolder.rotation.x = v.pitch;
+    player.pos.copy(v.pos);
+
+    const kmh = Math.round(Math.abs(v.speed) * 4.4);
+    const sv = document.getElementById("sb-speedo-val");
+    if (sv) sv.textContent = `${kmh} km/h`;
+
+    if (carHeadlight) {
+      carHeadlight.intensity = LIGHT_MODES[state.lightIdx].id === "night" ? 3.5 : 0;
+      carHeadlight.position.set(v.pos.x + Math.sin(v.yaw) * 1.9, 1.0, v.pos.z + Math.cos(v.yaw) * 1.9);
+      carHeadlight.target.position.set(v.pos.x + Math.sin(v.yaw) * 18, 0.2, v.pos.z + Math.cos(v.yaw) * 18);
+    }
+
+    if (!state.freeCam) {
+      const desiredDist = v.radius < 1.2 ? 4.8 : 7.4;
+      const target = new THREE.Vector3(v.pos.x, v.pos.y + 1.35, v.pos.z);
+      const desiredPos = new THREE.Vector3(
+        v.pos.x - Math.sin(v.yaw) * desiredDist,
+        v.pos.y + 2.75,
+        v.pos.z - Math.cos(v.yaw) * desiredDist
+      );
+      const safeDist = computeSafeCameraDist(target, desiredPos, 2.0, v);
+      if (safeDist < smoothCarCamDist) smoothCarCamDist = safeDist;
+      else smoothCarCamDist += (safeDist - smoothCarCamDist) * Math.min(1, dt * 6.0);
+      const dir = desiredPos.sub(target).normalize();
+      camera.position.copy(target).addScaledVector(dir, smoothCarCamDist);
+      camera.position.y = Math.max(0.55, camera.position.y);
+      camera.lookAt(target);
+      camera.fov = 60 + Math.min(14, Math.abs(v.speed) * 0.55);
+      camera.updateProjectionMatrix();
+    }
+  }
+
+  function updateFreeCam(dt) {
+    const fwd = new THREE.Vector3(-Math.sin(camYaw) * Math.cos(camPitch), -Math.sin(camPitch), -Math.cos(camYaw) * Math.cos(camPitch));
+    const rgt = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+    const spd = (keys["ShiftLeft"] || keys["ShiftRight"]) ? 28 : 13;
+    if (keys["KeyW"] || keys["ArrowUp"]) freeCamPos.addScaledVector(fwd, spd * dt);
+    if (keys["KeyS"] || keys["ArrowDown"]) freeCamPos.addScaledVector(fwd, -spd * dt);
+    if (keys["KeyD"] || keys["ArrowRight"]) freeCamPos.addScaledVector(rgt, spd * dt);
+    if (keys["KeyA"] || keys["ArrowLeft"]) freeCamPos.addScaledVector(rgt, -spd * dt);
+    if (keys["Space"] || keys["KeyQ"]) freeCamPos.y += spd * 0.65 * dt;
+    if (keys["ControlLeft"] || keys["KeyZ"]) freeCamPos.y = Math.max(0.6, freeCamPos.y - spd * 0.65 * dt);
+    camera.position.copy(freeCamPos);
+    camera.lookAt(freeCamPos.clone().add(fwd));
+  }
+
+  // ---------- INTERAÇÕES [E], [F], ZONAS & CONTROLOS ----------
+  function teleportZone(zoneId) {
+    const z = ZONES[zoneId];
+    if (!z) return;
+    if (state.drivingVehicle) toggleVehicleF();
+    player.pos.set(z.x, z.y, z.z);
+    player.vel.set(0, 0, 0);
+    player.yaw = z.yaw;
+    player.loco.yaw = z.yaw;
+    player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0;
+    camYaw = z.camYaw;
+    camPitch = 0.16;
+    freeCamPos.set(z.x, 12, z.z + 10);
+    document.querySelectorAll("[data-zone]").forEach(b => b.classList.toggle("active", b.dataset.zone === zoneId));
+    document.getElementById("sb-ins-tag").textContent = "TELEPORTE DE ZONA";
+    document.getElementById("sb-ins-name").textContent = z.label;
+  }
+
+  function toggleVehicleF() {
+    if (state.drivingVehicle) {
+      const v = state.drivingVehicle;
+      v.speed = 0;
+      player.pos.set(v.pos.x - Math.cos(v.yaw) * 2.2, 0.05, v.pos.z + Math.sin(v.yaw) * 2.2);
+      if (player.group) player.group.visible = true;
+      state.drivingVehicle = null;
+      if (carHeadlight) carHeadlight.intensity = 0;
+      camera.fov = 60; camera.updateProjectionMatrix();
+      document.getElementById("sb-speedo")?.classList.remove("visible");
+      return;
+    }
+    let nearest = null, bestD = 4.6;
+    for (const v of vehicles) {
+      const d = Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z);
+      if (d < bestD) { bestD = d; nearest = v; }
+    }
+    if (nearest) {
+      state.drivingVehicle = nearest;
+      if (player.group) player.group.visible = false;
+      document.getElementById("sb-speedo")?.classList.add("visible");
+      document.getElementById("sb-speedo-veh").textContent = nearest.name;
+      if (window.AudioEngine) window.AudioEngine.ensureInit();
+    }
+  }
+
+  function handleInteractE() {
+    if (state.drivingVehicle) return;
+    const p = player.pos;
+    // 1. Verificar personagem mais próximo para vestir/usar!
+    let bestC = null, bestCD = 3.2;
+    for (const c of displayChars) {
+      const d = Math.hypot(c.x - p.x, c.z - p.z);
+      if (d < bestCD) { bestCD = d; bestC = c; }
+    }
+    if (bestC) {
+      setPlayerCharacter(bestC.modelKey, bestC.tintHex, bestC.height, bestC.name, bestC.volX || 1.0, bestC.volZ || 1.0, bestC.tintStrength || 0.34);
+      document.getElementById("sb-ins-tag").textContent = "PERSONAGEM EQUIPADO!";
+      document.getElementById("sb-ins-name").textContent = bestC.name;
+      document.getElementById("sb-ins-meta").textContent = `Agora estás a jogar com ${bestC.name} (${bestC.sub}). Testa andar (WASD), correr (Shift) e saltar (Espaço)!`;
+      return;
+    }
+    // 2. Portão automático de garagem (x=-25, z=53)
+    if (Math.hypot(p.x - (-25), p.z - 53) < 5.0) {
+      state.garageOpen = !state.garageOpen;
+      if (window.AudioEngine) window.AudioEngine.playGarageServo();
+      return;
+    }
+    // 3. Piano vertical (x=-16, z=14)
+    if (Math.hypot(p.x - (-16), p.z - 14) < 3.5) {
+      if (window.AudioEngine) {
+        window.AudioEngine.ensureInit();
+        window.AudioEngine.playVoiceBlip(261.6);
+        setTimeout(() => window.AudioEngine.playVoiceBlip(329.6), 90);
+        setTimeout(() => window.AudioEngine.playVoiceBlip(392.0), 180);
+      }
+    }
+  }
+
+  function applyLightMode(idx) {
+    state.lightIdx = idx % LIGHT_MODES.length;
+    const m = LIGHT_MODES[state.lightIdx];
+    scene.background = new THREE.Color(m.bg);
+    scene.fog = new THREE.Fog(m.fog, m.fogNear, m.fogFar);
+    hemiLight.color.setHex(m.hemiSky);
+    hemiLight.groundColor.setHex(m.hemiGnd);
+    hemiLight.intensity = m.hemiInt;
+    sunLight.color.setHex(m.sunCol);
+    sunLight.intensity = m.sunInt;
+    fillLight.intensity = m.fillInt;
+    renderer.toneMappingExposure = m.exposure;
+    zoneLights.forEach(pl => { pl.intensity = m.id === "night" ? 2.4 : 0.0; });
+    emissiveMaterials.forEach(mat => { mat.emissiveIntensity = m.nightEmissive; });
+    const btn = document.getElementById("btn-light");
+    if (btn) btn.textContent = `Luz: ${m.label} [L]`;
+  }
+
+  function cycleAnimMode() {
+    state.animIdx = (state.animIdx + 1) % ANIM_MODES.length;
+    const mode = ANIM_MODES[state.animIdx];
+    displayChars.forEach(entry => applyCharAnimMode(entry, mode.id));
+    const btn = document.getElementById("btn-anim");
+    if (btn) btn.textContent = `Anim: ${mode.label} [V]`;
+  }
+
+  function cycleFilterMode() {
+    state.filterIdx = (state.filterIdx + 1) % FILTER_CYCLE.length;
+    const fid = FILTER_CYCLE[state.filterIdx];
+    const preset = window.FiltersSystem ? window.FiltersSystem.selectPreset(fid, false) : null;
+    const btn = document.getElementById("btn-filter");
+    if (btn) btn.textContent = `Filtro: ${preset ? preset.name.slice(0, 16) : "Limpo"} [T]`;
+  }
+
+  function updateInspectorAndPrompt() {
+    const p = player.pos;
+    const pr = document.getElementById("sb-prompt");
+    if (state.drivingVehicle) {
+      if (pr) { pr.textContent = `[F] Sair de ${state.drivingVehicle.name} · [Espaço] Drift · [H] Buzina`; pr.classList.add("visible"); }
+      return;
+    }
+
+    let promptText = "";
+    // Veículo próximo
+    for (const v of vehicles) {
+      if (Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 4.4) { promptText = `[F] Conduzir ${v.name}`; break; }
+    }
+    // Personagem próximo
+    if (!promptText) {
+      for (const c of displayChars) {
+        if (Math.hypot(c.x - p.x, c.z - p.z) < 3.1) { promptText = `[E] Jogar com ${c.name}`; break; }
+      }
+    }
+    if (!promptText && Math.hypot(p.x - (-25), p.z - 53) < 4.8) promptText = `[E] ${state.garageOpen ? "Fechar" : "Abrir"} Portão Automático de Garagem`;
+    if (!promptText && Math.hypot(p.x - (-16), p.z - 14) < 3.4) promptText = "[E] Testar Som do Piano Vertical";
+
+    if (pr) {
+      pr.textContent = promptText;
+      pr.classList.toggle("visible", !!promptText);
+    }
+
+    // Inspector automático do item mais próximo
+    let bestEx = null, bestD = 7.5;
+    for (const ex of exhibits) {
+      const d = Math.hypot(ex.x - p.x, ex.z - p.z);
+      if (d < bestD) { bestD = d; bestEx = ex; }
+    }
+    if (bestEx) {
+      document.getElementById("sb-ins-tag").textContent = bestEx.tag;
+      document.getElementById("sb-ins-name").textContent = bestEx.name;
+      document.getElementById("sb-ins-meta").textContent = bestEx.meta;
+    }
+  }
+
+  // ---------- INIT & LOOP ----------
+  async function init() {
+    const canvas = document.getElementById("game-canvas");
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "default" });
+    } catch (_) {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "low-power" });
+    }
+    canvas.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      const el = document.getElementById("sb-loading");
+      if (el) { el.textContent = "A recuperar WebGL... recarrega [F5] se necessário."; el.classList.remove("hidden"); }
+    }, false);
+    canvas.addEventListener("webglcontextrestored", () => {
+      document.getElementById("sb-loading")?.classList.add("hidden");
+      if (renderer && canvas) renderer.setSize(canvas.clientWidth || 800, canvas.clientHeight || 600, false);
+    }, false);
+    renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+    renderer.setSize(canvas.clientWidth || 800, canvas.clientHeight || 600, false);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.shadowMap.enabled = false; // Showroom 60 FPS garantido com 23 veículos + 43 personagens + 29 objetos!
+
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.15, 520);
+    gltfLoader = new THREE.GLTFLoader();
+    texLoader = new THREE.TextureLoader();
+
+    hemiLight = new THREE.HemisphereLight(0xdcecff, 0x5c5852, 0.95);
+    scene.add(hemiLight);
+    sunLight = new THREE.DirectionalLight(0xfff5e4, 1.15);
+    sunLight.position.set(55, 85, 40);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    sunLight.shadow.camera.left = -95; sunLight.shadow.camera.right = 95;
+    sunLight.shadow.camera.top = 95; sunLight.shadow.camera.bottom = -95;
+    scene.add(sunLight);
+
+    fillLight = new THREE.DirectionalLight(0xa8c8ff, 0.42);
+    fillLight.position.set(-60, 40, -50);
+    scene.add(fillLight);
+
+    carHeadlight = new THREE.SpotLight(0xfff1cc, 0, 42, Math.PI / 3.8, 0.5, 1.2);
+    scene.add(carHeadlight); scene.add(carHeadlight.target);
+
+    if (window.FiltersSystem) window.FiltersSystem.selectPreset("clean_raw", false);
+
+    buildArenaAndTestTrack();
+    buildAllObjectsZone();
+    buildAllMaterialsZone();
+    applyLightMode(0);
+    bindInputs(canvas);
+
+    // 1. Carregar primeiro os 4 ficheiros GTA SA + 7 modelos reais de veículos!
+    const [emmet, emmetRig, emmetSt, denise, monza, carB, carS, carH, moto, bici, scoot] = await Promise.all([
+      loadGLTFAsync(GTA_CHAR_BASE + "emmet_andar.glb"),
+      loadGLTFAsync(GTA_CHAR_BASE + "emmet_rigged.glb"),
+      loadGLTFAsync(GTA_CHAR_BASE + "gta_sa_emmet.glb"),
+      loadGLTFAsync(GTA_CHAR_BASE + "gta_sa_denise_robinson.glb"),
+      loadGLTFAsync(VEH_BASE + "monza_sle_84_low_poly.glb"),
+      loadGLTFAsync(VEH_BASE + "car_blender.glb"),
+      loadGLTFAsync(VEH_BASE + "car.gltf"),
+      loadGLTFAsync(VEH_BASE + "car_hatchback.gltf"),
+      loadGLTFAsync(VEH_BASE + "motorbike_blender.glb"),
+      loadGLTFAsync(VEH_BASE + "bicycle_blender.glb"),
+      loadGLTFAsync(VEH_BASE + "scooter_blender.glb")
+    ]);
+
+    if (emmet) templates.emmet = { scene: emmet.scene, clips: emmet.animations || [] };
+    if (emmetRig) templates.emmetRigged = { scene: emmetRig.scene, clips: emmetRig.animations || [] };
+    if (emmetSt) templates.emmetStatic = { scene: emmetSt.scene, clips: emmetSt.animations || [] };
+    if (denise) templates.denise = { scene: denise.scene, clips: denise.animations || [] };
+    if (monza) templates.monza = smoothAndNormalize(monza.scene, 1.4, true, 4.28, Math.PI);
+    if (carB) templates.carBlender = smoothAndNormalize(carB.scene, 1.4, true, 4.25, Math.PI);
+    if (carS) templates.carSedan = smoothAndNormalize(carS.scene, 1.4, true, 4.20, 0);
+    if (carH) templates.carHatch = smoothAndNormalize(carH.scene, 1.4, true, 3.95, 0);
+    if (moto) templates.motorbike = smoothAndNormalize(moto.scene, 1.1, true, 2.15, Math.PI);
+    if (bici) templates.bicycle = smoothAndNormalize(bici.scene, 1.05, true, 1.78, Math.PI);
+    if (scoot) templates.scooter = smoothAndNormalize(scoot.scene, 1.15, true, 1.18, Math.PI);
+
+    buildAllVehiclesZone();
+    buildGTACharactersRows();
+    setPlayerCharacter("emmet", null, 1.82, "Nero Dancho (Emmet)");
+
+    animate();
+
+    // 2. Carregar em segundo plano os 20 modelos person_00..19.glb do catálogo!
+    loadCatalog20Characters();
+  }
+
+  function bindInputs(canvas) {
+    const syncSize = () => {
+      const w = canvas.clientWidth || 800, h = canvas.clientHeight || 600;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    window.addEventListener("resize", syncSize);
+    if (window.ResizeObserver) new ResizeObserver(syncSize).observe(canvas);
+    syncSize();
+
+    document.querySelectorAll("[data-zone]").forEach(b => b.addEventListener("click", () => teleportZone(b.dataset.zone)));
+    document.getElementById("btn-light")?.addEventListener("click", () => applyLightMode(state.lightIdx + 1));
+    document.getElementById("btn-anim")?.addEventListener("click", cycleAnimMode);
+    document.getElementById("btn-filter")?.addEventListener("click", cycleFilterMode);
+    document.getElementById("btn-cam")?.addEventListener("click", () => {
+      state.freeCam = !state.freeCam;
+      if (state.freeCam) freeCamPos.set(player.pos.x, player.pos.y + 8, player.pos.z + 10);
+      document.getElementById("btn-cam").textContent = `Câmara: ${state.freeCam ? "Livre [C]" : "3.ª Pessoa [C]"}`;
+      document.getElementById("btn-cam").classList.toggle("active", state.freeCam);
+    });
+    document.getElementById("btn-aspect")?.addEventListener("click", () => {
+      state.wideMode = !state.wideMode;
+      document.getElementById("viewport-4x3")?.classList.toggle("wide-mode", state.wideMode);
+      document.getElementById("btn-aspect").textContent = state.wideMode ? "Ecrã Largo" : "4:3 PS2";
+      setTimeout(syncSize, 20);
+    });
+
+    window.addEventListener("keydown", e => {
+      keys[e.code] = true;
+      if (e.code === "KeyF") toggleVehicleF();
+      if (e.code === "KeyE") handleInteractE();
+      if ((e.code === "KeyX" || (e.code === "ControlLeft" && !state.freeCam)) && !e.repeat && !state.drivingVehicle) {
+        window.GTALocomotion.toggleCrouch(player.loco);
+      }
+      if (e.code === "KeyL") applyLightMode(state.lightIdx + 1);
+      if (e.code === "KeyV") cycleAnimMode();
+      if (e.code === "KeyT") cycleFilterMode();
+      if (e.code === "KeyC") document.getElementById("btn-cam")?.click();
+      if (e.code === "KeyH" && state.drivingVehicle && window.AudioEngine) window.AudioEngine.playHorn();
+      if (e.code === "Digit0") teleportZone("center");
+      if (e.code === "Digit1") teleportZone("vehicles");
+      if (e.code === "Digit2") teleportZone("characters");
+      if (e.code === "Digit3") teleportZone("objects");
+      if (e.code === "Digit4") teleportZone("materials");
+      if (e.code === "Digit5") teleportZone("track");
+    });
+    window.addEventListener("keyup", e => { keys[e.code] = false; });
+
+    canvas.addEventListener("mousedown", e => {
+      if (e.button === 0 || e.button === 2) {
+        mouseDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
+      }
+    });
+    window.addEventListener("mouseup", () => { mouseDragging = false; });
+    window.addEventListener("mousemove", e => {
+      if (!mouseDragging) return;
+      camYaw -= (e.clientX - lastMouseX) * 0.0045;
+      camPitch = Math.max(-0.22, Math.min(1.1, camPitch + (e.clientY - lastMouseY) * 0.0035));
+      lastMouseX = e.clientX; lastMouseY = e.clientY;
+    });
+    canvas.addEventListener("wheel", e => { camDist = Math.max(2.0, Math.min(12.0, camDist + Math.sign(e.deltaY) * 0.5)); }, { passive: true });
+    canvas.addEventListener("contextmenu", e => e.preventDefault());
+  }
+
+  let lastTs = performance.now(), fpsFrames = 0, fpsAcc = 0;
+  function animate(now = performance.now()) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    const elapsed = now * 0.001;
+
+    fpsFrames++; fpsAcc += dt;
+    if (fpsAcc >= 0.6) {
+      const el = document.getElementById("sb-fps");
+      if (el) el.textContent = `${Math.round(fpsFrames / fpsAcc)} FPS`;
+      fpsFrames = 0; fpsAcc = 0;
+    }
+
+    if (state.freeCam) {
+      updateFreeCam(dt);
+    } else if (state.drivingVehicle) {
+      updateDriving(dt);
+    } else {
+      updatePlayerOnFoot(dt, elapsed);
+    }
+
+    // Atualizar animações dos objetos & personagens em exposição (culling > 44m + bloqueio root-motion!)
+    for (let i = 0; i < animatedMixers.length; i++) {
+      const am = animatedMixers[i];
+      if (Math.hypot(am.x - camera.position.x, am.z - camera.position.z) < 46) {
+        am.mixer.update(dt);
+        if (am.armatureNode) { am.armatureNode.position.x = 0; am.armatureNode.position.z = 0; }
+      }
+    }
+    if (ceilingFanBlades) ceilingFanBlades.rotation.y += dt * 4.5;
+    if (garageDoorMesh) {
+      const targetAmt = state.garageOpen ? 1 : 0;
+      state.garageAmt += (targetAmt - state.garageAmt) * Math.min(1, dt * 3.0);
+      garageDoorMesh.position.y = 1.82 + state.garageAmt * 3.1;
+    }
+    if (blueCylinderMarker) {
+      const p = 1.0 + Math.sin(elapsed * 3.2) * 0.14;
+      blueCylinderMarker.scale.set(p, 1.0 + Math.sin(elapsed * 2.4) * 0.08, p);
+    }
+    if (redArrowMesh) {
+      redArrowMesh.rotation.y = elapsed * 2.6;
+      redArrowMesh.position.y = 1.8 + Math.sin(elapsed * 3.5) * 0.14;
+    }
+
+    updateInspectorAndPrompt();
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener("DOMContentLoaded", init);
+})();

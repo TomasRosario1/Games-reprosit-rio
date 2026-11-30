@@ -1,0 +1,43 @@
+# Álbum Experimental — Contexto Técnico do Projeto (Para Continuidade no Antigravity)
+
+> **Instrução para o Antigravity noutro PC:** lê este ficheiro antes de editar código. Contém todas as regras de design, arquitetura e correções técnicas já validadas neste projeto.
+
+## 1. Visão Geral
+Jogo 3D de navegador inspirado em **GTA San Andreas / GTA IV** para o álbum **«Álbum Experimental»** da banda **«Ódio Puro no Meu Peito»**, ambientado em **Saldanha, Lisboa** (Avenida da República, Praça Duque de Saldanha, Prédio Saldanha com 1.º Direito T7, Bar Music Box, Discoteca Elecuente, Garagem do Videoclip e Parque de Testes).
+
+- **Idioma das respostas ao utilizador:** Português Europeu (**PT-PT**).
+- **Zero dependências externas / sem bundler:** HTML + CSS + JS puro com Three.js r128 e Babylon.js via CDN.
+- **Servidor local:** `servidor_local.ps1` (TCP multi-thread em .NET, sem Node.js nem Python) lançado por `abrir_jogo.bat` em `http://127.0.0.1:8080/`.
+- **REGRA CRÍTICA (Windows):** **NUNCA** abrir o browser/Opera automaticamente via terminal (`Start-Process`), pois provoca o erro `0xc0000022` no Opera. Dar apenas o link ao utilizador.
+
+## 2. Estrutura do Repositório (`TomasRosario1/Games-reprosit-rio`, pasta `web/`)
+- `../index.html` — Redirecionamento automático da raiz GitHub Pages (`https://tomasrosario1.github.io/Games-reprosit-rio/`) para `./web/`.
+- `index.html` — Portal comparador das versões.
+- `versao-a/` (`index.html`, `game_a.js`) — **Versão A (Three.js r128 + GLTFLoader)**, estilo *GTA San Andreas PS2/HD*.
+- `versao-b/` (`index.html`, `game_b.js`) — **Versão B (Babylon.js + GlowLayer)**, estilo *GTA III / IV Liberty Night* (`scene.useRightHandedSystem = true`).
+- `sandbox/` (`index.html`, `sandbox_test.js`) — **Sítio de Testes 3D** com 5 zonas: `[0] Praça`, `[1] Veículos (23)`, `[2] Personagens (48)`, `[3] Objetos (29)`, `[4] Materiais PBR (26)` e `[5] Pista & Lombas`.
+- `shared/`:
+  - `gta_ui.css` — Enquadramento **4:3 PS2** obrigatório em PC, tipografia **`Helvetica` normal (`font-weight: 400`)** global (`Helvetica Bold` apenas em `MISSÃO CUMPRIDA`), HUD e radar.
+  - `ui_shell.js` — Ecrã inicial GTA IV (4 painéis clicáveis em qualquer zona + teclas `1–4`/`Enter`), HUD, Pausa, Editor F10 e minimapa circular GTA SA em **preto e branco sem quadrados pretos** (ícones/letras brancas com contorno preto grosso).
+  - `gta_locomotion.js` — Motor orgânico de locomoção GTA v2 (molas de 2.ª ordem Hooke spring-damper, arranque em curva S, desaceleração com passos de assentamento, pivot 180°, raio de viragem dinâmico, fadiga pós-sprint, micro-lag da câmara + camadas esqueléticas procedurais nos 19 ossos reais para Three.js e Babylon.js).
+  - `npc_variants.js` — 16 variantes de cor, 6 volumes corporais (`0.82x–1.40x`) e alturas (`1.56m–1.98m`), intercaladas **Homem · Mulher**.
+  - `missions_data.js`, `rhythm_5lane.js`, `filters_20.js`, `audio_engine.js`, `frases_feitas.js`, `ai_editor_core.js`.
+- `assets/` — Modelos `.glb`/`.gltf`, texturas PBR otimizadas para web (`1024×1024` cor / `512×512` normais — site completo `~32 MB`), mapa `Saldenha.osm` e músicas `.ogg`.
+
+## 3. Regras Técnicas Críticas (Já Auditadas — Não Quebrar!)
+1. **Eixos frontais dos veículos (`.glb`/`.gltf`):**
+   - Frente nativa **`-Z`** (exigem `frontRotY = Math.PI`): `monza_sle_84_low_poly.glb`, `car_blender.glb` (Táxi), `motorbike_blender.glb`, `bicycle_blender.glb`, `scooter_blender.glb`.
+   - Frente nativa **`+Z`** (`frontRotY = 0`): `car.gltf`, `car_hatchback.gltf`.
+2. **Eixos frontais e ossos das personagens:**
+   - `emmet_andar.glb` (21 ossos), `emmet_rigged.glb`, `gta_sa_emmet.glb`, `gta_sa_denise_robinson.glb`: frente nativa **`+Z`** (`facingOffset = 0`).
+   - `person_00..19.glb` (18 ossos, 11 animações; `00..09` Homens, `10..19` Mulheres): frente nativa **`-Z`** (`facingOffset = Math.PI`).
+   - **`emmet_andar.glb` tem `8.548m` de root-motion em Z** na faixa `Emmet_Rig_Animacoes03.position` — tem de ser sempre removido ao carregar e o nó armature travado em `x = 0, z = 0`.
+   - **Nomes dos ossos entre motores:** Three.js r128 remove os pontos (`.`) nos nomes dos ossos (`upper_arm.L` → `upper_armL`), enquanto Babylon.js mantém pontos e junta sufixos `_N` — `normalizeBoneName()` em `gta_locomotion.js` trata ambos.
+   - **Pose de repouso em Babylon.js:** `LoadAssetContainerAsync` aplica o frame `0` (a meio da passada) aos nós; `EMMET_BIND_QUATS` em `gta_locomotion.js` garante o *idle* limpo de pé.
+3. **Intercalação de personagens:** todas as filas da Zona 2 do Sandbox (48 modelos), o Parque de Testes in-world, ambos os passeios da Avenida da República e a pista da Elecuente estão intercalados **Homem · Mulher**.
+4. **Câmara Anti-Clipping (3 camadas):** 5 raios em cruz + interseção exata AABB (paredes/mobília/veículos) + limites de teto/chão interior + aproximação instantânea (*pull-in*) e afastamento suave (*pull-out*).
+5. **Babylon.js (`versao-b/game_b.js`):**
+   - Máximo **7 luzes totais** na cena (pool fixo de 4 `PointLight` reutilizáveis — nunca criar luzes extra por poste nem usar `light.setEnabled()` por frame).
+   - Normalizar sempre modelos na origem `(0, 0, 0)` **antes** de atribuir `.parent`.
+6. **Arranque Web / WebGL:** construir `renderer`/`engine`, `scene` e o apartamento **1.º Direito** sincronamente **antes** de qualquer `await` (ex.: `AudioEngine.loadPlaylist()` corre em paralelo sem bloquear o clique nos painéis).
+7. **Estética obrigatória:** 4:3 PS2 em PC, `Helvetica` normal (`400`), DJ Samuka em rosa `#EC4899`, *cache-busting* `?v=N` nos `<script>`/`<link>` sempre que alterar JS/CSS.
