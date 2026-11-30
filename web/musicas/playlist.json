@@ -1,4 +1,11 @@
 [
+  { "title": "DANCHO — federais na porta FINAL (140 BPM)", "file": "01_federais_na_porta.mp3", "bpm": 140 },
+  { "title": "DANCHO — lounge2 (159 BPM)", "file": "02_lounge2.m4a", "bpm": 159 },
+  { "title": "DANCHO — sem graça (127 BPM)", "file": "03_sem_graca.m4a", "bpm": 127 },
+  { "title": "DANCHO — nervoso (134 BPM)", "file": "04_nervoso.mp3", "bpm": 134 },
+  { "title": "DANCHO — fi da pelada (130 BPM)", "file": "05_fi_da_pelada.mp3", "bpm": 130 },
+  { "title": "DANCHO — moneydru (146 BPM)", "file": "06_moneydru.m4a", "bpm": 146 },
+  { "title": "DANCHO — sair da shit (152 BPM)", "file": "07_sair_da_shit.mp3", "bpm": 152 },
   { "title": "Ódio Puro — Demo 01 (96 BPM)", "file": "demo_1.ogg", "bpm": 96 },
   { "title": "Saldanha Noturna — Demo 02 (108 BPM)", "file": "demo_2.ogg", "bpm": 108 },
   { "title": "Elecuente Club — Demo 03 (120 BPM)", "file": "demo_3.ogg", "bpm": 120 }
