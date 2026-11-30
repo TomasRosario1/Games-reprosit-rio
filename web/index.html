@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Álbum Experimental — Comparador das 2 Versões Web (Saldanha, Lisboa)</title>
+  <title>Álbum Experimental — Ódio Puro no Meu Peito · Saldanha, Lisboa</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 400; }
     body {
@@ -17,23 +17,23 @@
     }
     .wrap {
       width: 100%;
-      max-width: 1020px;
+      max-width: 960px;
       border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(8, 9, 14, 0.92);
+      background: rgba(8, 9, 14, 0.94);
       box-shadow: 0 24px 80px rgba(0,0,0,0.85);
     }
     header {
-      padding: 24px 28px;
+      padding: 26px 28px;
       border-bottom: 1px solid rgba(255,255,255,0.12);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: flex-end;
-      gap: 12px;
+      gap: 14px;
     }
     .kicker { font-size: 11px; letter-spacing: 2.2px; text-transform: uppercase; color: #f2b705; margin-bottom: 6px; }
-    h1 { font-size: 30px; letter-spacing: 2px; text-transform: uppercase; }
-    .sub { font-size: 13px; color: rgba(255,255,255,0.72); margin-top: 6px; }
+    h1 { font-size: 32px; letter-spacing: 2px; text-transform: uppercase; }
+    .sub { font-size: 13px; color: rgba(255,255,255,0.74); margin-top: 6px; max-width: 560px; line-height: 1.5; }
     .badge-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .badge {
       font-size: 11px;
@@ -44,18 +44,25 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: 1.35fr 1fr;
       gap: 18px;
       padding: 24px 28px;
+    }
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
     }
     .card {
       border: 1px solid rgba(255,255,255,0.16);
       background: linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(0,0,0,0.45) 100%);
-      padding: 22px;
+      padding: 24px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       transition: border-color 0.25s, transform 0.25s;
+    }
+    .card.primary-card {
+      border-color: rgba(242,183,5,0.42);
+      background: linear-gradient(180deg, rgba(242,183,5,0.08) 0%, rgba(0,0,0,0.52) 100%);
     }
     .card:hover { transform: translateY(-3px); border-color: var(--accent); }
     .card-tag {
@@ -68,20 +75,20 @@
       color: #050507;
       margin-bottom: 12px;
     }
-    .card h2 { font-size: 22px; margin-bottom: 8px; }
+    .card h2 { font-size: 24px; margin-bottom: 8px; }
     .card p { font-size: 13px; line-height: 1.55; color: rgba(255,255,255,0.78); margin-bottom: 14px; }
-    .card ul { padding-left: 18px; margin-bottom: 20px; }
-    .card li { font-size: 12px; line-height: 1.6; color: rgba(255,255,255,0.82); }
+    .card ul { padding-left: 18px; margin-bottom: 22px; }
+    .card li { font-size: 12px; line-height: 1.65; color: rgba(255,255,255,0.84); }
     .launch {
       display: block;
       text-align: center;
       text-decoration: none;
-      padding: 13px 16px;
+      padding: 14px 18px;
       border: 1px solid var(--accent);
       background: var(--accent);
       color: #050507;
       font-size: 13px;
-      letter-spacing: 1.4px;
+      letter-spacing: 1.5px;
       text-transform: uppercase;
       transition: filter 0.2s;
     }
@@ -90,7 +97,7 @@
       padding: 18px 28px;
       border-top: 1px solid rgba(255,255,255,0.1);
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 14px;
       font-size: 12px;
       line-height: 1.55;
@@ -103,75 +110,54 @@
   <div class="wrap">
     <header>
       <div>
-        <div class="kicker">Banda «Ódio Puro no Meu Peito» · Saldanha, Lisboa</div>
+        <div class="kicker">«Ódio Puro no Meu Peito» · Saldanha, Lisboa</div>
         <h1>Álbum Experimental</h1>
-        <p class="sub">Duas versões 3D Web independentes feitas de raiz para comparares e escolheres a tua base favorita antes de afinar Lisboa ao detalhe.</p>
+        <p class="sub">Noite na Avenida da República — do 1.º Direito até ao Bar «Music Box», à Discoteca «Elecuente» e à Garagem do Videoclip.</p>
       </div>
       <div class="badge-row">
-        <span class="badge">Formato 4:3 Clássico</span>
-        <span class="badge">48 Personagens .glb</span>
-        <span class="badge">Monza SL/E 84 .glb</span>
-        <span class="badge">129 Edifícios Saldenha.osm</span>
-        <span class="badge">Texturas PBR Reais</span>
+        <span class="badge">Nero Dancho · Delyk · Santana · DJ Samuka</span>
+        <span class="badge">Saldanha, Lisboa</span>
+        <span class="badge">7 Faixas DANCHO</span>
       </div>
     </header>
 
     <div class="grid">
-      <div class="card" style="--accent:#f2b705;">
+      <div class="card primary-card" style="--accent:#f2b705;">
         <div>
-          <span class="card-tag">Versão A · Three.js</span>
-          <h2>Lisboa Noturna · Sódio</h2>
-          <p>Construída de raiz em <strong>Three.js + GLTFLoader</strong>, afinada para o calor noturno dos candeeiros de sódio, condução ágil e atmosfera urbana clássica.</p>
+          <span class="card-tag">Saldanha · Noite de Lisboa</span>
+          <h2>Jogar Álbum Experimental</h2>
+          <p>Escolhe um dos 4 artistas de <strong>«Ódio Puro no Meu Peito»</strong> e percorre o Prédio Saldanha, a Avenida da República, os bares, a discoteca e a garagem.</p>
           <ul>
-            <li>Iluminação quente âmbar de sódio + sombras suaves</li>
-            <li>Condução ágil com derrapagem controlada + FoV dinâmico</li>
-            <li>Filtro base <strong>Noite Quente · Sódio 2004</strong> (22 filtros editáveis)</li>
-            <li>Mini-Blender Raycast (F10) com seleção visual por contorno</li>
+            <li><strong>4 Histórias Jogáveis:</strong> Nero Dancho, Delyk Desosa, Santana e DJ Samuka</li>
+            <li><strong>Locais Reais:</strong> 1.º Direito (Piano 5 Pistas), Bar «Music Box», Discoteca «Elecuente» e Garagem</li>
+            <li><strong>Veículos em Circulação:</strong> Monza SL/E 84, Táxi de Lisboa, Sedan, Hatchback, Motas, Bicicletas e Trotinetes</li>
+            <li><strong>Personalização:</strong> 22 filtros visuais, Editor em tempo real (<code>F10</code>) e leitor de música</li>
           </ul>
         </div>
-        <a class="launch" href="./versao-a/index.html">Abrir Versão A (Three.js)</a>
-      </div>
-
-      <div class="card" style="--accent:#ec4899;">
-        <div>
-          <span class="card-tag">Versão B · Babylon.js</span>
-          <h2>Saldanha · Noite Húmida</h2>
-          <p>Construída de raiz em <strong>Babylon.js + GlowLayer</strong>, com néons a brilhar com bloom real, asfalto húmido especular e física automóvel com maior peso e suspensão.</p>
-          <ul>
-            <li><code>GlowLayer</code> nativo nos néons, velas do piano e faróis</li>
-            <li>Asfalto húmido noturno + suspensão corporal profunda em curva</li>
-            <li>Filtro base <strong>Noite Fria · Névoa 2001</strong> (22 filtros editáveis)</li>
-            <li>Mini-Blender Raycast (F10) + Assistente IA / Ollama RX 7600 XT</li>
-          </ul>
-        </div>
-        <a class="launch" href="./versao-b/index.html">Abrir Versão B (Babylon.js)</a>
+        <a class="launch" href="./versao-a/index.html">Entrar em Saldanha</a>
       </div>
 
       <div class="card" style="--accent:#2ed573;">
         <div>
-          <span class="card-tag">Sandbox 3D · Showroom Completo</span>
-          <h2>Sítio de Testes (Todos os Assets)</h2>
-          <p>Arena aberta de testes com <strong>todos os 23 veículos e variantes</strong> (conduzíveis na pista oval), <strong>todos os 48 personagens e variantes</strong> (modelos base + catálogo 20 .glb) e <strong>todos os objetos, mobília e 26 materiais PBR</strong>.</p>
+          <span class="card-tag">Oficina · Sítio de Testes</span>
+          <h2>Sítio de Testes</h2>
+          <p>Espaço aberto para experimentar livremente todos os veículos, personagens, mobília e materiais de Lisboa.</p>
           <ul>
-            <li><strong>Zona 1:</strong> Monza, Táxi Lisboa, Sedan, Hatch, Motas, Bikes & Trotinetes (<code>F</code> conduzir)</li>
-            <li><strong>Zona 2:</strong> 4 Protagonistas, contactos, variantes + <code>person_00..19.glb</code> intercalados (<code>E</code> jogar)</li>
-            <li><strong>Zona 3 & 4:</strong> 29 objetos/mobília do 1.º Direito e ruas + 26 texturas & fachadas PBR</li>
-            <li>Iluminação <strong>Dia / Estúdio / Noite</strong> (<code>L</code>), Animações (<code>V</code>) e Câmara Livre (<code>C</code>)</li>
+            <li><strong>Veículos (23):</strong> Monza SL/E 84, Táxi de Lisboa, Motas, Bicicletas e Trotinetes na pista oval (<code>F</code>)</li>
+            <li><strong>Personagens (48):</strong> 4 protagonistas e habitantes de Lisboa jogáveis (<code>E</code>)</li>
+            <li><strong>Cenário & Luz:</strong> 29 objetos, 26 materiais e alternância Dia / Estúdio / Noite (<code>L</code>)</li>
           </ul>
         </div>
-        <a class="launch" href="./sandbox/index.html">Abrir Sítio de Testes (Sandbox 3D)</a>
+        <a class="launch" href="./sandbox/index.html">Abrir Sítio de Testes</a>
       </div>
     </div>
 
     <footer>
       <div>
-        <strong>Incluído nas 2 versões:</strong> Ecrã inicial com os 4 artistas (Nero Dancho, Delyk Desosa, Santana e <strong>DJ Samuka Rosa</strong>), Prédio Saldanha com escada em caracol + elevador central + 1.º Direito T7 com Piano 5 pistas, Music Box, Elecuente e Garagem com porta automática.
+        <strong>Controlos principais:</strong> <code>WASD</code> andar/conduzir · <code>Shift</code> correr · <code>C</code> agachar · <code>Espaço</code> saltar/travão de mão · <code>Clique</code> combate · <code>E</code> interagir · <code>F</code> entrar/sair veículo · <code>H</code> buzina/campainha.
       </div>
       <div>
-        <strong>Controlos principais:</strong> <code>WASD</code> andar/conduzir · <code>Shift</code> correr · <code>Espaço</code> saltar/drift · <code>Clique</code> combo 4 socos + mira · <code>E</code> interagir · <code>F</code> entrar/roubar carro · <code>F10</code> Mini-Blender + IA · <code>ESC</code> Pausa/Briefing.
-      </div>
-      <div>
-        <strong>Importante:</strong> Abre sempre através de <code>abrir_jogo.bat</code> em <code>http://localhost:8080/</code> (ou no GitHub Pages) para o navegador carregar os ficheiros <code>.glb</code>, texturas <code>.png</code> e músicas <code>.ogg</code> sem bloqueios locais.
+        <strong>Menus & Ferramentas:</strong> <code>ESC</code> Pausa, Missões, Filtros e Definições · <code>M</code> Músicas do Álbum · <code>F10</code> Editor do Cenário · <code>D F G J K</code> Palco e Piano (5 Pistas).
       </div>
     </footer>
   </div>

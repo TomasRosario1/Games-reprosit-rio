@@ -10,17 +10,12 @@ window.UIShell = (() => {
   let onResumeCallback = null;
 
   function mount(opts = {}) {
-    const versionCode = opts.version || "A";
-    const engineLabel = opts.engineLabel || "Three.js · Lisboa Noturna";
     onGraphicsChange = opts.onGraphicsChange || null;
     onStoryStart = opts.onStoryStart || null;
     onResumeCallback = opts.onResume || null;
 
     const root = document.getElementById("viewport-4x3");
     if (!root) return;
-
-    const otherUrl = versionCode === "A" ? "../versao-b/index.html" : "../versao-a/index.html";
-    const otherLabel = versionCode === "A" ? "Testar Versão B (Babylon.js)" : "Testar Versão A (Three.js)";
 
     const panelsHTML = window.MissionsData.PROTAGONISTS.map((p, idx) => `
       <div class="story-panel ${idx === 0 ? "selected" : ""}" data-story="${p.id}" style="--accent:${p.accent};">
@@ -50,24 +45,22 @@ window.UIShell = (() => {
       <div id="filter-scanlines"></div>
       <div id="filter-vignette"></div>
 
-      <!-- ECRÃ INICIAL — Ecrã Inicial 4 Artistas (4 PAINÉIS) -->
+      <!-- ECRÃ INICIAL — 4 ARTISTAS -->
       <div id="start-screen">
         <div class="start-topbar">
           <div class="brand-block">
             <div class="brand-title">Álbum Experimental</div>
-            <div class="brand-sub">«Ódio Puro no Meu Peito» · Saldanha, Lisboa · ${engineLabel}</div>
+            <div class="brand-sub">«Ódio Puro no Meu Peito» · Saldanha, Lisboa</div>
           </div>
           <div class="version-switcher">
-            <a class="version-pill" href="../index.html">Portal</a>
-            <span class="version-pill active">Versão ${versionCode}</span>
-            <a class="version-pill" href="${otherUrl}">${otherLabel}</a>
+            <a class="version-pill" href="../index.html">Início</a>
             <a class="version-pill" href="../sandbox/index.html" style="border-color:rgba(46,213,115,0.65); color:#86efac;">Sítio de Testes</a>
           </div>
         </div>
         <div class="story-panels">${panelsHTML}</div>
         <div class="start-footer">
-          <span>Formato <strong>4:3 Clássico</strong> · Tipografia <strong>Helvetica</strong> · Modelos 3D Reais (.glb) + Mapa <strong>Saldenha.osm</strong></span>
-          <span><strong>ESC</strong> Pausa/Briefing · <strong>F10</strong> Mini-Blender + IA · <strong>E</strong> Interagir · <strong>F</strong> Entrar Carro</span>
+          <span><strong>Saldanha, Lisboa</strong> · 1.º Direito · Bar «Music Box» · Discoteca «Elecuente» · Garagem</span>
+          <span><strong>ESC</strong> Pausa · <strong>F10</strong> Editor · <strong>E</strong> Interagir · <strong>F</strong> Entrar/Sair Veículo</span>
         </div>
       </div>
 
@@ -124,7 +117,7 @@ window.UIShell = (() => {
         <div id="mp-reward-text" class="mp-reward">+ €150</div>
       </div>
 
-      <!-- MINI-JOGO 5 PISTAS (GUITAR HERO — ELECUENTE & PIANO) -->
+      <!-- MODO MUSICAL 5 PISTAS (ELECUENTE & PIANO) -->
       <div id="rhythm-overlay">
         <div id="rhythm-setup">
           <div class="rhythm-header">
@@ -163,10 +156,10 @@ window.UIShell = (() => {
         </div>
       </div>
 
-      <!-- MENU DE PAUSA / BRIEFING / MINI-BLENDER + IA / GRÁFICOS / 22 FILTROS / MP3 -->
+      <!-- MENU DE PAUSA / BRIEFING / EDITOR + IA / GRÁFICOS / 22 FILTROS / MÚSICAS -->
       <div id="pause-modal">
         <div class="pause-header">
-          <div class="pause-title">Menu · Álbum Experimental (Versão ${versionCode})</div>
+          <div class="pause-title">Menu · Álbum Experimental</div>
           <div style="display:flex; gap:6px;">
             <button id="pause-live-toggle" class="ui-btn">Vista 3D Ao Vivo</button>
             <button id="pause-resume-btn" class="ui-btn primary">Retomar [ESC]</button>
@@ -193,10 +186,9 @@ window.UIShell = (() => {
               <h3>Ações Rápidas & História</h3>
               <div style="display:flex; flex-wrap:wrap; gap:6px;">
                 <button class="ui-btn" id="btn-switch-story">Trocar Protagonista</button>
-                <button class="ui-btn" data-tp="testes" style="border-color:#2ed573; color:#86efac;">TP Parque de Testes (No Mapa)</button>
-                <a class="ui-btn" href="../sandbox/index.html" style="text-decoration:none; border-color:#2ed573; color:#86efac;">Sítio de Testes Completo (Sandbox)</a>
-                <a class="ui-btn" href="${otherUrl}" style="text-decoration:none;">${otherLabel}</a>
-                <a class="ui-btn" href="../index.html" style="text-decoration:none;">Portal das 2 Versões</a>
+                <button class="ui-btn" data-tp="testes" style="border-color:#2ed573; color:#86efac;">Ir para Parque de Testes</button>
+                <a class="ui-btn" href="../sandbox/index.html" style="text-decoration:none; border-color:#2ed573; color:#86efac;">Sítio de Testes</a>
+                <a class="ui-btn" href="../index.html" style="text-decoration:none;">Menu Inicial</a>
               </div>
             </div>
           </div>

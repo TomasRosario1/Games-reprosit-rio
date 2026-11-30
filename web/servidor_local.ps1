@@ -148,10 +148,10 @@ if (-not ([System.Management.Automation.PSTypeName]'AlbumFastServer').Type) {
 }
 
 Write-Host "=====================================================" -ForegroundColor Yellow
-Write-Host "  ALBUM EXPERIMENTAL - Servidor Rapido Multi-Thread" -ForegroundColor Green
-Write-Host "  Portal:   http://127.0.0.1:$Port/" -ForegroundColor Cyan
-Write-Host "  Versao A: http://127.0.0.1:$Port/versao-a/" -ForegroundColor White
-Write-Host "  Versao B: http://127.0.0.1:$Port/versao-b/" -ForegroundColor White
+Write-Host "  ALBUM EXPERIMENTAL - Servidor Local" -ForegroundColor Green
+Write-Host "  Inicio:          http://127.0.0.1:$Port/" -ForegroundColor Cyan
+Write-Host "  Jogo:            http://127.0.0.1:$Port/versao-a/" -ForegroundColor White
+Write-Host "  Sitio de Testes: http://127.0.0.1:$Port/sandbox/" -ForegroundColor White
 Write-Host "  Fecha esta janela para parar o servidor." -ForegroundColor Gray
 Write-Host "=====================================================" -ForegroundColor Yellow
 

@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Álbum Experimental — Sítio de Testes (Sandbox 3D Completo)</title>
+  <title>Álbum Experimental — Sítio de Testes</title>
   <link rel="preload" as="font" href="../assets/fonts/pricedown.otf" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="../shared/game_ui.css?v=26">
+  <link rel="stylesheet" href="../shared/game_ui.css?v=28">
   <style>
     /* Extensões específicas do Sítio de Testes Sandbox (mantém formato 4:3 clássico + Helvetica) */
     #viewport-4x3.wide-mode {
@@ -181,9 +181,8 @@
           <button id="btn-cam" class="sb-btn" title="Tecla C">Câmara: 3.ª Pessoa [C]</button>
           <button id="btn-filter" class="sb-btn" title="Tecla T">Filtro: Limpo [T]</button>
           <button id="btn-aspect" class="sb-btn" title="Alternar 4:3 / Ecrã Largo">4:3 Clássico</button>
-          <a class="sb-btn" href="../index.html">Portal</a>
-          <a class="sb-btn" href="../versao-a/index.html">Versão A</a>
-          <a class="sb-btn pink" href="../versao-b/index.html">Versão B</a>
+          <a class="sb-btn" href="../index.html">Início</a>
+          <a class="sb-btn active" href="../versao-a/index.html">Jogar Álbum Experimental</a>
         </div>
       </div>
       <div class="sb-zone-bar">
@@ -219,7 +218,7 @@
 
   <!-- Ecrã de Loading imediato -->
   <script src="../shared/loading_screen.js?v=26"></script>
-  <script>window.LoadingScreen?.mount({ subtitle: "Sítio de Testes · Sandbox 3D Completo", status: "A carregar arena, veículos e personagens 3D...", totalSteps: 31, basePct: 16 });</script>
+  <script>window.LoadingScreen?.mount({ subtitle: "Álbum Experimental · Sítio de Testes", status: "A carregar veículos, personagens e materiais de Lisboa...", totalSteps: 31, basePct: 16 });</script>
 
   <!-- Three.js r128 + GLTFLoader + SkeletonUtils -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -233,6 +232,6 @@
   <script src="../shared/player_locomotion.js?v=26"></script>
 
   <!-- Motor do Sítio de Testes Sandbox 3D -->
-  <script src="./sandbox_test.js?v=27"></script>
+  <script src="./sandbox_test.js?v=28"></script>
 </body>
 </html>

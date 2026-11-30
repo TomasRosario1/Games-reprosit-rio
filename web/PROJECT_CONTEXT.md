@@ -12,9 +12,9 @@ Jogo 3D de navegador de mundo aberto para o álbum **«Álbum Experimental»** d
 
 ## 2. Estrutura do Repositório (`TomasRosario1/Games-reprosit-rio`, pasta `web/`)
 - `../index.html` — Redirecionamento automático da raiz GitHub Pages (`https://tomasrosario1.github.io/Games-reprosit-rio/`) para `./web/`.
-- `index.html` — Portal comparador das versões.
-- `versao-a/` (`index.html`, `game_a.js`) — **Versão A (Three.js r128 + GLTFLoader)**, estilo *Lisboa Noturna · Sódio*.
-- `versao-b/` (`index.html`, `game_b.js`) — **Versão B (Babylon.js + GlowLayer)**, estilo *Saldanha · Noite Húmida* (`scene.useRightHandedSystem = true`).
+- `index.html` — Menu inicial único do jogo («Álbum Experimental» + acesso ao «Sítio de Testes»).
+- `versao-a/` (`index.html`, `game_a.js`) — **Versão Oficial Única do Jogo** (Three.js r128 + GLTFLoader, *Saldanha, Lisboa*).
+- `versao-b/` (`index.html`, `game_b.js`) — Arquivo histórico alternativo (fora do menu inicial principal).
 - `sandbox/` (`index.html`, `sandbox_test.js`) — **Sítio de Testes 3D** com 5 zonas: `[0] Praça`, `[1] Veículos (23)`, `[2] Personagens (48)`, `[3] Objetos (29)`, `[4] Materiais PBR (26)` e `[5] Pista & Lombas`.
 - `shared/`:
   - `surface_layers.js` — **Regra Anti-Sobreposição de Texturas (`window.SurfaceLayers`)**: hierarquia de cotas `Y` não-coplanares, registo de zonas reservadas para prédios OSM e guarda em tempo real `enforceBoxNoOverlap()` contra Z-fighting.

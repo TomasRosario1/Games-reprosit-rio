@@ -2394,7 +2394,7 @@
   async function init() {
     UIShell.mount({
       version: "A",
-      engineLabel: "Three.js · Lisboa Noturna (Saldanha 3D)",
+      engineLabel: "Saldanha, Lisboa",
       onStoryStart: (storyId) => {
         const p = window.MissionsData.PROTAGONISTS.find(x => x.id === storyId) || window.MissionsData.PROTAGONISTS[0];
         state.protagonist = p;
@@ -2411,8 +2411,8 @@
 
     // Re-anexar ecrã de loading acima do start-screen após UIShell.mount()
     window.LoadingScreen?.mount({
-      subtitle: "Álbum Experimental · Versão A · Three.js",
-      status: "A construir 1.º Direito e península do Saldanha...",
+      subtitle: "«Ódio Puro no Meu Peito» · Saldanha, Lisboa",
+      status: "A preparar o 1.º Direito e a Avenida da República...",
       totalSteps: 10,
       basePct: 20
     });

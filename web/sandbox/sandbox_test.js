@@ -736,7 +736,7 @@
       }
       addBox(3.2, 0.5, 2.2, new THREE.MeshStandardMaterial({ color: 0x1a1626, roughness: 0.5 }), x, 0.26, z + 0.6, false, false);
       addBox(2.4, 1.0, 0.85, new THREE.MeshStandardMaterial({ color: 0x0d0e14, emissive: 0xec4899, emissiveIntensity: 0.75 }), x, 1.0, z + 0.5, true, true);
-      registerObj(x, z, "Palco DJ + Pista Elecuente", "Missão 2 · 5 Pistas Guitar Hero", "Palco da Discoteca Elecuente, mesa DJ com brilho rosa e pavimento xadrez.");
+      registerObj(x, z, "Palco DJ + Pista Elecuente", "Missão 2 · Palco 5 Pistas", "Palco da Discoteca Elecuente, mesa DJ com brilho rosa e pavimento xadrez.");
     }
 
     // --- ROW 3D (z = 53): 5 Néons, Portão Garagem, Câmara Cinema, Estátua Saldanha, Passadeira, Marcadores ---
@@ -2066,7 +2066,7 @@
 
   // ---------- INIT & LOOP ----------
   async function init() {
-    window.LoadingScreen?.mount({ totalSteps: 31, subtitle: "Showroom 3D · Todos os Ativos" });
+    window.LoadingScreen?.mount({ totalSteps: 31, subtitle: "Álbum Experimental · Sítio de Testes" });
     const canvas = document.getElementById("game-canvas");
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "default" });

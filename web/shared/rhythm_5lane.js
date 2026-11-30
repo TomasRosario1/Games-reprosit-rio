@@ -1,5 +1,5 @@
 /* ============================================================================
-   5-LANE GUITAR HERO RHYTHM ENGINE (ELECUENTE CONCERTO + TREINO NO PIANO)
+   MOTOR MUSICAL DE 5 PISTAS (CONCERTO NA ELECUENTE + TREINO NO PIANO)
    Teclas: D (Vermelho), F (Amarelo), G (Roxo), J (Verde), K (Azul)
    ============================================================================ */
 window.Rhythm5Lane = (() => {
@@ -209,7 +209,7 @@ window.Rhythm5Lane = (() => {
 
     ctx.clearRect(0, 0, w, h);
 
-    // Perspetiva da pista 5-lanes estilo Guitar Hero
+    // Perspetiva da pista de 5 faixas musicais
     const topW = w * 0.36;
     const botW = w * 0.86;
     const topY = h * 0.08;
