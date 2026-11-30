@@ -3,163 +3,247 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Álbum Experimental — Ódio Puro no Meu Peito · Saldanha, Lisboa</title>
+  <title>Ódio Puro no Meu Peito — Álbum Experimental</title>
+  <link rel="preload" as="font" href="./assets/fonts/pricedown.otf" type="font/otf" crossorigin>
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 400; }
-    body {
-      min-height: 100vh;
-      background: radial-gradient(circle at top, #171926 0%, #050508 72%);
-      color: #f3f4f8;
+    @font-face {
+      font-family: "AlbumWordmark";
+      src: url("./assets/fonts/pricedown.otf") format("opentype");
+      font-weight: 400 900;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      background: #000000;
+      color: #ffffff;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-weight: 400;
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 28px 18px;
     }
-    .wrap {
-      width: 100%;
-      max-width: 960px;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(8, 9, 14, 0.94);
-      box-shadow: 0 24px 80px rgba(0,0,0,0.85);
-    }
-    header {
-      padding: 26px 28px;
-      border-bottom: 1px solid rgba(255,255,255,0.12);
+
+    #stage-4x3 {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      width: min(96vw, calc(94vh * 4 / 3));
+      height: min(94vh, calc(96vw * 3 / 4));
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      overflow: hidden;
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 14px;
+      align-items: center;
+      justify-content: center;
     }
-    .kicker { font-size: 11px; letter-spacing: 2.2px; text-transform: uppercase; color: #f2b705; margin-bottom: 6px; }
-    h1 { font-size: 32px; letter-spacing: 2px; text-transform: uppercase; }
-    .sub { font-size: 13px; color: rgba(255,255,255,0.74); margin-top: 6px; max-width: 560px; line-height: 1.5; }
-    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .badge {
-      font-size: 11px;
-      padding: 5px 10px;
-      border: 1px solid rgba(255,255,255,0.18);
-      background: rgba(255,255,255,0.04);
-      color: rgba(255,255,255,0.86);
+
+    @media (hover: none) and (pointer: coarse) and (max-width: 640px) {
+      #stage-4x3 {
+        width: 100vw;
+        height: 100vh;
+        aspect-ratio: auto;
+        border: none;
+      }
     }
-    .grid {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 18px;
-      padding: 24px 28px;
-    }
-    @media (max-width: 760px) {
-      .grid { grid-template-columns: 1fr; }
-    }
-    .card {
-      border: 1px solid rgba(255,255,255,0.16);
-      background: linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(0,0,0,0.45) 100%);
-      padding: 24px;
+
+    /* FASE 1: ABERTURA LIMPA COM O NOME DA BANDA */
+    #band-intro {
+      position: absolute;
+      inset: 0;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      transition: border-color 0.25s, transform 0.25s;
-    }
-    .card.primary-card {
-      border-color: rgba(242,183,5,0.42);
-      background: linear-gradient(180deg, rgba(242,183,5,0.08) 0%, rgba(0,0,0,0.52) 100%);
-    }
-    .card:hover { transform: translateY(-3px); border-color: var(--accent); }
-    .card-tag {
-      display: inline-block;
-      font-size: 10px;
-      letter-spacing: 1.6px;
-      text-transform: uppercase;
-      padding: 4px 8px;
-      background: var(--accent);
-      color: #050507;
-      margin-bottom: 12px;
-    }
-    .card h2 { font-size: 24px; margin-bottom: 8px; }
-    .card p { font-size: 13px; line-height: 1.55; color: rgba(255,255,255,0.78); margin-bottom: 14px; }
-    .card ul { padding-left: 18px; margin-bottom: 22px; }
-    .card li { font-size: 12px; line-height: 1.65; color: rgba(255,255,255,0.84); }
-    .launch {
-      display: block;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
       text-align: center;
-      text-decoration: none;
-      padding: 14px 18px;
-      border: 1px solid var(--accent);
-      background: var(--accent);
-      color: #050507;
-      font-size: 13px;
+      background: #000000;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.65s ease;
+      z-index: 10;
+    }
+
+    #band-intro.show {
+      opacity: 1;
+    }
+
+    #band-intro.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .band-presents {
+      font-family: "AlbumWordmark", "Impact", "Arial Black", sans-serif;
+      font-size: clamp(38px, 6.2vw, 68px);
+      line-height: 1.02;
       letter-spacing: 1.5px;
+      color: #ffffff;
+      -webkit-text-stroke: 2px #000000;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.9);
+    }
+
+    /* FASE 2: MENU CLEAN COM "JOGAR" */
+    #clean-menu {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 34px;
+      padding: 32px;
+      text-align: center;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.7s ease;
+      z-index: 5;
+    }
+
+    #clean-menu.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .menu-head {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .menu-band {
+      font-size: 11px;
+      letter-spacing: 4px;
       text-transform: uppercase;
-      transition: filter 0.2s;
+      color: rgba(255, 255, 255, 0.54);
     }
-    .launch:hover { filter: brightness(1.12); }
-    footer {
-      padding: 18px 28px;
-      border-top: 1px solid rgba(255,255,255,0.1);
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-      font-size: 12px;
-      line-height: 1.55;
-      color: rgba(255,255,255,0.72);
+
+    .menu-title {
+      font-family: "AlbumWordmark", "Impact", "Arial Black", sans-serif;
+      font-size: clamp(34px, 5.4vw, 58px);
+      letter-spacing: 1.5px;
+      color: #ffffff;
+      line-height: 1.04;
     }
-    footer strong { color: #f2b705; font-weight: 400; }
+
+    .btn-play {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 210px;
+      padding: 14px 44px;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: transparent;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 15px;
+      letter-spacing: 5px;
+      text-indent: 5px;
+      text-transform: uppercase;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-play:hover,
+    .btn-play:focus-visible {
+      background: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .subtle-tools {
+      position: absolute;
+      bottom: 16px;
+      right: 20px;
+      z-index: 6;
+    }
+
+    .subtle-tools a {
+      font-size: 10px;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.24);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .subtle-tools a:hover {
+      color: rgba(255, 255, 255, 0.72);
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div>
-        <div class="kicker">«Ódio Puro no Meu Peito» · Saldanha, Lisboa</div>
-        <h1>Álbum Experimental</h1>
-        <p class="sub">Noite na Avenida da República — do 1.º Direito até ao Bar «Music Box», à Discoteca «Elecuente» e à Garagem do Videoclip.</p>
-      </div>
-      <div class="badge-row">
-        <span class="badge">Nero Dancho</span>
-        <span class="badge">Saldanha, Lisboa</span>
-        <span class="badge">7 Faixas DANCHO</span>
-      </div>
-    </header>
+  <main id="stage-4x3">
+    <section id="band-intro" aria-label="Ódio Puro no Meu Peito">
+      <div class="band-presents">Odio Puro<br>no Meu Peito</div>
+    </section>
 
-    <div class="grid">
-      <div class="card primary-card" style="--accent:#f2b705;">
-        <div>
-          <span class="card-tag">Saldanha · Noite de Lisboa</span>
-          <h2>Jogar Álbum Experimental</h2>
-          <p>Entra na noite do Saldanha na pele de <strong>Nero Dancho</strong> («Ódio Puro no Meu Peito») — do apartamento 1.º Direito até ao Music Box, à Elecuente e à Garagem do Videoclip.</p>
-          <ul>
-            <li><strong>Protagonista:</strong> Nero Dancho — Voz & Letras de «Ódio Puro no Meu Peito»</li>
-            <li><strong>Locais Reais:</strong> 1.º Direito (Piano 5 Pistas), Bar «Music Box», Discoteca «Elecuente» e Garagem</li>
-            <li><strong>Veículos em Circulação:</strong> Monza SL/E 84, Táxi de Lisboa, Sedan, Hatchback, Motas, Bicicletas e Trotinetes</li>
-            <li><strong>Personalização:</strong> 22 filtros visuais, Editor em tempo real (<code>F10</code>) e leitor de música</li>
-          </ul>
-        </div>
-        <a class="launch" href="./versao-a/index.html">Entrar em Saldanha</a>
+    <section id="clean-menu" aria-label="Menu Principal">
+      <div class="menu-head">
+        <div class="menu-band">Ódio Puro no Meu Peito</div>
+        <h1 class="menu-title">Álbum Experimental</h1>
       </div>
+      <a id="btn-jogar" class="btn-play" href="./versao-a/index.html">Jogar</a>
+      <div class="subtle-tools">
+        <a href="./sandbox/index.html">Sítio de Testes</a>
+      </div>
+    </section>
+  </main>
 
-      <div class="card" style="--accent:#2ed573;">
-        <div>
-          <span class="card-tag">Oficina · Sítio de Testes</span>
-          <h2>Sítio de Testes</h2>
-          <p>Espaço aberto para experimentar livremente todos os veículos, personagens, mobília e materiais de Lisboa.</p>
-          <ul>
-            <li><strong>Veículos (23):</strong> Monza SL/E 84, Táxi de Lisboa, Motas, Bicicletas e Trotinetes na pista oval (<code>F</code>)</li>
-            <li><strong>Personagens (48):</strong> 4 protagonistas e habitantes de Lisboa jogáveis (<code>E</code>)</li>
-            <li><strong>Cenário & Luz:</strong> 29 objetos, 26 materiais e alternância Dia / Estúdio / Noite (<code>L</code>)</li>
-          </ul>
-        </div>
-        <a class="launch" href="./sandbox/index.html">Abrir Sítio de Testes</a>
-      </div>
-    </div>
+  <script>
+    (() => {
+      const intro = document.getElementById("band-intro");
+      const menu = document.getElementById("clean-menu");
+      const playBtn = document.getElementById("btn-jogar");
+      let transitioned = false;
 
-    <footer>
-      <div>
-        <strong>Controlos principais:</strong> <code>WASD</code> andar/conduzir · <code>Shift</code> correr · <code>C</code> agachar · <code>Espaço</code> saltar/travão de mão · <code>Clique</code> combate · <code>E</code> interagir · <code>F</code> entrar/sair veículo · <code>H</code> buzina/campainha.
-      </div>
-      <div>
-        <strong>Menus & Ferramentas:</strong> <code>ESC</code> Pausa, Missões, Filtros e Definições · <code>M</code> Músicas do Álbum · <code>F10</code> Editor do Cenário · <code>D F G J K</code> Palco e Piano (5 Pistas).
-      </div>
-    </footer>
-  </div>
+      function showMenu() {
+        if (transitioned) return;
+        transitioned = true;
+        intro.classList.remove("show");
+        intro.classList.add("hide");
+        setTimeout(() => {
+          menu.classList.add("show");
+          playBtn?.focus();
+        }, 420);
+      }
+
+      // Mostrar suavemente o nome da banda e passar automaticamente para o menu "Jogar"
+      requestAnimationFrame(() => {
+        intro.classList.add("show");
+      });
+      const autoTimer = setTimeout(showMenu, 2100);
+
+      intro.addEventListener("click", () => {
+        clearTimeout(autoTimer);
+        showMenu();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Enter" || e.code === "Space") {
+          if (!transitioned) {
+            e.preventDefault();
+            clearTimeout(autoTimer);
+            showMenu();
+          } else if (menu.classList.contains("show")) {
+            e.preventDefault();
+            window.location.href = playBtn.getAttribute("href");
+          }
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
