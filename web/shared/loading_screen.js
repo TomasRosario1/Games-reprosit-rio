@@ -1,14 +1,20 @@
 /* ============================================================================
-   ÁLBUM EXPERIMENTAL — ECRÃ DE LOADING GRAFITI A SPRAY EM FUNDO PRETO PURO
-   As próprias letras empilhadas ("Odio / Puro / no / Meu / Peito") na fonte
-   AlbumWordmark (pricedown.otf) funcionam como barra de progresso, sendo
-   pintadas em tempo real com efeito de spray/aerossol e escorridos de tinta
-   (sem lata visível), acompanhando o carregamento real do mapa e modelos 3D.
+   ÁLBUM EXPERIMENTAL — ECRÃ DE LOADING STENCIL DE GRAFITI EM FUNDO PRETO PURO
+   1. Uma folha de papel/cartolina de stencil (com fita-cola nos cantos e as
+      letras "Ódio / Puro / no / Meu / Peito" recortadas) assenta na parede.
+   2. A tinta spray branca é passada por cima do stencil em tempo real,
+      preenchendo o grafiti por baixo, sujando o papel com overspray e criando
+      respingos orgânicos de tinta (com corrimento mínimo).
+   3. Ao chegar a 100%, o papel do stencil é retirado/descolado, revelando o
+      grafiti branco limpo + respingos diretamente na parede preta.
    ============================================================================ */
 window.LoadingScreen = (() => {
   const W = 460;
   const H = 434;
   const DPR = 2;
+
+  // Retângulo da folha de papel/cartolina do stencil dentro do canvas
+  const SHEET = { x: 26, y: 12, w: W - 52, h: H - 24 };
 
   const WORDS = [
     { text: "Ódio",  x: 216, y: 88,  size: 94, stroke: 17, start: 0,  end: 21 },
@@ -30,12 +36,13 @@ window.LoadingScreen = (() => {
   let pctEl = null;
   let subEl = null;
 
-  // Offscreen canvases para composição de spray realista
-  let textCanvas = null;       // Letreiro branco nítido com contorno preto grosso
-  let ghostCanvas = null;      // Esboço muito ténue das letras antes do spray
-  let maskCanvas = null;       // Máscara progressiva de tinta spray (revela o texto)
-  let oversprayCanvas = null;  // Salpicos subtis + escorridos de tinta fresca
-  let compCanvas = null;       // Buffer temporário para source-in
+  // Offscreen canvases para composição realista de Stencil + Parede
+  let textCanvas = null;       // Letreiro branco puro 100% sólido (tinta na parede através do stencil)
+  let stencilCanvas = null;    // Folha de cartolina/papel com fita-cola e letras recortadas (buracos transparentes)
+  let paperSprayCanvas = null; // Tinta branca acumulada EM CIMA do papel (sai quando o papel é retirado!)
+  let maskCanvas = null;       // Máscara progressiva de spray (revela o texto na parede)
+  let wallSplatterCanvas = null; // Respingos subtis + raríssimos micro-escorridos que ficam na parede
+  let compCanvas = null;       // Buffer temporário para operações de composição
 
   let wordMetrics = [];
   let mistParticles = [];
@@ -47,6 +54,9 @@ window.LoadingScreen = (() => {
   let finished = false;
   let finishPending = false;
   let fadeStarted = false;
+  let paperPlaceT = 0;   // 0 -> 1 (entrada do papel do stencil a encostar na parede)
+  let peelStarted = false;
+  let peelT = 0;         // 0 -> 1 (retirada/descolagem do papel aos 100%)
   let targetPct = 6;
   let displayPct = 0;
   let paintedPct = 0;
@@ -71,25 +81,112 @@ window.LoadingScreen = (() => {
     return `400 ${size}px "AlbumWordmark", "Impact", "Arial Black", sans-serif`;
   }
 
+  function drawMaskingTape(g, cx, cy, w, h, angleRad) {
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(angleRad);
+    g.fillStyle = "rgba(218, 202, 162, 0.86)";
+    g.shadowColor = "rgba(0,0,0,0.42)";
+    g.shadowBlur = 4;
+    g.shadowOffsetY = 2;
+    g.fillRect(-w / 2, -h / 2, w, h);
+    // Ranhuras subtis de fita-cola de pintor
+    g.shadowColor = "transparent";
+    g.strokeStyle = "rgba(255, 248, 230, 0.28)";
+    g.lineWidth = 1;
+    g.strokeRect(-w / 2 + 0.5, -h / 2 + 0.5, w - 1, h - 1);
+    g.restore();
+  }
+
+  function buildStencilSheet() {
+    if (!stencilCanvas) stencilCanvas = makeOffscreen();
+    const sg = stencilCanvas.g;
+    sg.save();
+    sg.globalCompositeOperation = "source-over";
+    sg.clearRect(0, 0, W, H);
+
+    // 1. Corpo do papel/cartolina de stencil (kraft/cartão cinzento-bege escuro urbano)
+    const grad = sg.createLinearGradient(SHEET.x, SHEET.y, SHEET.x + SHEET.w, SHEET.y + SHEET.h);
+    grad.addColorStop(0.0, "#7c7568");
+    grad.addColorStop(0.48, "#6f695d");
+    grad.addColorStop(1.0, "#615c51");
+    sg.fillStyle = grad;
+    sg.shadowColor = "rgba(0, 0, 0, 0.72)";
+    sg.shadowBlur = 14;
+    sg.shadowOffsetX = 4;
+    sg.shadowOffsetY = 6;
+    sg.fillRect(SHEET.x, SHEET.y, SHEET.w, SHEET.h);
+    sg.shadowColor = "transparent";
+
+    // Textura fibrosa subtil de papel cartão (determinística para visual consistente)
+    let seed = 4219;
+    const prng = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < 650; i++) {
+      const fx = SHEET.x + prng() * SHEET.w;
+      const fy = SHEET.y + prng() * SHEET.h;
+      const fl = 1.5 + prng() * 5.5;
+      const bright = prng() > 0.5;
+      sg.fillStyle = bright ? "rgba(255,248,232,0.06)" : "rgba(20,18,14,0.09)";
+      sg.fillRect(fx, fy, fl, 1);
+    }
+
+    // Dobra/vinco muito ligeiro na folha de papel
+    sg.strokeStyle = "rgba(255, 250, 238, 0.08)";
+    sg.lineWidth = 1.2;
+    sg.beginPath();
+    sg.moveTo(SHEET.x + 8, SHEET.y + SHEET.h * 0.52);
+    sg.lineTo(SHEET.x + SHEET.w - 8, SHEET.y + SHEET.h * 0.49);
+    sg.stroke();
+
+    // Borda recortada da cartolina
+    sg.strokeStyle = "rgba(235, 226, 206, 0.28)";
+    sg.lineWidth = 1.4;
+    sg.strokeRect(SHEET.x + 0.7, SHEET.y + 0.7, SHEET.w - 1.4, SHEET.h - 1.4);
+
+    // 2. Recortar as letras do stencil ("Ódio / Puro / no / Meu / Peito") para criar buracos reais no papel!
+    sg.globalCompositeOperation = "destination-out";
+    sg.textAlign = "center";
+    sg.textBaseline = "alphabetic";
+    sg.lineJoin = "round";
+    sg.lineCap = "round";
+    wordMetrics.forEach(w => {
+      sg.font = fontSpec(w.size);
+      sg.fillStyle = "#000000";
+      sg.fillText(w.renderText, w.x, w.y);
+    });
+
+    // 3. Rebordo fino de corte de x-ato à volta das letras recortadas (profundidade do papel)
+    sg.globalCompositeOperation = "source-atop";
+    wordMetrics.forEach(w => {
+      sg.font = fontSpec(w.size);
+      sg.strokeStyle = "rgba(22, 20, 16, 0.65)";
+      sg.lineWidth = 2.6;
+      sg.strokeText(w.renderText, w.x, w.y);
+    });
+
+    // 4. Fita-cola de pintor nos 4 cantos a segurar o papel à parede
+    sg.globalCompositeOperation = "source-over";
+    drawMaskingTape(sg, SHEET.x + 14,           SHEET.y + 12,           52, 15, -0.58);
+    drawMaskingTape(sg, SHEET.x + SHEET.w - 14, SHEET.y + 12,           50, 15,  0.54);
+    drawMaskingTape(sg, SHEET.x + 14,           SHEET.y + SHEET.h - 12, 48, 15,  0.60);
+    drawMaskingTape(sg, SHEET.x + SHEET.w - 14, SHEET.y + SHEET.h - 12, 52, 15, -0.52);
+
+    sg.restore();
+  }
+
   function rebuildTextBuffers() {
     if (!textCanvas) textCanvas = makeOffscreen();
-    if (!ghostCanvas) ghostCanvas = makeOffscreen();
     if (!compCanvas) compCanvas = makeOffscreen();
 
     const tg = textCanvas.g;
-    const gg = ghostCanvas.g;
     tg.clearRect(0, 0, W, H);
-    gg.clearRect(0, 0, W, H);
-
     tg.textAlign = "center";
     tg.textBaseline = "alphabetic";
     tg.lineJoin = "round";
     tg.lineCap = "round";
-
-    gg.textAlign = "center";
-    gg.textBaseline = "alphabetic";
-    gg.lineJoin = "round";
-    gg.lineCap = "round";
 
     wordMetrics = WORDS.map(w => {
       const renderText = noLiga(w.text);
@@ -105,31 +202,36 @@ window.LoadingScreen = (() => {
       return { ...w, renderText, x0, x1, yTop, yBot, bandTop: yTop - 6, bandBot: yBot + 6, cy: (yTop + yBot) * 0.5, ch: yBot - yTop };
     });
 
-    // Faixas verticais sem sobreposição entre linhas (cada palavra fica 100% preenchida sem vazar para a seguinte!)
+    // Faixas verticais sem sobreposição entre linhas
     for (let i = 0; i < wordMetrics.length; i++) {
       wordMetrics[i].bandTop = i === 0 ? 0 : (wordMetrics[i - 1].yBot + wordMetrics[i].yTop) * 0.5;
       wordMetrics[i].bandBot = i === wordMetrics.length - 1 ? H : (wordMetrics[i].yBot + wordMetrics[i + 1].yTop) * 0.5;
     }
 
-    // Preenchimento branco puro 100% sólido de todas as letras do grafiti (ZERO zonas ou cortes pretos!)
+    // Preenchimento branco puro 100% sólido de todas as letras do grafiti (ZERO manchas pretas!)
     wordMetrics.forEach(w => {
       tg.font = fontSpec(w.size);
       tg.fillStyle = "#ffffff";
       tg.fillText(w.renderText, w.x, w.y);
     });
+
+    buildStencilSheet();
   }
 
   function resetPaintBuffers() {
     maskCanvas = makeOffscreen();
-    oversprayCanvas = makeOffscreen();
+    wallSplatterCanvas = makeOffscreen();
+    paperSprayCanvas = makeOffscreen();
     mistParticles = [];
     drips = [];
     paintedPct = 0;
     displayPct = 0;
+    paperPlaceT = 0;
+    peelStarted = false;
+    peelT = 0;
   }
 
   function randNorm() {
-    // Aproximação rápida de distribuição normal (-1..1 concentrada no centro)
     return ((Math.random() + Math.random() + Math.random()) / 3 - 0.5) * 2;
   }
 
@@ -140,7 +242,6 @@ window.LoadingScreen = (() => {
       if (p >= wm.start && p <= wm.end) {
         const u = Math.max(0, Math.min(1, (p - wm.start) / Math.max(0.01, wm.end - wm.start)));
         const x = wm.x0 + (wm.x1 - wm.x0) * u;
-        // Movimento gestual em zigue-zague vertical típico de pintura a spray
         const zig = Math.sin(u * Math.PI * 7.5 + i * 1.4) * (wm.ch * 0.34);
         const y = wm.cy + zig;
         return { x, y, wm, u, wordIdx: i };
@@ -150,80 +251,118 @@ window.LoadingScreen = (() => {
     return { x: last.x1, y: last.cy, wm: last, u: 1, wordIdx: wordMetrics.length - 1 };
   }
 
-  function depositSprayAt(pt, densityScale = 1.0) {
-    if (!maskCanvas || !oversprayCanvas || !pt || !pt.wm) return;
-    const mg = maskCanvas.g;
-    const og = oversprayCanvas.g;
-    const wm = pt.wm;
-    const spanY = wm.ch * 0.48;
+  // Desenha um respingo orgânico de tinta (gota principal + micro-gotas satélites)
+  function drawSplatterCluster(g, cx, cy, baseRadius, alpha) {
+    g.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+    g.beginPath();
+    g.arc(cx, cy, baseRadius, 0, Math.PI * 2);
+    g.fill();
+    const sats = 2 + Math.floor(Math.random() * 4);
+    for (let k = 0; k < sats; k++) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = baseRadius * (1.4 + Math.random() * 3.8);
+      const sr = Math.max(0.45, baseRadius * (0.25 + Math.random() * 0.45));
+      g.beginPath();
+      g.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, sr, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
 
-    // 1. Cobertura sólida integral em TODA a faixa da palavra atrás do jato (elimina 100% das manchas pretas!)
-    const padX = 24;
+  function depositSprayAt(pt, densityScale = 1.0) {
+    if (!maskCanvas || !wallSplatterCanvas || !paperSprayCanvas || !pt || !pt.wm) return;
+    const mg = maskCanvas.g;
+    const wg = wallSplatterCanvas.g;
+    const pg = paperSprayCanvas.g;
+    const wm = pt.wm;
     const bandH = wm.bandBot - wm.bandTop;
+
+    // 1. Cobertura sólida integral atrás do jato (ZERO buracos pretos dentro das letras!)
+    const padX = 24;
     const solidEndX = pt.x - 4;
     if (solidEndX > wm.x0 - padX) {
       mg.fillStyle = "#ffffff";
       mg.fillRect(wm.x0 - padX, wm.bandTop, solidEndX - (wm.x0 - padX), bandH);
     }
 
-    // 2. Frente ativa de spray em altura completa da faixa (transição orgânica de aerossol sem deixar buracos!)
-    const frontW = 28;
+    // 2. Frente ativa de spray suave na ponta da pintura
+    const frontW = 26;
     const hGrad = mg.createLinearGradient(pt.x - 10, 0, pt.x + frontW, 0);
     hGrad.addColorStop(0.0, "rgba(255,255,255,1.0)");
-    hGrad.addColorStop(0.45, "rgba(255,255,255,0.78)");
+    hGrad.addColorStop(0.48, "rgba(255,255,255,0.80)");
     hGrad.addColorStop(1.0, "rgba(255,255,255,0.0)");
     mg.fillStyle = hGrad;
     mg.fillRect(pt.x - 10, wm.bandTop, frontW + 10, bandH);
 
-    // Micro-gotículas de aerossol na borda frontal (limitadas à faixa da palavra ativa!)
-    const dots = Math.round(32 * densityScale);
+    const dots = Math.round(28 * densityScale);
     for (let i = 0; i < dots; i++) {
-      const dx = (Math.random() - 0.15) * 32;
+      const dx = (Math.random() - 0.15) * 30;
       const dy = wm.bandTop + Math.random() * bandH;
-      const r = 0.8 + Math.random() * 2.2;
+      const r = 0.8 + Math.random() * 2.0;
       const a = 0.35 + Math.random() * 0.65;
       mg.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`;
       mg.fillRect(pt.x + dx, dy, r, r);
     }
 
-    // 3. Overspray subtil na parede preta (dá autenticidade de grafiti sem sujar o fundo!)
-    const sp = Math.round(12 * densityScale);
-    for (let i = 0; i < sp; i++) {
-      const ox = pt.x + randNorm() * 42;
-      const oy = wm.cy + randNorm() * (spanY * 1.15);
-      const sr = 0.55 + Math.random() * 1.3;
-      const sa = 0.05 + Math.random() * 0.15;
-      og.fillStyle = `rgba(245,245,248,${sa.toFixed(2)})`;
-      og.fillRect(ox, oy, sr, sr);
+    // 3. Tinta spray acumulada EM CIMA da folha de papel do stencil (vai sair quando o papel for retirado!)
+    const sprayR = Math.max(26, wm.ch * 0.56);
+    const pGrad = pg.createRadialGradient(pt.x, pt.y, 4, pt.x, pt.y, sprayR);
+    pGrad.addColorStop(0.0, `rgba(255, 255, 255, ${(0.34 * densityScale).toFixed(2)})`);
+    pGrad.addColorStop(0.55, `rgba(248, 248, 250, ${(0.16 * densityScale).toFixed(2)})`);
+    pGrad.addColorStop(1.0, "rgba(248, 248, 250, 0.0)");
+    pg.fillStyle = pGrad;
+    pg.beginPath();
+    pg.arc(pt.x, pt.y, sprayR, 0, Math.PI * 2);
+    pg.fill();
+
+    // Respingos extras visíveis na cartolina do stencil
+    if (Math.random() < 0.45 * densityScale) {
+      drawSplatterCluster(pg, pt.x + randNorm() * 52, wm.cy + randNorm() * (bandH * 0.72), 1.1 + Math.random() * 2.1, 0.55 + Math.random() * 0.35);
     }
 
-    // 4. Escorrido ocasional de tinta fresca (graffiti drip) a partir da base da palavra
-    if (drips.length < 11 && Math.random() < 0.055) {
+    // 4. Respingos de tinta que ficam na parede preta junto ao grafiti (estilo stencil autêntico!)
+    const fineDots = Math.round(14 * densityScale);
+    for (let i = 0; i < fineDots; i++) {
+      const ox = pt.x + randNorm() * 44;
+      const oy = wm.cy + randNorm() * (bandH * 0.62);
+      const sr = 0.55 + Math.random() * 1.45;
+      const sa = 0.10 + Math.random() * 0.34;
+      wg.fillStyle = `rgba(250,250,252,${sa.toFixed(2)})`;
+      wg.beginPath();
+      wg.arc(ox, oy, sr, 0, Math.PI * 2);
+      wg.fill();
+    }
+    // Grupos de respingos mais marcados (gotículas salpicadas à volta das letras)
+    if (Math.random() < 0.28 * densityScale) {
+      drawSplatterCluster(wg, pt.x + randNorm() * 38, wm.cy + randNorm() * (bandH * 0.58), 1.0 + Math.random() * 1.9, 0.45 + Math.random() * 0.42);
+    }
+
+    // 5. Corrimento de tinta MUITO reduzido (no máximo 2 pequenos escorridos subtis em todo o letreiro!)
+    if (drips.length < 2 && Math.random() < 0.008) {
       drips.push({
-        x: pt.x + (Math.random() - 0.5) * 14,
-        y: wm.y - 6 + Math.random() * 6,
-        vy: 12 + Math.random() * 18,
-        maxLen: 10 + Math.random() * 24,
+        x: pt.x + (Math.random() - 0.5) * 10,
+        y: wm.y - 4 + Math.random() * 4,
+        vy: 10 + Math.random() * 10,
+        maxLen: 6 + Math.random() * 8,
         grown: 0,
-        width: 1.5 + Math.random() * 1.7,
-        alpha: 0.55 + Math.random() * 0.35
+        width: 1.3 + Math.random() * 0.9,
+        alpha: 0.62 + Math.random() * 0.25
       });
     }
 
-    // 5. Névoa viva de aerossol no ponto de aplicação (sem lata!)
-    const mistCount = Math.min(7, Math.round(4 * densityScale));
+    // 6. Névoa viva de aerossol no ponto de aplicação (sem lata!)
+    const mistCount = Math.min(8, Math.round(5 * densityScale));
     for (let i = 0; i < mistCount; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 18 + Math.random() * 72;
+      const spd = 22 + Math.random() * 76;
       mistParticles.push({
         x: pt.x + (Math.random() - 0.5) * 10,
         y: pt.y + (Math.random() - 0.5) * 14,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd * 0.85,
-        r: 0.9 + Math.random() * 2.2,
+        r: 0.9 + Math.random() * 2.3,
         life: 0,
-        maxLife: 0.18 + Math.random() * 0.22,
-        alpha: 0.38 + Math.random() * 0.42
+        maxLife: 0.16 + Math.random() * 0.22,
+        alpha: 0.42 + Math.random() * 0.42
       });
     }
   }
@@ -255,7 +394,6 @@ window.LoadingScreen = (() => {
     paintedPct = newPct;
     sealCompletedWords(paintedPct);
 
-    // Ao completar 100%, garantir cobertura total nítida de todas as 5 palavras!
     if (paintedPct >= 99.4 && maskCanvas) {
       const mg = maskCanvas.g;
       mg.fillStyle = "#ffffff";
@@ -265,35 +403,32 @@ window.LoadingScreen = (() => {
   }
 
   function updateDripsAndMist(dt) {
-    // Escorridos de tinta fresca gravados permanentemente no oversprayCanvas
-    if (oversprayCanvas && drips.length > 0) {
-      const og = oversprayCanvas.g;
+    if (wallSplatterCanvas && drips.length > 0) {
+      const wg = wallSplatterCanvas.g;
       for (let i = drips.length - 1; i >= 0; i--) {
         const d = drips[i];
         const dy = d.vy * dt;
-        d.vy *= Math.pow(0.28, dt);
+        d.vy *= Math.pow(0.24, dt);
         if (d.grown < d.maxLen && d.vy > 1.0) {
-          og.strokeStyle = `rgba(255,255,255,${d.alpha.toFixed(2)})`;
-          og.lineWidth = d.width;
-          og.lineCap = "round";
-          og.beginPath();
-          og.moveTo(d.x, d.y);
+          wg.strokeStyle = `rgba(255,255,255,${d.alpha.toFixed(2)})`;
+          wg.lineWidth = d.width;
+          wg.lineCap = "round";
+          wg.beginPath();
+          wg.moveTo(d.x, d.y);
           d.y += dy;
           d.grown += dy;
-          og.lineTo(d.x, d.y);
-          og.stroke();
-          // Gota ligeiramente mais grossa na ponta do escorrido
-          og.fillStyle = `rgba(255,255,255,${Math.min(0.95, d.alpha + 0.1).toFixed(2)})`;
-          og.beginPath();
-          og.arc(d.x, d.y, d.width * 0.62, 0, Math.PI * 2);
-          og.fill();
+          wg.lineTo(d.x, d.y);
+          wg.stroke();
+          wg.fillStyle = `rgba(255,255,255,${Math.min(0.95, d.alpha + 0.08).toFixed(2)})`;
+          wg.beginPath();
+          wg.arc(d.x, d.y, d.width * 0.58, 0, Math.PI * 2);
+          wg.fill();
         } else {
           drips.splice(i, 1);
         }
       }
     }
 
-    // Partículas de névoa de spray
     for (let i = mistParticles.length - 1; i >= 0; i--) {
       const m = mistParticles[i];
       m.life += dt;
@@ -316,34 +451,43 @@ window.LoadingScreen = (() => {
     const dt = lastFrameTs ? Math.min(0.05, (now - lastFrameTs) / 1000) : 0.016;
     lastFrameTs = now;
 
-    // Avançar displayPct suavemente até targetPct (velocidade orgânica de pintura a spray!)
-    const maxSpeed = finishPending ? 68 : 48; // % por segundo
-    if (displayPct < targetPct) {
+    // Fase 1: Encostar o papel do stencil à parede (~0.28s)
+    if (paperPlaceT < 1) {
+      paperPlaceT = Math.min(1, paperPlaceT + dt / 0.28);
+    }
+
+    // Fase 2: Pintar a spray por cima do stencil assim que o papel assenta
+    const maxSpeed = finishPending ? 72 : 48;
+    if (paperPlaceT >= 0.65 && displayPct < targetPct) {
       const diff = targetPct - displayPct;
       const step = Math.min(diff, Math.max(16 * dt, Math.min(maxSpeed * dt, diff * dt * 6.5)));
       displayPct = Math.min(targetPct, displayPct + step);
       advancePaintTo(displayPct);
-    } else if (displayPct < 98 && !finishPending) {
-      // Micro-spray contínuo enquanto aguarda próximo asset
+    } else if (paperPlaceT >= 1 && displayPct < 98 && !finishPending) {
       const pt = pointForProgress(displayPct);
-      if (Math.random() < 0.25) depositSprayAt(pt, 0.22);
+      if (Math.random() < 0.22) depositSprayAt(pt, 0.20);
+    }
+
+    // Fase 3: Aos 100%, descolar/retirar o papel do stencil para revelar o grafiti limpo!
+    if (finishPending && displayPct >= 99.6 && !peelStarted) {
+      peelStarted = true;
+    }
+    if (peelStarted && peelT < 1) {
+      peelT = Math.min(1, peelT + dt / 0.48);
     }
 
     updateDripsAndMist(dt);
-
-    // Atualizar percentagem discreta (sem frases explicativas)
     if (pctEl) pctEl.textContent = `${Math.round(displayPct)}%`;
 
-    // Compor frame final no canvas principal (só o grafiti branco limpo + spray — sem contornos pretos nem letras ocas!)
-    if (ctx && textCanvas && maskCanvas && compCanvas && oversprayCanvas) {
+    if (ctx && textCanvas && maskCanvas && compCanvas && wallSplatterCanvas && stencilCanvas && paperSprayCanvas) {
       ctx.save();
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       ctx.clearRect(0, 0, W, H);
 
-      // 1. Overspray e escorridos de tinta na parede preta
-      ctx.drawImage(oversprayCanvas.c, 0, 0, W, H);
+      // CAMADA A (Parede preta): Respingos de tinta e 1-2 micro-escorridos que ficam na parede
+      ctx.drawImage(wallSplatterCanvas.c, 0, 0, W, H);
 
-      // 2. Letras reveladas pela máscara de spray (source-in)
+      // CAMADA B (Parede preta): Letras brancas do grafiti reveladas através dos recortes do stencil
       const cg = compCanvas.g;
       cg.save();
       cg.globalCompositeOperation = "source-over";
@@ -354,20 +498,52 @@ window.LoadingScreen = (() => {
       cg.restore();
       ctx.drawImage(compCanvas.c, 0, 0, W, H);
 
-      // 4. Névoa fina de aerossol ativa no ponto de pintura (sem lata!)
-      for (let i = 0; i < mistParticles.length; i++) {
-        const m = mistParticles[i];
-        const fade = 1 - m.life / m.maxLife;
-        ctx.fillStyle = `rgba(255,255,255,${(m.alpha * fade).toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, m.r * (0.7 + (1 - fade) * 0.8), 0, Math.PI * 2);
-        ctx.fill();
+      // CAMADA C (Folha do Stencil com a tinta acumulada em cima — entra no início e descola aos 100%!)
+      if (peelT < 1) {
+        // Compor folha de papel + tinta branca pulverizada em cima do papel (recortada à própria folha)
+        cg.save();
+        cg.globalCompositeOperation = "source-over";
+        cg.clearRect(0, 0, W, H);
+        cg.drawImage(stencilCanvas.c, 0, 0, W, H);
+        cg.globalCompositeOperation = "source-atop";
+        cg.drawImage(paperSprayCanvas.c, 0, 0, W, H);
+        cg.restore();
+
+        const placeEase = 1 - Math.pow(1 - paperPlaceT, 3);
+        const peelEase = peelT * peelT * (3 - 2 * peelT);
+
+        const scale = (1.07 - 0.07 * placeEase) + peelEase * 0.09;
+        const tx = (1 - placeEase) * -14 + peelEase * 84;
+        const ty = (1 - placeEase) * 18 - peelEase * 68;
+        const rot = (1 - placeEase) * -0.045 + peelEase * 0.14;
+        const alpha = Math.min(1, paperPlaceT * 1.4) * (1 - peelEase);
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.translate(W / 2 + tx, H / 2 + ty);
+        ctx.rotate(rot);
+        ctx.scale(scale, scale);
+        ctx.translate(-W / 2, -H / 2);
+        ctx.drawImage(compCanvas.c, 0, 0, W, H);
+        ctx.restore();
+      }
+
+      // CAMADA D: Névoa fina de aerossol ativa no ponto de pintura (enquanto está a pintar)
+      if (!peelStarted) {
+        for (let i = 0; i < mistParticles.length; i++) {
+          const m = mistParticles[i];
+          const fade = 1 - m.life / m.maxLife;
+          ctx.fillStyle = `rgba(255,255,255,${(m.alpha * fade).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r * (0.7 + (1 - fade) * 0.8), 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.restore();
     }
 
-    // Quando o jogo terminou de carregar E a pintura chegou a 100%, aguarda 420ms e desaparece
-    if (finishPending && displayPct >= 99.8 && !fadeStarted) {
+    // Após retirar totalmente o papel do stencil, segura 380ms para apreciar o grafiti limpo e faz fade-out
+    if (peelStarted && peelT >= 1 && !fadeStarted) {
       fadeStarted = true;
       setTimeout(() => {
         if (!rootEl) return;
@@ -375,8 +551,8 @@ window.LoadingScreen = (() => {
         setTimeout(() => {
           if (rootEl) rootEl.classList.add("hidden");
           finished = true;
-        }, 560);
-      }, 420);
+        }, 540);
+      }, 380);
     }
 
     rafId = requestAnimationFrame(renderFrame);
@@ -407,7 +583,6 @@ window.LoadingScreen = (() => {
     if (typeof opts.basePct === "number") basePct = opts.basePct;
     if (typeof opts.totalSteps === "number" && opts.totalSteps > 0) totalSteps = opts.totalSteps;
 
-    // Se já está montado e ativo, manter a pintura contínua e apenas garantir z-order no topo!
     const existing = document.getElementById("album-loading-screen");
     if (existing && !finished && !fadeStarted) {
       rootEl = existing;
@@ -444,7 +619,6 @@ window.LoadingScreen = (() => {
     rebuildTextBuffers();
     resetPaintBuffers();
 
-    // Reconstruir máscara tipográfica e re-sincronizar a cobertura quando a fonte terminar de carregar
     if (document.fonts) {
       const refreshFont = () => {
         rebuildTextBuffers();
