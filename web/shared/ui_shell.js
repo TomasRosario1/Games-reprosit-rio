@@ -70,7 +70,7 @@ window.UIShell = (() => {
         </div>
         <div class="story-panels ${isSingle ? "single-story" : ""}">${panelsHTML}</div>
         <div class="start-footer">
-          <span><strong>Saldanha, Lisboa</strong> · 1.º Direito · Bar «Music Box» · Discoteca «Elecuente» · Garagem</span>
+          <span><strong>Lisboa · Mapa da História</strong> · Saldanha (1.º Direito) · Bairro Alto · Pink Street · Ponte 25 de Abril</span>
           <span><strong>ESC</strong> Pausa · <strong>F10</strong> Editor · <strong>E</strong> Interagir · <strong>F</strong> Entrar/Sair Veículo</span>
         </div>
       </div>
@@ -197,10 +197,12 @@ window.UIShell = (() => {
             <div class="ui-card">
               <h3>Ações Rápidas & História</h3>
               <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                <button class="ui-btn" id="btn-switch-story">Ecrã Inicial</button>
-                <button class="ui-btn" data-tp="testes" style="border-color:#2ed573; color:#86efac;">Ir para Parque de Testes</button>
-                <a class="ui-btn" href="../sandbox/index.html" style="text-decoration:none; border-color:#2ed573; color:#86efac;">Sítio de Testes</a>
-                <a class="ui-btn" href="../index.html?menu=1" style="text-decoration:none;">Menu Inicial</a>
+                <button class="ui-btn" id="btn-switch-story">Menu Inicial</button>
+                <button class="ui-btn" data-tp="casa">1.º Direito</button>
+                <button class="ui-btn" data-tp="bairro_alto">Bairro Alto</button>
+                <button class="ui-btn" data-tp="pink_street">Pink Street</button>
+                <button class="ui-btn" data-tp="ponte">Ponte 25 de Abril</button>
+                <a class="ui-btn" href="../sandbox/index.html" style="text-decoration:none; border-color:rgba(255,255,255,0.28);">Sítio de Testes</a>
               </div>
             </div>
           </div>
@@ -249,7 +251,9 @@ window.UIShell = (() => {
                 <button class="ui-btn" data-tp="elecuente">TP Elecuente</button>
                 <button class="ui-btn" data-tp="garagem">TP Garagem</button>
                 <button class="ui-btn" data-tp="rotunda">TP Rotunda</button>
-                <button class="ui-btn" data-tp="testes" style="border-color:#2ed573; color:#86efac;">TP Parque Testes</button>
+                <button class="ui-btn" data-tp="bairro_alto">TP Bairro Alto</button>
+                <button class="ui-btn" data-tp="pink_street" style="border-color:#ec4899; color:#f9a8d4;">TP Pink Street</button>
+                <button class="ui-btn" data-tp="ponte" style="border-color:#ef4444; color:#fca5a5;">TP Ponte 25 Abril</button>
                 <button id="ed-save-btn" class="ui-btn">Guardar Local</button>
                 <button id="ed-export-btn" class="ui-btn">Exportar JSON</button>
               </div>
@@ -777,46 +781,107 @@ window.UIShell = (() => {
       y: (wz - playerPos.z) * scale
     });
 
-    // Península de terra (cinzento urbano clássico)
-    const pTL = toLocal(-175, -200);
+    // Península contínua de Lisboa (Saldanha · Bairro Alto · Pink Street · Cais do Sodré)
+    const polyPts = [
+      [-215, -210], [215, -210], [218, 180], [212, 560], [192, 855],
+      [155, 922], [-155, 922], [-192, 855], [-212, 560], [-218, 180]
+    ];
+    ctx.beginPath();
+    polyPts.forEach(([px, pz], idx) => {
+      const p = toLocal(px, pz);
+      if (idx === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    });
+    ctx.closePath();
     ctx.fillStyle = "#3c4046";
-    ctx.fillRect(pTL.x, pTL.y, 350 * scale, 385 * scale);
+    ctx.fill();
+    ctx.strokeStyle = "#181a1e";
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
-    // Quarteirões urbanos subtis de Saldanha (efeito mapa clássico)
+    // Margem Sul (Almada · Miradouro da Ponte 25 de Abril)
+    const msTL = toLocal(-75, 1135);
+    ctx.fillStyle = "#3c4046";
+    ctx.fillRect(msTL.x, msTL.y, 150 * scale, 52 * scale);
+
+    // Quarteirões urbanos dos 3 bairros da história
     ctx.fillStyle = "#30343a";
     [
+      // Saldanha
       [-150, -175, 118, 66], [32, -175, 118, 66],
       [-150, -96, 118, 28],  [32, -96, 118, 28],
       [-150, -56, 118, 34],  [32, -56, 118, 34],
       [-150, -10, 118, 74],  [32, -10, 118, 74],
-      [-150, 82, 118, 74],   [32, 82, 118, 74]
+      [-150, 82, 118, 86],   [32, 82, 118, 86],
+      // Bairro Alto (patamar +8m — quarteirões densos e estreitos)
+      [-135, 294, 108, 118], [8, 294, 106, 118],
+      [-135, 424, 108, 122], [8, 424, 106, 122],
+      // Pink Street / Cais do Sodré
+      [-140, 694, 110, 52],  [26, 694, 114, 52],
+      [-140, 796, 110, 66],  [26, 796, 114, 66]
     ].forEach(([bx, bz, bw, bd]) => {
       const b = toLocal(bx, bz);
       ctx.fillRect(b.x, b.y, bw * scale, bd * scale);
     });
 
-    // Ruas transversais com rebordo preto fino estilo clássico
-    [-102, -63, -17, 0, 72].forEach(rz => {
-      const rL = toLocal(-160, rz - 4.8);
+    // Avenidas Circulares (Oeste x=-175, Este x=+175) e transversais de ligação dos 3 bairros
+    const drawRadarRoad = (x0, z0, wRoad, dRoad, fill = "#5c616a") => {
+      const o = toLocal(x0 - 1.1, z0 - 1.1);
       ctx.fillStyle = "#181a1e";
-      ctx.fillRect(rL.x, rL.y, 320 * scale, 9.6 * scale);
-      const rIn = toLocal(-160, rz - 3.8);
-      ctx.fillStyle = "#5c616a";
-      ctx.fillRect(rIn.x, rIn.y, 320 * scale, 7.6 * scale);
+      ctx.fillRect(o.x, o.y, (wRoad + 2.2) * scale, (dRoad + 2.2) * scale);
+      const r = toLocal(x0, z0);
+      ctx.fillStyle = fill;
+      ctx.fillRect(r.x, r.y, wRoad * scale, dRoad * scale);
+    };
+
+    // Marginais Oeste e Este + Av. Norte + Ligações Inter-Bairros + Av. 24 de Julho
+    drawRadarRoad(-181, -206, 12, 1098);
+    drawRadarRoad(169, -206, 12, 1098);
+    drawRadarRoad(-181, -206, 362, 11);
+    drawRadarRoad(-181, 219, 362, 12);
+    drawRadarRoad(-181, 614, 362, 12);
+    drawRadarRoad(-181, 879, 362, 12);
+
+    // Ligações verticais Saldanha -> Bairro Alto -> Pink Street -> Ponte 25 de Abril
+    drawRadarRoad(-22, 224, 12, 68);
+    drawRadarRoad(61, 224, 12, 68);
+    drawRadarRoad(-24, 548, 12, 146);
+    drawRadarRoad(-107, 548, 12, 74);
+    drawRadarRoad(-24, 864, 12, 22);
+    drawRadarRoad(6, 864, 10, 22);
+
+    // Ruas transversais do Saldanha
+    [-102, -63, -17, 0, 72].forEach(rz => {
+      drawRadarRoad(-175, rz - 4.0, 350, 8.0);
     });
 
-    // Avenida da República (4 faixas com rebordo preto estilo clássico)
-    const avOuter = toLocal(-12.2, -185);
+    // Rua Nova do Carvalho (PINK STREET — destaque rosa discreto no radar!)
+    const psA = toLocal(-82, 748);
+    const psB = toLocal(66, 788);
+    ctx.save();
+    ctx.strokeStyle = "#181a1e";
+    ctx.lineWidth = 10 * scale;
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(psA.x, psA.y); ctx.lineTo(psB.x, psB.y); ctx.stroke();
+    ctx.strokeStyle = "#d95b96";
+    ctx.lineWidth = 7.5 * scale;
+    ctx.beginPath(); ctx.moveTo(psA.x, psA.y); ctx.lineTo(psB.x, psB.y); ctx.stroke();
+    ctx.restore();
+
+    // Ponte 25 de Abril sobre o Rio Tejo (z = 885..1140)
+    drawRadarRoad(-6.5, 885, 13, 255, "#784848");
+
+    // Avenida da República (4 faixas com rebordo preto estilo clássico, z = -200..+225)
+    const avOuter = toLocal(-12.2, -200);
     ctx.fillStyle = "#181a1e";
-    ctx.fillRect(avOuter.x, avOuter.y, 24.4 * scale, 350 * scale);
-    const avTL = toLocal(-11, -185);
+    ctx.fillRect(avOuter.x, avOuter.y, 24.4 * scale, 426 * scale);
+    const avTL = toLocal(-11, -200);
     ctx.fillStyle = "#626770";
-    ctx.fillRect(avTL.x, avTL.y, 22 * scale, 350 * scale);
+    ctx.fillRect(avTL.x, avTL.y, 22 * scale, 426 * scale);
     ctx.strokeStyle = "rgba(255,255,255,0.32)";
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
-    const avMid1 = toLocal(0, -185);
-    const avMid2 = toLocal(0, 165);
+    const avMid1 = toLocal(0, -200);
+    const avMid2 = toLocal(0, 224);
     ctx.beginPath();
     ctx.moveTo(avMid1.x, avMid1.y);
     ctx.lineTo(avMid2.x, avMid2.y);
@@ -957,18 +1022,29 @@ window.UIShell = (() => {
         ctx.fillStyle = "#ffffff";
         ctx.fill();
         ctx.restore();
-      } else {
-        // Parque de Testes (Bandeira axadrezada solta c/ contorno preto fino)
+      } else if (icon === "bridge") {
+        // Ponte 25 de Abril (silhueta branca com 2 torres e cabo suspenso delineada a preto)
+        const traceBridge = () => {
+          ctx.beginPath();
+          ctx.moveTo(-6.2, 3.2); ctx.lineTo(6.2, 3.2);
+          ctx.moveTo(-3.2, 4.6); ctx.lineTo(-3.2, -4.6);
+          ctx.moveTo(3.2, 4.6); ctx.lineTo(3.2, -4.6);
+          ctx.moveTo(-6.0, 2.2); ctx.quadraticCurveTo(-3.2, -4.2, -3.2, -4.2);
+          ctx.quadraticCurveTo(0, 2.2, 3.2, -4.2);
+          ctx.quadraticCurveTo(3.2, -4.2, 6.0, 2.2);
+        };
         ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 3.4;
-        ctx.strokeRect(-5.1, -3.8, 10.2, 7.6);
-        const cw = 10.2 / 3, ch = 7.6 / 2;
-        for (let r = 0; r < 2; r++) {
-          for (let c = 0; c < 3; c++) {
-            ctx.fillStyle = (r + c) % 2 === 0 ? "#ffffff" : "#000000";
-            ctx.fillRect(-5.1 + c * cw, -3.8 + r * ch, cw + 0.2, ch + 0.2);
-          }
-        }
+        ctx.lineWidth = 3.8;
+        traceBridge(); ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.6;
+        traceBridge(); ctx.stroke();
+      } else {
+        // Marco genérico branco delineado a preto
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+        ctx.strokeStyle = "#000000"; ctx.lineWidth = 3.6; ctx.stroke();
+        ctx.fillStyle = "#ffffff"; ctx.fill();
       }
     };
 

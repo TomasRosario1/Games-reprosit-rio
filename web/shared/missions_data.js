@@ -238,17 +238,20 @@ window.MissionsData = (() => {
     }
   ];
 
-  // Locais no Radar — SIGNOS vetoriais estilo estilo clássico urbano (Casa, Bares, Discoteca, Garagem, Parque Testes)
+  // Locais no Radar — SIGNOS vetoriais da História em Lisboa (Saldanha · Bairro Alto · Pink Street · Ponte 25 de Abril)
   // As Missões usam LETRAS (A, P, R / M, E, G) em vez de ponto azul!
   const RADAR_POIS = [
-    { icon: "house",  name: "Casa (1.º Direito)",   x: -28, z: 0,    color: "#2ed573" },
-    { icon: "bar",    name: "Bar Music Box",        x: 30,  z: -17,  color: "#ff7f50" },
-    { icon: "bar",    name: "Café Saldanha",        x: 30,  z: 12,   color: "#f2b705" },
-    { icon: "bar",    name: "Taberna da República", x: -31, z: -34,  color: "#38bdf8" },
-    { icon: "bar",    name: "Bar do Arco",          x: 30,  z: -62,  color: "#2ed573" },
-    { icon: "club",   name: "Discoteca Elecuente",  x: -32, z: -63,  color: "#c850ff" },
-    { icon: "garage", name: "Garagem Videoclip",    x: 32,  z: -102, color: "#f2b705" },
-    { icon: "test",   name: "Parque de Testes",     x: 100, z: 72,   color: "#86efac" }
+    { icon: "house",  name: "Casa (1.º Direito)",          x: -28, z: 0,    color: "#2ed573" },
+    { icon: "bar",    name: "Bar Music Box",               x: 30,  z: -17,  color: "#ff7f50" },
+    { icon: "bar",    name: "Café Saldanha",               x: 30,  z: 12,   color: "#f2b705" },
+    { icon: "bar",    name: "Taberna da República",        x: -31, z: -34,  color: "#38bdf8" },
+    { icon: "bar",    name: "Bar do Arco",                 x: 30,  z: -62,  color: "#2ed573" },
+    { icon: "club",   name: "Discoteca Elecuente",         x: -32, z: -63,  color: "#c850ff" },
+    { icon: "garage", name: "Garagem Videoclip",           x: 32,  z: -102, color: "#f2b705" },
+    { icon: "bar",    name: "Tasca do Bairro (Fado)",      x: -54, z: 562,  color: "#f59e0b" },
+    { icon: "bar",    name: "Pink Street · Pensão Amor",   x: -11, z: 773,  color: "#ec4899" },
+    { icon: "club",   name: "Clube Pink Street (DJ)",      x: 37,  z: 906,  color: "#ec4899" },
+    { icon: "bridge", name: "Ponte 25 de Abril",           x: 0,   z: 940,  color: "#ef4444" }
   ];
 
   return { PROTAGONISTS, MISSIONS, RADAR_POIS };
