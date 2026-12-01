@@ -797,8 +797,14 @@
         }
         const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.20, 8, 8), bulbMat);
         bulb.position.set(bx, 6.72, 0); g.add(bulb);
-        const halo = new THREE.Sprite(lampHaloMat);
-        halo.position.set(bx, 6.70, 0); halo.scale.set(2.8, 2.8, 1); g.add(halo);
+        if (window.LightGlare) {
+          window.LightGlare.attachLampGlare(THREE, g, { x: bx, y: 6.70, z: 0 }, {
+            color: 0xffc070, haloScale: 3.6, streakWidth: 6.8, streakHeight: 1.55
+          });
+        } else {
+          const halo = new THREE.Sprite(lampHaloMat);
+          halo.position.set(bx, 6.70, 0); halo.scale.set(2.8, 2.8, 1); g.add(halo);
+        }
         const cone = new THREE.Mesh(new THREE.ConeGeometry(3.8, 6.6, 16, 1, true), beamMat);
         cone.position.set(bx, 3.40, 0); g.add(cone);
         const pool = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 8.2), lampPoolMat);
@@ -1537,6 +1543,7 @@
     // Helper para adicionar transeuntes (patrulha entre 2 pontos A<->B), pares a conversar ou staff de bares!
     const addStreetNPC = (cfg) => {
       const meta = HUMAN_CATALOG[cfg.modelId % 20];
+      const grp = window.NPCVariants?.getGroup ? window.NPCVariants.getGroup(meta.style) : { id: "normal", label: meta.style, speedMult: 1.0, reactMode: "startled" };
       const g = new THREE.Group();
       const startX = cfg.ax !== undefined ? cfg.ax : cfg.x;
       const startZ = cfg.az !== undefined ? cfg.az : cfg.z;
@@ -1546,11 +1553,14 @@
       scene.add(g);
       const inst = createHumanInstance(cfg.modelId);
       const startAnim = cfg.mode === "walk" ? "walk" : (cfg.mode === "talk" ? "talk" : "idle");
-      const speed = cfg.speed || (1.35 + (cfg.modelId % 4) * 0.14);
+      const speed = (cfg.speed || (1.35 + (cfg.modelId % 4) * 0.14)) * (grp.speedMult || 1.0);
       inst.setAnim(startAnim, cfg.mode === "walk" ? speed / 1.52 : 1.0);
       g.add(inst.root);
       npcs.push({
         name: cfg.name || `${meta.style} · ${meta.label}`,
+        groupId: grp.id,
+        groupLabel: grp.label,
+        behavior: grp,
         modelId: cfg.modelId,
         mode: cfg.mode || "walk",
         group: g, model: inst.root, pos: g.position,
@@ -1563,7 +1573,7 @@
         animSpeed: cfg.mode === "walk" ? speed / 1.52 : 1.0,
         baseYaw: cfg.yaw || 0,
         mixer: inst.mixer, actions: inst.actions, setAnim: inst.setAnim, isExact: inst.isExact,
-        flinchTimer: 0, talkPauseTimer: 0, activeAI: false
+        flinchTimer: 0, fleeTimer: 0, confrontTimer: 0, talkPauseTimer: 0, activeAI: false
       });
     };
 
@@ -1959,7 +1969,10 @@
       nearestNpc.group.rotation.y = Math.atan2(p.x - nearestNpc.pos.x, p.z - nearestNpc.pos.z);
       if (nearestNpc.setAnim) nearestNpc.setAnim("talk", 1.0);
       if (window.AudioEngine?.playVoiceBlip) window.AudioEngine.playVoiceBlip(185);
-      UIShell.showNpcChatter(nearestNpc.name, window.FrasesFeitas.randomAmbient());
+      const line = window.FrasesFeitas?.randomByGroup
+        ? window.FrasesFeitas.randomByGroup(nearestNpc.groupId, "ambient")
+        : window.FrasesFeitas.randomAmbient();
+      UIShell.showNpcChatter(nearestNpc.name, line);
     }
   }
 
@@ -2043,8 +2056,21 @@
       const dx = npc.pos.x - player.pos.x, dz = npc.pos.z - player.pos.z;
       const dist = Math.hypot(dx, dz);
       if (dist < 2.4 && (dx * fwdX + dz * fwdZ) / (dist || 1) > 0.2) {
-        npc.flinchTimer = 1.6;
+        const rm = npc.behavior?.reactMode || "startled";
+        npc.flinchTimer = rm === "confront" ? 0.85 : 1.5;
         if (npc.setAnim) npc.setAnim("flinch", 1.0);
+        if (rm === "confront") {
+          npc.confrontTimer = 3.0;
+          npc.group.rotation.y = Math.atan2(player.pos.x - npc.pos.x, player.pos.z - npc.pos.z);
+        } else if (rm === "indignant_flee" || rm === "shy_flee") {
+          npc.fleeTimer = 3.2;
+          const segDx = npc.bx - npc.ax, segDz = npc.bz - npc.az;
+          npc.dir = ((dx * segDx + dz * segDz) >= 0) ? 1 : -1;
+        }
+        const cLine = window.FrasesFeitas?.randomByGroup
+          ? window.FrasesFeitas.randomByGroup(npc.groupId, "combat")
+          : window.FrasesFeitas?.randomCombat?.();
+        if (cLine) UIShell.showNpcChatter(npc.name, cLine);
       }
     }
   }
@@ -2487,19 +2513,25 @@
       if (npc.flinchTimer > 0) {
         npc.flinchTimer -= dt;
         if (npc.setAnim) npc.setAnim("flinch", 1.0);
+      } else if (npc.confrontTimer > 0) {
+        npc.confrontTimer -= dt;
+        npc.group.rotation.y = Math.atan2(player.pos.x - npc.pos.x, player.pos.z - npc.pos.z);
+        if (npc.setAnim) npc.setAnim("talk", 1.15);
       } else if (npc.talkPauseTimer > 0) {
         npc.talkPauseTimer -= dt;
         if (npc.setAnim) npc.setAnim("talk", 1.0);
       } else if (npc.mode === "walk") {
         const dx = npc.bx - npc.ax, dz = npc.bz - npc.az;
         const segLen = Math.hypot(dx, dz) || 1;
-        npc.t += (npc.dir * npc.speed * dt) / segLen;
+        const fleeMult = npc.fleeTimer > 0 ? 1.85 : 1.0;
+        if (npc.fleeTimer > 0) npc.fleeTimer -= dt;
+        npc.t += (npc.dir * npc.speed * fleeMult * dt) / segLen;
         if (npc.t >= 1) { npc.t = 1; npc.dir = -1; }
         else if (npc.t <= 0) { npc.t = 0; npc.dir = 1; }
         npc.pos.x = npc.ax + dx * npc.t;
         npc.pos.z = npc.az + dz * npc.t;
         npc.group.rotation.y = Math.atan2(dx * npc.dir, dz * npc.dir);
-        if (npc.setAnim) npc.setAnim("walk", npc.animSpeed);
+        if (npc.setAnim) npc.setAnim(fleeMult > 1.2 ? "run" : "walk", npc.animSpeed * (fleeMult > 1.2 ? 1.15 : 1.0));
       } else if (npc.mode === "talk") {
         npc.group.rotation.y = npc.baseYaw;
         if (npc.setAnim) npc.setAnim("talk", 0.92);
@@ -2545,6 +2577,20 @@
     // Regra Estrita de Escuridão em interiores sem luzes acesas
     hemiLight.intensity += (Math.max(0.02, (indoors ? 0.03 : 0.25) + state.ambientBoost) - hemiLight.intensity) * Math.min(1, dt * 5);
     moonLight.intensity += (Math.max(0.0, (indoors ? 0.01 : 0.36) + state.ambientBoost * 0.6) - moonLight.intensity) * Math.min(1, dt * 5);
+
+    // Atmosfera / filtro subtil dinâmico consoante o local e a hora do dia
+    if (window.FiltersSystem?.setDynamicAtmosphere) {
+      const pz = player.pos.z, px = player.pos.x;
+      const envZone = inApt ? "casa"
+        : inMB ? "music_box"
+        : inEL ? "elecuente"
+        : inG  ? "garagem"
+        : (inPA || (pz >= -35 && pz <= 16 && px >= -80 && px <= 68)) ? "pink_street"
+        : inTC ? "bairro_alto"
+        : pz >= 100 ? "tejo"
+        : "rua";
+      window.FiltersSystem.setDynamicAtmosphere(envZone, state.gameMinutes / 60);
+    }
 
     const zEl = document.getElementById("hud-zone");
     if (zEl) {
@@ -3138,6 +3184,7 @@
       UIShell.drawRadar(player.pos, state.drivingVehicle ? (state.drivingVehicle.yaw + Math.PI) : camYaw, getRadarTarget(), vehicles.map(v => ({ x: v.pos.x, z: v.pos.z })));
     }
 
+    if (window.LightGlare) window.LightGlare.update(camera, elapsed);
     renderer.render(scene, camera);
   }
 

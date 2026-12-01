@@ -22,10 +22,11 @@
 - **Máximo Detalhe nas Ruas & Arquitetura Lisboeta:** 98 edifícios reais OpenStreetMap enriquecidos em `InstancedMesh` 3D (socos, frisos, cornijas, beirados de telha terracota, portas de madeira reais, varandas 3D em ferro forjado com mísulas e vasos de plantas, lanternas de fachada e caleiras), guarda-chuvas 3D de 8 gomos com cabos catenários e grinaldas sobre toda a curva da rua rosa, esplanadas com mesas/cadeiras/copos/garrafas/aquecedores a gás, pilaretes, floreiras, caixotes do lixo, tampas de esgoto, semáforos dinâmicos, paragens Carris iluminadas e quiosque verde lisboeta.
 - **Máximo Detalhe nas Personagens (55 Pessoas com os 20 Modelos Reais `person_00..19.glb`):** Todos os 20 modelos humanos lisboetas (10 homens + 10 mulheres em 6 estilos urbanos) com animações esqueléticas nativas (`walk`, `idle`, `talk`, `flinch`, `dance`) — peões a passear pela curva da Pink Street, 6 pares a conversar junto aos bares, barmen/seguranças, 5 personagens de missão e 14 dançarinos dinâmicos na Elecuente.
 - **Tráfego & Frota Completa na Zona:** 12 veículos autónomos nas 4 faixas da Av. 24 de Julho, Rua do Alecrim e Rua de São Paulo, além de 15 veículos estacionados conduzíveis (`F`): Monza SL/E 84, Táxi de Lisboa Preto & Verde, Hatchback, 4 Motas, 3 Bicicletas e 4 Trotinetes.
-- **Capa Pintada Semi-Realista, Editor Visual de Menus (`F9`), Stencil Cinzento Escuro & HUD Compacto (`128px`):** Protagonista único **Nero Dancho**, ecrã de carregamento em cartão cinzento escuro com spray branco *«Ódio Puro no Meu Peito»* (6 s), HUD compacto de `128px` com punho transparente, música sob pedido e **Visualizador 3D LiDAR HD da Pink Street** ([web/mapa-lidar/](web/mapa-lidar/index.html)).
+- **Capa Pintada Semi-Realista, Editor Visual de Menus (`F9`), Stencil Cinzento Escuro (`3 s`), Luzes com Difração nas Pestanas & HUD Compacto (`128px`):** Protagonista único **Nero Dancho**, ecrã de carregamento em cartão cinzento escuro com spray branco *«Ódio Puro no Meu Peito»* (**3 segundos** após retirar o cartão), candeeiros com **halo radial progressivo + encandeamento horizontal por difração palpebral** (`light_glare.js`), ambiente dinâmico por **local e hora** (`filters_20.js`), **6 grupos urbanos de NPCs** com comportamento e falas próprias (`npc_variants.js` + `frases_feitas.js`), HUD compacto de `128px` com punho transparente e FPS opcional, música sob pedido e **Visualizador 3D LiDAR HD da Pink Street** ([web/mapa-lidar/](web/mapa-lidar/index.html)).
 
 ### 💻 O que aconteceu no código e nas ferramentas
 - **Motor Principal Exclusivo Pink Street ([web/versao-a/game_a.js](web/versao-a/game_a.js) + [web/versao-a/pink_street_details.js](web/versao-a/pink_street_details.js)):** Mapa centrado em `(0, 0)` a partir dos dados OSM reais da Pink Street ([web/assets/maps/pink_street_osm.json](web/assets/maps/pink_street_osm.json)), carregamento progressivo dos 20 `.glb` humanos com `SkeletonUtils.clone` e transições `fadeIn/fadeOut` nas 11 animações, patrulha diagonal por waypoints na curva da rua rosa, grelha espacial de colisões (`colliderGrid`) e setores fundidos com *distance culling*.
+- **Luzes com Difração Palpebral, Atmosfera Dinâmica & Personalidade dos 6 Grupos ([web/shared/](web/shared/)):** Novo módulo [light_glare.js](web/shared/light_glare.js) (halo circular que se dissolve do centro para as pontas + traços horizontais de difração nas pestanas quando a câmara olha para a luz), filtro dinâmico por local/hora em [filters_20.js](web/shared/filters_20.js), perfis e diálogos PT-PT dos 6 grupos urbanos em [npc_variants.js](web/shared/npc_variants.js) e [frases_feitas.js](web/shared/frases_feitas.js), e pausa pós-stencil ajustada para **3 segundos** em [loading_screen.js](web/shared/loading_screen.js).
 - **Regra Anti-Sobreposição ([web/shared/surface_layers.js](web/shared/surface_layers.js)):** Hierarquia vertical rigorosa, zonas reservadas para os 6 edifícios heróis + vias e garantia de winding CCW `+Y` nas malhas planas OSM (`pinkTris` e `asphaltTris`).
 - **Módulos Partilhados Atualizados ([web/shared/](web/shared/)):** Radar redesenhado exclusivamente para a Pink Street / Cais do Sodré / Tejo em [ui_shell.js](web/shared/ui_shell.js), missões e cutscenes 100% Pink Street em [missions_data.js](web/shared/missions_data.js), áudio espacial em [audio_engine.js](web/shared/audio_engine.js) e Assistente IA em [ai_editor_core.js](web/shared/ai_editor_core.js).
 
@@ -33,7 +34,22 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **01/12/2026 18:45** (branch `main`)_
+_Atualizado em: **01/12/2026 18:56** (branch `main`)_
+
+| Data | Registo | Zona | Resumo da Alteração |
+| :--- | :--- | :--- | :--- |
+| 01/12 18:49 | `d50c284` | Código / Docs | Resolver conflito mantendo alteracoes de DESKTOP-PD7LLOA |
+| 01/12 18:49 | `3d82e9f` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 18:49) — `AGENTS.md, NOVIDADES.md, README.md (+24)` |
+| 01/12 18:42 | `e6846c0` | Código / Docs | Revise game features and update README content |
+| 01/12 18:34 | `2ef2d16` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 18:34) — `web/versao-a/pink_street_details.js` |
+| 01/12 18:29 | `6dabed4` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 18:29) — `web/index.html, web/shared/ai_editor_core.js, web/shared/audio_engine.js (+7)` |
+| 01/12 18:24 | `f20eeea` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 18:24) — `web/assets/maps/pink_street_osm.json` |
+| 01/12 18:19 | `81d22de` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 18:19) — `web/versao-a/game_a.js, web/versao-a/index.html, web/versao-a/lisboa_details.js` |
+| 01/12 18:14 | `f406714` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 18:14) — `web/shared/ai_editor_core.js, web/versao-a/game_a.js, web/versao-a/index.html` |
+| 01/12 18:09 | `8bc5362` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 18:09) — `web/versao-a/game_a.js, web/versao-a/lisboa_details.js` |
+| 01/12 18:03 | `efc6b68` | Jogo + Código | Refazer mapa exclusivo da historia segundo a Biblia (Saldanha + Bairro Alto + Pink Street + Ponte 25 de Abril, sem Parque de Testes) |
+| 01/12 18:01 | `8e86980` | Código / Docs | Adicionar aba inicial de Ultimas Alteracoes no GitHub (README.md), diario NOVIDADES.md e gerador automatico |
+| 01/12 17:59 | `f65e378` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 17:59) — `web/versao-a/game_a.js, web/versao-a/index.html` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
@@ -58,8 +74,16 @@ _Atualizado em: **01/12/2026 18:45** (branch `main`)_
 - **Universo Musical:** Disco e narrativa interativa da banda **«Ódio Puro no Meu Peito»**, passada numa noite densa, viva e detalhada **exclusivamente na zona da Pink Street / Cais do Sodré, em Lisboa**.
 - **Protagonista Único:** **Nero Dancho** (Voz & Letras · «Ódio Puro no Meu Peito»).
 - **Objetivo Visual:** Atmosfera noturna urbana clássica inspirada na era dourada de mundos abertos urbanos de terceira pessoa, respeitando as **74 técnicas gráficas clássicas** documentadas em [Ter como referencia](<Ter como referencia>), sem aparência de cubos ou voxels e com o máximo pormenor possível nas fachadas, ruas, esplanadas e personagens de Lisboa.
-- **Formato de Ecrã Obrigatório (PC):** **Proporção clássica `4:3`** com moldura negra lateral em monitores panorâmicos.
-- **Tipografia Oficial Global:** **`Helvetica` normal (`400`)** em todo o jogo (`Helvetica Bold 700` exclusivamente no banner dourado **`MISSÃO CUMPRIDA`**).
+- **Formato de Ecrã Obrigatório (PC) & Adaptação Mobile:** **Proporção clássica `4:3`** com moldura negra lateral em monitores panorâmicos — **exceto quando aberto em telemóvel**, onde assume automaticamente uma versão adaptada a ecrã inteiro tátil (`@media (hover: none) and (pointer: coarse)`).
+- **Tipografia Oficial & Mapa Completo das Fontes (`web/assets/fonts/`):**
+
+| Fonte / Ficheiro | Nome CSS | Onde é usada no jogo |
+| :--- | :--- | :--- |
+| **Helvetica** (normal `400` · Bold `700` no banner) | `Helvetica Neue, Helvetica, Arial` | Tipografia global da interface: HUD (incluindo o dinheiro verde `€000000050`), menus de pausa, opções, briefing, controlos e editor (`Helvetica Bold 700` exclusivo no banner dourado **`MISSÃO CUMPRIDA`** e navegação do menu principal). |
+| **[pricedown.otf](web/assets/fonts/pricedown.otf)** | `AlbumWordmark` | Logótipo empilhado **«Ódio Puro no Meu Peito»** no Menu Inicial, emblema `OP` e animação de **Stencil** no Ecrã de Carregamento *(sem ligaduras automáticas via `noLiga()`)*. |
+| **[futura_legendas.otf](web/assets/fonts/futura_legendas.otf)** | `AlbumLegendas` | Legendas cinematográficas das **cutscenes** e diálogos/falas de NPCs com tecla `E` *(estética CRT de baixa resolução intencional)*. |
+| **[penny_placas_rua.ttf](web/assets/fonts/penny_placas_rua.ttf)** | `AlbumPlacasRua` | **Placas toponímicas** das ruas lisboetas (Rua Nova do Carvalho / Pink Street, Cais do Sodré, Praça do Duque da Terceira). |
+| **[white_grafitis.ttf](web/assets/fonts/white_grafitis.ttf)** | `AlbumGrafiti` | **Grafitis urbanos** e tags artísticas nas paredes da cidade. |
 
 ### 1.1. Estrutura da Edição Web (`web/`)
 | Módulo | Pasta | Função |
@@ -112,8 +136,10 @@ flowchart TD
 
 ## 3. Direção de Fotografia, 22 Filtros Visuais e Regra Estrita de Escuridão
 
-- **Regra Global de Iluminação Realista:** Nenhuma divisão fechada sem fonte luminosa acesa fica artificialmente iluminada. No exterior dominam o céu noturno estrelado, os **candeeiros de vapor de sódio (`#FFA445`)**, grinaldas rosa/âmbar da Pink Street, letreiros dos bares e faróis reais; nos interiores (`1.º Direito`, `Music Box`, `Elecuente`, `Garagem`, `Pensão Amor`, `Tasca do Cais`) a luz ambiente cai para `~0,03` e apenas as fontes físicas iluminam (lustres, abajur carmim, velas do piano, ventoinha da cozinha, interruptor `E` no Quarto 1, holofotes da *Elecuente* reativos ao grave e holofotes de estúdio da Garagem).
-- **22 Filtros Visuais Editáveis (`web/shared/filters_20.js`):** Nevoeiro atmosférico, brilho, gradação de cor, vinheta, scanlines e sliders em tempo real guardados em `localStorage`, mantendo 100% de identidade própria do jogo em `web/`.
+- **Regra Global de Iluminação Realista:**
+  - **Halo Radial Progressivo & Difração nas Pestanas (`web/shared/light_glare.js`):** As luzes dos candeeiros projetam um círculo luminoso em que o centro é sempre mais claro e a luz vai dissolvendo progressivamente até às pontas. Quando a câmara em 3.ª pessoa olha na direção da luz, cria um efeito de encandeamento com **traços horizontais de desfoque** e micro-raios, reproduzindo a difração nas pestanas e fenda palpebral (olhos semicerrados).
+  - **Escuridão Realista em Interiores:** As divisões fechadas sem fonte luminosa acesa ficam naturalmente escuras. No exterior dominam o céu noturno estrelado, os **candeeiros de vapor de sódio (`#FFA445`)**, grinaldas rosa/âmbar da Pink Street, letreiros dos bares e faróis reais; nos interiores (`1.º Direito`, `Music Box`, `Elecuente`, `Garagem`, `Pensão Amor`, `Tasca do Cais`) a luz ambiente cai para `~0,03` e apenas as fontes físicas iluminam (lustres, abajur carmim, velas do piano, ventoinha da cozinha, interruptor `E` no Quarto 1, holofotes da *Elecuente* reativos ao grave e holofotes de estúdio da Garagem).
+- **Atmosfera Dinâmica por Local e Hora + 22 Filtros Visuais Editáveis (`web/shared/filters_20.js`):** Dependendo do local (Pink Street, interior da casa, Music Box, Elecuente, Garagem, frente do Tejo) e da hora do dia, o ambiente muda subtilmente de tonalidade como um filtro automático, somado aos 22 filtros editáveis (nevoeiro atmosférico, brilho, gradação de cor, vinheta, scanlines e sliders guardados em `localStorage`, com 100% identidade própria em `web/`).
 - **Texturas PBR Reais (`web/assets/textures/`):** Fachadas pombalinas (`facade_0..3` + emissão), pavimento rosa (`pink_paving.png`), calçada portuguesa, asfalto, telha terracota, azulejo azul lisboeta, estuque, soalho de madeira, tijolo, betão, aço ondulado, portão real de garagem, tapete persa e porta de vidro martelado.
 
 ---
@@ -122,7 +148,7 @@ flowchart TD
 
 ### 4.1. Prédio da Pink Street (`1.º Direito` T7 · `-38..-22, +18..+52`)
 - **Átrio R/C em Mármore + Elevador Central (`-28, +28`):** Tecla **`E`** desloca a cabine entre o R/C e o 1.º Andar (`y = 4,2 m`).
-- **Escada em Caracol:** 26 degraus radiais em madeira escura em torno do elevador.
+- **Escada:** Em torno do elevador, ocupando o espaço entre a caixa do elevador e as paredes (com expansão prevista para abrir os restantes pisos do prédio com portas interativas).
 - **Apartamento `1.º Direito` T7 (`y = 4,2..8,0 m`):** Corredor com 2 lustres vintage e portas brancas de vidro martelado, Sala de Estar (tapete persa, sofá verde, mesa de vidro, louceiro, candeeiro carmim, bandeira *Ódio Puro*, cortinas, janela panorâmica e **Piano Vertical Preto `[E]`** com 5 pistas), Cozinha com ventoinha dourada rotativa e mesa, Casa de Banho em azulejo azul e 7 Quartos (Quarto 1 com candeeiro interativo `E`).
 
 ### 4.2. Bares, Clube & Estúdio Visitáveis na Zona da Pink Street
@@ -138,7 +164,7 @@ flowchart TD
 
 ### 5.1. Protagonista & Todos os 20 Modelos Humanos Lisboetas
 - **Protagonista Único — Nero Dancho:** Locomoção orgânica v2 (`web/shared/player_locomotion.js` — molas de 2.ª ordem, arranque suave, pivot 180°, agachamento real `C`, combo de 4 socos, câmara anti-clipping de 3 camadas e poses completas de condução).
-- **55 Pessoas Vivas com Todos os 20 Modelos Reais (`web/assets/characters/person_00..19.glb`):** 10 homens (`00..09`) e 10 mulheres (`10..19`) de 6 estilos urbanos (*Beto, Alternativo, Urbano, Emo, Casual, Indie*), 18 ossos e **11 animações esqueléticas nativas** (`idle`, `walk`, `run`, `crouch`, `talk`, `flinch`, `dance`):
+- **55 Pessoas Vivas com Todos os 20 Modelos Reais (`web/assets/characters/person_00..19.glb`):** 10 homens (`00..09`) e 10 mulheres (`10..19`) divididos em **6 grupos urbanos** (*Beto, Alternativo, Chunga/Urbano, Emo, Normal/Casual, Indie*), 18 ossos e **11 animações esqueléticas nativas** (`idle`, `walk`, `run`, `crouch`, `talk`, `flinch`, `dance`) — consoante o grupo em que estão inseridos, agem de forma diferente (velocidade de passo, confronto no caso *Chunga/Urbano*, fuga acelerada nos perfis *Beto* e *Emo*) e dizem frases típicas do seu grupo (`web/shared/npc_variants.js` + `web/shared/frases_feitas.js`):
   - **16 peões em patrulha** ao longo da curva da Pink Street, Rua do Alecrim, Rua de São Paulo, Travessa do Corpo Santo e frente ribeirinha do Cais do Sodré.
   - **12 pessoas em 6 pares sociais a conversar** (animação nativa `talk`) fora dos bares, esplanadas e quiosque.
   - **4 barmen e seguranças** nos bares visitáveis + **5 personagens de missão**.
