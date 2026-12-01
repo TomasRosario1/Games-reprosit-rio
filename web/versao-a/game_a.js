@@ -96,7 +96,7 @@
   let camIdleTimer = 0;
   let carCamIdleTimer = 0;
   const CAM_MAGNET_DELAY = 3.0;
-  const CAR_CAM_MAGNET_DELAY = 0.18;
+  const CAR_CAM_MAGNET_DELAY = 1.1;
   let mouseDragging = false;
   let lastMouseX = 0, lastMouseY = 0;
 
@@ -951,7 +951,7 @@
     // ALA OESTE ATRÁS DA CAIXA DE ESCADAS (R/C + 1.º Andar completos y = 0.02..8.26 — ZERO buraco a Oeste!)
     makeBox(4.2, 8.24, 8.3, extMat, -35.9, 4.14, -0.05 + OZ, true, "Ala Oeste Escadas", true);
     // R/C SUL SOB O 1.º DIREITO (termina em y = 3.96, 24 cm abaixo do taco 4.20 do 1.º Direito)
-    makeBox(16.0, 3.94, 19.9, extMat, -30.0, 1.99, 14.05 + OZ, true, null, true);
+    makeBox(16.1, 3.96, 20.1, extMat, -30.0, 1.99, 14.05 + OZ, true, null, true);
 
     // Átrio R/C em Mármore Real + Caixa de Escadas 100% fechada até ao teto (y = 8.24)!
     makeBox(11.8, 0.16, 8.2, marbleMat, -28.0, 0.10, OZ, false);
@@ -965,7 +965,7 @@
     makeBox(0.35, 4.18, 2.65, extMat, -22.02, 2.11, -2.92 + OZ, true, null, true);
     makeBox(0.35, 4.18, 2.65, extMat, -22.02, 2.11, 2.92 + OZ, true, null, true);
     makeBox(0.35, 1.18, 3.25, extMat, -22.02, 3.61, OZ, false, null, true);
-    makeBox(0.24, 4.06, 8.4, extMat, -21.96, 6.23, OZ, true, null, true); // Fachada exterior 1.º Andar escadas!
+    makeBox(0.24, 4.24, 8.4, extMat, -21.96, 6.22, OZ, true, null, true); // Fachada exterior 1.º Andar escadas (sela 4.10..8.34)!
     const lobbyLight = new THREE.PointLight(0xffcb80, 1.35, 11, 2);
     lobbyLight.position.set(-24.2, 3.5, OZ); scene.add(lobbyLight);
 
@@ -996,24 +996,24 @@
     }
 
     // Patamar do 1.º Andar (com ligação limpa à porta do 1.º Direito + revestimento interior da parede Este)
-    makeBox(3.5, 0.2, 7.9, parquet, -23.95, 4.10, -0.10 + OZ, false);
+    makeBox(3.75, 0.2, 8.1, parquet, -24.08, 4.10, -0.10 + OZ, false);
     makeBox(1.2, 2.4, 0.16, darkTrim, -23.8, 5.42, -3.90 + OZ, true);
     makeBox(0.22, 3.82, 7.9, wallMat, -22.22, 6.11, -0.10 + OZ, false, null, true);
     const landLight = new THREE.PointLight(0xffcf8b, 1.1, 9, 2);
     landLight.position.set(-23.8, 7.4, OZ); scene.add(landLight);
 
-    // 1.º DIREITO — APARTAMENTO T7 (y = 4.2 até 8.0) + FACHADAS EXTERIORES CONTÍNUAS (ZERO buracos exteriores!)
+    // 1.º DIREITO — APARTAMENTO T7 (y = 4.2 até 8.0) + FACHADAS EXTERIORES CONTÍNUAS (ZERO buracos ou frestas!)
     const Y0 = 4.2, H = 3.8;
     makeBox(15.6, 0.22, 20.1, parquet, -30.0, Y0 - 0.11, 13.85 + OZ, false);
     makeBox(16.0, 0.24, 20.4, wallMat, -30.0, Y0 + H + 0.12, 13.85 + OZ, false, null, true);
 
-    // Revestimento exterior em fachada lisboeta (Oeste, Sul e Este à volta da janela) para zero frestas vistas da rua!
-    makeBox(0.20, H + 0.28, 20.4, extMat, -38.04, Y0 + H / 2, 13.85 + OZ, false, null, true);
-    makeBox(16.2, H + 0.28, 0.20, extMat, -30.0, Y0 + H / 2, 24.06 + OZ, false, null, true);
-    makeBox(0.18, 1.04, 20.2, extMat, -21.94, Y0 + 0.50, 13.85 + OZ, false, null, true);
-    makeBox(0.18, 1.08, 20.2, extMat, -21.94, Y0 + 3.34, 13.85 + OZ, false, null, true);
-    makeBox(0.18, 1.84, 1.98, extMat, -21.94, Y0 + 1.90, 4.62 + OZ, false, null, true);
-    makeBox(0.18, 1.84, 14.55, extMat, -21.94, Y0 + 1.90, 16.78 + OZ, false, null, true);
+    // Revestimento exterior em fachada lisboeta (y = 3.90..8.34, sobreposto a R/C e Pisos 2-4 — ZERO frestas!)
+    makeBox(0.22, 4.44, 20.5, extMat, -38.04, 6.12, 13.90 + OZ, false, null, true);
+    makeBox(16.25, 4.44, 0.22, extMat, -30.0, 6.12, 24.06 + OZ, false, null, true);
+    makeBox(0.20, 1.34, 20.5, extMat, -21.94, 4.57, 13.90 + OZ, false, null, true);
+    makeBox(0.20, 1.34, 20.5, extMat, -21.94, 7.67, 13.90 + OZ, false, null, true);
+    makeBox(0.20, 1.84, 2.05, extMat, -21.94, 6.12, 4.62 + OZ, false, null, true);
+    makeBox(0.20, 1.84, 14.65, extMat, -21.94, 6.12, 16.82 + OZ, false, null, true);
 
     makeBox(0.30, 1.0, 20.2, wallMat, -22.14, Y0 + 0.5, 13.75 + OZ, true, null, true);
     makeBox(0.30, 1.0, 20.2, wallMat, -22.14, Y0 + 3.3, 13.75 + OZ, false, null, true);
@@ -2014,7 +2014,7 @@
       createVehicleEntity({
         kind: sp.kind, name: sp.name, colorHex: sp.color,
         x: -140 + i * 38, z: ln.z, yaw: ln.yaw,
-        ai: true, aiAxis: "x", dirX: ln.dirX, minLoop: -162, maxLoop: 162,
+        ai: true, aiAxis: "x", dirX: ln.dirX, minLoop: -156, maxLoop: 156,
         cruiseSpeed: 9.8 + (i % 3) * 2.1
       });
     }
@@ -2274,9 +2274,11 @@
 
   // ---------- FÍSICA, COLISÕES ESPACIAIS (GRELHA O(1)) & CÂMARA ANTI-CLIPPING REAL ----------
   function resolveCollisions(pos, radius) {
-    // Limites naturais da zona Pink Street / Cais do Sodré (encosta Norte z=-104, orla do Tejo z=130.2, flancos ±158)
-    pos.x = Math.max(-158 + radius, Math.min(158 - radius, pos.x));
-    pos.z = Math.max(-103 + radius, Math.min(130.2 - radius, pos.z));
+    // Península natural Pink Street / Cais do Sodré: contenção física feita pelos paredões do Tejo,
+    // gradeamentos ribeirinhos, encosta Norte, edifícios e os 4 túneis com barreira vermelha visível!
+    // Margem exterior apenas como segurança extrema contra teleporte fora da península.
+    pos.x = Math.max(-162 + radius, Math.min(162 - radius, pos.x));
+    pos.z = Math.max(-107 + radius, Math.min(135.0 - radius, pos.z));
 
     const nearCols = queryCollidersNear(pos.x, pos.z, radius + 1.5);
     for (let i = 0; i < nearCols.length; i++) {
@@ -2309,7 +2311,7 @@
     // Interiores elevados do Prédio da Pink Street (1.º Direito + Escada em Caracol, OZ = +28)
     const lz = z - HOME_OZ;
     if (x >= -38.2 && x <= -22.0 && lz >= 3.6 && lz <= 24.2 && currentY >= 2.8) return 4.2;
-    if (x >= -25.6 && x <= -22.0 && lz >= -4.2 && lz <= 4.2 && currentY >= 2.8) return 4.2;
+    if (x >= -25.95 && x <= -22.0 && lz >= -4.2 && lz <= 4.2 && currentY >= 2.8) return 4.2;
     const rSpiral = Math.hypot(x - (-28.0), lz);
     if (rSpiral >= 1.5 && rSpiral <= 3.7 && x <= -24.1 && x >= -32.2 && Math.abs(lz) <= 3.9) {
       let ang = Math.atan2(lz, x - (-28.0));
@@ -2453,7 +2455,7 @@
     player.group.position.copy(player.pos);
     player.group.rotation.y = player.yaw;
 
-    if (!mouseDragging) {
+    if (!mouseActive) {
       camIdleTimer += dt;
       if (camIdleTimer >= CAM_MAGNET_DELAY) {
         const targetYaw = window.PlayerLocomotion.wrapAngle(player.yaw + Math.PI);
@@ -2603,7 +2605,8 @@
           if (v.roadGlowMat) v.roadGlowMat.opacity = 0;
           if (v.headHaloMat) v.headHaloMat.opacity = 0;
           if (v.tailHaloMat) v.tailHaloMat.opacity = 0;
-          if (v.tailMat) v.tailMat.color.set(0x7f1d1d);
+          if (v.headMat) v.headMat.color.set(0x5c5b55);
+          if (v.tailMat) v.tailMat.color.set(0x451215);
           document.getElementById("hud-speedo")?.classList.remove("visible");
           document.getElementById("hud-item-icon").innerHTML = '<img class="hud-weapon-img" src="../assets/textures/hud_punho.png" alt="Punho">';
           document.getElementById("hud-item-label").textContent = "Punho";
@@ -2611,6 +2614,7 @@
         }
 
         const braking = (throttle < 0 || hb);
+        if (v.headMat) v.headMat.color.set(0xffecc7);
         if (v.beamMat) v.beamMat.opacity = 0.24;
         if (v.roadGlowMat) v.roadGlowMat.opacity = 0.24;
         if (v.headHaloMat) v.headHaloMat.opacity = 0.44;
@@ -2994,7 +2998,7 @@
       },
       teleport(dest) {
         const spots = {
-          casa:        { x: -25.4, y: 4.2,  z: 7.6 + HOME_OZ, yaw: 0.4,  camYaw: 2.65 },
+          casa:        { x: -24.8, y: 4.2,  z: 6.4 + HOME_OZ, yaw: 0.4,  camYaw: 2.65 },
           pink_street: { x: -24.0, y: 0.12, z: -2.0,          yaw: 1.15, camYaw: -1.99 },
           musicbox:    { x: 14.5,  y: 0.12, z: 7.0,           yaw: 1.57, camYaw: -1.57 },
           pensao:      { x: -10.0, y: 0.12, z: -6.5,          yaw: Math.PI, camYaw: 0.0 },
@@ -3029,6 +3033,15 @@
 
   // ---------- INIT ----------
   async function init() {
+    const requestGamePointerLock = (el) => {
+      const target = el || (renderer ? renderer.domElement : document.getElementById("game-canvas"));
+      if (!target || document.pointerLockElement === target) return;
+      try {
+        const res = target.requestPointerLock?.();
+        if (res && typeof res.catch === "function") res.catch(() => {});
+      } catch (_) {}
+    };
+
     UIShell.mount({
       version: "A",
       engineLabel: "Pink Street, Lisboa",
@@ -3038,9 +3051,19 @@
         state.started = true;
         spawnPlayer(p);
         UIShell.refreshBriefing(state.missionId);
+        requestGamePointerLock();
+      },
+      onResume: () => {
+        if (state.started && !state.cutscene && !window.Rhythm5Lane.isActive()) {
+          requestGamePointerLock();
+        }
       },
       onGraphicsChange: (cfg) => {
         state.lodDistance = cfg.lod; state.npcRadius = cfg.npcRadius; state.shadows = cfg.shadows;
+        if (cfg.showBarriers !== undefined) {
+          showInvisibleBarriers = !!cfg.showBarriers;
+          if (invisibleBarrierGroup) invisibleBarrierGroup.visible = showInvisibleBarriers;
+        }
         if (renderer) { renderer.setPixelRatio(Math.min(2, window.devicePixelRatio * cfg.res)); renderer.shadowMap.enabled = cfg.shadows; }
         if (scene?.fog) scene.fog.far = Math.max(240, cfg.lod + 130);
       }
@@ -3116,10 +3139,21 @@
     window.EditorAICore.init(editorAdapter);
     window.__STORY_MAP_DEBUG__ = {
       teleport: (d) => editorAdapter.teleport(d),
+      setPos: (x, y, z, yaw, cy) => {
+        player.pos.set(x, y, z); player.vel.set(0, 0, 0);
+        if (yaw !== undefined) { player.yaw = yaw; player.loco.yaw = yaw; }
+        if (cy !== undefined) camYaw = cy;
+      },
       getState: () => ({
         x: Number(player.pos.x.toFixed(2)),
         y: Number(player.pos.y.toFixed(2)),
         z: Number(player.pos.z.toFixed(2)),
+        playerYaw: Number(player.yaw.toFixed(3)),
+        camYaw: Number(camYaw.toFixed(3)),
+        showBarriers: showInvisibleBarriers,
+        barriersCount: invisibleBarrierGroup ? invisibleBarrierGroup.children.length : 0,
+        unlockedTracks: window.AudioEngine?.getUnlockedCount ? window.AudioEngine.getUnlockedCount() : null,
+        cursorHidden: !!renderer?.domElement?.classList.contains("gameplay-cursor-hidden"),
         sectors: osmSectorGroups.length,
         colliders: colliders.length,
         vehicles: vehicles.length,
@@ -3259,7 +3293,24 @@
       else if (k === "a") keys.KeyA = down;
       else if (k === "d") keys.KeyD = down;
     };
-    window.addEventListener("blur", () => { Object.keys(keys).forEach(k => { keys[k] = false; }); });
+    const lockPointer = () => {
+      if (document.pointerLockElement === canvas) return;
+      try {
+        const res = canvas.requestPointerLock?.();
+        if (res && typeof res.catch === "function") res.catch(() => {});
+      } catch (_) {}
+    };
+
+    let lastHoverX = null, lastHoverY = null;
+    document.addEventListener("pointerlockchange", () => {
+      mouseDragging = false;
+      lastHoverX = null; lastHoverY = null;
+    });
+    canvas.addEventListener("mouseleave", () => { lastHoverX = null; lastHoverY = null; });
+    window.addEventListener("blur", () => {
+      Object.keys(keys).forEach(k => { keys[k] = false; });
+      mouseDragging = false; lastHoverX = null; lastHoverY = null;
+    });
     window.addEventListener("keydown", (e) => {
       if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
       setKeyFlag(e, true);
@@ -3268,6 +3319,9 @@
       if (e.code === "Escape" && state.started) { UIShell.setPause(!UIShell.isPaused()); return; }
       if (e.code === "F10" && state.started) { e.preventDefault(); UIShell.setPause(!UIShell.isPaused() || !UIShell.isLiveEditor(), "editor", true); return; }
       if (e.code === "KeyM" && state.started && !UIShell.isPaused()) { UIShell.setPause(true, "musicas", false); return; }
+      if (state.started && !UIShell.isPaused() && !state.cutscene && !window.Rhythm5Lane.isActive() && ["KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) {
+        lockPointer();
+      }
       if (e.code === "KeyE") handleInteractE();
       if (e.code === "KeyF") handleVehicleToggleF();
       if (e.code === "KeyC" && !e.repeat && state.started && !state.drivingVehicle && !UIShell.isPaused()) {
@@ -3285,26 +3339,35 @@
       if (UIShell.isLiveEditor()) { selectEditableByClick(e.clientX, e.clientY); return; }
       if (!state.started || UIShell.isPaused() || state.cutscene || window.Rhythm5Lane.isActive()) return;
       if (e.button === 0) {
-        if (state.drivingVehicle) {
+        if (document.pointerLockElement !== canvas) {
+          lockPointer();
           mouseDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
-        } else {
-          triggerPunchCombo();
-          if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
+          return;
         }
+        if (!state.drivingVehicle) triggerPunchCombo();
       } else if (e.button === 2) {
+        lockPointer();
         mouseDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
       }
     });
     window.addEventListener("mouseup", () => { mouseDragging = false; });
     window.addEventListener("mousemove", (e) => {
-      if (!state.started || UIShell.isPaused() || state.cutscene) return;
+      if (!state.started || UIShell.isPaused() || state.cutscene || window.Rhythm5Lane.isActive()) return;
       let dx = 0, dy = 0;
       if (document.pointerLockElement === canvas) {
         dx = e.movementX * 0.0028; dy = e.movementY * 0.0022;
       } else if (mouseDragging) {
         dx = (e.clientX - lastMouseX) * 0.004; dy = (e.clientY - lastMouseY) * 0.003;
         lastMouseX = e.clientX; lastMouseY = e.clientY;
+      } else if (e.target === canvas) {
+        if (lastHoverX !== null && lastHoverY !== null) {
+          dx = (e.clientX - lastHoverX) * 0.0032;
+          dy = (e.clientY - lastHoverY) * 0.0024;
+        }
+        lastHoverX = e.clientX; lastHoverY = e.clientY;
       } else return;
+      dx = Math.max(-0.28, Math.min(0.28, dx));
+      dy = Math.max(-0.22, Math.min(0.22, dy));
       if (Math.abs(dx) > 0.0001 || Math.abs(dy) > 0.0001) {
         if (state.drivingVehicle) {
           carCamYawOff = window.PlayerLocomotion.wrapAngle(carCamYawOff - dx);
@@ -3349,6 +3412,11 @@
       return;
     }
 
+    const hideCursor = state.started && !UIShell.isPaused() && !state.cutscene && !window.Rhythm5Lane.isActive();
+    if (renderer && renderer.domElement) {
+      renderer.domElement.classList.toggle("gameplay-cursor-hidden", hideCursor);
+    }
+
     if (!UIShell.isPaused() || UIShell.isLiveEditor()) {
       if (state.cutscene) {
         updateCutscene(dt);
@@ -3379,7 +3447,9 @@
       if (UIShell.setPostureState) UIShell.setPostureState(state.drivingVehicle ? "drive" : (player.loco?.crouching ? "crouch" : "foot"));
 
       if (window.AudioEngine) window.AudioEngine.updateSpatial(player.pos, state.drivingVehicle ? state.drivingVehicle.speed : null, state.drivingVehicle ? state.drivingVehicle.kind : "car");
-      UIShell.drawRadar(player.pos, state.drivingVehicle ? (state.drivingVehicle.yaw + Math.PI) : camYaw, getRadarTarget(), vehicles.map(v => ({ x: v.pos.x, z: v.pos.z })));
+      // O minimapa acompanha SEMPRE a orientação do corpo do personagem/veículo (NÃO a câmara!)
+      const bodyYaw = state.drivingVehicle ? state.drivingVehicle.yaw : player.yaw;
+      UIShell.drawRadar(player.pos, bodyYaw, getRadarTarget(), vehicles.map(v => ({ x: v.pos.x, z: v.pos.z })));
     }
 
     if (window.LightGlare) window.LightGlare.update(camera, elapsed);
