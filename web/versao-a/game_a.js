@@ -1886,7 +1886,7 @@
       g.rotation.y = savedRot;
       g.updateMatrixWorld(true);
       if (hitPt) {
-        return { y: hitPt.y, z: hitPt.z + (isFront ? 0.008 : -0.008) };
+        return { y: hitPt.y, z: hitPt.z + (isFront ? 0.002 : -0.002) };
       }
       return { y: targetY, z: fallbackZ };
     };
@@ -1894,15 +1894,15 @@
     const frontYBase = opts.kind === "bicicleta" ? (vBox.min.y + vSize.y * 0.78)
       : opts.kind === "trotinete" ? (vBox.min.y + vSize.y * 0.80)
       : opts.kind === "mota" ? (vBox.min.y + vSize.y * 0.66)
-      : (vBox.min.y + vSize.y * 0.45);
+      : (vBox.min.y + vSize.y * 0.44);
     const rearYBase = opts.kind === "bicicleta" ? (vBox.min.y + vSize.y * 0.64)
       : opts.kind === "trotinete" ? (vBox.min.y + vSize.y * 0.18)
       : opts.kind === "mota" ? (vBox.min.y + vSize.y * 0.60)
-      : (vBox.min.y + vSize.y * 0.48);
+      : (vBox.min.y + vSize.y * 0.46);
 
-    const headXs = isTwo ? [0] : [-vSize.x * 0.34, vSize.x * 0.34];
-    const headMat = new THREE.MeshBasicMaterial({ color: opts.ai ? 0xffecc7 : 0x5c5b55 });
-    const tailMat = new THREE.MeshBasicMaterial({ color: opts.ai ? 0x991b1b : 0x451215 });
+    const headXs = isTwo ? [0] : [-vSize.x * 0.29, vSize.x * 0.29];
+    const headMat = new THREE.MeshBasicMaterial({ color: 0xffecc7, transparent: true, opacity: opts.ai ? 0.92 : 0.0, depthWrite: false });
+    const tailMat = new THREE.MeshBasicMaterial({ color: 0xcc1f2a, transparent: true, opacity: opts.ai ? 0.90 : 0.0, depthWrite: false });
     const beamMat = new THREE.MeshBasicMaterial({
       color: 0xffebb8, map: getDiffuseBeamTex(), transparent: true, opacity: opts.ai ? 0.16 : 0.0,
       depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
@@ -1922,8 +1922,8 @@
     const beamGeo = new THREE.ConeGeometry(isTwo ? 1.35 : 2.05, isTwo ? 6.8 : 11.5, 18, 1, true);
     beamGeo.rotateX(-Math.PI / 2);
 
-    const lensW = opts.kind === "bicicleta" || opts.kind === "trotinete" ? 0.075 : (isTwo ? 0.14 : 0.24);
-    const lensH = opts.kind === "bicicleta" || opts.kind === "trotinete" ? 0.055 : (isTwo ? 0.10 : 0.11);
+    const lensW = opts.kind === "bicicleta" || opts.kind === "trotinete" ? 0.068 : (isTwo ? 0.12 : 0.20);
+    const lensH = opts.kind === "bicicleta" || opts.kind === "trotinete" ? 0.048 : (isTwo ? 0.085 : 0.095);
     let noseZ = vBox.max.z * 0.85;
     let lightY = frontYBase;
 
@@ -1933,17 +1933,17 @@
       noseZ = fHit.z;
       lightY = fHit.y;
 
-      const lens = new THREE.Mesh(new THREE.BoxGeometry(lensW, lensH, 0.035), headMat);
+      const lens = new THREE.Mesh(new THREE.BoxGeometry(lensW, lensH, 0.014), headMat);
       lens.position.set(hx, fHit.y, fHit.z); bodyHolder.add(lens);
       const hHalo = new THREE.Sprite(headHaloMat);
-      hHalo.position.set(hx, fHit.y, fHit.z + 0.04); hHalo.scale.set(isTwo ? 0.65 : 1.15, isTwo ? 0.65 : 1.15, 1); bodyHolder.add(hHalo);
+      hHalo.position.set(hx, fHit.y, fHit.z + 0.025); hHalo.scale.set(isTwo ? 0.62 : 1.08, isTwo ? 0.62 : 1.08, 1); bodyHolder.add(hHalo);
       const beam = new THREE.Mesh(beamGeo, beamMat);
       beam.position.set(hx, fHit.y - 0.12, fHit.z + (isTwo ? 3.4 : 5.75)); beam.rotation.x = 0.06; bodyHolder.add(beam);
 
-      const tail = new THREE.Mesh(new THREE.BoxGeometry(lensW * 0.92, lensH * 0.92, 0.035), tailMat);
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(lensW * 0.92, lensH * 0.92, 0.014), tailMat);
       tail.position.set(hx, rHit.y, rHit.z); bodyHolder.add(tail);
       const tHalo = new THREE.Sprite(tailHaloMat);
-      tHalo.position.set(hx, rHit.y, rHit.z - 0.04); tHalo.scale.set(isTwo ? 0.52 : 0.95, isTwo ? 0.52 : 0.95, 1); bodyHolder.add(tHalo);
+      tHalo.position.set(hx, rHit.y, rHit.z - 0.025); tHalo.scale.set(isTwo ? 0.50 : 0.90, isTwo ? 0.50 : 0.90, 1); bodyHolder.add(tHalo);
     });
     const roadGlow = new THREE.Mesh(new THREE.PlaneGeometry(isTwo ? 3.2 : 5.4, isTwo ? 7.0 : 12.2), roadGlowMat);
     roadGlow.rotation.x = -Math.PI / 2;
@@ -2608,8 +2608,8 @@
           if (v.roadGlowMat) v.roadGlowMat.opacity = 0;
           if (v.headHaloMat) v.headHaloMat.opacity = 0;
           if (v.tailHaloMat) v.tailHaloMat.opacity = 0;
-          if (v.headMat) v.headMat.color.set(0x5c5b55);
-          if (v.tailMat) v.tailMat.color.set(0x451215);
+          if (v.headMat) v.headMat.opacity = 0;
+          if (v.tailMat) v.tailMat.opacity = 0;
           document.getElementById("hud-speedo")?.classList.remove("visible");
           document.getElementById("hud-item-icon").innerHTML = '<img class="hud-weapon-img" src="../assets/textures/hud_punho.png" alt="Punho">';
           document.getElementById("hud-item-label").textContent = "Punho";
@@ -2617,12 +2617,12 @@
         }
 
         const braking = (throttle < 0 || hb);
-        if (v.headMat) v.headMat.color.set(0xffecc7);
+        if (v.headMat) { v.headMat.color.set(0xffecc7); v.headMat.opacity = 0.94; }
         if (v.beamMat) v.beamMat.opacity = 0.24;
         if (v.roadGlowMat) v.roadGlowMat.opacity = 0.24;
         if (v.headHaloMat) v.headHaloMat.opacity = 0.44;
         if (v.tailHaloMat) v.tailHaloMat.opacity = braking ? 0.56 : 0.24;
-        if (v.tailMat) v.tailMat.color.set(braking ? 0xff2a3c : 0x991b1b);
+        if (v.tailMat) { v.tailMat.color.set(braking ? 0xff2a3c : 0xcc1f2a); v.tailMat.opacity = braking ? 0.98 : 0.88; }
         if (carHeadlight) {
           const nz = v.noseZ || 1.95;
           const ly = v.pos.y + (v.lightY || 0.72) + 0.22;
