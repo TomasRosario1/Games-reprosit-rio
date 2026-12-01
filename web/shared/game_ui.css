@@ -373,12 +373,12 @@ html, body {
   opacity: 1;
 }
 
-/* Topo direito — Sequência clássica: [Punho + Barra Branca] -> Barra Vermelha -> Dinheiro Verde (sem horas!) */
+/* Topo direito — Largura compacta = 2 caixas de soco (128px): [Punho + Barra Branca] -> Barra Vermelha (128px) -> Dinheiro Verde */
 .hud-topright {
   position: absolute;
   top: 16px;
   right: 18px;
-  width: 196px;
+  width: 128px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -388,18 +388,19 @@ html, body {
 .hud-sa-row {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
 }
 
 .hud-stats-col {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  justify-content: space-between;
-  height: 70px;
-  padding: 2px 0 8px;
+  justify-content: flex-end;
+  height: 64px;
+  padding: 2px 0 6px;
 }
 
 .hud-clock-row {
@@ -407,39 +408,46 @@ html, body {
   align-items: center;
   justify-content: flex-end;
   width: 100%;
+  margin-bottom: auto;
 }
 
 .hud-fps {
-  font-size: 11px;
+  display: none;
+  font-size: 10px;
   color: rgba(255,255,255,0.62);
-  letter-spacing: 0.6px;
+  letter-spacing: 0.5px;
   text-shadow: 0 1px 3px #000000;
+  white-space: nowrap;
 }
 
-/* Barras de vida (largura total abaixo do punho) e estamina/colete (à direita do punho) */
+.hud-fps.visible {
+  display: inline-block;
+}
+
+/* Barras de vida (largura exata de 2 caixas de soco = 128px) e estamina (à direita do punho) */
 .hud-bar-wrap {
   width: 100%;
-  height: 14px;
-  background: rgba(82, 18, 16, 0.86);
-  border: 3px solid #000000;
-  padding: 0;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  height: 11px;
+  background: rgba(58, 12, 12, 0.88);
+  border: 2px solid #000000;
+  padding: 1px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
 .hud-bar-fill {
   height: 100%;
   width: 100%;
-  background: #c72b26;
+  background: #b92b27;
   transition: width 0.2s ease;
 }
 
 .hud-bar-wrap.stamina {
-  height: 13px;
-  background: rgba(96, 100, 106, 0.78);
+  height: 9px;
+  background: rgba(92, 96, 102, 0.78);
 }
 
 .hud-bar-wrap.stamina .hud-bar-fill {
-  background: #e6eaef;
+  background: #e2e6ec;
   transition: width 0.2s ease, background-color 0.2s ease;
 }
 
@@ -453,30 +461,24 @@ html, body {
   to   { opacity: 1.0; }
 }
 
-/* Dinheiro verde em largura total abaixo da barra vermelha */
+/* Dinheiro verde — fonte original limpa abaixo da barra de vida */
 .hud-money {
   width: 100%;
   text-align: right;
-  font-size: 25px;
-  line-height: 1.05;
-  letter-spacing: 1px;
-  color: #6ea828;
-  text-shadow:
-    -2px -2px 0 #000000,
-     2px -2px 0 #000000,
-    -2px  2px 0 #000000,
-     2px  2px 0 #000000,
-     0px  2px 0 #000000,
-     0px -2px 0 #000000,
-     2px  0px 0 #000000,
-    -2px  0px 0 #000000,
-     0px  3px 8px rgba(0, 0, 0, 0.75);
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.08;
+  letter-spacing: 0.8px;
+  white-space: nowrap;
+  color: #39a94b;
+  text-shadow: 0 2px 4px #000000, 1px 1px 0 #000000;
 }
 
-/* Caixa de Item / Arma Equipada (esquerda do bloco topo direito) */
+/* Caixa de Item / Arma Equipada (64×64 = 1 caixa de soco; bloco total = 2 caixas = 128px) */
 .hud-item-box {
-  width: 70px;
-  height: 70px;
+  width: 64px;
+  height: 64px;
   flex-shrink: 0;
   background: rgba(8, 10, 14, 0.78);
   border: 2px solid rgba(255,255,255,0.28);
@@ -489,8 +491,8 @@ html, body {
 }
 
 .hud-item-box.has-weapon-img {
-  width: 70px;
-  height: 70px;
+  width: 64px;
+  height: 64px;
   background: transparent;
   border: none;
   box-shadow: none;

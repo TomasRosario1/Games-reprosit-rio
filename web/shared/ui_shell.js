@@ -286,9 +286,10 @@ window.UIShell = (() => {
                 <label><span>Volume Geral</span><span id="gfx-vol-val">72%</span></label>
                 <input id="gfx-vol" type="range" min="0" max="1" step="0.05" value="0.72">
               </div>
-              <div style="display:flex; gap:14px; font-size:12px; margin-top:6px;">
+              <div style="display:flex; flex-wrap:wrap; gap:14px; font-size:12px; margin-top:6px;">
                 <label style="cursor:pointer;"><input id="gfx-subs" type="checkbox" checked> Legendas Ativas</label>
                 <label style="cursor:pointer;"><input id="gfx-shadows" type="checkbox" checked> Sombras Dinâmicas</label>
+                <label style="cursor:pointer;"><input id="gfx-fps" type="checkbox"> Mostrar FPS</label>
               </div>
             </div>
           </div>
@@ -475,6 +476,24 @@ window.UIShell = (() => {
       document.getElementById(id)?.addEventListener("input", emitGraphics);
       document.getElementById(id)?.addEventListener("change", emitGraphics);
     });
+
+    // Contador FPS opcional (oculto por omissão; só aparece se o jogador ativar em Gráficos / LOD)
+    const applyFpsVisibility = (show) => {
+      const fpsEl = document.getElementById("hud-fps");
+      if (fpsEl) fpsEl.classList.toggle("visible", !!show);
+      try { localStorage.setItem("album_exp_show_fps", show ? "1" : "0"); } catch (_) {}
+    };
+    let savedShowFps = false;
+    try { savedShowFps = localStorage.getItem("album_exp_show_fps") === "1"; } catch (_) {}
+    const gfxFpsCb = document.getElementById("gfx-fps");
+    if (gfxFpsCb) {
+      gfxFpsCb.checked = savedShowFps;
+      gfxFpsCb.addEventListener("change", () => {
+        applyFpsVisibility(gfxFpsCb.checked);
+        showFeedback(gfxFpsCb.checked ? "Contador FPS ativado" : "Contador FPS oculto", "info", true);
+      });
+    }
+    applyFpsVisibility(savedShowFps);
 
     // Upload MP3 e Parar Música
     document.getElementById("music-stop-btn")?.addEventListener("click", () => {
