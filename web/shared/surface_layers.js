@@ -31,7 +31,7 @@ window.SurfaceLayers = (() => {
     INSET_TILE_TOP: 4.26,
     CEIL_1_DIR_BOT: 8.00,
     CEIL_1_DIR_TOP: 8.24,
-    UPPER_SALDANHA_BOT: 8.26
+    UPPER_BUILDING_BOT: 8.26
   });
 
   let surfaces = [];

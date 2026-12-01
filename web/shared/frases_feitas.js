@@ -4,7 +4,7 @@
    ============================================================================ */
 window.FrasesFeitas = (() => {
   const FALLBACK_FRASES = [
-    "Olha-me este, hoje vai partir a loiça toda aqui no Saldanha!",
+    "Olha-me este, hoje vai partir a loiça toda aqui na Pink Street!",
     "Água mole em pedra dura tanto bate até que fura.",
     "Quem não tem cão caça com gato, é assim mesmo em Lisboa.",
     "Não te metas nisso, ainda ficas feito ao bife!",
@@ -33,11 +33,11 @@ window.FrasesFeitas = (() => {
     "Dar uma no cravo e outra na ferradura, sempre a improvisar.",
     "Ir com muita sede ao pote nunca dá bom resultado.",
     "Tirar o cavalinho da chuva que hoje a noite é nossa.",
-    "Estar com a cabeça na lua em plena Avenida da República!",
+    "Estar com a cabeça na lua em plena Pink Street!",
     "Falar pelos cotovelos não enche a pista de dança.",
     "Pôr as barbas de molho antes que chegue a confusão.",
     "Custou os olhos da cara este café na esplanada.",
-    "Ficar a ver navios junto ao Saldanha!",
+    "Ficar a ver navios aqui no Cais do Sodré!",
     "Passar pelas brasas? Só depois do concerto!"
   ];
 

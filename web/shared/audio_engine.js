@@ -351,19 +351,24 @@ window.AudioEngine = (() => {
     if (!initialized || !ctx) return;
     const groundLevel = playerPos.y < 3.0;
 
-    // Interiores reais: Bar «Music Box» (x: 22..38.2, z: -26.2..-7.8) e Discoteca «Elecuente» (x: -42.2..-22, z: -76.2..-49.8)
+    // Interiores reais na Pink Street: Music Box (x:22..38.2, z:-2..16), Elecuente (x:-56..-36, z:-56..-30), Pensão Amor (x:-18..-2, z:-26..-12)
     const dxMB = Math.max(0, 21.2 - playerPos.x, playerPos.x - 38.5);
-    const dzMB = Math.max(0, -26.5 - playerPos.z, playerPos.z - (-7.5));
+    const dzMB = Math.max(0, -2.5 - playerPos.z, playerPos.z - 16.5);
     const edgeMB = groundLevel ? Math.hypot(dxMB, dzMB) : 999;
 
-    const dxEL = Math.max(0, -42.5 - playerPos.x, playerPos.x - (-21.2));
-    const dzEL = Math.max(0, -76.5 - playerPos.z, playerPos.z - (-49.5));
+    const dxEL = Math.max(0, -56.5 - playerPos.x, playerPos.x - (-35.2));
+    const dzEL = Math.max(0, -56.5 - playerPos.z, playerPos.z - (-29.5));
     const edgeEL = groundLevel ? Math.hypot(dxEL, dzEL) : 999;
+
+    const dxPA = Math.max(0, -18.5 - playerPos.x, playerPos.x - (-1.5));
+    const dzPA = Math.max(0, -26.5 - playerPos.z, playerPos.z - (-11.2));
+    const edgePA = groundLevel ? Math.hypot(dxPA, dzPA) : 999;
 
     const inMB = edgeMB === 0;
     const inEL = edgeEL === 0;
-    const minEdge = Math.min(edgeMB, edgeEL);
-    // Margem suave de 4m apenas à porta/esplanada (nunca toca na avenida nem no 1.º Direito)
+    const inPA = edgePA === 0;
+    const minEdge = Math.min(edgeMB, edgeEL, edgePA);
+    // Margem suave de 4m apenas à porta/esplanada (nunca toca no 1.º Direito)
     const clubProximity = Math.max(0, 1 - minEdge / 4.0);
     clubBoost = clubProximity;
 
@@ -372,9 +377,9 @@ window.AudioEngine = (() => {
         clearTimeout(clubStopTimer);
         clubStopTimer = null;
       }
-      const venueId = edgeEL < edgeMB ? "elecuente" : "musicbox";
+      const venueId = edgeEL <= edgeMB && edgeEL <= edgePA ? "elecuente" : (edgePA < edgeMB ? "pensao" : "musicbox");
       if (musicSource === "none" && !clubMutedUntilExit && playlist.length > 0) {
-        const trackIdx = venueId === "elecuente" ? (1 % playlist.length) : 0;
+        const trackIdx = venueId === "elecuente" ? (1 % playlist.length) : (venueId === "pensao" ? (2 % playlist.length) : 0);
         activeClubId = venueId;
         playTrack(trackIdx, "club");
       }
@@ -406,7 +411,7 @@ window.AudioEngine = (() => {
       }
     }
 
-    const indoors = (playerPos.y > 3.2) || inMB || inEL;
+    const indoors = (playerPos.y > 3.2) || inMB || inEL || inPA;
     ambientGain.gain.setTargetAtTime(indoors ? 0.05 : 0.26, ctx.currentTime, 0.25);
 
     updateVehicleSound(drivingSpeed, vehicleKind);

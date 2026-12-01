@@ -64,8 +64,8 @@ window.LoadingScreen = (() => {
   let doneSteps = 0;
   let basePct = 16;
   let maxAsyncPct = 95;
-  let currentSubtitle = "«Ódio Puro no Meu Peito» · Saldanha, Lisboa";
-  let currentStatus = "A carregar Saldanha, Lisboa...";
+  let currentSubtitle = "«Ódio Puro no Meu Peito» · Pink Street, Lisboa";
+  let currentStatus = "A carregar Pink Street, Lisboa...";
   let watchdogTimer = null;
 
   function makeOffscreen() {
@@ -634,7 +634,7 @@ window.LoadingScreen = (() => {
 
     if (watchdogTimer) clearTimeout(watchdogTimer);
     watchdogTimer = setTimeout(() => {
-      if (!finishPending && !finished) finish("Pronto — a entrar em Saldanha...");
+      if (!finishPending && !finished) finish("Pronto — a entrar na Pink Street...");
     }, opts.maxWaitMs || 18000);
   }
 
@@ -658,7 +658,7 @@ window.LoadingScreen = (() => {
     finishPending = true;
     if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
     targetPct = 100;
-    currentStatus = label || "Pronto — Saldanha, Lisboa!";
+    currentStatus = label || "Pronto — Pink Street, Lisboa!";
   }
 
   function isVisible() {

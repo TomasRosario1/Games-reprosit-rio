@@ -111,7 +111,7 @@ window.EditorAICore = (() => {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `saldanha_edicao_${window.GAME_VERSION || "a"}.json`;
+    a.download = `pink_street_edicao_${window.GAME_VERSION || "a"}.json`;
     a.click();
     logAI("bot", "Ficheiro JSON do cenário exportado!");
     if (window.UIShell?.showFeedback) window.UIShell.showFeedback("Cenário exportado em JSON", "ok", true);
@@ -159,17 +159,14 @@ window.EditorAICore = (() => {
     }
 
     if (low.includes("teleporta") || low.includes("vai para") || low.includes("leva")) {
-      if (low.includes("casa") || low.includes("piano") || low.includes("direito")) { adapter.teleport("casa"); return "Teleportado para o 1.º Direito (Sala / Piano)."; }
-      if (low.includes("music") || low.includes("bar")) { adapter.teleport("musicbox"); return "Teleportado para a entrada do Bar Music Box."; }
+      if (low.includes("casa") || low.includes("piano") || low.includes("direito")) { adapter.teleport("casa"); return "Teleportado para o 1.º Direito (Sala / Piano · Pink Street)."; }
+      if (low.includes("music") || low.includes("box")) { adapter.teleport("musicbox"); return "Teleportado para a entrada do Bar Music Box na Pink Street."; }
       if (low.includes("elecuente") || low.includes("disco")) { adapter.teleport("elecuente"); return "Teleportado para a Discoteca Elecuente."; }
       if (low.includes("garagem") || low.includes("video")) { adapter.teleport("garagem"); return "Teleportado para a Garagem do Videoclip."; }
-      if (low.includes("rotunda") || low.includes("saldanha")) { adapter.teleport("rotunda"); return "Teleportado para a Praça Duque de Saldanha."; }
-      if (low.includes("tasca") || low.includes("fado")) { adapter.teleport("tasca"); return "Teleportado para A Tasca do Bairro (Fado · Bairro Alto)."; }
-      if (low.includes("miradouro")) { adapter.teleport("miradouro"); return "Teleportado para o Miradouro do Bairro Alto (vista Tejo & Ponte)."; }
-      if (low.includes("clube pink") || low.includes("discoteca pink")) { adapter.teleport("clube_pink"); return "Teleportado para o Clube Pink Street (Cais do Sodré)."; }
-      if (low.includes("bairro") || low.includes("alto")) { adapter.teleport("bairro_alto"); return "Teleportado para o Bairro Alto (Patamar +8m)."; }
-      if (low.includes("pink") || low.includes("rosa") || low.includes("cais") || low.includes("sodre")) { adapter.teleport("pink_street"); return "Teleportado para a Pink Street / Cais do Sodré."; }
-      if (low.includes("ponte") || low.includes("tejo") || low.includes("25 de abril")) { adapter.teleport("ponte"); return "Teleportado para a Ponte 25 de Abril sobre o Tejo."; }
+      if (low.includes("pensao") || low.includes("amor")) { adapter.teleport("pensao"); return "Teleportado para a Pensão Amor na Pink Street."; }
+      if (low.includes("tasca") || low.includes("fado")) { adapter.teleport("tasca"); return "Teleportado para a Tasca do Cais."; }
+      if (low.includes("pink") || low.includes("rosa") || low.includes("carvalho")) { adapter.teleport("pink_street"); return "Teleportado para o coração da Pink Street (Rua Nova do Carvalho)."; }
+      if (low.includes("cais") || low.includes("tejo") || low.includes("rio") || low.includes("24 de julho")) { adapter.teleport("cais"); return "Teleportado para a frente ribeirinha do Cais do Sodré."; }
     }
 
     if (low.includes("filtro")) {
@@ -247,7 +244,7 @@ window.EditorAICore = (() => {
           body: JSON.stringify({
             model: modelName,
             stream: false,
-            prompt: `És um editor 3D Mini-Blender dentro do jogo Álbum Experimental (Saldanha, Lisboa). Responde em 1 frase curta em Português Europeu e inclui uma ação simples se aplicável. Objeto selecionado: ${selectedObj ? selectedObj.name : "nenhum"}. Pedido do criador: ${text}`
+            prompt: `És um editor 3D Mini-Blender dentro do jogo Álbum Experimental (Pink Street, Lisboa). Responde em 1 frase curta em Português Europeu e inclui uma ação simples se aplicável. Objeto selecionado: ${selectedObj ? selectedObj.name : "nenhum"}. Pedido do criador: ${text}`
           })
         });
         if (res.ok) {

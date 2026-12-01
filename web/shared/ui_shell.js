@@ -61,7 +61,7 @@ window.UIShell = (() => {
         <div class="start-topbar">
           <div class="brand-block">
             <div class="brand-title">Álbum Experimental</div>
-            <div class="brand-sub">«Ódio Puro no Meu Peito» · Saldanha, Lisboa</div>
+            <div class="brand-sub">«Ódio Puro no Meu Peito» · Pink Street, Lisboa</div>
           </div>
           <div class="version-switcher">
             <a class="version-pill" href="../index.html?menu=1">Início</a>
@@ -70,7 +70,7 @@ window.UIShell = (() => {
         </div>
         <div class="story-panels ${isSingle ? "single-story" : ""}">${panelsHTML}</div>
         <div class="start-footer">
-          <span><strong>Lisboa · Mapa da História</strong> · Saldanha (1.º Direito) · Bairro Alto · Pink Street · Ponte 25 de Abril</span>
+          <span><strong>Pink Street · Lisboa</strong> · 1.º Direito · Bar «Music Box» · Pensão Amor · Discoteca «Elecuente» · Garagem</span>
           <span><strong>ESC</strong> Pausa · <strong>F10</strong> Editor · <strong>E</strong> Interagir · <strong>F</strong> Entrar/Sair Veículo</span>
         </div>
       </div>
@@ -195,13 +195,15 @@ window.UIShell = (() => {
               <p id="brief-tip" style="color:#f2b705;"></p>
             </div>
             <div class="ui-card">
-              <h3>Ações Rápidas & História</h3>
+              <h3>Ações Rápidas & História · Pink Street</h3>
               <div style="display:flex; flex-wrap:wrap; gap:6px;">
                 <button class="ui-btn" id="btn-switch-story">Menu Inicial</button>
                 <button class="ui-btn" data-tp="casa">1.º Direito</button>
-                <button class="ui-btn" data-tp="bairro_alto">Bairro Alto</button>
-                <button class="ui-btn" data-tp="pink_street">Pink Street</button>
-                <button class="ui-btn" data-tp="ponte">Ponte 25 de Abril</button>
+                <button class="ui-btn" data-tp="pink_street" style="border-color:#ec4899; color:#f9a8d4;">Pink Street</button>
+                <button class="ui-btn" data-tp="musicbox">Music Box</button>
+                <button class="ui-btn" data-tp="elecuente">Elecuente</button>
+                <button class="ui-btn" data-tp="garagem">Garagem</button>
+                <button class="ui-btn" data-tp="cais">Cais / Tejo</button>
                 <a class="ui-btn" href="../sandbox/index.html" style="text-decoration:none; border-color:rgba(255,255,255,0.28);">Sítio de Testes</a>
               </div>
             </div>
@@ -246,14 +248,14 @@ window.UIShell = (() => {
                 <button id="ed-spawn-btn" class="ui-btn primary">Criar</button>
               </div>
               <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                <button class="ui-btn" data-tp="casa">TP Casa (1.º Dir)</button>
-                <button class="ui-btn" data-tp="musicbox">TP Music Box</button>
-                <button class="ui-btn" data-tp="elecuente">TP Elecuente</button>
-                <button class="ui-btn" data-tp="garagem">TP Garagem</button>
-                <button class="ui-btn" data-tp="rotunda">TP Rotunda</button>
-                <button class="ui-btn" data-tp="bairro_alto">TP Bairro Alto</button>
+                <button class="ui-btn" data-tp="casa">TP 1.º Direito</button>
                 <button class="ui-btn" data-tp="pink_street" style="border-color:#ec4899; color:#f9a8d4;">TP Pink Street</button>
-                <button class="ui-btn" data-tp="ponte" style="border-color:#ef4444; color:#fca5a5;">TP Ponte 25 Abril</button>
+                <button class="ui-btn" data-tp="musicbox">TP Music Box</button>
+                <button class="ui-btn" data-tp="pensao">TP Pensão Amor</button>
+                <button class="ui-btn" data-tp="elecuente">TP Elecuente</button>
+                <button class="ui-btn" data-tp="tasca">TP Tasca Cais</button>
+                <button class="ui-btn" data-tp="garagem">TP Garagem</button>
+                <button class="ui-btn" data-tp="cais">TP Cais / Tejo</button>
                 <button id="ed-save-btn" class="ui-btn">Guardar Local</button>
                 <button id="ed-export-btn" class="ui-btn">Exportar JSON</button>
               </div>
@@ -362,7 +364,7 @@ window.UIShell = (() => {
         </div>
       </div>
 
-      <div id="loading-badge">A carregar modelos 3D reais (.glb) e Saldanha OSM...</div>
+      <div id="loading-badge">A carregar modelos 3D reais (.glb) e Pink Street...</div>
     `;
 
     bindUIEvents();
@@ -616,8 +618,8 @@ window.UIShell = (() => {
     const ul = document.getElementById("brief-steps");
     const tip = document.getElementById("brief-tip");
     if (!m) {
-      if (t) t.textContent = "Modo Livre · Saldanha, Lisboa";
-      if (s) s.textContent = "Concluíste todas as 3 missões de «Ódio Puro no Meu Peito»! Podes explorar a península, conduzir o Monza ou táxis, treinar no piano do 1.º Direito, atuar na Elecuente ou editar o mapa com o Mini-Blender + IA (F10).";
+      if (t) t.textContent = "Modo Livre · Pink Street, Lisboa";
+      if (s) s.textContent = "Concluíste todas as 3 missões de «Ódio Puro no Meu Peito» na Pink Street! Podes explorar a Rua Nova do Carvalho e os bares, conduzir pela Av. 24 de Julho e Rua do Alecrim, treinar no piano do 1.º Direito, atuar na Elecuente ou editar o cenário com o Mini-Blender + IA (F10).";
       if (ul) ul.innerHTML = "";
       if (tip) tip.textContent = "Dica: Usa F10 para testar o Mini-Blender + IA em Vista 3D Ao Vivo.";
       return;
@@ -781,49 +783,25 @@ window.UIShell = (() => {
       y: (wz - playerPos.z) * scale
     });
 
-    // Península contínua de Lisboa (Saldanha · Bairro Alto · Pink Street · Cais do Sodré)
-    const polyPts = [
-      [-215, -210], [215, -210], [218, 180], [212, 560], [192, 855],
-      [155, 922], [-155, 922], [-192, 855], [-212, 560], [-218, 180]
-    ];
-    ctx.beginPath();
-    polyPts.forEach(([px, pz], idx) => {
-      const p = toLocal(px, pz);
-      if (idx === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
-    });
-    ctx.closePath();
+    // Zona exclusiva da Pink Street / Cais do Sodré junto ao Rio Tejo
+    const pTL = toLocal(-170, -108);
     ctx.fillStyle = "#3c4046";
-    ctx.fill();
+    ctx.fillRect(pTL.x, pTL.y, 340 * scale, 240 * scale);
     ctx.strokeStyle = "#181a1e";
     ctx.lineWidth = 2;
-    ctx.stroke();
+    ctx.strokeRect(pTL.x, pTL.y, 340 * scale, 240 * scale);
 
-    // Margem Sul (Almada · Miradouro da Ponte 25 de Abril)
-    const msTL = toLocal(-75, 1135);
-    ctx.fillStyle = "#3c4046";
-    ctx.fillRect(msTL.x, msTL.y, 150 * scale, 52 * scale);
-
-    // Quarteirões urbanos dos 3 bairros da história
+    // Quarteirões reais da zona da Pink Street (Norte, Centro e Cais do Sodré)
     ctx.fillStyle = "#30343a";
     [
-      // Saldanha
-      [-150, -175, 118, 66], [32, -175, 118, 66],
-      [-150, -96, 118, 28],  [32, -96, 118, 28],
-      [-150, -56, 118, 34],  [32, -56, 118, 34],
-      [-150, -10, 118, 74],  [32, -10, 118, 74],
-      [-150, 82, 118, 86],   [32, 82, 118, 86],
-      // Bairro Alto (patamar +8m — quarteirões densos e estreitos)
-      [-135, 294, 108, 118], [8, 294, 106, 118],
-      [-135, 424, 108, 122], [8, 424, 106, 122],
-      // Pink Street / Cais do Sodré
-      [-140, 694, 110, 52],  [26, 694, 114, 52],
-      [-140, 796, 110, 66],  [26, 796, 114, 66]
+      [-150, -92, 138, 42], [22, -92, 128, 42],
+      [-150, -40, 146, 30], [22, -40, 128, 30],
+      [-150, 14, 146, 58],  [22, 14, 128, 58]
     ].forEach(([bx, bz, bw, bd]) => {
       const b = toLocal(bx, bz);
       ctx.fillRect(b.x, b.y, bw * scale, bd * scale);
     });
 
-    // Avenidas Circulares (Oeste x=-175, Este x=+175) e transversais de ligação dos 3 bairros
     const drawRadarRoad = (x0, z0, wRoad, dRoad, fill = "#5c616a") => {
       const o = toLocal(x0 - 1.1, z0 - 1.1);
       ctx.fillStyle = "#181a1e";
@@ -833,75 +811,44 @@ window.UIShell = (() => {
       ctx.fillRect(r.x, r.y, wRoad * scale, dRoad * scale);
     };
 
-    // Marginais Oeste e Este + Av. Norte + Ligações Inter-Bairros + Av. 24 de Julho
-    drawRadarRoad(-181, -206, 12, 1098);
-    drawRadarRoad(169, -206, 12, 1098);
-    drawRadarRoad(-181, -206, 362, 11);
-    drawRadarRoad(-181, 219, 362, 12);
-    drawRadarRoad(-181, 614, 362, 12);
-    drawRadarRoad(-181, 879, 362, 12);
+    // Rua de São Paulo (Norte), Rua do Alecrim (vertical central), Rua da Ribeira Nova (Oeste), Av. 24 de Julho (Sul - 4 faixas!)
+    drawRadarRoad(-162, -48, 324, 10);
+    drawRadarRoad(-162, -100, 324, 10);
+    drawRadarRoad(-158, -100, 10, 198);
+    drawRadarRoad(148, -100, 10, 198);
+    drawRadarRoad(6, -100, 12, 186);      // Rua do Alecrim!
+    drawRadarRoad(-22, -10, 10, 96);      // Travessa do Corpo Santo / Casa 1.º Direito!
+    drawRadarRoad(-162, 82, 324, 22, "#626770"); // Avenida 24 de Julho / Cais do Sodré!
 
-    // Ligações verticais Saldanha -> Bairro Alto -> Pink Street -> Ponte 25 de Abril
-    drawRadarRoad(-22, 224, 12, 68);
-    drawRadarRoad(61, 224, 12, 68);
-    drawRadarRoad(-24, 548, 12, 146);
-    drawRadarRoad(-107, 548, 12, 74);
-    drawRadarRoad(-24, 864, 12, 22);
-    drawRadarRoad(6, 864, 10, 22);
-
-    // Ruas transversais do Saldanha
-    [-102, -63, -17, 0, 72].forEach(rz => {
-      drawRadarRoad(-175, rz - 4.0, 350, 8.0);
-    });
-
-    // Rua Nova do Carvalho (PINK STREET — destaque rosa discreto no radar!)
-    const psA = toLocal(-82, 748);
-    const psB = toLocal(66, 788);
-    ctx.save();
-    ctx.strokeStyle = "#181a1e";
-    ctx.lineWidth = 10 * scale;
-    ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(psA.x, psA.y); ctx.lineTo(psB.x, psB.y); ctx.stroke();
-    ctx.strokeStyle = "#d95b96";
-    ctx.lineWidth = 7.5 * scale;
-    ctx.beginPath(); ctx.moveTo(psA.x, psA.y); ctx.lineTo(psB.x, psB.y); ctx.stroke();
-    ctx.restore();
-
-    // Ponte 25 de Abril sobre o Rio Tejo (z = 885..1140)
-    drawRadarRoad(-6.5, 885, 13, 255, "#784848");
-
-    // Avenida da República (4 faixas com rebordo preto estilo clássico, z = -200..+225)
-    const avOuter = toLocal(-12.2, -200);
-    ctx.fillStyle = "#181a1e";
-    ctx.fillRect(avOuter.x, avOuter.y, 24.4 * scale, 426 * scale);
-    const avTL = toLocal(-11, -200);
-    ctx.fillStyle = "#626770";
-    ctx.fillRect(avTL.x, avTL.y, 22 * scale, 426 * scale);
-    ctx.strokeStyle = "rgba(255,255,255,0.32)";
+    // Linha tracejada da Av. 24 de Julho
+    ctx.strokeStyle = "rgba(255,255,255,0.34)";
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
-    const avMid1 = toLocal(0, -200);
-    const avMid2 = toLocal(0, 224);
-    ctx.beginPath();
-    ctx.moveTo(avMid1.x, avMid1.y);
-    ctx.lineTo(avMid2.x, avMid2.y);
-    ctx.stroke();
+    const av1 = toLocal(-160, 93), av2 = toLocal(160, 93);
+    ctx.beginPath(); ctx.moveTo(av1.x, av1.y); ctx.lineTo(av2.x, av2.y); ctx.stroke();
     ctx.setLineDash([]);
 
-    // Rotunda Duque de Saldanha
-    const rot = toLocal(0, 72);
+    // Jardim da Praça do Duque da Terceira
+    const pr = toLocal(12, 74);
     ctx.beginPath();
-    ctx.arc(rot.x, rot.y, 21 * scale, 0, Math.PI * 2);
-    ctx.fillStyle = "#181a1e";
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(rot.x, rot.y, 19.5 * scale, 0, Math.PI * 2);
-    ctx.fillStyle = "#626770";
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(rot.x, rot.y, 9.2 * scale, 0, Math.PI * 2);
+    ctx.arc(pr.x, pr.y, 11 * scale, 0, Math.PI * 2);
     ctx.fillStyle = "#364f3b";
     ctx.fill();
+    ctx.strokeStyle = "#181a1e";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // RUA NOVA DO CARVALHO — PINK STREET (destaque rosa real no coração do radar!)
+    const p1 = toLocal(-80, -32), p2 = toLocal(12, 8), p3 = toLocal(66, -6);
+    ctx.save();
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.strokeStyle = "#181a1e";
+    ctx.lineWidth = 11.5 * scale;
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.stroke();
+    ctx.strokeStyle = "#ec4899";
+    ctx.lineWidth = 8.2 * scale;
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.stroke();
+    ctx.restore();
 
     // Veículos próximos (discretos em cinzento-claro)
     ctx.fillStyle = "rgba(225,230,238,0.55)";

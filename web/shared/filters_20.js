@@ -25,7 +25,7 @@ window.FiltersSystem = (() => {
     { id: "film_35mm",          name: "Película 35mm Videoclip",    cat: "Cinema",   contrast: 1.16, saturate: 1.10, brightness: 1.02, sepia: 0.18, hue: -4,   blur: 0,    tint: "rgba(242,183,5,0.09)",   scan: 0.06, vig: 0.48 },
     { id: "nitido_2000",        name: "Nítido · Ano 2000",          cat: "Retro",    contrast: 1.10, saturate: 1.26, brightness: 1.06, sepia: 0.00, hue: 0,    blur: 0,    tint: "rgba(255,255,255,0.03)", scan: 0.06, vig: 0.28 },
     { id: "arcade_neon",        name: "Arcade · Elecuente",         cat: "Club",     contrast: 1.24, saturate: 1.50, brightness: 1.00, sepia: 0.00, hue: -10,  blur: 0,    tint: "rgba(170,60,255,0.16)",  scan: 0.16, vig: 0.46 },
-    { id: "cctv_cam",           name: "Câmara Vigilância Saldanha", cat: "Especial", contrast: 1.35, saturate: 0.25, brightness: 1.04, sepia: 0.10, hue: 55,   blur: 0.35, tint: "rgba(40,180,95,0.16)",   scan: 0.48, vig: 0.60 },
+    { id: "cctv_cam",           name: "Câmara Vigilância Pink Street", cat: "Especial", contrast: 1.35, saturate: 0.25, brightness: 1.04, sepia: 0.10, hue: 55,   blur: 0.35, tint: "rgba(40,180,95,0.16)",   scan: 0.48, vig: 0.60 },
     { id: "clean_raw",          name: "Limpo · Sem Filtro",         cat: "Base",     contrast: 1.00, saturate: 1.00, brightness: 1.00, sepia: 0.00, hue: 0,    blur: 0,    tint: "rgba(0,0,0,0)",          scan: 0.00, vig: 0.20 }
   ];
 
