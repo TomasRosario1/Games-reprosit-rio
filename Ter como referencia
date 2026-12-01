@@ -99,53 +99,31 @@ Técnicas que usavam na ps2 (Importante ter como referencia):
 
 ### 2.1. Formato do mapa
 
-O mundo será uma **península**, delimitada naturalmente por:
+O jogo decorre **exclusivamente na zona da Pink Street / Cais do Sodré, em Lisboa**, delimitada naturalmente por:
 
-- **Limite terrestre:** uma zona de montanhas ou terreno elevado com prédios, inacessível ao jogador. Funciona como barreira natural do mundo aberto.
-- **Limite marítimo:** oceano que rodeia a zona costeira da península. O jogador não tem capacidade para nadar.
-- **Área jogável:** cidade contínua, com estradas, praças, ruas, passeios, edifícios e diferentes bairros interligados.
+- **Limite terrestre (Norte):** encosta urbana de Lisboa atrás da Rua de São Paulo com prédios inacessíveis ao jogador, funcionando como barreira natural.
+- **Limite marítimo (Sul):** estuário do Rio Tejo ao longo do Cais do Sodré (com horizonte do Cacilheiro, Ponte 25 de Abril e Cristo Rei). O jogador não tem capacidade para nadar.
+- **Área jogável:** quarteirões contínuos e hiper-detalhados à volta da Rua Nova do Carvalho (Pink Street), Rua do Alecrim, Rua de São Paulo, Travessa do Corpo Santo, Praça do Duque da Terceira e Avenida 24 de Julho.
 
 Não utilizar paredes invisíveis como principal solução para limitar o mapa. Dar preferência a barreiras geográficas e ambientais coerentes com o cenário.
 
-### 2.2. Bairros principais
+### 2.2. Zona Única — Pink Street / Cais do Sodré
 
-O mapa terá inicialmente três zonas inspiradas em áreas reais de Lisboa.
+Todo o jogo, todas as missões e todos os espaços visitáveis concentram-se na **Pink Street / Cais do Sodré**:
+- **Rua Nova do Carvalho (Pink Street):** pavimento rosa, guarda-chuvas coloridos suspensos, grinaldas, bares reais com esplanadas e grande densidade de pessoas.
+- **Bares, Discoteca e Espaços da História:** Prédio do `1.º Direito` T7 (casa do protagonista com piano, elevador e escada em caracol), Bar «Music Box» + Esplanada, Bar «Pensão Amor», Discoteca «Elecuente», «Tasca do Cais» e Garagem do Videoclip.
+- **Avenida 24 de Julho & Praça do Duque da Terceira:** 4 faixas de trânsito automóvel, semáforos, paragens Carris, quiosque tradicional e frente ribeirinha junto ao Rio Tejo.
 
-**Zona A — Saldanha**
-- Praças e avenidas largas.
-- Trânsito relativamente intenso.
-- Restaurantes, cafés, comércio e escritórios.
-- Passeios amplos e espaços urbanos abertos.
-- Área principal para testar veículos e NPCs.
+### 2.3. Circulação e continuidade na zona
 
-**Zona B — Bairro Alto**
-- Ruas estreitas e sinuosas.
-- Edifícios próximos uns dos outros.
-- Subidas e descidas.
-- Bares, pequenos cafés e restaurantes.
-- Maior densidade de peões e menor facilidade de circulação automóvel.
-
-**Zona C — Pink Street / Cais do Sodré**
-- Zona de entretenimento e vida noturna.
-- Bares, restaurantes e estabelecimentos comerciais.
-- Movimento de peões e veículos nas ruas adjacentes.
-- Proximidade da área costeira.
-
-### 2.3. Ligação entre bairros
-
-As 3 areas do mapa são juntas no mapa final, para ter uma ideia de uma zona ampla com carros e outra zona mais fechadaa com pessoas.
-Os mapas são criados separadamente, mas devem funcionar como um único mundo aberto.
+Todos os quarteirões, bares, ruas pedonais e faixas rodoviárias da zona funcionam num único mundo aberto contínuo e altamente detalhado:
 
 Requisitos:
-- O jogador pode conduzir e caminhar entre todas as zonas.
+- O jogador pode conduzir na Av. 24 de Julho, Rua do Alecrim e Rua de São Paulo e caminhar livremente por toda a Pink Street e interiores visitáveis.
 - Não existem ecrãs de carregamento durante as deslocações.
-- Estradas e passeios devem ligar-se naturalmente.
-- Os estilos urbanos mudam gradualmente entre bairros.
-- O trânsito pode atravessar diferentes zonas.
-- Os NPCs podem deslocar-se entre setores, dentro dos limites definidos para a sua IA.
-- O carregamento dos setores é dinâmico e depende da posição do jogador.
-
-Escala real, e porporcionalment ao npcs e players.
+- Estradas, passeios em calçada portuguesa e interiores ligam-se naturalmente.
+- O trânsito e os 20 modelos humanos de NPCs trazem vida constante às ruas e bares.
+- Escala real e proporcional entre edifícios, veículos, NPCs e protagonista.
 ---
 
 ## 3. Referências e recursos
@@ -389,10 +367,10 @@ O editor deve funcionar como ferramenta de desenvolvimento, não como elemento o
 
 Manter, sempre que tecnicamente possível, a seguinte sequência:
 
-1. Organizar o projeto Godot, GitHub e Codex.
-2. Importar o Saldanha.
-3. Desenvolver física de veículos e entrada/saída.
-4. Adicionar Pink Street e Bairro Alto e preparar as ligações.
+1. Organizar o projeto, GitHub e documentação.
+2. Importar a malha real OpenStreetMap & LiDAR da Pink Street / Cais do Sodré.
+3. Desenvolver física de veículos e entrada/saída na Av. 24 de Julho e ruas adjacentes.
+4. Detalhar todas as ruas, fachadas lisboetas, bares e interiores visitáveis da Pink Street.
 5. Consolidar movimentação da personagem.
 6. Importar modelos 3D de veículos.
 7. Investigar e integrar referências de código aberto.

@@ -1,5 +1,5 @@
 # Álbum Experimental — Bíblia Criativa, Artística e Técnica
-### Banda «Ódio Puro no Meu Peito» · Saldanha, Lisboa · Edição Web (Three.js · Babylon.js · Sandbox 3D · LiDAR) & Edição Desktop Godot 4
+### Banda «Ódio Puro no Meu Peito» · 100% Pink Street / Cais do Sodré, Lisboa · Edição Web 3D (Three.js · Sandbox 3D · LiDAR HD)
 
 | [🆕 Últimas Alterações](#ultimas-alteracoes) | [📜 Diário Completo (`NOVIDADES.md`)](NOVIDADES.md) | [🎮 Jogar Online 24/7](https://tomasrosario1.github.io/Games-reprosit-rio/) | [🛰️ Mapa LiDAR HD](https://tomasrosario1.github.io/Games-reprosit-rio/web/mapa-lidar/) | [📖 Bíblia do Projeto](#1-identidade-visão-criativa-e-filosofia-de-produção) |
 | :---: | :---: | :---: | :---: | :---: |
@@ -9,42 +9,31 @@
 <a id="ultimas-alteracoes"></a>
 ## 🆕 Últimas Alterações — O Que Mudou no Jogo e no Código
 
-> **Resumo da fase atual (1 de Dezembro de 2026):** O jogo deu um salto grande na Edição Web — o mapa expandiu-se de Saldanha até ao **Bairro Alto, Pink Street e Ponte 25 de Abril** com relevo real e otimização do motor 3D, a interface recebeu o novo **HUD compacto de `128px`** e o **stencil cinzento escuro** no carregamento, a capa ganhou pintura semi-realista + **Editor Visual de Menus**, e os dois PCs agora comunicam com **notificações interativas do Windows**.
+> **Resumo da fase atual (1 de Dezembro de 2026):** **Visão Definitiva 100% Pink Street / Cais do Sodré!** Todo o jogo, toda a história, todas as missões, todas as personagens, todos os bares e todos os veículos acontecem **exclusivamente na zona da Pink Street (Rua Nova do Carvalho) e Cais do Sodré, Lisboa**, com máximo detalhe nas ruas, na arquitetura lisboeta e nos **20 modelos humanos lisboetas 3D reais (`person_00..19.glb`)**.
 
 ### 🎮 O que aconteceu dentro do jogo
-- **Lisboa Expandida numa Península Contínua:** Já não ficas limitado ao Saldanha — agora o mapa liga continuamente **Saldanha (`0 m`) → Bairro Alto (`+8 m`, *Tasca do Bairro / Fado*) → Pink Street & Cais do Sodré (`0 m`, *Pensão Amor* e *Clube Pink Street DJ*) → Ponte 25 de Abril (`+8,2 m`) sobre o Tejo**, com novos ícones no radar e teleportes no Assistente IA (`F10`).
-- **Visualizador 3D LiDAR da Pink Street:** Nova página dedicada ([web/mapa-lidar/](web/mapa-lidar/index.html)) com nuvem de **74 mil pontos LiDAR HD** da Pink Street e botão para comparar a versão Base com a versão HD.
-- **Nova Capa Semi-Realista & Editor de Menus Ao Vivo:** A capa do menu inicial (`Nero Dancho` sobre Lisboa) foi atualizada para pintura semi-realista sem contornos pretos (`?v=6`) e o menu inicial passou a incluir o botão **Editar Menu** (arrastar elementos, trocar cores, fontes e capa em tempo real).
-- **Ecrã de Loading em Stencil Cinzento Escuro:** O carregamento mostra agora uma folha quadrada limpa de **cartão cinzento escuro** (sem fitas-cola) onde o spray branco pinta *«Ódio Puro no Meu Peito»* com respingos orgânicos e corrimento mínimo, descola o cartão aos `100%` e segura o grafiti limpo durante **6 segundos**.
-- **HUD Superior Direito Reordenado e Compacto (`128px`):** Largura exata de **2 caixas de soco** — **Punho transparente** (`64×64`) à esquerda + **barra branca/cinzenta de estamina** à direita → **barra vermelha de vida** (`128px`) por baixo → **dinheiro verde** (`€000000050`) na fonte original, sem relógio e com o contador de **FPS oculto por defeito** (ativável em `ESC → Gráficos / LOD → Mostrar FPS`).
-- **Música Sob Pedido & Pisos Sem Piscar:** As 7 faixas reais da banda só tocam no **Piano**, dentro do **Music Box** / **Elecuente** ou quando clicas em **Tocar** em `Músicas`; foram eliminadas todas as sobreposições de pisos/fachadas (*Z-fighting*) no `1.º Direito` e na rua.
+- **Mapa 100% Dedicado à Pink Street & Cais do Sodré:** O jogo concentra-se integralmente na zona real da **Pink Street** (Rua Nova do Carvalho, Rua do Alecrim, Rua de São Paulo, Travessa do Corpo Santo, Praça do Duque da Terceira, Avenida 24 de Julho e frente ribeirinha do Rio Tejo com o Cacilheiro e o horizonte da Ponte 25 de Abril + Cristo Rei).
+- **Todos os Espaços e Missões da História na Pink Street:**
+  - **Prédio da Pink Street (`1.º Direito` T7, arranque de Nero Dancho):** Átrio em mármore, elevador central (`E`), escada em caracol de 26 degraus, sala com tapete persa, sofá verde, mesa de vidro, louceiro, candeeiro carmim, bandeira *Ódio Puro*, cortinas, janela panorâmica sobre a rua, **Piano Vertical (`E` — 5 pistas)**, cozinha com ventoinha rotativa, WC em azulejo azul e 7 quartos com regra estrita de escuridão.
+  - **Bar «Music Box» + Esplanada (Missão 1 — *«Noite no Music Box»*, €150):** No cruzamento da Pink Street com a Rua do Alecrim, com esplanada, balcão de 8,5 m, bancos vermelhos, garrafeira iluminada e áudio espacial.
+  - **Discoteca «Elecuente» (Missão 2 — *«Estreia na Elecuente»*, €250):** Junto à Rua de São Paulo a norte da Pink Street, entrada néon púrpura, pista em xadrez, 3 holofotes reativos ao grave, torres PA, palco DJ (`E` — 5 pistas) e público dinâmico de 14 pessoas a entrar fisicamente pela porta.
+  - **Garagem do Videoclip (Missão 3 — *«Carro para o Videoclip»*, €400):** Virada para a Av. 24 de Julho, com portão metálico automático de sensor de proximidade, holofotes de estúdio, câmara de cinema e bandeira da banda.
+  - **Bares Visitáveis Extra & Bares Reais OSM:** **Pensão Amor** (interior visitável em veludo carmim na Pink Street) e **Tasca do Cais** (interior visitável em azulejo azul junto à Av. 24 de Julho), mais letreiros proporcionais legíveis e toldos nos bares reais (*Velha Senhora*, *Bar do Cais*, *O'Gilins*, *Liverpool*, *The Couch*, *Oslo*, *MALT*, *Copenhagen*, *O Bom O Mau e O Vilão*, *Espumantaria do Cais*, *British Bar*).
+- **Máximo Detalhe nas Ruas & Arquitetura Lisboeta:** 98 edifícios reais OpenStreetMap enriquecidos em `InstancedMesh` 3D (socos, frisos, cornijas, beirados de telha terracota, portas de madeira reais, varandas 3D em ferro forjado com mísulas e vasos de plantas, lanternas de fachada e caleiras), guarda-chuvas 3D de 8 gomos com cabos catenários e grinaldas sobre toda a curva da rua rosa, esplanadas com mesas/cadeiras/copos/garrafas/aquecedores a gás, pilaretes, floreiras, caixotes do lixo, tampas de esgoto, semáforos dinâmicos, paragens Carris iluminadas e quiosque verde lisboeta.
+- **Máximo Detalhe nas Personagens (55 Pessoas com os 20 Modelos Reais `person_00..19.glb`):** Todos os 20 modelos humanos lisboetas (10 homens + 10 mulheres em 6 estilos urbanos) com animações esqueléticas nativas (`walk`, `idle`, `talk`, `flinch`, `dance`) — peões a passear pela curva da Pink Street, 6 pares a conversar junto aos bares, barmen/seguranças, 5 personagens de missão e 14 dançarinos dinâmicos na Elecuente.
+- **Tráfego & Frota Completa na Zona:** 12 veículos autónomos nas 4 faixas da Av. 24 de Julho, Rua do Alecrim e Rua de São Paulo, além de 15 veículos estacionados conduzíveis (`F`): Monza SL/E 84, Táxi de Lisboa Preto & Verde, Hatchback, 4 Motas, 3 Bicicletas e 4 Trotinetes.
+- **Capa Pintada Semi-Realista, Editor Visual de Menus (`F9`), Stencil Cinzento Escuro & HUD Compacto (`128px`):** Protagonista único **Nero Dancho**, ecrã de carregamento em cartão cinzento escuro com spray branco *«Ódio Puro no Meu Peito»* (6 s), HUD compacto de `128px` com punho transparente, música sob pedido e **Visualizador 3D LiDAR HD da Pink Street** ([web/mapa-lidar/](web/mapa-lidar/index.html)).
 
 ### 💻 O que aconteceu no código e nas ferramentas
-- **Motor 3D Otimizado ([web/versao-a/game_a.js](web/versao-a/game_a.js)):** Grelha espacial de colisões (`colliderGrid` de `32 m`), fusão de geometrias (`mergeNonIndexedGeos`) e setores OSM com *distance culling* (`osmSectorGroups`) para suportar o mapa contínuo de Lisboa ([web/assets/maps/lisboa_historia_osm.json](web/assets/maps/lisboa_historia_osm.json)) sem perder fluidez.
-- **Regra Anti-Sobreposição ([web/shared/surface_layers.js](web/shared/surface_layers.js)):** Módulo central que garante separação vertical mínima entre planos e valida zonas livres para edifícios OSM.
-- **Loading, HUD & Áudio Partilhados ([web/shared/](web/shared/)):** Composição em buffers *offscreen* em [loading_screen.js](web/shared/loading_screen.js), HUD compacto e checkbox persistente `Mostrar FPS` em [game_ui.css](web/shared/game_ui.css) / [ui_shell.js](web/shared/ui_shell.js), e gestão sob pedido em [audio_engine.js](web/shared/audio_engine.js).
-- **Sincronização Entre os 2 PCs com Notificações ([web/sincronizar_pcs.ps1](web/sincronizar_pcs.ps1)):** Painel nativo interativo do Windows no canto inferior direito sempre que há novidades ou conflitos (*Atualizar Agora / Enviar Agora / Adiar / Resolver Conflito*), correção dos `.bat` (`abrir_jogo.bat`, `sincronizar_agora.bat`) e script de teste [web/testar_notificacao_sync.bat](web/testar_notificacao_sync.bat).
+- **Motor Principal Exclusivo Pink Street ([web/versao-a/game_a.js](web/versao-a/game_a.js) + [web/versao-a/pink_street_details.js](web/versao-a/pink_street_details.js)):** Mapa centrado em `(0, 0)` a partir dos dados OSM reais da Pink Street ([web/assets/maps/pink_street_osm.json](web/assets/maps/pink_street_osm.json)), carregamento progressivo dos 20 `.glb` humanos com `SkeletonUtils.clone` e transições `fadeIn/fadeOut` nas 11 animações, patrulha diagonal por waypoints na curva da rua rosa, grelha espacial de colisões (`colliderGrid`) e setores fundidos com *distance culling*.
+- **Regra Anti-Sobreposição ([web/shared/surface_layers.js](web/shared/surface_layers.js)):** Hierarquia vertical rigorosa, zonas reservadas para os 6 edifícios heróis + vias e garantia de winding CCW `+Y` nas malhas planas OSM (`pinkTris` e `asphaltTris`).
+- **Módulos Partilhados Atualizados ([web/shared/](web/shared/)):** Radar redesenhado exclusivamente para a Pink Street / Cais do Sodré / Tejo em [ui_shell.js](web/shared/ui_shell.js), missões e cutscenes 100% Pink Street em [missions_data.js](web/shared/missions_data.js), áudio espacial em [audio_engine.js](web/shared/audio_engine.js) e Assistente IA em [ai_editor_core.js](web/shared/ai_editor_core.js).
 
 <details>
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **01/12/2026 18:00** (branch `main`)_
-
-| Data | Registo | Zona | Resumo da Alteração |
-| :--- | :--- | :--- | :--- |
-| 01/12 17:54 | `f21ae17` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 17:54) — `web/shared/rhythm_5lane.js, web/versao-a/game_a.js` |
-| 01/12 17:49 | `19d592e` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 17:49) — `web/assets/maps/lisboa_historia_osm.json, web/shared/ai_editor_core.js, web/shared/missions_data.js (+1)` |
-| 01/12 17:38 | `1bcf70e` | Jogo / Visual | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 17:38) — `Fotos/IMG_8978.PNG, Fotos/IMG_8979.PNG` |
-| 01/12 17:38 | `3ee1528` | Jogo / Visual | Adicionar Pink mais qualidade.csv (74k pontos LiDAR HD) e comparador HD/Base no visualizador 3D |
-| 01/12 17:34 | `a42bdb6` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 17:34) — `Mapa/Pink streat.csv, web/assets/maps/pink_street_lidar.csv, web/mapa-lidar/index.html (+1)` |
-| 01/12 04:14 | `c4c7b46` | Jogo / Visual | Reduzir tamanho do piercing na bochecha do Nero Dancho (?v=6) |
-| 01/12 04:09 | `e5df9ee` | Jogo / Visual | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 04:09) — `web/assets/textures/menu_hero_lisboa.jpg, web/index.html` |
-| 01/12 04:00 | `bc08e8d` | Jogo / Visual | Repintar Nero Dancho real (trancas e camisa branca) sem contornos pretos em pintura semi-realista (?v=4) |
-| 01/12 03:58 | `9b38293` | Jogo / Visual | Forcar atualizacao da nova capa sem contornos pretos (?v=3) |
-| 01/12 03:50 | `88363b0` | Jogo / Visual | Substituir capa do menu inicial por pintura semi-realista sem contornos pretos |
-| 01/12 03:41 | `ce9a297` | Código / Docs | Adicionar notificacoes interativas do Windows na sincronizacao entre PCs e corrigir caminhos .ps1 nos ficheiros .bat |
-| 01/12 03:28 | `891e9da` | Código / Docs | Juntar atualizacoes dos dois PCs (Editor Visual de Menus + nova capa + punho transparente + stencil cinzento escuro 6s + HUD compacto 128px) |
+_Atualizado em: **01/12/2026 18:45** (branch `main`)_
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
@@ -55,187 +44,144 @@ _Atualizado em: **01/12/2026 18:00** (branch `main`)_
 
 > **Jogar Agora Online (24/7 no Browser — PC e Telemóvel):**
 > - **Portal Web (Menu Principal):** https://tomasrosario1.github.io/Games-reprosit-rio/
-> - **Versão A (Three.js · Lisboa Contínua):** https://tomasrosario1.github.io/Games-reprosit-rio/web/versao-a/
-> - **Versão B (Babylon.js · Saldanha Noite Húmida):** https://tomasrosario1.github.io/Games-reprosit-rio/web/versao-b/
-> - **Sandbox 3D (Sítio de Testes Completo):** https://tomasrosario1.github.io/Games-reprosit-rio/web/sandbox/
+> - **Jogo Oficial (Three.js · 100% Pink Street, Lisboa):** https://tomasrosario1.github.io/Games-reprosit-rio/web/versao-a/
+> - **Sandbox 3D (Sítio de Testes Isolado):** https://tomasrosario1.github.io/Games-reprosit-rio/web/sandbox/
 > - **Visualizador 3D LiDAR (Pink Street HD):** https://tomasrosario1.github.io/Games-reprosit-rio/web/mapa-lidar/
 
-> **Propósito deste documento:** Obra de referência definitiva de *«Álbum Experimental»*, consolidando neste único repositório (`TomasRosario1/Games-reprosit-rio`) **todas as referências originais ([Ter como referencia](<Ter como referencia>)), todos os modelos 3D (`.glb`/`.gltf`), os 22 efeitos/filtros PS2, a Edição Web jogável (`web/`) e a Edição Desktop Godot 4 (`project.godot`)**.
+> **Propósito deste documento:** Obra de referência definitiva de *«Álbum Experimental»*, consolidando neste único repositório (`TomasRosario1/Games-reprosit-rio`) a visão criativa 100% centrada na **Pink Street / Cais do Sodré**, todas as referências artísticas ([Ter como referencia](<Ter como referencia>)), os modelos 3D reais (`.glb`/`.gltf`), os 22 efeitos/filtros visuais e a Edição Web jogável (`web/`).
 
 ---
 
 ## 1. Identidade, Visão Criativa e Filosofia de Produção
 
 - **Título Oficial do Jogo:** **Álbum Experimental**
-- **Universo Musical:** Disco e narrativa interativa da banda **«Ódio Puro no Meu Peito»**, passada numa noite densa e vibrante na zona do **Saldanha, em Lisboa** (expandindo para Bairro Alto e Pink Street na arquitetura de península).
-- **Objetivo Central:** Reproduzir a estética, o peso e a atmosfera da era dourada de *Grand Theft Auto* (**GTA III**, **Vice City**, **San Andreas**, **GTA IV** e **GTA V**), sem cair em estética de cubos (*Minecraft / Roblox*) e respeitando as **74 técnicas gráficas da era PS2** documentadas em [Ter como referencia](<Ter como referencia>).
-- **Formato de Ecrã Obrigatório (PC):** **Proporção clássica `4:3` PS2** com moldura negra lateral em monitores panorâmicos.
+- **Universo Musical:** Disco e narrativa interativa da banda **«Ódio Puro no Meu Peito»**, passada numa noite densa, viva e detalhada **exclusivamente na zona da Pink Street / Cais do Sodré, em Lisboa**.
+- **Protagonista Único:** **Nero Dancho** (Voz & Letras · «Ódio Puro no Meu Peito»).
+- **Objetivo Visual:** Atmosfera noturna urbana clássica inspirada na era dourada de mundos abertos urbanos de terceira pessoa, respeitando as **74 técnicas gráficas clássicas** documentadas em [Ter como referencia](<Ter como referencia>), sem aparência de cubos ou voxels e com o máximo pormenor possível nas fachadas, ruas, esplanadas e personagens de Lisboa.
+- **Formato de Ecrã Obrigatório (PC):** **Proporção clássica `4:3`** com moldura negra lateral em monitores panorâmicos.
 - **Tipografia Oficial Global:** **`Helvetica` normal (`400`)** em todo o jogo (`Helvetica Bold 700` exclusivamente no banner dourado **`MISSÃO CUMPRIDA`**).
 
-### 1.1. Edição Web Completa (`web/` — 2 Motores Paralelos + Sandbox 3D)
-Todas as versões Web partilham os mesmos modelos 3D reais (`web/assets/`), texturas PBR fotográficas de Lisboa otimizadas (`~32 MB` total), músicas `.ogg` (`web/musicas/`) e módulos partilhados (`web/shared/`):
-
-| Dimensão | Versão A — **Three.js** (*GTA San Andreas PS2*) | Versão B — **Babylon.js** (*GTA III / IV Liberty Night*) | **Sandbox 3D** (*Sítio de Testes*) |
-| :--- | :--- | :--- | :--- |
-| **Pasta** | `web/versao-a/` | `web/versao-b/` | `web/sandbox/` |
-| **Motor 3D** | `Three.js r128` + `GLTFLoader` + `SkeletonUtils` | `Babylon.js` + `babylonjs.loaders` + `GlowLayer` | `Three.js r128` (Showroom 60 FPS) |
-| **Assinatura Visual** | Noite quente de vapor de sódio âmbar, neblina *RenderWare*, sombras suaves | Noite húmida de alto contraste, *bloom* real nos néons, velas e candeeiros, asfalto especular | Iluminação comutável (`L`): Dia Claro · Estúdio · Noite Lisboa |
-| **Física Automóvel** | Estilo `handling.cfg` *GTA San Andreas* (ágil, drift fácil, *SpeedFX FoV*) | Peso e suspensão profunda estilo *GTA IV* | **23 veículos** conduzíveis em pista oval + lombas |
-| **Efeitos PS2** | `PS2 · GTA San Andreas` (+ **22 filtros PS1/PS2/CRT editáveis**) | `PS2 · GTA III Liberty` (+ **22 filtros PS1/PS2/CRT editáveis**) | Ciclo rápido dos **22 filtros** com tecla `T` |
+### 1.1. Estrutura da Edição Web (`web/`)
+| Módulo | Pasta | Função |
+| :--- | :--- | :--- |
+| **Menu Principal** | `web/index.html` | Capa semi-realista de Nero Dancho, introdução cinematográfica (8,2 s), acesso direto ao jogo na Pink Street, Sítio de Testes e Editor Visual de Menus (`F9`). |
+| **Jogo Oficial (Three.js)** | `web/versao-a/` | Mapa 100% **Pink Street / Cais do Sodré** (`game_a.js` + `pink_street_details.js`), 98 edifícios OSM reais, 6 espaços interiores visitáveis, 3 missões, 6 cutscenes, 55 pessoas (`person_00..19.glb`) e frota 3D real. |
+| **Sandbox 3D (Sítio de Testes)** | `web/sandbox/` | Showroom técnico isolado da história para testar veículos, personagens, objetos, materiais PBR e pista. |
+| **Visualizador LiDAR HD** | `web/mapa-lidar/` | Visualizador 3D da nuvem real de **74 mil pontos LiDAR HD** da Pink Street com comparador Base vs HD. |
 
 ---
 
-## 2. Ecrã Principal — Estilo *GTA IV: Episodes from Liberty City*
+## 2. Geografia, Escala Real e Mapa Exclusivo da Pink Street / Cais do Sodré
 
-Câmara 3D a sobrevoar a Avenida da República noturna atrás de **4 painéis verticais expansíveis** (clicáveis em qualquer zona ou via teclas `1–4` / `Enter`):
-
-| Painel | Protagonista | Cor-Assinatura | Papel na Banda | Arranque |
-| :--- | :--- | :--- | :--- | :--- |
-| **História 01** | **Nero Dancho** | **Bordeaux** (`#C7332E`) | Voz & Letras | Acorda no `1.º Direito` pronto para descer até ao Saldanha. |
-| **História 02** | **Delyk Desosa** | **Azul-Noite** (`#2980AD`) | Produção, Piano & Beats | Afina os acordes no piano vertical da sala antes de atravessar a avenida. |
-| **História 03** | **Santana** | **Verde Bomber** (`#338F52`) | Rua & Logística | Domina as esquinas, os contactos dos bares e os carros da avenida. |
-| **História 04** | **DJ Samuka** | **Cor-de-Rosa** (`#EC4899`) | DJ & Mistura Ao Vivo | Comanda os pratos, o grave e as luzes da Discoteca *Elecuente* em identidade rosa. |
-
----
-
-## 3. Geografia, Escala Real e Península do Saldanha
-
-- **Escala métrica real (`1 unidade = 1 metro`):** Península de **`360 m × 390 m`** sobre muralhas de cais envolvida por estuário noturno (`1400 m × 1400 m`) e delimitada naturalmente por **12 torres de skyline (`46–74 m`)** em vez de paredes invisíveis arbitrárias.
-- **Malha Real do Saldanha (`Saldenha.osm`):** **129 edifícios reais** (`web/assets/maps/saldanha_osm.json`) com fachadas lisboetas (`facade_0..3.png`), mapas de janelas emissivas, mapas normais e telhados em terracota.
-- **Avenida da República:** 4 faixas de trânsito (`22 m` de largura), passeios amplos de calçada portuguesa (`11 m` cada lado), 5 ruas transversais, **Praça Duque de Saldanha** (`46 m` de diâmetro com monumento) e **Parque de Testes In-World** a Este da rotunda (`x = 68..132 m, z = 48..96 m`).
+- **Escala métrica real (`1 unidade = 1 metro`):** Toda a área jogável é centrada na **Rua Nova do Carvalho (Pink Street)** em `(0, 0)` (`x ∈ [-168..+168] m`, `z ∈ [-106..+132] m`), delimitada naturalmente pela **encosta urbana de Lisboa a Norte** e pela **frente ribeirinha do Rio Tejo a Sul** (com o Cacilheiro animado e a silhueta iluminada da Ponte 25 de Abril + Cristo Rei no horizonte).
+- **Malha Real da Pink Street (`pink_street_osm.json`):** **98 edifícios reais OpenStreetMap**, **53 triângulos de pavimento rosa** (`pink_paving.png`), **857 triângulos de asfalto**, **21 estabelecimentos reais** e **24 candeeiros** enriquecidos com arquitetura 3D lisboeta.
+- **Artérias Principais:**
+  - **Rua Nova do Carvalho (Pink Street):** Pavimento rosa sob guarda-chuvas 3D de 8 gomos, cabos catenários, grinaldas luminosas, esplanadas com aquecedores a gás, bares reais e peões a passear pela curva da rua.
+  - **Rua do Alecrim:** Eixo norte-sul que cruza a Pink Street junto ao Bar *Music Box* e desce à Praça do Duque da Terceira.
+  - **Rua de São Paulo & Travessa de São Paulo:** Eixo a norte da Pink Street que liga diretamente à entrada néon da Discoteca *Elecuente*.
+  - **Travessa do Corpo Santo:** Rua em frente ao Prédio do `1.º Direito` (arranque de Nero Dancho) ligando a Pink Street à Av. 24 de Julho.
+  - **Praça do Duque da Terceira, Av. 24 de Julho & Cais do Sodré:** Jardim e monumento, avenida de 4 faixas com trânsito autónomo, semáforos dinâmicos, paragens Carris iluminadas, quiosque verde lisboeta, bancos ribeirinhos, cabeços de amarração e escadaria de pedra sobre o Tejo.
 
 ```mermaid
 flowchart TD
-  MARN["ÁGUA & SKYLINE NORTE (z = -200m)"]
-  GAR["G · GARAGEM DO VIDEOCLIP (Este · z = -102m · Porta Automática)"]
-  ELE["E · DISCOTECA «ELECUENTE» (Oeste · z = -63m · Palco 5 Pistas)"]
-  BARS["BARES & ESPLANADAS EXTRA (Taberna da República · Bar do Arco · Café Saldanha)"]
-  MB["M · BAR «MUSIC BOX» + ESPLANADA (Este · z = -17m)"]
-  CASA["CASA · PRÉDIO SALDANHA (Oeste · z = 0..+24m · Escada Caracol + Elevador + 1.º Direito T7)"]
-  ROT["PRAÇA DUQUE DE SALDANHA (Centro · z = +72m · Rotunda Monumental)"]
-  TEST["PARQUE DE TESTES IN-WORLD (Este da Rotunda · x = 68..132m, z = 72m)"]
-  MARS["ÁGUA & CAIS SUL (z = +185m)"]
+  NORTE["ENCOSTA URBANA DE LISBOA (Norte · z = -106m)"]
+  ELE["E · DISCOTECA «ELECUENTE» (Rua de São Paulo · -46, -43 · Palco DJ 5 Pistas)"]
+  PA["BAR «PENSÃO AMOR» (Pink Street · -10, -19 · Interior Visitável)"]
+  PS["PINK STREET · RUA NOVA DO CARVALHO (Pavimento Rosa · Guarda-chuvas 3D · Bares Reais)"]
+  MB["M · BAR «MUSIC BOX» + ESPLANADA (Cruzamento Alecrim · 30, +7)"]
+  CASA["CASA · PRÉDIO DA PINK STREET (1.º Direito T7 · Piano · Elevador · Escada Caracol · -28, +28)"]
+  TC["TASCA DO CAIS (Oeste · -64, +65 · Interior Visitável)"]
+  PRACA["PRAÇA DO DUQUE DA TERCEIRA (Jardim & Monumento · +12, +70)"]
+  GAR["G · GARAGEM DO VIDEOCLIP (Este · +56, +64 · Portão Automático)"]
+  AV24["AVENIDA 24 DE JULHO (4 Faixas Trânsito · Semáforos · Paragens Carris · z = +94m)"]
+  TEJO["CAIS DO SODRÉ · RIO TEJO (Quiosque · Cacilheiro · Horizonte Ponte 25 de Abril + Cristo Rei)"]
 
-  MARN --- GAR
-  GAR --- ELE
-  ELE --- BARS
-  BARS --- MB
-  MB --- CASA
-  CASA --- ROT
-  ROT --- TEST
-  ROT --- MARS
+  NORTE --- ELE
+  ELE --- PA
+  PA --- PS
+  PS --- MB
+  PS --- CASA
+  CASA --- PRACA
+  TC --- AV24
+  PRACA --- AV24
+  GAR --- AV24
+  AV24 --- TEJO
 ```
 
 ---
 
-## 4. Direção de Fotografia, Efeitos PS2 (22 Filtros) e Regra Estrita de Escuridão
+## 3. Direção de Fotografia, 22 Filtros Visuais e Regra Estrita de Escuridão
 
-- **Regra Global de Iluminação Realista:** Nenhuma divisão fechada sem fonte luminosa acesa pode ficar artificialmente iluminada. No exterior dominam o luar baixo, os **candeeiros de vapor de sódio (`#FFA445`)**, néons das fachadas e faróis reais; nos interiores a luz ambiente desce para `~0,03` e apenas as fontes físicas iluminam (lustres, abajur vermelho, velas do piano, ventoinha da cozinha, interruptor `E` no Quarto 1, holofotes da *Elecuente* reativos aos graves e holofotes brancos da Garagem).
-- **22 Efeitos & Filtros PS2 / PS1 / CRT Editáveis (`web/shared/filters_20.js`):** Inspirados diretamente nas **74 técnicas da PS2** de [Ter como referencia](<Ter como referencia>) — nevoeiro atmosférico, *bloom/glow*, *color grading*, vinheta, *scanlines 480i*, *dithering*, contraste cinematográfico, *SpeedFX FoV* e sliders em tempo real (Intensidade, Contraste, Saturação, Brilho e Scanlines guardados em `localStorage`):
-  - **PS1:** *Clássico 1998*, *Noite Dither*
-  - **PS2:** *GTA San Andreas*, *GTA III Liberty*, *Vice City Néon*, *Interlaced 480i*
-  - **Xbox 360:** *GTA IV Cinza*, *HD Bloom*
-  - **Retro:** *TV CRT Trinitron*, *VHS 2002*, *Dreamcast*
-  - **Lisboa:** *Sódio Âmbar*, *Noite Húmida*
-  - **Banda:** *DJ Samuka Rosa Club*, *Nero Bordeaux*, *Delyk Azul*, *Santana Verde*
-  - **Cinema:** *Noir P&B*, *Película 35mm*, *Arcade Elecuente*, *CCTV Saldanha*, *Limpo*
-- **Biblioteca Real de Texturas PBR (`web/assets/textures/`):** Fachadas pombalinas/modernistas (`facade_0..3` + emissão), calçada portuguesa, asfalto, terracota, azulejo azul lisboeta, estuque, soalho de madeira, tijolo, betão, aço ondulado, portão real de garagem, tapete persa e porta de vidro martelado — otimizadas para carregamento web rápido e baixo consumo de VRAM.
+- **Regra Global de Iluminação Realista:** Nenhuma divisão fechada sem fonte luminosa acesa fica artificialmente iluminada. No exterior dominam o céu noturno estrelado, os **candeeiros de vapor de sódio (`#FFA445`)**, grinaldas rosa/âmbar da Pink Street, letreiros dos bares e faróis reais; nos interiores (`1.º Direito`, `Music Box`, `Elecuente`, `Garagem`, `Pensão Amor`, `Tasca do Cais`) a luz ambiente cai para `~0,03` e apenas as fontes físicas iluminam (lustres, abajur carmim, velas do piano, ventoinha da cozinha, interruptor `E` no Quarto 1, holofotes da *Elecuente* reativos ao grave e holofotes de estúdio da Garagem).
+- **22 Filtros Visuais Editáveis (`web/shared/filters_20.js`):** Nevoeiro atmosférico, brilho, gradação de cor, vinheta, scanlines e sliders em tempo real guardados em `localStorage`, mantendo 100% de identidade própria do jogo em `web/`.
+- **Texturas PBR Reais (`web/assets/textures/`):** Fachadas pombalinas (`facade_0..3` + emissão), pavimento rosa (`pink_paving.png`), calçada portuguesa, asfalto, telha terracota, azulejo azul lisboeta, estuque, soalho de madeira, tijolo, betão, aço ondulado, portão real de garagem, tapete persa e porta de vidro martelado.
 
 ---
 
-## 5. Prédio Saldanha (`1.º Direito` T7) e Locais Visitáveis da Avenida
+## 4. Espaços Visitáveis da História na Pink Street
 
-### 5.1. Prédio Saldanha (`x = -38..-22 m, z = -10..+24 m`)
-Prédio lisboeta de 5 pisos onde apenas o R/C, a caixa de escadas/elevador e o **`1.º Direito`** estão abertos:
-- **Elevador Central (`x = -28, z = 0`):** No olho central das escadas; tecla **`E`** desloca a cabine entre o R/C (`y = 0 m`) e o 1.º Andar (`y = 4,2 m`).
-- **Escada em Caracol:** 26 degraus radiais em madeira escura a 360° em torno do elevador.
-- **Apartamento `1.º Direito` T7 (`y = 4,2..7,6 m`):**
-  1. **Corredor Estreito Tradicional** com 2 lustres de cristal vintage.
-  2. **Sala de Estar + Piano Vertical (Ponto de Arranque):** Janelas transparentes sobre a avenida, tapete persa vermelho-carmim, sofás de verga com almofadas verde-escuro, mesa de centro, louceiro, candeeiro vermelho vivo e **Piano Vertical Preto (`-22,75, 10,2`)** com 2 velas acesas, candeeiro metálico, 3 cadeiras verde-menta e seta vermelha (`E` abre o **Treino Musical de 5 Pistas**).
-  3. **Cozinha:** Armários de madeira escura, tampo de granito preto e ventoinha dourada de 4 pás com luz a rodar.
-  4. **Casa de Banho:** Azulejos azuis tradicionais (`azulejo_blue.png`).
-  5. **7 Quartos:** Camas em madeira escura; **Quarto 1** com interruptor interativo (`E`).
+### 4.1. Prédio da Pink Street (`1.º Direito` T7 · `-38..-22, +18..+52`)
+- **Átrio R/C em Mármore + Elevador Central (`-28, +28`):** Tecla **`E`** desloca a cabine entre o R/C e o 1.º Andar (`y = 4,2 m`).
+- **Escada em Caracol:** 26 degraus radiais em madeira escura em torno do elevador.
+- **Apartamento `1.º Direito` T7 (`y = 4,2..8,0 m`):** Corredor com 2 lustres vintage e portas brancas de vidro martelado, Sala de Estar (tapete persa, sofá verde, mesa de vidro, louceiro, candeeiro carmim, bandeira *Ódio Puro*, cortinas, janela panorâmica e **Piano Vertical Preto `[E]`** com 5 pistas), Cozinha com ventoinha dourada rotativa e mesa, Casa de Banho em azulejo azul e 7 Quartos (Quarto 1 com candeeiro interativo `E`).
 
-### 5.2. Locais Visitáveis na Avenida da República
-1. **Bar «Music Box» + Esplanada (`+22..+38, -26..-8`):** 4 mesas sob guarda-sóis bordeaux, néon laranja-fogo, balcão de `8,5 m`, áudio espacial 3D e o Gerente (Missão 1).
-2. **Bares Complementares:** **Café Saldanha**, **Taberna da República** e **Bar do Arco**.
-3. **Discoteca «Elecuente» (`-42..-22, -76..-50`):** Néon púrpura-elétrico, porteiro, pista em xadrez, 3 holofotes móveis reativos aos graves reais (`AnalyserNode`), palco DJ (`E` inicia concerto 5 pistas) e público dinâmico intercalado (Homem · Mulher) que entra e sai pela porta consoante a atuação.
-4. **Garagem do Videoclip (`+22..+42, -112..-92`):** Portão metálico automático (`6,0 × 3,85 m`) com sensor de proximidade (`11,5 m`) e som elétrico, interior escuro com holofotes brancos de estúdio e câmara de cinema em tripé.
+### 4.2. Bares, Clube & Estúdio Visitáveis na Zona da Pink Street
+1. **Bar «Music Box» + Esplanada (`+22..+38, -2..+16`):** No cruzamento da Pink Street com a Rua do Alecrim; esplanada com guarda-sóis bordeaux e cadeiras, balcão de `8,5 m`, 6 bancos vermelhos, garrafeira iluminada, áudio espacial 3D e o Gerente (Missão 1).
+2. **Bar «Pensão Amor» (`-18..-2, -26..-12`):** Diretamente sobre a Pink Street; interior visitável com paredes e sofás em veludo carmim, balcão e iluminação íntima rosa-quente.
+3. **Discoteca «Elecuente» (`-56..-36, -56..-30`):** Junto à Rua de São Paulo a norte da Pink Street; néon púrpura, porteiro, pista em xadrez, 3 holofotes móveis reativos ao grave (`AnalyserNode`), 2 torres PA gigantes, palco DJ (`E` inicia atuação 5 pistas) e público dinâmico de 14 pessoas que entram e saem pela porta física.
+4. **Tasca do Cais (`-72..-56, +58..+72`):** Virada para a Av. 24 de Julho; interior tradicional de fado com azulejos azuis, teto de madeira, candeeiros suspensos e mesas com velas.
+5. **Garagem do Videoclip (`+46..+66, +54..+74`):** Virada a Sul para a Av. 24 de Julho; portão metálico automático (`6,0 × 3,85 m`) com sensor de proximidade (`11,5 m`) e som de motor, bandeira *Ódio Puro*, prateleiras, pneus, holofotes de estúdio e câmara de cinema em tripé (Missão 3).
 
 ---
 
-## 6. Modelos 3D Reais (`.glb`/`.gltf`), Movimentação Orgânica GTA e Frota
+## 5. Personagens 3D Reais (`person_00..19.glb`), Locomoção & Frota
 
-### 6.1. Personagens, Variantes e Intercalação Homem · Mulher
-- **Modelos GTA San Andreas (`web/assets/characters/gta/`):** `emmet_andar.glb` (21 ossos, root-motion removido para ficar 100% no pivô central), `emmet_rigged.glb`, `gta_sa_emmet.glb` e `gta_sa_denise_robinson.glb`.
-- **Catálogo de 20 Humanos Lisboetas (`web/assets/characters/person_00..19.glb`):** 10 homens (`00..09`) e 10 mulheres (`10..19`) de 6 estilos urbanos (*beto, alternativo, chunga, emo, normal, indie*), 18 ossos e **11 animações esqueléticas nativas**.
-- **Variantes de Cor, Volume Corporal e Altura (`web/shared/npc_variants.js`):** 16 paletas urbanas, 6 volumes corporais independentes (`0,82x` a `1,40x`) e alturas (`1,56 m` a `1,98 m`).
-- **Intercalação 1-a-1 (Homem · Mulher):** Todas as 4 filas da Zona 2 do Sandbox (**48 personagens**), Parque de Testes, ambos os passeios da Avenida da República e pista da Elecuente.
+### 5.1. Protagonista & Todos os 20 Modelos Humanos Lisboetas
+- **Protagonista Único — Nero Dancho:** Locomoção orgânica v2 (`web/shared/player_locomotion.js` — molas de 2.ª ordem, arranque suave, pivot 180°, agachamento real `C`, combo de 4 socos, câmara anti-clipping de 3 camadas e poses completas de condução).
+- **55 Pessoas Vivas com Todos os 20 Modelos Reais (`web/assets/characters/person_00..19.glb`):** 10 homens (`00..09`) e 10 mulheres (`10..19`) de 6 estilos urbanos (*Beto, Alternativo, Urbano, Emo, Casual, Indie*), 18 ossos e **11 animações esqueléticas nativas** (`idle`, `walk`, `run`, `crouch`, `talk`, `flinch`, `dance`):
+  - **16 peões em patrulha** ao longo da curva da Pink Street, Rua do Alecrim, Rua de São Paulo, Travessa do Corpo Santo e frente ribeirinha do Cais do Sodré.
+  - **12 pessoas em 6 pares sociais a conversar** (animação nativa `talk`) fora dos bares, esplanadas e quiosque.
+  - **4 barmen e seguranças** nos bares visitáveis + **5 personagens de missão**.
+  - **14 dançarinos dinâmicos** dentro da *Elecuente* com animação nativa `dance` e entrada/saída a pé (`walk`) pela porta física.
+  - Conversação direta `[E]` com qualquer pessoa da rua (`web/shared/frases_feitas.js`, virando-se para o protagonista em animação `talk`).
 
-### 6.2. Motor Orgânico de Locomoção GTA v2 (`web/shared/gta_locomotion.js`)
-Inspirado em **GTA San Andreas** (ginga/swagger), **GTA IV Euphoria** (peso, inércia e equilíbrio) e **GTA V RAGE** (camadas procedurais na coluna e olhar):
-- **Molas físicas de 2.ª ordem (*Hooke spring-damper*):** Arranque em curva S com transferência de peso, desaceleração com passos de assentamento, raio de viragem dinâmico mais largo em sprint e **Pivot de 180°** com pé plantado e inclinação contra a inércia.
-- **Camadas esqueléticas procedurais nos 19 ossos reais** (`pelvis`, `spine`, `chest`, `neck`, `head`, braços e pernas): *idle* vivo com braços caídos ao lado do casaco e respiração ofegante pós-sprint, *hip sway* + queda vertical da anca, contra-rotação dos ombros, *lag/lead* de tronco nas curvas, olhar procedural na cabeça, cotovelos fletidos em sprint, agachamento real dobrando os joelhos (`C` no jogo / `X` no Sandbox) e reflexo de equilíbrio nos braços.
-- **Escudo Anti-Clipping da Câmara (3 Camadas):** 5 raios em cruz + interseção exata AABB (paredes/mobília/veículos) + limites de teto/chão interior + aproximação instantânea (*pull-in*) + micro-lag elástico GTA.
-- **Combate & Falas Portuguesas (`web/shared/frases_feitas.js`):** Combo de 4 socos (`Clique Esquerdo`) com mira circular carmim, animação de 5 minutos parado (`300 s`) e expressões idiomáticas portuguesas reais dentro do raio de `50 m`.
-
-### 6.3. Frota Completa (7 Modelos 3D Reais — Todos Alinhados a `+Z`)
-- **Frota Completa (7 Modelos 3D Reais — Todos Alinhados a `+Z`):** **Monza SL/E 84** (`monza_sle_84_low_poly.glb`), **Táxi de Lisboa Preto & Verde** (`car_blender.glb`), **Sedan** (`car.gltf`), **Hatchback** (`car_hatchback.gltf`), **Motas** (`motorbike_blender.glb`, 4 cores), **Bicicletas** (`bicycle_blender.glb`) e **Trotinetes Elétricas** (`scooter_blender.glb` — verde-água, branca e laranja).
-- **Entrada/Saída Segura, Condutor Visível, Luzes Difusas & Áudio por Veículo:** Animações de aproximação e entrada/saída com verificação espacial de obstáculos nos dois lados (`pickClearVehicleSide`), personagem sempre visível através de vidros semi-transparentes, faróis difusos e luzes de travão acoplados à carroçaria, câmara livre 360° no veículo com íman quase instantâneo (`0,18 s`) ao largar o rato (e íman de `3 s` a pé), e áudio distinto por veículo (bicicleta com rolar de pneus + cliques metálicos da corrente + campainha `"TRIM-TRIM!"`, trotinete elétrica silenciosa, mota e carros).
-- **Ecrã de Carregamento & Tipografia Personalizada (`web/assets/fonts/`):** Ecrã de loading em preto puro (`#000000`) com letreiro empilhado *«Ódio Puro no Meu Peito»* (`pricedown.otf`), legendas cinematográficas de cutscenes e ruas em `futura_legendas.otf` (estética CRT de baixa resolução intencional), placas toponímicas lisboetas (`penny_placas_rua.ttf`) e grafitis urbanos (`white_grafitis.ttf`).
-- **Tráfego de 4 Faixas em Loop (`1200 s`):** 12 veículos autónomos que travam, buzinam e podem ser conduzidos com **`F`** (buzina/campainha `H`, travão de mão/drift `Espaço`, faróis difusos acoplados).
+### 5.2. Frota Completa & Tráfego na Zona da Pink Street
+- **7 Modelos 3D Reais (alinhados a `+Z`):** **Monza SL/E 84**, **Táxi de Lisboa Preto & Verde**, **Sedan Urbano**, **Hatchback**, **Motas** (4 cores), **Bicicletas** e **Trotinetes Elétricas**.
+- **12 Veículos de Tráfego Autónomo:** 4 faixas contínuas na **Av. 24 de Julho**, mais circulação na **Rua do Alecrim** e **Rua de São Paulo**, com travagem, buzina e entrada direta com `F`.
+- **15 Veículos Estacionados Conduzíveis (`F`):** Espalhados junto ao `1.º Direito`, Pink Street, Praça do Duque da Terceira, Garagem e Cais do Sodré, com entrada/saída segura verificada contra obstáculos, condutor visível, faróis difusos acoplados e áudio específico por veículo (incluindo rolar/corrente/campainha na bicicleta).
 
 ---
 
-## 7. HUD, Minimapa GTA SA Preto e Branco, Campanha (3 Missões · 6 Cutscenes) e 5 Pistas
+## 6. HUD, Minimapa da Pink Street, Campanha (3 Missões · 6 Cutscenes) e 5 Pistas
 
-- **Radar Circular GTA San Andreas Preto e Branco (`web/shared/ui_shell.js`):** Moldura circular preta (`5 px`), `N` rotativo e **ícones/letras brancas com contorno preto grosso sem quadrados pretos** — letras de missão (`A`, `M`, `P`, `E`, `R`, `G`), casa, copos de cocktail nos 4 bares, nota musical `♫` na Elecuente, chave inglesa na Garagem e bandeira axadrezada no Parque de Testes.
-- **3 Missões · 6 Cutscenes Cinematográficas (5 enquadramentos GTA clássicos):**
-  1. ***«Noite no Music Box»*** (`€150`) — Amigo da Esquina → Gerente do *Music Box*.
-  2. ***«Estreia na Elecuente»*** (`€250`) — Promotor → Visita guiada à *Elecuente* → Concerto Ao Vivo em **5 Pistas**.
-  3. ***«Carro para o Videoclip»*** (`€400`) — Realizador → Levar carro da avenida para dentro da Garagem automática sob os holofotes.
-- **Jogo Musical de 5 Pistas (`web/shared/rhythm_5lane.js`):** Teclas `D`, `F`, `G`, `J`, `K` em 3 dificuldades (*Fácil*, *Média*, *Difícil*), jogável no **Piano do `1.º Direito`** e no **Palco da *Elecuente***, com áudio espacial e importação de `.mp3`/`.ogg`/`.wav` em `IndexedDB`.
-- **Menu de Pausa (`ESC`) & Mini-Blender Ao Vivo (`F10`):** Seleção 3D por *raycast*, edição em tempo real, criação de 10 tipos de ativos, teleportes rápidos, **22 filtros PS2/PS1/CRT**, perfis gráficos/LOD e Assistente IA híbrido preparado para **Ollama local (`RX 7600 XT`)**.
+- **Radar Circular Preto e Branco (`web/shared/ui_shell.js`):** Desenhado especificamente para a **Pink Street** (faixa rosa diagonal), Rua do Alecrim, Rua de São Paulo, Travessa do Corpo Santo, Praça do Duque da Terceira, Av. 24 de Julho e Rio Tejo, com marcadores de missão (`A`, `M`, `P`, `E`, `R`, `G`) e ícones de todos os locais.
+- **3 Missões · 6 Cutscenes Cinematográficas (todas na Pink Street / Cais do Sodré):**
+  1. ***«Noite no Music Box»*** (`€150`) — Amigo da Esquina (frente ao `1.º Direito`) → Gerente do Bar *Music Box*.
+  2. ***«Estreia na Elecuente»*** (`€250`) — Promotor da Noite (Pink Street) → Visita guiada à *Elecuente* → Atuação Ao Vivo em **5 Pistas**.
+  3. ***«Carro para o Videoclip»*** (`€400`) — Realizador (Cais do Sodré) → Levar um carro da Av. 24 de Julho para dentro da Garagem automática sob os holofotes.
+- **Modo Musical 5 Pistas (`web/shared/rhythm_5lane.js`):** Teclas `D`, `F`, `G`, `J`, `K` em 3 dificuldades (*Fácil*, *Média*, *Difícil*), jogável no **Piano do `1.º Direito`** e no **Palco da *Elecuente*** com as 7 faixas reais de DANCHO em [web/musicas/](web/musicas/) (apenas sob pedido) e importação de faixas locais.
+- **Menu de Pausa (`ESC`) & Mini-Blender Ao Vivo (`F10`):** Seleção 3D por *raycast*, edição em tempo real, criação de ativos, 8 teleportes rápidos pela Pink Street, 22 filtros visuais, perfis gráficos/LOD e Assistente IA local.
 
-### Controlos da Edição Web
+### Controlos
 | Ação | Tecla |
 | :--- | :--- |
 | Mover / Conduzir | `W A S D` ou Setas |
 | Andar Calmo / Correr / Tap-Sprint | `Alt` · `Shift` (2× para *Tap-Sprint*) |
-| Agachar (Joelho Esquelético) | `C` (Versões A e B) · `X` ou `Ctrl` (Sandbox) |
+| Agachar (Joelho Esquelético) | `C` (`X` ou `Ctrl` no Sandbox) |
 | Saltar / Travão de Mão (Drift) | `Espaço` |
 | Câmara / Combo 4 Socos | Rato + Roda · `Clique Esquerdo` |
 | Interagir / Entrar Veículo / Buzina | `E` · `F` · `H` |
 | Pausa / Mini-Blender IA / Músicas | `ESC` · `F10` · `M` |
-| Atalhos do Sandbox 3D | `0–5` Zonas · `L` Luz · `V` Animação · `T` Filtros · `C` Câmara Livre |
+| Editor Visual do Menu Inicial | `F9` (no ecrã inicial) |
 
-### Correr a Edição Web Localmente & Sincronizar Entre 2 PCs
+### Correr Localmente & Sincronizar Entre PCs
 - **Local no Windows (zero dependências):** duplo clique em [web/abrir_jogo.bat](web/abrir_jogo.bat) e abrir `http://127.0.0.1:8080/`.
-- **Sincronizar automaticamente entre os 2 PCs (Antigravity + GitHub):**
-  - **1 clique manual:** duplo clique em [web/sincronizar_agora.bat](web/sincronizar_agora.bat).
-  - **Automático de 5 em 5 minutos (100% silencioso em segundo plano):** duplo clique em [web/ativar_sync_automatica.bat](web/ativar_sync_automatica.bat) nos dois PCs (para parar: [web/desativar_sync_automatica.bat](web/desativar_sync_automatica.bat)).
-  - Consultar [web/PROJECT_CONTEXT.md](web/PROJECT_CONTEXT.md) no Antigravity. Qualquer sincronização para `main` atualiza também automaticamente o site 24/7 em https://tomasrosario1.github.io/Games-reprosit-rio/.
+- **Sincronizar automaticamente entre PCs:** [web/sincronizar_agora.bat](web/sincronizar_agora.bat) (manual) ou [web/ativar_sync_automatica.bat](web/ativar_sync_automatica.bat) (a cada 5 minutos com notificações nativas do Windows).
+- Consultar [web/PROJECT_CONTEXT.md](web/PROJECT_CONTEXT.md) antes de editar código.
 
----
----
-
-## 8. Edição Desktop Offline — Godot 4 (`project.godot` · Revisão 22 de Outubro)
-
-Todo o protótipo **desktop, offline e em terceira pessoa em Godot 4 Compatibility** permanece preservado intacto na raiz deste repositório:
-
-- **Mapa Contínuo em Península (`0,77 km²`):** **Saldanha, Bairro Alto e Pink Street**, margem do rio, Ponte 25 de Abril estilizada, **598 contornos OSM** (`Maps.rar`), **290 edifícios próprios**, **191 setores dinâmicos**, **18 estabelecimentos com interiores** e atuação de DJ na Pink Street ([Alterações e capturas](docs/REVISAO_LISBOA.md) · [Origem e validação dos mapas](docs/VALIDACAO_MAPAS.md)).
-- **Arquivo de Personagens e Revisão em Vídeo:** [arquivo/personagens/README.md](arquivo/personagens/README.md) e [revisão 06 do Emmet](arquivo/personagens/emmet/revisao_06/README.md) (montagem na mota/bicicleta, carro revisão 05, trotinete revisão 04 e caminhada revisão 03).
-- **Como abrir no Godot 4 (Windows):** `Code → Download ZIP` (ou `git clone`), abrir no Godot 4 → **Importar → `project.godot`**, manter renderizador **Compatibility** e premir **`F5`**.
-- **Percurso Godot:** Telhado do Saldanha → escadas de madeira → rua (carro/mota/bicicleta/trotinete com `E`) → Bairro Alto & Pink Street → mesa de DJ (`D F J K`). O percurso *pulseira → segurança → Lado B* continua acessível na praça da Madrugada.
-- **Controlos Godot:** `WASD` andar/conduzir · `Rato` câmara · `Shift` correr · `Espaço` saltar/travar · `Ctrl` agachar · `E` interagir/veículo · `Clique Esquerdo` soco · `H` buzina · `B`/`Tab` bolsa · `ESC` pausa · `F10` Editor + IA local Ollama (`qwen2.5:3b`) · `D F J K` ritmo (com suporte a comando e remapeamento em `ESC → Controlos`).
-- **Dados locais Godot (Windows):** `%APPDATA%\Godot\app_userdata\Álbum Visual — Lisboa Noturna\` (`album_save.json`, `manual_save.json`, `world_edits.json`, `menu_settings.cfg`, `editor_access.cfg`).
-
-### Documentação e Referências Preservadas no Repositório
-- **Referência Visual Adicional — *Airframe Ultra* (`docs/referencias/airframe_ultra_ref.jpg`):** Estética de combate/corrida noturna urbana de alto impacto com textura granulada/dithered, iluminação sódio quente nas fachadas, contraste expressivo e energia cinética em duas rodas.
-- **[Referência Mestre do Criador — 74 Técnicas PS2 e Conceito GTA Lisboa](<Ter como referencia>)**
+### Documentação e Referências no Repositório
+- **[Referência Mestre do Criador — 74 Técnicas Visuais & Conceito](<Ter como referencia>)**
 - **[Contexto Técnico da Edição Web (Antigravity)](web/PROJECT_CONTEXT.md)**
-- [Auditoria das 19 etapas — 21 de outubro](docs/ESTADO_19_ETAPAS.md) · [Plano técnico do mapa contínuo](docs/PLANO_MAPA_CONTINUO.md)
-- [Design e decisões (GDD)](docs/GDD.md) · [Próximas etapas (Roadmap)](docs/ROADMAP.md)
-- [Resultados dos testes e capturas reais](docs/VALIDACAO.md) · [Revisão da península, interiores e movimento](docs/REVISAO_LISBOA.md)
-- [Editor e instalação opcional da IA](docs/EDITOR.md) · [Validação do editor e motion blur](docs/VALIDACAO_EDITOR.md)
-- [Entrega e recorte dos mapas](docs/ENTREGAR_MAPAS.md) · [Referências técnicas de NPCs](docs/REFERENCIAS_NPCS.md) · [Créditos dos recursos](assets/CREDITOS.md)
+- **[Design e Decisões (GDD)](docs/GDD.md)** · **[Plano Técnico da Pink Street](docs/PLANO_MAPA_CONTINUO.md)** · **[Próximas Etapas (Roadmap)](docs/ROADMAP.md)**
+- **[Revisão Visual Pink Street](docs/REVISAO_LISBOA.md)** · **[Dados OSM & LiDAR da Pink Street](docs/ENTREGAR_MAPAS.md)** · **[Validação do Mapa](docs/VALIDACAO_MAPAS.md)**
+- **[Editor Integrado](docs/EDITOR.md)** · **[Validação do Editor](docs/VALIDACAO_EDITOR.md)** · **[Estado das 19 Etapas](docs/ESTADO_19_ETAPAS.md)** · **[Referências Técnicas de NPCs](docs/REFERENCIAS_NPCS.md)** · **[Créditos dos Recursos](assets/CREDITOS.md)**

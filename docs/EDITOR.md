@@ -19,7 +19,7 @@ O mundo fica parado durante a edição. A palavra-passe evita abertura acidental
 
 - **G**, **R** e **S** escolhem mover, rodar e escalar. Arrasta uma linha ou ponto colorido com o botão esquerdo: vermelho X, verde Y e azul Z. Largar confirma num único passo de Desfazer; **Esc** ou botão direito cancela o arrasto.
 - **Grelha** ativa os incrementos. O passo de deslocação começa em **0,25 m** e pode ser alterado no topo. A rotação usa incrementos de 15° e a escala incrementos de 10%. Desliga a grelha para ajustes livres; o inspetor numérico mantém o controlo exato.
-- **F / Focar** enquadra a seleção. **Ir para…** muda a câmara entre Saldanha, telhado e Lado B; não teletransporta o jogador.
+- **F / Focar** enquadra a seleção. **Ir para…** muda a câmara pelos principais locais da Pink Street e Cais do Sodré (`1.º Direito`, `Pink Street`, `Music Box`, `Pensão Amor`, `Elecuente`, `Tasca do Cais`, `Garagem`, `Cais / Tejo`).
 - **Ctrl+D** duplica, **Delete** retira e **Ctrl+Z / Ctrl+Y** desfaz/refaz. A colisão acompanha as transformações.
 - O indicador **Alterações por guardar** distingue o trabalho ainda não gravado. Guardar durante um arrasto ou proposta de IA não confirmada é bloqueado para evitar persistir uma pré-visualização acidental.
 - A câmara de edição tem uma luz de inspeção para trabalhar à noite. Essa luz desliga ao voltar ao jogo.

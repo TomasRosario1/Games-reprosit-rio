@@ -625,7 +625,7 @@
       scene.add(g);
       addCollider(x - 1.15, x + 1.15, z - 1.15, z + 1.15, 0, 2.8);
       cameraWallMeshes.push(cb, cl, cr, cc);
-      registerObj(x, z, "Cabine Elevador Central", "Prédio Saldanha · R/C ↔ 1.º Dir", "Cabine em madeira + gaiola de ferro posicionada no olho da escada em caracol.");
+      registerObj(x, z, "Cabine Elevador Central", "Prédio Pink Street · R/C ↔ 1.º Dir", "Cabine em madeira + gaiola de ferro posicionada no olho da escada em caracol.");
     }
     // 13. Troço de Escada em Caracol
     {
@@ -638,7 +638,7 @@
         tread.rotation.y = -ang;
         scene.add(tread);
       }
-      registerObj(x, z, "Escada em Caracol", "Prédio Saldanha · Degraus Madeira", "Troço helicoidal que envolve o elevador central do prédio.");
+      registerObj(x, z, "Escada em Caracol", "Prédio Pink Street · Degraus Madeira", "Troço helicoidal que envolve o elevador central do prédio.");
     }
     // 14. Janela Panorâmica da Sala
     {
@@ -666,7 +666,7 @@
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), bulbMat); bulb.position.set(1.4, 5.92, 0); g.add(bulb);
       const cone = new THREE.Mesh(new THREE.ConeGeometry(2.8, 5.8, 14, 1, true), beamMat); cone.position.set(1.4, 3.0, 0); g.add(cone);
       g.position.set(x, 0.02, z); scene.add(g);
-      registerObj(x, z, "Candeeiro de Sódio", "Av. da República · Feixe Volumétrico", "Poste metálico com lâmpada âmbar de sódio e cone de luz volumétrica.");
+      registerObj(x, z, "Candeeiro de Sódio", "Av. 24 de Julho · Feixe Volumétrico", "Poste metálico com lâmpada âmbar de sódio e cone de luz volumétrica.");
     }
     // 16. Holofote de Estúdio (Mini-Blender)
     {
@@ -723,7 +723,7 @@
       const x = -57, z = rC;
       addBox(1.8, 0.55, 0.65, woodReal, x, 0.3, z, true, true);
       addBox(1.8, 0.45, 0.12, darkTrim, x, 0.72, z + 0.28, false, false);
-      registerObj(x, z, "Banco de Calçada", "Mobiliário Urbano · Mini-Blender", "Banco de passeio da Avenida da República.");
+      registerObj(x, z, "Banco de Calçada", "Mobiliário Urbano · Mini-Blender", "Banco ribeirinho do Cais do Sodré e Av. 24 de Julho.");
     }
     // 22. Palco + Mesa DJ Néon Rosa + Pista Xadrez (Elecuente)
     {
@@ -739,21 +739,21 @@
       registerObj(x, z, "Palco DJ + Pista Elecuente", "Missão 2 · Palco 5 Pistas", "Palco da Discoteca Elecuente, mesa DJ com brilho rosa e pavimento xadrez.");
     }
 
-    // --- ROW 3D (z = 53): 5 Néons, Portão Garagem, Câmara Cinema, Estátua Saldanha, Passadeira, Marcadores ---
+    // --- ROW 3D (z = 53): 5 Néons, Portão Garagem, Câmara Cinema, Monumento Duque Terceira, Passadeira, Marcadores ---
     const rD = 53;
-    // 23. Todas as 5 Variantes de Néons dos Bares
+    // 23. Todas as 5 Variantes de Néons dos Bares da Pink Street
     {
       const x = -16, z = rD;
       const neons = [
         { c: 0xff6b35, y: 0.6 }, // Music Box
         { c: 0xc850ff, y: 1.2 }, // Elecuente
-        { c: 0xf2b705, y: 1.8 }, // Café Saldanha
-        { c: 0x38bdf8, y: 2.4 }, // Taberna da República
-        { c: 0x2ed573, y: 3.0 }  // Bar do Arco
+        { c: 0xec4899, y: 1.8 }, // Pensão Amor
+        { c: 0xf59e0b, y: 2.4 }, // Tasca do Cais
+        { c: 0x2ed573, y: 3.0 }  // Bar do Cais
       ];
       addBox(3.6, 3.4, 0.25, new THREE.MeshStandardMaterial({ color: 0x15171e }), x, 1.72, z + 0.2, true, true);
       neons.forEach(n => addBox(3.1, 0.36, 0.16, new THREE.MeshBasicMaterial({ color: n.c }), x, n.y, z, false, false));
-      registerObj(x, z, "5 Variantes de Néon", "Music Box · Elecuente · 3 Bares", "Laranja (Music Box), Roxo (Elecuente), Ouro (Café Saldanha), Azul (Taberna) e Verde (Bar do Arco).");
+      registerObj(x, z, "5 Variantes de Néon", "Music Box · Elecuente · Pensão Amor", "Laranja (Music Box), Roxo (Elecuente), Rosa (Pensão Amor), Âmbar (Tasca) e Verde (Bar do Cais).");
     }
     // 24. Portão Automático de Garagem (INTERATIVO COM TECLA E!)
     {
@@ -779,7 +779,7 @@
       halo.rotation.x = -Math.PI / 2; halo.position.set(x, 0.05, z); scene.add(halo);
       registerObj(x, z, "Câmara Cinema + Halo", "Garagem Videoclip · Missão 3", "Câmara de rodagem sobre tripé e anel luminoso de estacionamento.");
     }
-    // 26. Estátua & Pedestal Praça Duque de Saldanha (Escala 0.45x para inspeção)
+    // 26. Estátua & Pedestal Praça do Duque da Terceira (Escala 0.45x para inspeção)
     {
       const x = -43, z = rD;
       const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 4.0, 16), marbleStone); ped.position.set(x, 2.02, z); scene.add(ped);
@@ -787,14 +787,14 @@
       st.position.set(x, 4.9, z); scene.add(st);
       addCollider(x - 1.5, x + 1.5, z - 1.5, z + 1.5, 0, 5.5);
       cameraWallMeshes.push(ped);
-      registerObj(x, z, "Monumento Duque Saldanha", "Rotunda z=72 · Mármore + Bronze", "Pedestal em Marble001 e estátua em bronze oxidado (escala de exposição).");
+      registerObj(x, z, "Monumento Duque Terceira", "Cais do Sodré · Mármore + Bronze", "Pedestal em Marble001 e estátua em bronze oxidado (escala de exposição).");
     }
     // 27. Passadeira Zebra Fotográfica
     {
       const x = -51, z = rD;
       const zMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 2.8), new THREE.MeshBasicMaterial({ map: loadImgTex(PBR_BASE + "road_marking_crossing.png", 3, 1, true), transparent: true }));
       zMesh.rotation.x = -Math.PI / 2; zMesh.position.set(x, 0.05, z); scene.add(zMesh);
-      registerObj(x, z, "Passadeira Fotográfica", "road_marking_crossing.png", "Marcação rodoviária usada nos cruzamentos da Avenida da República.");
+      registerObj(x, z, "Passadeira Fotográfica", "road_marking_crossing.png", "Marcação rodoviária usada nos cruzamentos da Av. 24 de Julho.");
     }
     // 28. Marcador Cilindro Azul de Missão urbano
     {
@@ -843,7 +843,7 @@
       { name: "Portão Garagem Real",  sub: "DE20F1GarageDoor00001.jpg",   c: PBR_BASE + "DE20F1GarageDoor00001.jpg", n: PBR_BASE + "CorrugatedSteel005_Normal.jpg" },
       { name: "Estuque Liso Lisboa",  sub: "plaster_plain + normal",      c: TEX_BASE + "plaster_plain.png", n: TEX_BASE + "plaster_plain_normal.png" },
       { name: "Azulejo Azul Lisboa",  sub: "azulejo_blue + normal",       c: TEX_BASE + "azulejo_blue.png", n: TEX_BASE + "azulejo_blue_normal.png", rough: 0.35 },
-      { name: "Mármore Saldanha",     sub: "Marble001 PBR",               c: PBR_BASE + "Marble001_Color.jpg", n: PBR_BASE + "Marble001_Normal.jpg", rough: 0.32 }
+      { name: "Mármore Lisboa",       sub: "Marble001 PBR",               c: PBR_BASE + "Marble001_Color.jpg", n: PBR_BASE + "Marble001_Normal.jpg", rough: 0.32 }
     ];
 
     const row2 = [
@@ -1009,11 +1009,11 @@
       { kind: "monza", name: "Monza SL/E 84 (Bordô Nero)",    sub: "Variante #8b1e24",           colorHex: "#8b1e24" },
       { kind: "taxi",  name: "Táxi Lisboa (Preto & Verde)",   sub: "car_blender.glb + Sinal",    colorHex: "#14161b" },
       { kind: "carB",  name: "Carro Blender (Original 36m)",  sub: "car_blender.glb",            colorHex: null },
-      { kind: "carB",  name: "Carro Blender (Ouro Saldanha)", sub: "Variante #f2b705",           colorHex: "#f2b705" },
+      { kind: "carB",  name: "Carro Blender (Ouro Cais)",     sub: "Variante #f2b705",           colorHex: "#f2b705" },
       { kind: "sedan", name: "Sedan Urbano (Original)",       sub: "car.gltf",                   colorHex: null },
       { kind: "sedan", name: "Sedan Urbano (Prata)",          sub: "Variante #9aa3b2",           colorHex: "#9aa3b2" },
       { kind: "coupe", name: "Hatchback (Original)",          sub: "car_hatchback.gltf",         colorHex: null },
-      { kind: "coupe", name: "Hatchback Saldanha (Verm.)",    sub: "Variante #b92b27",           colorHex: "#b92b27" },
+      { kind: "coupe", name: "Hatchback Cais (Verm.)",        sub: "Variante #b92b27",           colorHex: "#b92b27" },
       { kind: "coupe", name: "Hatchback Coupe (Ouro)",        sub: "Variante #d49a1a",           colorHex: "#d49a1a" }
     ];
 
@@ -1331,7 +1331,7 @@
       { name: "Porteiro Elecuente",     sub: `Homem · Missão 2 · ${MP.m2_porteiro.label}`, modelKey: "emmet",   tintHex: MP.m2_porteiro.tint, tintStrength: MP.m2_porteiro.tintStrength, height: MP.m2_porteiro.height, volX: MP.m2_porteiro.volX, volZ: MP.m2_porteiro.volZ, accent: "#94a3b8" },
       { name: "Bailarina Elecuente",    sub: "Mulher · Pista Néon · 1.68m",            modelKey: "denise",      tintHex: "#9b4dca", tintStrength: 0.48, height: 1.68, volX: 0.94, volZ: 0.96, accent: "#c084fc" },
       { name: "Realizador Videoclip",   sub: `Homem · Missão 3 · ${MP.m3_realizador.label}`, modelKey: "emmet", tintHex: MP.m3_realizador.tint, tintStrength: MP.m3_realizador.tintStrength, height: MP.m3_realizador.height, volX: MP.m3_realizador.volX, volZ: MP.m3_realizador.volZ, accent: "#7a9e7e" },
-      { name: "Lisboeta Saldanha",      sub: "Mulher · Av. República · 1.73m",         modelKey: "denise",      tintHex: "#28a8a8", tintStrength: 0.46, height: 1.73, volX: 1.00, volZ: 1.00, accent: "#2dd4bf" },
+      { name: "Lisboeta Pink Street",   sub: "Mulher · Pink Street · 1.73m",           modelKey: "denise",      tintHex: "#28a8a8", tintStrength: 0.46, height: 1.73, volX: 1.00, volZ: 1.00, accent: "#2dd4bf" },
       { name: "Modelo Rigged Base",     sub: "Homem · personagem_m_rigged.glb · 1.82m", modelKey: "emmetRigged", tintHex: null,     height: 1.82, volX: 1.00, volZ: 1.00, accent: "#f2b705" },
       { name: "Lisboeta Music Box",     sub: "Mulher · Esplanada Noite · 1.77m",       modelKey: "denise",      tintHex: "#e0a82e", tintStrength: 0.45, height: 1.77, volX: 1.06, volZ: 1.04, accent: "#fbbf24" },
       { name: "Modelo Estático Base",   sub: "Homem · personagem_m_estatico.glb",      modelKey: "emmetStatic", tintHex: null,      height: 1.82, volX: 1.00, volZ: 1.00, accent: "#f2b705" },
@@ -2128,7 +2128,7 @@
       trackGLTF(VEH_BASE + "monza_sle_84_low_poly.glb", "Monza SL/E 84"),
       trackGLTF(VEH_BASE + "car_blender.glb", "Táxi de Lisboa"),
       trackGLTF(VEH_BASE + "car.gltf", "Sedan Urbano"),
-      trackGLTF(VEH_BASE + "car_hatchback.gltf", "Hatchback Saldanha"),
+      trackGLTF(VEH_BASE + "car_hatchback.gltf", "Hatchback Cais"),
       trackGLTF(VEH_BASE + "motorbike_blender.glb", "Mota Urbana"),
       trackGLTF(VEH_BASE + "bicycle_blender.glb", "Bicicleta Lisboa"),
       trackGLTF(VEH_BASE + "scooter_blender.glb", "Trotinete Elétrica")
