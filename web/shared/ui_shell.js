@@ -80,8 +80,8 @@ window.UIShell = (() => {
               <div id="hud-stamina-wrap" class="hud-bar-wrap stamina"><div id="hud-stamina-fill" class="hud-bar-fill"></div></div>
               <div id="hud-money" class="hud-money">€000000050</div>
             </div>
-            <div class="hud-item-box" title="Estado / Item Equipado">
-              <div id="hud-item-icon" class="hud-item-icon">✊</div>
+            <div id="hud-item-box" class="hud-item-box has-weapon-img" title="Arma Equipada: Punho">
+              <div id="hud-item-icon" class="hud-item-icon"><img class="hud-weapon-img" src="../assets/textures/hud_punho.png" alt="Punho"></div>
               <div id="hud-item-label" class="hud-item-label">Punho</div>
             </div>
           </div>
@@ -677,22 +677,30 @@ window.UIShell = (() => {
   }
 
   // Reflexo imediato de estado na caixa do item (Punho / Furtivo / Volante)
+  // Reflexo imediato de estado na caixa de arma/item (Punho PNG transparente / Volante)
+  const FIST_ICON_HTML = '<img class="hud-weapon-img" src="../assets/textures/hud_punho.png" alt="Punho">';
   let currentPosture = "";
   function setPostureState(mode) {
     if (mode === currentPosture) return;
     currentPosture = mode;
+    const boxEl = document.getElementById("hud-item-box");
     const iconEl = document.getElementById("hud-item-icon");
     const lblEl = document.getElementById("hud-item-label");
     if (!iconEl || !lblEl) return;
     if (mode === "drive") {
+      if (boxEl) {
+        boxEl.classList.remove("has-weapon-img");
+        boxEl.title = "A Conduzir";
+      }
       iconEl.textContent = "🚗";
       lblEl.textContent = "Volante";
-    } else if (mode === "crouch") {
-      iconEl.textContent = "🤫";
-      lblEl.textContent = "Furtivo";
     } else {
-      iconEl.textContent = "✊";
-      lblEl.textContent = "Punho";
+      if (boxEl) {
+        boxEl.classList.add("has-weapon-img");
+        boxEl.title = mode === "crouch" ? "Furtivo · Punho" : "Arma Equipada: Punho";
+      }
+      iconEl.innerHTML = FIST_ICON_HTML;
+      lblEl.textContent = mode === "crouch" ? "Furtivo" : "Punho";
     }
   }
 
