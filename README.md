@@ -34,22 +34,15 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **01/12/2026 18:56** (branch `main`)_
+_Atualizado em: **01/12/2026 19:02** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
-| 01/12 18:49 | `d50c284` | Código / Docs | Resolver conflito mantendo alteracoes de DESKTOP-PD7LLOA |
-| 01/12 18:49 | `3d82e9f` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 18:49) — `AGENTS.md, NOVIDADES.md, README.md (+24)` |
-| 01/12 18:42 | `e6846c0` | Código / Docs | Revise game features and update README content |
-| 01/12 18:34 | `2ef2d16` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 18:34) — `web/versao-a/pink_street_details.js` |
-| 01/12 18:29 | `6dabed4` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 18:29) — `web/index.html, web/shared/ai_editor_core.js, web/shared/audio_engine.js (+7)` |
-| 01/12 18:24 | `f20eeea` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 18:24) — `web/assets/maps/pink_street_osm.json` |
-| 01/12 18:19 | `81d22de` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 18:19) — `web/versao-a/game_a.js, web/versao-a/index.html, web/versao-a/lisboa_details.js` |
-| 01/12 18:14 | `f406714` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 18:14) — `web/shared/ai_editor_core.js, web/versao-a/game_a.js, web/versao-a/index.html` |
-| 01/12 18:09 | `8bc5362` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 18:09) — `web/versao-a/game_a.js, web/versao-a/lisboa_details.js` |
-| 01/12 18:03 | `efc6b68` | Jogo + Código | Refazer mapa exclusivo da historia segundo a Biblia (Saldanha + Bairro Alto + Pink Street + Ponte 25 de Abril, sem Parque de Testes) |
-| 01/12 18:01 | `8e86980` | Código / Docs | Adicionar aba inicial de Ultimas Alteracoes no GitHub (README.md), diario NOVIDADES.md e gerador automatico |
-| 01/12 17:59 | `f65e378` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 17:59) — `web/versao-a/game_a.js, web/versao-a/index.html` |
+| 01/12 18:59 | `86c1ba9` | Jogo + Código | Acabamento visual final 100% Pink Street (`pink_street_details.js?v=2`, `game_a.js?v=41`) — 0 erros, 6 melhorias visuais validadas no browser |
+| 01/12 18:49 | `3d82e9f` | Jogo + Código | Reconstrução total 100% Pink Street / Cais do Sodré com 20 personagens lisboetas reais (`person_00..19.glb`) e documentação unificada |
+| 01/12 18:34 | `2ef2d16` | Jogo + Código | Módulo de arquitetura 3D, bares, esplanadas e frente ribeirinha da Pink Street (`web/versao-a/pink_street_details.js`) |
+| 01/12 18:29 | `6dabed4` | Jogo + Código | Atualização de todos os módulos partilhados (`missions_data.js`, `ui_shell.js`, `audio_engine.js`, `ai_editor_core.js`) para Pink Street |
+| 01/12 18:24 | `f20eeea` | Jogo + Código | Novo dataset OSM centrado na Pink Street (`web/assets/maps/pink_street_osm.json` — 98 edifícios, pavimento rosa e bares reais) |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
