@@ -1,11 +1,64 @@
 # Álbum Experimental — Bíblia Criativa, Artística e Técnica
-### Banda «Ódio Puro no Meu Peito» · Saldanha, Lisboa · Edição Web GTA HD (Three.js · Babylon.js · Sandbox 3D) & Edição Desktop Godot 4
+### Banda «Ódio Puro no Meu Peito» · Saldanha, Lisboa · Edição Web (Three.js · Babylon.js · Sandbox 3D · LiDAR) & Edição Desktop Godot 4
+
+| [🆕 Últimas Alterações](#ultimas-alteracoes) | [📜 Diário Completo (`NOVIDADES.md`)](NOVIDADES.md) | [🎮 Jogar Online 24/7](https://tomasrosario1.github.io/Games-reprosit-rio/) | [🛰️ Mapa LiDAR HD](https://tomasrosario1.github.io/Games-reprosit-rio/web/mapa-lidar/) | [📖 Bíblia do Projeto](#1-identidade-visão-criativa-e-filosofia-de-produção) |
+| :---: | :---: | :---: | :---: | :---: |
+
+---
+
+<a id="ultimas-alteracoes"></a>
+## 🆕 Últimas Alterações — O Que Mudou no Jogo e no Código
+
+> **Resumo da fase atual (1 de Dezembro de 2026):** O jogo deu um salto grande na Edição Web — o mapa expandiu-se de Saldanha até ao **Bairro Alto, Pink Street e Ponte 25 de Abril** com relevo real e otimização do motor 3D, a interface recebeu o novo **HUD compacto de `128px`** e o **stencil cinzento escuro** no carregamento, a capa ganhou pintura semi-realista + **Editor Visual de Menus**, e os dois PCs agora comunicam com **notificações interativas do Windows**.
+
+### 🎮 O que aconteceu dentro do jogo
+- **Lisboa Expandida numa Península Contínua:** Já não ficas limitado ao Saldanha — agora o mapa liga continuamente **Saldanha (`0 m`) → Bairro Alto (`+8 m`, *Tasca do Bairro / Fado*) → Pink Street & Cais do Sodré (`0 m`, *Pensão Amor* e *Clube Pink Street DJ*) → Ponte 25 de Abril (`+8,2 m`) sobre o Tejo**, com novos ícones no radar e teleportes no Assistente IA (`F10`).
+- **Visualizador 3D LiDAR da Pink Street:** Nova página dedicada ([web/mapa-lidar/](web/mapa-lidar/index.html)) com nuvem de **74 mil pontos LiDAR HD** da Pink Street e botão para comparar a versão Base com a versão HD.
+- **Nova Capa Semi-Realista & Editor de Menus Ao Vivo:** A capa do menu inicial (`Nero Dancho` sobre Lisboa) foi atualizada para pintura semi-realista sem contornos pretos (`?v=6`) e o menu inicial passou a incluir o botão **Editar Menu** (arrastar elementos, trocar cores, fontes e capa em tempo real).
+- **Ecrã de Loading em Stencil Cinzento Escuro:** O carregamento mostra agora uma folha quadrada limpa de **cartão cinzento escuro** (sem fitas-cola) onde o spray branco pinta *«Ódio Puro no Meu Peito»* com respingos orgânicos e corrimento mínimo, descola o cartão aos `100%` e segura o grafiti limpo durante **6 segundos**.
+- **HUD Superior Direito Reordenado e Compacto (`128px`):** Largura exata de **2 caixas de soco** — **Punho transparente** (`64×64`) à esquerda + **barra branca/cinzenta de estamina** à direita → **barra vermelha de vida** (`128px`) por baixo → **dinheiro verde** (`€000000050`) na fonte original, sem relógio e com o contador de **FPS oculto por defeito** (ativável em `ESC → Gráficos / LOD → Mostrar FPS`).
+- **Música Sob Pedido & Pisos Sem Piscar:** As 7 faixas reais da banda só tocam no **Piano**, dentro do **Music Box** / **Elecuente** ou quando clicas em **Tocar** em `Músicas`; foram eliminadas todas as sobreposições de pisos/fachadas (*Z-fighting*) no `1.º Direito` e na rua.
+
+### 💻 O que aconteceu no código e nas ferramentas
+- **Motor 3D Otimizado ([web/versao-a/game_a.js](web/versao-a/game_a.js)):** Grelha espacial de colisões (`colliderGrid` de `32 m`), fusão de geometrias (`mergeNonIndexedGeos`) e setores OSM com *distance culling* (`osmSectorGroups`) para suportar o mapa contínuo de Lisboa ([web/assets/maps/lisboa_historia_osm.json](web/assets/maps/lisboa_historia_osm.json)) sem perder fluidez.
+- **Regra Anti-Sobreposição ([web/shared/surface_layers.js](web/shared/surface_layers.js)):** Módulo central que garante separação vertical mínima entre planos e valida zonas livres para edifícios OSM.
+- **Loading, HUD & Áudio Partilhados ([web/shared/](web/shared/)):** Composição em buffers *offscreen* em [loading_screen.js](web/shared/loading_screen.js), HUD compacto e checkbox persistente `Mostrar FPS` em [game_ui.css](web/shared/game_ui.css) / [ui_shell.js](web/shared/ui_shell.js), e gestão sob pedido em [audio_engine.js](web/shared/audio_engine.js).
+- **Sincronização Entre os 2 PCs com Notificações ([web/sincronizar_pcs.ps1](web/sincronizar_pcs.ps1)):** Painel nativo interativo do Windows no canto inferior direito sempre que há novidades ou conflitos (*Atualizar Agora / Enviar Agora / Adiar / Resolver Conflito*), correção dos `.bat` (`abrir_jogo.bat`, `sincronizar_agora.bat`) e script de teste [web/testar_notificacao_sync.bat](web/testar_notificacao_sync.bat).
+
+<details>
+<summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
+
+<!-- AUTO-NOVIDADES:START -->
+_Atualizado em: **01/12/2026 18:00** (branch `main`)_
+
+| Data | Registo | Zona | Resumo da Alteração |
+| :--- | :--- | :--- | :--- |
+| 01/12 17:54 | `f21ae17` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 17:54) — `web/shared/rhythm_5lane.js, web/versao-a/game_a.js` |
+| 01/12 17:49 | `19d592e` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 17:49) — `web/assets/maps/lisboa_historia_osm.json, web/shared/ai_editor_core.js, web/shared/missions_data.js (+1)` |
+| 01/12 17:38 | `1bcf70e` | Jogo / Visual | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 17:38) — `Fotos/IMG_8978.PNG, Fotos/IMG_8979.PNG` |
+| 01/12 17:38 | `3ee1528` | Jogo / Visual | Adicionar Pink mais qualidade.csv (74k pontos LiDAR HD) e comparador HD/Base no visualizador 3D |
+| 01/12 17:34 | `a42bdb6` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 17:34) — `Mapa/Pink streat.csv, web/assets/maps/pink_street_lidar.csv, web/mapa-lidar/index.html (+1)` |
+| 01/12 04:14 | `c4c7b46` | Jogo / Visual | Reduzir tamanho do piercing na bochecha do Nero Dancho (?v=6) |
+| 01/12 04:09 | `e5df9ee` | Jogo / Visual | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 04:09) — `web/assets/textures/menu_hero_lisboa.jpg, web/index.html` |
+| 01/12 04:00 | `bc08e8d` | Jogo / Visual | Repintar Nero Dancho real (trancas e camisa branca) sem contornos pretos em pintura semi-realista (?v=4) |
+| 01/12 03:58 | `9b38293` | Jogo / Visual | Forcar atualizacao da nova capa sem contornos pretos (?v=3) |
+| 01/12 03:50 | `88363b0` | Jogo / Visual | Substituir capa do menu inicial por pintura semi-realista sem contornos pretos |
+| 01/12 03:41 | `ce9a297` | Código / Docs | Adicionar notificacoes interativas do Windows na sincronizacao entre PCs e corrigir caminhos .ps1 nos ficheiros .bat |
+| 01/12 03:28 | `891e9da` | Código / Docs | Juntar atualizacoes dos dois PCs (Editor Visual de Menus + nova capa + punho transparente + stencil cinzento escuro 6s + HUD compacto 128px) |
+<!-- AUTO-NOVIDADES:END -->
+
+> Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
+
+</details>
+
+---
 
 > **Jogar Agora Online (24/7 no Browser — PC e Telemóvel):**
-> - **Portal Web (Escolher Versão):** https://tomasrosario1.github.io/Games-reprosit-rio/
-> - **Versão A (Three.js · GTA San Andreas PS2):** https://tomasrosario1.github.io/Games-reprosit-rio/web/versao-a/
-> - **Versão B (Babylon.js · GTA III / IV Liberty Night):** https://tomasrosario1.github.io/Games-reprosit-rio/web/versao-b/
+> - **Portal Web (Menu Principal):** https://tomasrosario1.github.io/Games-reprosit-rio/
+> - **Versão A (Three.js · Lisboa Contínua):** https://tomasrosario1.github.io/Games-reprosit-rio/web/versao-a/
+> - **Versão B (Babylon.js · Saldanha Noite Húmida):** https://tomasrosario1.github.io/Games-reprosit-rio/web/versao-b/
 > - **Sandbox 3D (Sítio de Testes Completo):** https://tomasrosario1.github.io/Games-reprosit-rio/web/sandbox/
+> - **Visualizador 3D LiDAR (Pink Street HD):** https://tomasrosario1.github.io/Games-reprosit-rio/web/mapa-lidar/
 
 > **Propósito deste documento:** Obra de referência definitiva de *«Álbum Experimental»*, consolidando neste único repositório (`TomasRosario1/Games-reprosit-rio`) **todas as referências originais ([Ter como referencia](<Ter como referencia>)), todos os modelos 3D (`.glb`/`.gltf`), os 22 efeitos/filtros PS2, a Edição Web jogável (`web/`) e a Edição Desktop Godot 4 (`project.godot`)**.
 
