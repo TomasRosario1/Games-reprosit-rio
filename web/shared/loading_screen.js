@@ -158,7 +158,7 @@ window.LoadingScreen = (() => {
       sg.fillText(w.renderText, w.x, w.y);
     });
 
-    // 3. Rebordo fino de corte de x-ato à volta das letras recortadas (profundidade do papel)
+    // 3. Rebordo fino de corte de x-ato à volta das letras recortadas (profundidade do papel — folha quadrada limpa sem fita-cola)
     sg.globalCompositeOperation = "source-atop";
     wordMetrics.forEach(w => {
       sg.font = fontSpec(w.size);
@@ -166,13 +166,6 @@ window.LoadingScreen = (() => {
       sg.lineWidth = 2.6;
       sg.strokeText(w.renderText, w.x, w.y);
     });
-
-    // 4. Fita-cola de pintor nos 4 cantos a segurar o papel à parede
-    sg.globalCompositeOperation = "source-over";
-    drawMaskingTape(sg, SHEET.x + 14,           SHEET.y + 12,           52, 15, -0.58);
-    drawMaskingTape(sg, SHEET.x + SHEET.w - 14, SHEET.y + 12,           50, 15,  0.54);
-    drawMaskingTape(sg, SHEET.x + 14,           SHEET.y + SHEET.h - 12, 48, 15,  0.60);
-    drawMaskingTape(sg, SHEET.x + SHEET.w - 14, SHEET.y + SHEET.h - 12, 52, 15, -0.52);
 
     sg.restore();
   }
@@ -542,7 +535,7 @@ window.LoadingScreen = (() => {
       ctx.restore();
     }
 
-    // Após retirar totalmente o papel do stencil, segura 380ms para apreciar o grafiti limpo e faz fade-out
+    // Após retirar totalmente o papel do stencil, segura 6 segundos para apreciar o grafiti limpo antes de entrar no jogo
     if (peelStarted && peelT >= 1 && !fadeStarted) {
       fadeStarted = true;
       setTimeout(() => {
@@ -552,7 +545,7 @@ window.LoadingScreen = (() => {
           if (rootEl) rootEl.classList.add("hidden");
           finished = true;
         }, 540);
-      }, 380);
+      }, 6000);
     }
 
     rafId = requestAnimationFrame(renderFrame);
