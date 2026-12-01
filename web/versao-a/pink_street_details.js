@@ -1,0 +1,669 @@
+/* ============================================================================
+   PINK STREET DETAILS — PORMENOR ARQUITETÓNICO, RUAS, BARES, INTERIORES & TEJO
+   Módulo dedicado ao Mapa Exclusivo da Pink Street / Cais do Sodré, Lisboa:
+     • Arquitetura 3D lisboeta em InstancedMesh nos 98 edifícios reais OSM
+       (socos, frisos, cornijas, beirados terracota, portas de madeira reais,
+       varandas 3D em ferro forjado com mísulas e vasos, lanternas e caleiras)
+     • Rua Nova do Carvalho (Pink Street): guarda-chuvas 3D de 8 gomos, cabos
+       catenários, grinaldas quentes, esplanadas com cadeiras/copos/aquecedores,
+       floreiras, pilaretes de ferro, caixotes do lixo, tampas de esgoto e
+       letreiros legíveis proporcionais de todos os bares reais
+     • Interiores visitáveis ricos: 1.º Direito, Music Box, Elecuente, Garagem
+       do Videoclip, Pensão Amor e Tasca do Cais
+     • Praça do Duque da Terceira, Av. 24 de Julho (semáforos, paragens, quiosque)
+       e frente ribeirinha do Tejo (Cacilheiro animado, Ponte 25 de Abril e Cristo Rei)
+   ============================================================================ */
+window.PinkStreetDetails = (() => {
+  "use strict";
+
+  let animatedBeaconMats = [];
+  let cacilheiroGroup = null;
+  let trafficLightGroups = [];
+  let heaterGlowMats = [];
+
+  // Letreiro iluminado de alta qualidade com proporção exata ao plano 3D (ZERO esticamento!)
+  function makeVenueSignTexture(THREE, name, subtitle, bgHex, accentHex, textHex = "#fff8eb", aspect = 3.6) {
+    const ch = 160;
+    const cw = Math.max(384, Math.min(1024, Math.round(ch * aspect)));
+    const cv = document.createElement("canvas");
+    cv.width = cw; cv.height = ch;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 8;
+    ctx.strokeRect(8, 8, cw - 16, ch - 16);
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 18, cw - 36, ch - 36);
+    ctx.fillStyle = textHex;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const clean = String(name || "Pink Street").slice(0, 26);
+    const maxW = cw - 68;
+    let fontSize = 54;
+    ctx.font = `700 ${fontSize}px Georgia, "Times New Roman", serif`;
+    while (ctx.measureText(clean).width > maxW && fontSize > 24) {
+      fontSize -= 2;
+      ctx.font = `700 ${fontSize}px Georgia, "Times New Roman", serif`;
+    }
+    ctx.shadowColor = accentHex;
+    ctx.shadowBlur = 10;
+    ctx.fillText(clean, cw / 2, subtitle ? ch * 0.40 : ch * 0.50);
+    if (subtitle) {
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = accentHex;
+      ctx.font = '600 22px Helvetica, Arial, sans-serif';
+      ctx.fillText(subtitle.toUpperCase(), cw / 2, ch * 0.74);
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  // ---------- 1. DETALHES ARQUITETÓNICOS 3D EM TODOS OS EDIFÍCIOS OSM DA PINK STREET ----------
+  function buildOSMArchitecturalDetails(ctx, acceptedBuildings) {
+    const { THREE, scene, makePBR, TEX_BASE, PBR_BASE } = ctx;
+    if (!acceptedBuildings || acceptedBuildings.length === 0) return;
+
+    const stoneMat = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 2, 1, { color: 0xaba395, roughness: 0.86 });
+    const eaveMat = makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 2, 1, { color: 0xb87e66, roughness: 0.88 });
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x1b1e24, metalness: 0.72, roughness: 0.38 });
+    const doorMat = makePBR(TEX_BASE + "wood_door.png", TEX_BASE + "wood_door_normal.png", 1, 1, { roughness: 0.65 });
+    const potMat = new THREE.MeshStandardMaterial({ color: 0x8f462c, roughness: 0.85 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x265432, roughness: 0.88 });
+    const warmLampMat = new THREE.MeshBasicMaterial({ color: 0xffd188 });
+
+    const stoneTrims = [], roofEaves = [], balconySlabs = [], ironPieces = [];
+    const woodDoors = [], pots = [], foliage = [], wallLampBulbs = [];
+
+    const dummy = new THREE.Object3D();
+    const pushM = (arr, x, y, z, sx, sy, sz, ry = 0, rx = 0) => {
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(rx, ry, 0);
+      dummy.scale.set(sx, sy, sz);
+      dummy.updateMatrix();
+      arr.push(dummy.matrix.clone());
+    };
+
+    for (let bi = 0; bi < acceptedBuildings.length; bi++) {
+      const b = acceptedBuildings[bi];
+      const ring = b.ring;
+      if (!ring || ring.length < 3) continue;
+
+      let area2 = 0;
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], c = ring[(i + 1) % ring.length];
+        area2 += (a[0] * c[1] - c[0] * a[1]);
+      }
+      const outSign = area2 >= 0 ? 1 : -1;
+      const gy = b.groundY;
+      const h = b.height;
+      const floors = Math.min(5, Math.max(1, Math.floor(h / 3.25)));
+
+      for (let ei = 0; ei < ring.length; ei++) {
+        const p0 = ring[ei], p1 = ring[(ei + 1) % ring.length];
+        const ax = b.x + p0[0], az = b.z + p0[1];
+        const bx = b.x + p1[0], bz = b.z + p1[1];
+        const dx = bx - ax, dz = bz - az;
+        const len = Math.hypot(dx, dz);
+        if (len < 3.0) continue;
+
+        const tx = dx / len, tz = dz / len;
+        const nx = outSign * tz, nz = outSign * (-tx);
+        const yaw = Math.atan2(nx, nz);
+        const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+        const trimLen = Math.max(0.5, len - 0.08);
+
+        // Soco de pedra + friso do 1.º piso (3.96m) + cornija no topo + beirado terracota
+        pushM(stoneTrims, mx + nx * 0.05, gy + 0.34, mz + nz * 0.05, trimLen, 0.68, 0.12, yaw);
+        if (h > 7.0) pushM(stoneTrims, mx + nx * 0.06, gy + 3.96, mz + nz * 0.06, trimLen, 0.14, 0.14, yaw);
+        pushM(stoneTrims, mx + nx * 0.10, gy + h - 0.12, mz + nz * 0.10, trimLen, 0.24, 0.26, yaw);
+        pushM(roofEaves, mx + nx * 0.20, gy + h + 0.14, mz + nz * 0.20, len + 0.14, 0.18, 0.68, yaw, 0.22);
+
+        // Caleira / tubo de queda metálico discreto na esquina de prédios grandes
+        if (ei % 3 === 0 && len > 6.5) {
+          pushM(ironPieces, ax + nx * 0.07 + tx * 0.35, gy + h * 0.5, az + nz * 0.07 + tz * 0.35, 0.09, h, 0.09, yaw);
+        }
+
+        // Portas de madeira tradicionais lisboetas no rés-do-chão (alta densidade na Pink Street!)
+        if (len >= 4.4) {
+          const doorCount = len >= 12 ? 2 : 1;
+          for (let dc = 0; dc < doorCount; dc++) {
+            const df = doorCount === 1 ? 0.5 : (dc === 0 ? 0.32 : 0.68);
+            const dpx = ax + dx * df, dpz = az + dz * df;
+            pushM(woodDoors, dpx + nx * 0.06, gy + 1.22, dpz + nz * 0.06, 1.32, 2.38, 0.12, yaw);
+            pushM(stoneTrims, dpx + nx * 0.09, gy + 2.46, dpz + nz * 0.09, 1.56, 0.16, 0.16, yaw);
+          }
+        }
+
+        // Varandas 3D lisboetas em ferro forjado a partir de y = +4.12m (85cm livres acima dos letreiros!)
+        const hasBalcony = (floors >= 2 && len >= 4.8 && ((bi + ei) % 2 === 0));
+        if (hasBalcony) {
+          const balcCols = Math.min(3, Math.floor(len / 4.8));
+          for (let c = 0; c < balcCols; c++) {
+            const frac = (c + 0.5) / balcCols;
+            const cx = ax + dx * frac, cz = az + dz * frac;
+            for (let fl = 0; fl < Math.min(2, floors - 1); fl++) {
+              const fy = gy + 4.12 + fl * 3.25;
+              if (fy + 1.4 > gy + h) continue;
+              const bw = 2.02, bd = 0.72;
+              pushM(balconySlabs, cx + nx * (bd * 0.5), fy, cz + nz * (bd * 0.5), bw, 0.13, bd, yaw);
+              pushM(ironPieces, cx + nx * (bd - 0.05), fy + 0.94, cz + nz * (bd - 0.05), bw, 0.055, 0.055, yaw);
+              pushM(ironPieces, cx + nx * (bd - 0.05), fy + 0.50, cz + nz * (bd - 0.05), bw, 0.038, 0.038, yaw);
+              for (const side of [-1, 1]) {
+                const sx = cx + tx * (side * (bw * 0.48)), sz = cz + tz * (side * (bw * 0.48));
+                pushM(ironPieces, sx + nx * (bd * 0.5), fy + 0.94, sz + nz * (bd * 0.5), 0.055, 0.055, bd, yaw);
+                pushM(ironPieces, sx + nx * (bd - 0.05), fy + 0.48, sz + nz * (bd - 0.05), 0.048, 0.90, 0.048, yaw);
+                pushM(ironPieces, sx + nx * (bd * 0.34), fy - 0.28, sz + nz * (bd * 0.34), 0.06, 0.06, 0.72, yaw, -0.68);
+              }
+              pushM(ironPieces, cx + nx * (bd - 0.05), fy + 0.48, cz + nz * (bd - 0.05), 0.042, 0.90, 0.042, yaw);
+              // Vaso de terracota com planta na varanda (pormenor lisboeta!)
+              if ((bi + c + fl) % 3 === 0) {
+                const vx = cx + tx * 0.55 + nx * 0.42, vz = cz + tz * 0.55 + nz * 0.42;
+                pushM(pots, vx, fy + 0.22, vz, 0.28, 0.28, 0.28, yaw);
+                pushM(foliage, vx, fy + 0.48, vz, 0.42, 0.36, 0.42, yaw);
+              }
+            }
+          }
+        }
+
+        // Lanternas antigas de ferro forjado presas às fachadas (só onde não há varanda no centro!)
+        if (!hasBalcony && len >= 5.2) {
+          const ly = gy + 4.42;
+          pushM(ironPieces, mx + nx * 0.36, ly, mz + nz * 0.36, 0.065, 0.065, 0.72, yaw);
+          pushM(ironPieces, mx + nx * 0.24, ly - 0.20, mz + nz * 0.24, 0.055, 0.055, 0.52, yaw, -0.72);
+          pushM(wallLampBulbs, mx + nx * 0.68, ly - 0.16, mz + nz * 0.68, 0.22, 0.34, 0.22, yaw);
+        }
+      }
+    }
+
+    const buildInst = (mats, geo, material) => {
+      if (mats.length === 0) return null;
+      const im = new THREE.InstancedMesh(geo, material, mats.length);
+      for (let i = 0; i < mats.length; i++) im.setMatrixAt(i, mats[i]);
+      im.instanceMatrix.needsUpdate = true;
+      im.receiveShadow = true;
+      im.frustumCulled = false;
+      scene.add(im);
+      return im;
+    };
+
+    const unitBox = new THREE.BoxGeometry(1, 1, 1);
+    buildInst(stoneTrims, unitBox, stoneMat);
+    buildInst(roofEaves, unitBox, eaveMat);
+    buildInst(balconySlabs, unitBox, stoneMat);
+    buildInst(ironPieces, unitBox, ironMat);
+    buildInst(woodDoors, unitBox, doorMat);
+    buildInst(pots, new THREE.CylinderGeometry(0.45, 0.32, 1, 8), potMat);
+    buildInst(foliage, new THREE.DodecahedronGeometry(0.55, 0), leafMat);
+    buildInst(wallLampBulbs, new THREE.CylinderGeometry(0.42, 0.28, 1, 6), warmLampMat);
+  }
+
+  // ---------- 2. RUA NOVA DO CARVALHO (PINK STREET): GUARDA-CHUVAS 3D, ESPLANADAS, AQUECEDORES & BARES ----------
+  function buildPinkStreetAtmosphereAndSigns(ctx, venuesList) {
+    const { THREE, scene, makePBR, addCollider, PBR_BASE } = ctx;
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x1b1e25, metalness: 0.74, roughness: 0.34 });
+    const wireMat = new THREE.MeshBasicMaterial({ color: 0x18171e });
+    const woodMat = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 2, 1, { color: 0x543421 });
+    const potMat = new THREE.MeshStandardMaterial({ color: 0x8d452a, roughness: 0.85 });
+    const bushMat = new THREE.MeshStandardMaterial({ color: 0x265432, roughness: 0.88 });
+
+    // A. GUARDA-CHUVAS 3D DE 8 GOMOS + ESPIGÕES + CABOS CATENÁRIOS + GRINALDAS SOBRE TODA A CURVA REAL DA RUA ROSA!
+    const umbColors = [0xec4899, 0xf59e0b, 0x38bdf8, 0xef4444, 0xa855f7, 0x22c55e, 0xf472b6, 0xfacc15];
+    const umbMats = umbColors.map(col => new THREE.MeshStandardMaterial({
+      color: col, emissive: col, emissiveIntensity: 0.26, roughness: 0.46, side: THREE.DoubleSide
+    }));
+    const umbGeo = new THREE.SphereGeometry(0.86, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.42);
+    const bulbWarm = new THREE.MeshBasicMaterial({ color: 0xffd58f });
+    const bulbPink = new THREE.MeshBasicMaterial({ color: 0xff70b8 });
+
+    // Coordenadas centradas em (0, 0) da Rua Nova do Carvalho (pinkTris: X=[-82.8..67.1], Z=[-33.7..11.0])
+    const pinkSegs = [
+      { ax: -74, az: -30, bx: 10, bz: 8,  count: 13 },
+      { ax: 18,  az: 7,   bx: 60, bz: -5, count: 7 }
+    ];
+    let uIdx = 0;
+    pinkSegs.forEach(seg => {
+      const dx = seg.bx - seg.ax, dz = seg.bz - seg.az;
+      const len = Math.hypot(dx, dz) || 1;
+      const px = -dz / len, pz = dx / len;
+      const segYaw = Math.atan2(dx, dz);
+      for (let i = 0; i < seg.count; i++) {
+        const t = (i + 0.5) / seg.count;
+        const cx = seg.ax + dx * t, cz = seg.az + dz * t;
+        const wire = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.035, 0.035), wireMat);
+        wire.position.set(cx, 5.22, cz); wire.rotation.y = segYaw; scene.add(wire);
+        for (let j = -1; j <= 1; j++) {
+          const ux = cx + px * (j * 1.55);
+          const uz = cz + pz * (j * 1.55);
+          const uy = 4.66 + ((uIdx + j) % 2) * 0.22;
+          const dome = new THREE.Mesh(umbGeo, umbMats[(uIdx * 3 + j + 4) % umbMats.length]);
+          dome.position.set(ux, uy, uz);
+          dome.rotation.z = ((uIdx + j) % 3 - 1) * 0.08;
+          scene.add(dome);
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.72, 5), ironMat);
+          stem.position.set(ux, uy + 0.16, uz); scene.add(stem);
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.095, 6, 6), (uIdx + j) % 2 === 0 ? bulbPink : bulbWarm);
+          bulb.position.set(ux, uy - 0.08, uz); scene.add(bulb);
+        }
+        if (uIdx % 3 === 1) {
+          const pl = new THREE.PointLight(uIdx % 2 === 0 ? 0xff6bb5 : 0xffb35c, 2.15, 25, 1.5);
+          pl.position.set(cx, 4.9, cz); scene.add(pl);
+        }
+        uIdx++;
+      }
+    });
+
+    // B. LETREIROS LEGÍVEIS REAIS + TOLDOS APOIADOS EM BRAÇOS METÁLICOS EM TODOS OS BARES OSM DA PINK STREET!
+    const awningPS = new THREE.MeshStandardMaterial({ color: 0x6b1f48, roughness: 0.82 });
+    const awningGold = new THREE.MeshStandardMaterial({ color: 0x5c2026, roughness: 0.84 });
+    const shown = new Set();
+    (venuesList || []).forEach((v, vi) => {
+      const name = String(v.n || "").trim();
+      // Evitar duplicar Musicbox e Pensão Amor nos lotes onde já temos os edifícios heróis visitáveis!
+      const low = name.toLowerCase();
+      if (!name || low === "bar" || low === "musicbox" || low.includes("pensão amor") || shown.has(low)) return;
+      shown.add(low);
+      const vg = new THREE.Group();
+      [-1.05, 1.05].forEach(sx => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.72), ironMat);
+        arm.position.set(sx, 2.68, 0.24); arm.rotation.x = 0.32; vg.add(arm);
+      });
+      const isWarm = vi % 3 === 0;
+      const awn = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.07, 0.68), isWarm ? awningGold : awningPS);
+      awn.position.set(0, 2.84, 0.28); awn.rotation.x = 0.20; vg.add(awn);
+      const tex = makeVenueSignTexture(THREE, name, "Pink Street · Cais do Sodré", isWarm ? "#22140d" : "#240d1d", isWarm ? "#f59e0b" : "#ec4899", "#fff8eb", 2.40 / 0.56);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(2.40, 0.56, 0.10), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new THREE.Color(isWarm ? 0xffbe6b : 0xf472b6), emissiveIntensity: 0.58 }));
+      board.position.set(0, 3.24, 0.06); vg.add(board);
+      vg.position.set(v.x, 0.04, v.z);
+      vg.rotation.y = v.y || 0;
+      scene.add(vg);
+    });
+
+    // C. ESPLANADAS DETALHADAS DA PINK STREET (Mesas + Cadeiras + Copos/Garrafas + Aquecedores a Gás + Floreiras!)
+    const glassCupMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, transparent: true, opacity: 0.75, roughness: 0.15 });
+    const bottleMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.2 });
+    const heaterFlameMat = new THREE.MeshBasicMaterial({ color: 0xff8c2e });
+    heaterGlowMats.push(heaterFlameMat);
+
+    const esplanadaSpots = [
+      [-32, -5.5], [-21, -0.5], [-10, 4.5], [2, 9.2], [40, -0.2], [49, -2.5]
+    ];
+    esplanadaSpots.forEach(([ex, ez], idx) => {
+      const tg = new THREE.Group();
+      tg.position.set(ex, 0.08, ez);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.05, 12), woodMat); top.position.y = 0.76; tg.add(top);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 0.76, 8), ironMat); leg.position.y = 0.38; tg.add(leg);
+      // 2 cadeiras de ferro à volta da mesa
+      [-0.68, 0.68].forEach(cx => {
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, 0.38), woodMat); seat.position.set(cx, 0.45, 0); tg.add(seat);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.38), ironMat); back.position.set(cx + Math.sign(cx) * 0.18, 0.68, 0); tg.add(back);
+        const cl = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.08, 0.45, 6), ironMat); cl.position.set(cx, 0.22, 0); tg.add(cl);
+      });
+      // Copos e garrafa em cima da mesa
+      const btl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.26, 6), bottleMat); btl.position.set(0.08, 0.91, -0.05); tg.add(btl);
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.028, 0.12, 6), glassCupMat); cup.position.set(-0.14, 0.84, 0.09); tg.add(cup);
+      scene.add(tg);
+      addCollider(ex - 0.55, ex + 0.55, ez - 0.55, ez + 0.55, 0, 1.1);
+
+      // Aquecedor de esplanada (cogumelo a gás com brilho quente) em 3 esplanadas
+      if (idx % 2 === 0) {
+        const hg = new THREE.Group();
+        hg.position.set(ex + 1.4, 0.08, ez + 0.4);
+        const hBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.82, 8), ironMat); hBase.position.y = 0.41; hg.add(hBase);
+        const hPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.35, 6), ironMat); hPole.position.y = 1.45; hg.add(hPole);
+        const hGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.28, 8), heaterFlameMat); hGlow.position.y = 2.02; hg.add(hGlow);
+        const hCap = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.14, 10), ironMat); hCap.position.y = 2.24; hg.add(hCap);
+        scene.add(hg);
+      }
+    });
+
+    // D. PILARETES DE FERRO PRETO DE LISBOA (nas entradas pedonais da Pink Street) + FLOREIRAS + CAIXOTES DO LIXO + TAMPAS DE ESGOTO!
+    const bollardPts = [
+      [-45, -18], [-44, -15], [-43, -12],
+      [5.5, 5], [5.5, 8], [5.5, 11],
+      [17.2, 2.0], [17.2, 12.2],
+      [-21, 18], [-19, 18], [-17, 18]
+    ];
+    bollardPts.forEach(([bx, bz]) => {
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.82, 8), ironMat);
+      b.position.set(bx, 0.44, bz); scene.add(b);
+      const top = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.25 }));
+      top.position.set(bx, 0.86, bz); scene.add(top);
+    });
+
+    // Floreiras de terracota com arbustos + caixotes do lixo urbanos + tampas de esgoto na calçada
+    [[-38, -14], [-14, -9], [4, -4], [20.6, 15.2], [-20, 32], [-4, 62]].forEach(([fx, fz]) => {
+      const pot = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.52, 0.85), potMat); pot.position.set(fx, 0.30, fz); scene.add(pot);
+      const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.54, 0), bushMat); bush.position.set(fx, 0.78, fz); scene.add(bush);
+    });
+    [[-24, 14], [14, -14], [-14, 72], [32, 78]].forEach(([tx, tz]) => {
+      const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.88, 8), new THREE.MeshStandardMaterial({ color: 0x1e3a2f, roughness: 0.6 }));
+      bin.position.set(tx, 0.48, tz); scene.add(bin);
+    });
+    const manholeMat = new THREE.MeshStandardMaterial({ color: 0x2a2d34, metalness: 0.75, roughness: 0.55 });
+    [[-30, -8], [-8, 1], [12, 8], [32, 0], [12, 42], [-20, 88], [30, 88]].forEach(([mx, mz]) => {
+      const mh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.025, 14), manholeMat);
+      mh.position.set(mx, 0.078, mz); scene.add(mh);
+    });
+  }
+
+  // ---------- 3. INTERIORES VISITÁVEIS ENRIQUECIDOS (1.º DIREITO, MUSIC BOX, ELECUENTE, GARAGEM, PENSÃO AMOR, TASCA DO CAIS) ----------
+  function buildRichStoryInteriors(ctx) {
+    const { THREE, scene, makePBR, loadImgTex, makeBox, addCollider, TEX_BASE, PBR_BASE } = ctx;
+    const woodDark = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 2, 2, { color: 0x3b2416, roughness: 0.54 });
+    const floorWood = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 4, { color: 0x67462f, roughness: 0.58 });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x1e222a, metalness: 0.75, roughness: 0.34 });
+    const redVelvet = makePBR(PBR_BASE + "Fabric032_Color.jpg", PBR_BASE + "Fabric032_Normal.jpg", 2, 2, { color: 0x7c1822, roughness: 0.88 });
+    const azulejo = makePBR(TEX_BASE + "azulejo_blue.png", TEX_BASE + "azulejo_blue_normal.png", 4, 2, { roughness: 0.42 });
+    const extPA = makePBR(TEX_BASE + "facade_3.png", TEX_BASE + "facade_3_normal.png", 3, 2, { color: 0x82445a, emissiveMap: TEX_BASE + "facade_3_emission.png", emissiveIntensity: 0.48 });
+    const extTC = makePBR(TEX_BASE + "facade_1.png", TEX_BASE + "facade_1_normal.png", 3, 2, { emissiveMap: TEX_BASE + "facade_1_emission.png", emissiveIntensity: 0.44 });
+    const flagTex = loadImgTex(TEX_BASE + "bandeira_odio_puro.png", 1, 1, true);
+    const flagMat = new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.85 });
+
+    // A. 1.º DIREITO (Prédio da Pink Street, offset OZ = +28 -> Sala em x=-25.1, z=35.6!)
+    const Y0 = 4.2, OZ = 28;
+    const salaFlag = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.5), flagMat);
+    salaFlag.position.set(-25.1, Y0 + 2.15, 12.34 + OZ);
+    salaFlag.rotation.y = Math.PI;
+    scene.add(salaFlag);
+
+    const curtainMat = makePBR(PBR_BASE + "Fabric023_Color.jpg", PBR_BASE + "Fabric023_Normal.jpg", 1, 3, { color: 0x9b8d7a, roughness: 0.92 });
+    [5.65 + OZ, 9.45 + OZ].forEach(cz => makeBox(0.18, 2.35, 0.52, curtainMat, -22.36, Y0 + 1.95, cz, false));
+    makeBox(0.08, 0.06, 4.35, metalMat, -22.34, Y0 + 3.12, 7.55 + OZ, false);
+
+    [6.5 + OZ, 11.2 + OZ, 15.8 + OZ].forEach((qz, i) => {
+      makeBox(0.06, 0.72, 0.56, woodDark, -28.14, Y0 + 1.85, qz, false);
+      const art = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.60), new THREE.MeshStandardMaterial({ color: [0x8b3a2e, 0x2c4b6e, 0x5c4a2e][i], roughness: 0.7 }));
+      art.position.set(-28.18, Y0 + 1.85, qz); art.rotation.y = -Math.PI / 2; scene.add(art);
+    });
+    makeBox(1.25, 0.76, 0.85, woodDark, -26.4, Y0 + 0.42, 15.2 + OZ, true);
+    [-0.78, 0.78].forEach(dz => makeBox(0.42, 0.46, 0.42, woodDark, -26.4, Y0 + 0.25, 15.2 + OZ + dz, false));
+
+    // B. BAR «MUSIC BOX» (Missão 1, x=30, z=+7 — no cruzamento da Pink Street com a Rua do Alecrim!)
+    const mbTex = makeVenueSignTexture(THREE, "MUSIC BOX", "Bar · Esplanada · Pink Street", "#24110b", "#ff6b35", "#fff8eb", 5.2 / 0.96);
+    const mbSign = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.96), new THREE.MeshStandardMaterial({ map: mbTex, emissiveMap: mbTex, emissive: new THREE.Color(0xff9c66), emissiveIntensity: 0.62 }));
+    mbSign.position.set(21.70, 3.85, 7.0); mbSign.rotation.y = -Math.PI / 2; scene.add(mbSign);
+    for (let i = 0; i < 6; i++) {
+      const sz = 3.8 + i * 1.3;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.16, 0.72, 8), metalMat); leg.position.set(31.6, 0.48, sz); scene.add(leg);
+      const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 12), redVelvet); seat.position.set(31.6, 0.86, sz); scene.add(seat);
+    }
+    makeBox(0.36, 2.2, 7.6, woodDark, 37.5, 1.85, 7.0, false);
+    const barGlow = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 0.14), new THREE.MeshBasicMaterial({ color: 0xffa652 }));
+    barGlow.position.set(37.28, 2.52, 7.0); barGlow.rotation.y = -Math.PI / 2; scene.add(barGlow);
+    for (let b = 0; b < 14; b++) {
+      const col = [0x22c55e, 0xf59e0b, 0xdc2626, 0x38bdf8, 0xeab308][b % 5];
+      const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.34, 6), new THREE.MeshStandardMaterial({ color: col, roughness: 0.22 }));
+      bt.position.set(37.26, 1.72 + (b % 2) * 0.56, 4.0 + b * 0.46); scene.add(bt);
+    }
+    [1.5, 4.5, 9.8, 13.0].forEach(tz => {
+      [-0.85, 0.85].forEach(dx => {
+        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 0.42), metalMat);
+        ch.position.set(18.6 + dx, 0.40, tz); scene.add(ch);
+      });
+    });
+
+    // C. DISCOTECA «ELECUENTE» (Missão 2, x=-46, z=-43 — junto à Rua de São Paulo / Pink Street!)
+    const elTex = makeVenueSignTexture(THREE, "ELECUENTE", "Club · Pink Street · Ao Vivo", "#1a0b26", "#c850ff", "#fff8eb", 6.4 / 1.05);
+    const elSign = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.05), new THREE.MeshStandardMaterial({ map: elTex, emissiveMap: elTex, emissive: new THREE.Color(0xc850ff), emissiveIntensity: 0.72 }));
+    elSign.position.set(-35.68, 4.2, -43.0); elSign.rotation.y = Math.PI / 2; scene.add(elSign);
+    [-48.0, -38.0].forEach(sz => {
+      makeBox(1.4, 2.8, 1.4, metalMat, -51.8, 2.05, sz, true);
+      const woofer = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 14), new THREE.MeshStandardMaterial({ color: 0x111216, emissive: 0xc850ff, emissiveIntensity: 0.25 }));
+      woofer.rotation.z = Math.PI / 2; woofer.position.set(-51.06, 2.55, sz); scene.add(woofer);
+    });
+    [-43.8, -42.2].forEach(dz => {
+      const deck = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.06, 16), new THREE.MeshStandardMaterial({ color: 0x0a0b10, metalness: 0.85, roughness: 0.2 }));
+      deck.position.set(-51.2, 1.80, dz); scene.add(deck);
+    });
+    makeBox(6.2, 1.12, 1.0, woodDark, -43.0, 0.76, -31.4, true);
+    makeBox(6.0, 0.10, 0.14, new THREE.MeshBasicMaterial({ color: 0xc850ff }), -43.0, 1.34, -31.9, false);
+
+    // D. GARAGEM DO VIDEOCLIP (Missão 3, x=56, z=64 — portão voltado a Sul para a Av. 24 de Julho!)
+    const garTex = makeVenueSignTexture(THREE, "GARAGEM ESTÚDIO", "Videoclip · Cais do Sodré", "#17181d", "#f2b705", "#ffffff", 5.2 / 0.90);
+    const garSign = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.90), new THREE.MeshStandardMaterial({ map: garTex, emissiveMap: garTex, emissive: new THREE.Color(0xf2b705), emissiveIntensity: 0.45 }));
+    garSign.position.set(56.0, 4.35, 74.26); scene.add(garSign);
+    const garFlag = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 3.0), flagMat);
+    garFlag.position.set(56.0, 2.45, 54.45); scene.add(garFlag);
+    makeBox(4.2, 2.3, 1.1, metalMat, 48.2, 1.25, 56.4, true);
+    makeBox(4.2, 2.3, 1.1, metalMat, 63.8, 1.25, 56.4, true);
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x141518, roughness: 0.88 });
+    for (let t = 0; t < 3; t++) {
+      const tire = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.12, 8, 14), tireMat);
+      tire.rotation.x = Math.PI / 2; tire.position.set(63.4, 0.24 + t * 0.22, 68.5); scene.add(tire);
+    }
+    [[50.5, 68.5], [61.5, 68.5]].forEach(([hx, hz]) => {
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.35, 2.4, 6), metalMat); st.position.set(hx, 1.28, hz); scene.add(st);
+      const hd = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.42), new THREE.MeshStandardMaterial({ color: 0x16181f, emissive: 0xffffff, emissiveIntensity: 0.9 }));
+      hd.position.set(hx, 2.55, hz); scene.add(hd);
+    });
+
+    // E. BAR «PENSÃO AMOR» — INTERIOR VISITÁVEL DIRETAMENTE NA PINK STREET (x=-10, z=-19, porta Sul em z=-12!)
+    const velvetWall = makePBR(PBR_BASE + "Fabric032_Color.jpg", PBR_BASE + "Fabric032_Normal.jpg", 3, 2, { color: 0x4f1322, roughness: 0.88 });
+    makeBox(15.6, 0.18, 13.6, floorWood, -10, 0.11, -19, false);
+    makeBox(16.2, 0.30, 14.2, woodDark, -10, 4.24, -19, false, null, true);
+    makeBox(16.2, 9.6, 14.2, extPA, -10, 9.20, -19, false, "Prédio Pensão Amor");
+    makeBox(15.6, 4.0, 0.35, velvetWall, -10, 2.1, -25.9, true, null, true);
+    makeBox(0.35, 4.0, 13.8, velvetWall, -17.8, 2.1, -19, true, null, true);
+    makeBox(0.35, 4.0, 13.8, velvetWall, -2.2, 2.1, -19, true, null, true);
+    makeBox(5.8, 4.0, 0.35, extPA, -15.0, 2.1, -12.1, true, null, true);
+    makeBox(5.8, 4.0, 0.35, extPA, -5.0, 2.1, -12.1, true, null, true);
+    makeBox(4.4, 1.15, 0.35, extPA, -10.0, 3.55, -12.1, false, null, true);
+    const paTex = makeVenueSignTexture(THREE, "Pensão Amor", "Cocktail Bar · Pink Street", "#260a18", "#ec4899", "#fff5f9", 5.2 / 1.05);
+    const paSign = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.05), new THREE.MeshStandardMaterial({ map: paTex, emissiveMap: paTex, emissive: new THREE.Color(0xf472b6), emissiveIntensity: 0.65 }));
+    paSign.position.set(-10.0, 3.82, -11.86); scene.add(paSign);
+    // Interior Pensão Amor: balcão, sofás de veludo vermelho, candeeiros carmim quentes
+    makeBox(8.0, 1.12, 1.0, woodDark, -10.0, 0.72, -23.0, true, "Balcão Pensão Amor");
+    [-15.2, -4.8].forEach(sx => {
+      makeBox(2.4, 0.52, 0.92, redVelvet, sx, 0.44, -17.2, true);
+      makeBox(2.4, 0.56, 0.22, redVelvet, sx, 0.92, -17.6, false);
+    });
+    const paLight = new THREE.PointLight(0xff6b8b, 1.85, 15, 1.7); paLight.position.set(-10, 3.3, -18.5); scene.add(paLight);
+
+    // F. «TASCA DO CAIS» — INTERIOR VISITÁVEL JUNTO À AV. 24 DE JULHO (x=-64, z=65, porta Sul em z=72!)
+    makeBox(15.6, 0.18, 13.6, floorWood, -64, 0.11, 65, false);
+    makeBox(16.2, 0.30, 14.2, woodDark, -64, 4.24, 65, false, null, true);
+    makeBox(16.2, 9.2, 14.2, extTC, -64, 9.00, 65, false, "Prédio Tasca do Cais");
+    makeBox(15.6, 4.0, 0.35, azulejo, -64, 2.1, 58.1, true, null, true);
+    makeBox(0.35, 4.0, 13.8, azulejo, -71.8, 2.1, 65, true, null, true);
+    makeBox(0.35, 4.0, 13.8, azulejo, -56.2, 2.1, 65, true, null, true);
+    makeBox(5.8, 4.0, 0.35, extTC, -69.0, 2.1, 71.9, true, null, true);
+    makeBox(5.8, 4.0, 0.35, extTC, -59.0, 2.1, 71.9, true, null, true);
+    makeBox(4.4, 1.15, 0.35, extTC, -64.0, 3.55, 71.9, false, null, true);
+    const tcTex = makeVenueSignTexture(THREE, "Tasca do Cais", "Fado & Petiscos · Pink Street", "#23120e", "#f59e0b", "#fff8eb", 5.0 / 1.10);
+    const tcSign = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 1.10), new THREE.MeshStandardMaterial({ map: tcTex, emissiveMap: tcTex, emissive: new THREE.Color(0xffc978), emissiveIntensity: 0.56 }));
+    tcSign.position.set(-64, 3.85, 72.16); scene.add(tcSign);
+    makeBox(8.2, 1.12, 1.0, woodDark, -64, 0.72, 61.2, true, "Balcão Tasca do Cais");
+    const clothRed = new THREE.MeshStandardMaterial({ color: 0x8c1c24, roughness: 0.9 });
+    [-68.0, -64.0, -60.0].forEach(mx => {
+      makeBox(1.15, 0.76, 1.15, woodDark, mx, 0.56, 66.5, true);
+      makeBox(1.20, 0.04, 1.20, clothRed, mx, 0.96, 66.5, false);
+      const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.2, 8), new THREE.MeshStandardMaterial({ color: 0xfff5dc, emissive: 0xffb347, emissiveIntensity: 1.0 }));
+      candle.position.set(mx, 1.08, 66.5); scene.add(candle);
+    });
+    [-67.2, -60.8].forEach(lx => {
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 6), metalMat); cord.position.set(lx, 3.65, 65.5); scene.add(cord);
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.24, 10), new THREE.MeshStandardMaterial({ color: 0x3b2316, emissive: 0xffa84c, emissiveIntensity: 0.78 }));
+      shade.position.set(lx, 3.15, 65.5); scene.add(shade);
+    });
+    const tcLight = new THREE.PointLight(0xffaa50, 1.9, 15, 1.8); tcLight.position.set(-64, 3.4, 65); scene.add(tcLight);
+  }
+
+  // ---------- 4. PRAÇA DUQUE DA TERCEIRA, AV. 24 DE JULHO, CAIS DO SODRÉ & HORIZONTE DO TEJO ----------
+  function buildWaterfrontPlazaAndRiverHorizon(ctx) {
+    const { THREE, scene, makePBR, makeBox, addCollider, getDiffuseHaloTex, PBR_BASE } = ctx;
+    const marbleMat = makePBR(PBR_BASE + "Marble001_Color.jpg", PBR_BASE + "Marble001_Normal.jpg", 2, 2, { color: 0xe4ddd0, roughness: 0.54 });
+    const stoneMat = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 4, 2, { color: 0x7f7a72, roughness: 0.88 });
+    const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x3a4f44, metalness: 0.72, roughness: 0.32 });
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x1b1e25, metalness: 0.76, roughness: 0.34 });
+    const woodMat = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 2, 1, { color: 0x6b4428, roughness: 0.65 });
+    const kioskGreen = new THREE.MeshStandardMaterial({ color: 0x1c4a3a, roughness: 0.52, metalness: 0.28 });
+
+    // A. JARDIM & MONUMENTO DA PRAÇA DO DUQUE DA TERCEIRA (x = +12, z = +70, entre a Pink Street e a Av. 24 de Julho!)
+    const px = 12, pz = 70;
+    const isl = new THREE.Mesh(new THREE.CylinderGeometry(8.8, 9.2, 0.28, 32), stoneMat); isl.position.set(px, 0.14, pz); scene.add(isl);
+    const grass = new THREE.Mesh(new THREE.CylinderGeometry(7.8, 7.8, 0.05, 28), new THREE.MeshStandardMaterial({ color: 0x2a3b26, roughness: 0.95 }));
+    grass.position.set(px, 0.30, pz); scene.add(grass);
+    const step = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.9, 0.35, 8), marbleMat); step.position.set(px, 0.48, pz); scene.add(step);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.2, 2.4), marbleMat); base.position.set(px, 2.25, pz); scene.add(base);
+    const stTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.58, 2.1, 10), bronzeMat); stTorso.position.set(px, 4.9, pz); scene.add(stTorso);
+    const stHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), bronzeMat); stHead.position.set(px, 6.22, pz); scene.add(stHead);
+    const prLight = new THREE.PointLight(0xffb566, 2.1, 32, 1.5); prLight.position.set(px, 7.2, pz); scene.add(prLight);
+    addCollider(px - 8.2, px + 8.2, pz - 8.2, pz + 8.2, 0, 8);
+
+    // B. QUIOSQUE TRADICIONAL VERDE DE LISBOA NO CAIS DO SODRÉ (x = -12, z = 114)
+    const kq = new THREE.Group();
+    kq.position.set(-12, 0.18, 114);
+    const kBody = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.0, 2.6, 8), kioskGreen); kBody.position.y = 1.3; kq.add(kBody);
+    const kGlass = new THREE.Mesh(new THREE.CylinderGeometry(1.94, 1.94, 0.95, 8), new THREE.MeshStandardMaterial({ color: 0xffebb8, emissive: 0xffb35c, emissiveIntensity: 0.72 })); kGlass.position.y = 1.75; kq.add(kGlass);
+    const kTop = new THREE.Mesh(new THREE.ConeGeometry(2.55, 1.35, 8), ironMat); kTop.position.y = 3.25; kq.add(kTop);
+    const kPl = new THREE.PointLight(0xffbd70, 1.6, 16, 1.6); kPl.position.set(0, 2.2, 2.4); kq.add(kPl);
+    scene.add(kq);
+    addCollider(-14.2, -9.8, 111.8, 116.2, 0, 4.5);
+
+    // C. PARAGENS CARRIS ILUMINADAS + SEMÁFOROS DINÂMICOS + BANCOS RIBEIRINHOS NA AV. 24 DE JULHO!
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x9ec4db, transparent: true, opacity: 0.34, roughness: 0.12 });
+    const adMat = new THREE.MeshStandardMaterial({ color: 0xffe4b8, emissive: 0xffa64d, emissiveIntensity: 0.65 });
+    [[-36, 108.5], [28, 108.5], [96, 108.5]].forEach(([bx, bz]) => {
+      const g = new THREE.Group();
+      g.position.set(bx, 0.18, bz);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.10, 1.75), ironMat); roof.position.y = 2.55; g.add(roof);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(4.0, 2.4, 0.08), glassMat); back.position.set(0, 1.25, 0.75); g.add(back);
+      const adBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.15, 1.45), ironMat); adBox.position.set(2.0, 1.22, 0); g.add(adBox);
+      const adGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.75), adMat); adGlow.position.set(2.13, 1.25, 0); adGlow.rotation.y = Math.PI / 2; g.add(adGlow);
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.48), woodMat); bench.position.set(-0.35, 0.48, 0.42); g.add(bench);
+      scene.add(g);
+      addCollider(bx - 2.1, bx + 2.1, bz - 0.9, bz + 0.9, 0, 2.7);
+    });
+
+    // Semáforos nos cruzamentos da Av. 24 de Julho com a Rua do Alecrim e Cais do Sodré
+    const redOff = new THREE.MeshBasicMaterial({ color: 0x551212 }), redOn = new THREE.MeshBasicMaterial({ color: 0xff2b38 });
+    const ambOff = new THREE.MeshBasicMaterial({ color: 0x4d380c });
+    const grnOn = new THREE.MeshBasicMaterial({ color: 0x22c55e }), grnOff = new THREE.MeshBasicMaterial({ color: 0x0e3b1f });
+    [[-16, 80.5], [24, 80.5], [-16, 106.5], [24, 106.5]].forEach(([tx, tz], idx) => {
+      const tg = new THREE.Group();
+      tg.position.set(tx, 0.18, tz);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 4.8, 6), ironMat); pole.position.y = 2.4; tg.add(pole);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.96, 0.28), ironMat); box.position.set(0, 4.35, 0); tg.add(box);
+      const lR = new THREE.Mesh(new THREE.CircleGeometry(0.10, 10), idx % 2 === 0 ? redOn : redOff);
+      const lA = new THREE.Mesh(new THREE.CircleGeometry(0.10, 10), ambOff);
+      const lG = new THREE.Mesh(new THREE.CircleGeometry(0.10, 10), idx % 2 === 0 ? grnOff : grnOn);
+      [lR, lA, lG].forEach((lm, li) => { lm.position.set(0, 4.62 - li * 0.27, 0.15); tg.add(lm); });
+      scene.add(tg);
+      trafficLightGroups.push({ lR, lG, phase: idx % 2, redOn, redOff, grnOn, grnOff });
+    });
+
+    // Bancos ribeirinhos, cabeços de amarração em ferro e escadaria de pedra junto ao Tejo (z = 122..132)
+    [-90, -54, -28, 12, 46, 82].forEach(bx => {
+      const bg = new THREE.Group();
+      bg.position.set(bx, 0.18, 123.5);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.52), woodMat); seat.position.y = 0.46; bg.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.42, 0.07), woodMat); back.position.set(0, 0.72, -0.22); back.rotation.x = -0.16; bg.add(back);
+      [-0.78, 0.78].forEach(lx => { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.46, 0.48), ironMat); leg.position.set(lx, 0.23, 0); bg.add(leg); });
+      scene.add(bg);
+    });
+    [-110, -76, -42, -8, 26, 60, 94, 124].forEach(cx => {
+      const boll = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.56, 10), ironMat); boll.position.set(cx, 0.28, 130.6); scene.add(boll);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.24, 0.12, 10), ironMat); cap.position.set(cx, 0.58, 130.6); scene.add(cap);
+    });
+    for (let st = 0; st < 5; st++) {
+      makeBox(14.0, 0.35, 0.9, stoneMat, 12, -0.18 - st * 0.35, 132.2 + st * 0.85, false);
+    }
+    [4.8, 19.2].forEach(cx => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 3.4, 12), stoneMat); col.position.set(cx, 1.5, 132.4); scene.add(col);
+    });
+
+    // D. CACILHEIRO LARANJA ILUMINADO NO RIO TEJO (desliza suavemente em frente ao Cais do Sodré!)
+    cacilheiroGroup = new THREE.Group();
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0xd96b1f, roughness: 0.55, metalness: 0.25 });
+    const cabinMat = new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roughness: 0.45 });
+    const winGlow = new THREE.MeshBasicMaterial({ color: 0xffe09e });
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(22.0, 2.2, 6.8), hullMat); hull.position.y = 0.6; cacilheiroGroup.add(hull);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(15.5, 2.4, 5.6), cabinMat); cabin.position.y = 2.8; cacilheiroGroup.add(cabin);
+    const br = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.6, 4.4), cabinMat); br.position.set(0, 4.6, 0); cacilheiroGroup.add(br);
+    [-2.86, 2.86].forEach(wz => {
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(13.2, 0.85), winGlow);
+      strip.position.set(0, 2.85, wz);
+      if (wz < 0) strip.rotation.y = Math.PI;
+      cacilheiroGroup.add(strip);
+    });
+    const navG = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), new THREE.MeshBasicMaterial({ color: 0x22c55e })); navG.position.set(10.8, 2.2, 3.2); cacilheiroGroup.add(navG);
+    const navR = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 })); navR.position.set(10.8, 2.2, -3.2); cacilheiroGroup.add(navR);
+    cacilheiroGroup.position.set(-100, -2.0, 178);
+    scene.add(cacilheiroGroup);
+
+    // E. HORIZONTE DO TEJO: SILHUETA DA PONTE 25 DE ABRIL + CRISTO REI AO FUNDO (enquadra visualmente o Cais do Sodré!)
+    const bridgeRed = new THREE.MeshStandardMaterial({ color: 0x7d231d, metalness: 0.55, roughness: 0.46, fog: true });
+    const brGroup = new THREE.Group();
+    brGroup.position.set(-140, 0, 290);
+    brGroup.rotation.y = 0.38; // em perspetiva panorâmica a Sudoeste sobre o estuário do Tejo!
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(11, 2.2, 340), bridgeRed); deck.position.set(0, 14, 0); brGroup.add(deck);
+    const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff2233 });
+    animatedBeaconMats.push(beaconMat);
+    const haloTex = getDiffuseHaloTex();
+    const bHaloMat = new THREE.SpriteMaterial({ map: haloTex, color: 0xff2233, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending });
+    [-75, 75].forEach(tz => {
+      [-6.5, 6.5].forEach(tx => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(2.1, 58, 2.1), bridgeRed); leg.position.set(tx, 26, tz); brGroup.add(leg);
+        const bc = new THREE.Mesh(new THREE.SphereGeometry(0.65, 8, 8), beaconMat); bc.position.set(tx, 56, tz); brGroup.add(bc);
+        const sp = new THREE.Sprite(bHaloMat); sp.position.set(tx, 56, tz); sp.scale.set(6, 6, 1); brGroup.add(sp);
+      });
+      [22, 37, 52].forEach(ty => {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(14.2, 1.6, 1.6), bridgeRed); bar.position.set(0, ty, tz); brGroup.add(bar);
+      });
+    });
+    scene.add(brGroup);
+
+    // Colina de Almada & Cristo Rei iluminado ao longe na Margem Sul
+    const crMat = new THREE.MeshStandardMaterial({ color: 0xded9cc, emissive: 0xffe4b3, emissiveIntensity: 0.28, roughness: 0.72 });
+    const crGroup = new THREE.Group();
+    crGroup.position.set(-65, 16, 440);
+    const hill = new THREE.Mesh(new THREE.ConeGeometry(130, 34, 10), new THREE.MeshStandardMaterial({ color: 0x1e2620, roughness: 0.96 }));
+    hill.position.y = -2; crGroup.add(hill);
+    [[-2.8, -2.8], [2.8, -2.8], [-2.8, 2.8], [2.8, 2.8]].forEach(([cx, cz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(1.8, 28, 1.8), crMat); leg.position.set(cx, 24, cz); crGroup.add(leg);
+    });
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(9.0, 2.4, 9.0), crMat); plat.position.y = 39; crGroup.add(plat);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.9, 13, 10), crMat); body.position.y = 46; crGroup.add(body);
+    const arms = new THREE.Mesh(new THREE.BoxGeometry(13.0, 1.6, 1.4), crMat); arms.position.y = 50; crGroup.add(arms);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 10), crMat); head.position.y = 54; crGroup.add(head);
+    scene.add(crGroup);
+  }
+
+  function update(dt, elapsed) {
+    const pulse = (Math.sin(elapsed * 2.8) > 0.15) ? 0xff2233 : 0x4a0b10;
+    for (let i = 0; i < animatedBeaconMats.length; i++) animatedBeaconMats[i].color.setHex(pulse);
+
+    const glow = 0.8 + Math.sin(elapsed * 7.5) * 0.15;
+    for (let i = 0; i < heaterGlowMats.length; i++) heaterGlowMats[i].color.setRGB(glow, glow * 0.45, glow * 0.12);
+
+    if (cacilheiroGroup) {
+      const x = Math.sin(elapsed * 0.036) * 210;
+      cacilheiroGroup.position.x = x;
+      cacilheiroGroup.position.y = -2.0 + Math.sin(elapsed * 1.6) * 0.08;
+      cacilheiroGroup.rotation.y = Math.cos(elapsed * 0.036) >= 0 ? 0 : Math.PI;
+    }
+    const phaseNow = Math.floor(elapsed / 14) % 2;
+    for (let i = 0; i < trafficLightGroups.length; i++) {
+      const t = trafficLightGroups[i];
+      const green = (t.phase === phaseNow);
+      t.lG.material = green ? t.grnOn : t.grnOff;
+      t.lR.material = green ? t.redOff : t.redOn;
+    }
+  }
+
+  function buildStatic(ctx) {
+    buildRichStoryInteriors(ctx);
+    buildWaterfrontPlazaAndRiverHorizon(ctx);
+  }
+
+  function buildFromOSM(ctx, acceptedBuildings, venuesList) {
+    buildOSMArchitecturalDetails(ctx, acceptedBuildings);
+    buildPinkStreetAtmosphereAndSigns(ctx, venuesList);
+  }
+
+  return { buildStatic, buildFromOSM, update };
+})();
