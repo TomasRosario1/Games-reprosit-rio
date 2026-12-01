@@ -432,7 +432,7 @@
     waterMesh.position.set(0, -2.2, 460);
     scene.add(waterMesh);
 
-    // Registo central da regra anti-sobreposição (Zero Z-Fighting — APENAS MAPA DA HISTÓRIA, ZERO PARQUE DE TESTES!)
+    // Registo central da regra anti-sobreposição (Zero Z-Fighting — Mapa Exclusivo da História)
     const SL = window.SurfaceLayers;
     const SY = SL ? SL.Y : { PENINSULA_TOP: 0, BUILDING_BASE: 0.02, ROAD_MAIN: 0.04, ROTUNDA_TOP: 0.065, ROAD_MARKINGS: 0.08, SIDEWALK_TOP: 0.18, KERB_TOP: 0.20 };
     if (SL) {
@@ -582,7 +582,7 @@
     aveSouth.receiveShadow = true;
     scene.add(aveSouth);
 
-    // Ruas transversais do Saldanha (agora COMPLETAS a Este sem o buraco do Parque de Testes!)
+    // Ruas transversais do Saldanha (completas a Oeste e a Este da Avenida da República)
     const crossMat = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 14, 2, { roughness: 0.68, color: 0xc0c5cc });
     const crossSegments = [
       { z: -102, x0: -175, x1: -22.2 }, { z: -102, x0: 42.4, x1: 175 },
@@ -2228,6 +2228,18 @@
       });
       return;
     }
+    if (Math.hypot(p.x - 41.5, p.z - 906.0) < 4.2) {
+      window.Rhythm5Lane.open({
+        mode: "pinkstreet",
+        onFinish: (res) => {
+          if (res.completed) {
+            state.money += 75;
+            UIShell.showFeedback(`Atuação Clube Pink Street: +€75 (${res.score} pts)`, "ok", false);
+          }
+        }
+      });
+      return;
+    }
     const m = getActiveMission();
     if (m) {
       if (state.missionPhase === "wait_start" && Math.hypot(p.x - m.startPos.x, p.z - m.startPos.z) < 3.6) {
@@ -2248,7 +2260,7 @@
     for (const npc of npcs) {
       if (!npc.group.visible) continue;
       const d = Math.hypot(npc.pos.x - p.x, npc.pos.z - p.z);
-      if (d < bestNpcD && Math.abs(p.y) < 1.5) { bestNpcD = d; nearestNpc = npc; }
+      if (d < bestNpcD && Math.abs(p.y - npc.pos.y) < 1.8) { bestNpcD = d; nearestNpc = npc; }
     }
     if (nearestNpc) {
       nearestNpc.talkPauseTimer = 3.2;
@@ -2260,14 +2272,17 @@
 
   function isHumanSpotClear(x, z, ignoreVeh = null) {
     const r = 0.44;
-    for (let i = 0; i < colliders.length; i++) {
-      const c = colliders[i];
-      if (c.maxY <= 0.35 || c.minY > 1.85) continue;
+    const baseY = getTerrainHeight(x, z);
+    const nearCols = queryCollidersNear(x, z, r + 1.5);
+    for (let i = 0; i < nearCols.length; i++) {
+      const c = nearCols[i];
+      if (c.maxY <= baseY + 0.35 || c.minY > baseY + 1.85) continue;
       if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) return false;
     }
     for (let i = 0; i < vehicles.length; i++) {
       const v2 = vehicles[i];
       if (v2 === ignoreVeh) continue;
+      if (Math.abs(v2.pos.y - baseY) > 2.2) continue;
       const dx = x - v2.pos.x, dz = z - v2.pos.z;
       const cosY = Math.cos(-v2.yaw), sinY = Math.sin(-v2.yaw);
       const lx = dx * cosY - dz * sinY;
@@ -2296,7 +2311,7 @@
     let nearest = null, bestD = 4.4;
     for (const v of vehicles) {
       const d = Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z);
-      if (d < bestD && Math.abs(player.pos.y) < 1.5) { bestD = d; nearest = v; }
+      if (d < bestD && Math.abs(player.pos.y - v.pos.y) < 1.8) { bestD = d; nearest = v; }
     }
     if (nearest) {
       const pick = window.PlayerLocomotion.pickClearVehicleSide(nearest, player.pos, isHumanSpotClear, false);
@@ -2341,11 +2356,26 @@
     }
   }
 
-  // ---------- FÍSICA, COLISÕES & CÂMARA ANTI-CLIPPING REAL ----------
+  // ---------- FÍSICA, COLISÕES ESPACIAIS (GRELHA O(1)) & CÂMARA ANTI-CLIPPING REAL ----------
   function resolveCollisions(pos, radius) {
-    pos.x = Math.max(-172, Math.min(172, pos.x));
-    pos.z = Math.max(-198, Math.min(178, pos.z));
-    for (const c of colliders) {
+    // Limites geográficos naturais: Península de Lisboa + Corredor Ponte 25 de Abril + Margem Sul
+    pos.z = Math.max(-206, Math.min(1183, pos.z));
+    if (pos.z > 922 && pos.z < 1136) {
+      // Sobre a Ponte 25 de Abril (guarda-corpos metálicos em x = ±6.3m)
+      pos.x = Math.max(-5.8 + radius, Math.min(5.8 - radius, pos.x));
+    } else if (pos.z >= 1136) {
+      // Cais / Miradouro da Margem Sul
+      pos.x = Math.max(-72.5 + radius, Math.min(72.5 - radius, pos.x));
+    } else {
+      const hw = getPeninsulaHalfWidth(pos.z) - radius - 1.2;
+      pos.x = Math.max(-hw, Math.min(hw, pos.x));
+      // Na orla do Cais Sul (z = 922), só avança para a ponte se alinhado com a rampa (|x| <= 6.2)
+      if (pos.z > 921 && Math.abs(pos.x) > 6.2) pos.z = 921;
+    }
+
+    const nearCols = queryCollidersNear(pos.x, pos.z, radius + 1.5);
+    for (let i = 0; i < nearCols.length; i++) {
+      const c = nearCols[i];
       if (pos.y + 1.6 < c.minY || pos.y + 0.25 > c.maxY) continue;
       const cx = Math.max(c.minX, Math.min(pos.x, c.maxX));
       const cz = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
@@ -2358,7 +2388,7 @@
       }
     }
     for (const v of vehicles) {
-      if (v === state.drivingVehicle || pos.y > 2.0) continue;
+      if (v === state.drivingVehicle || Math.abs(pos.y - v.pos.y) > 2.0) continue;
       const dx = pos.x - v.pos.x, dz = pos.z - v.pos.z;
       const minD = radius + v.radius * 0.72;
       const d2 = dx * dx + dz * dz;
@@ -2371,6 +2401,7 @@
   }
 
   function getFloorHeightAt(x, z, currentY) {
+    // Interiores elevados do Prédio Saldanha (1.º Direito + Escada em Caracol)
     if (x >= -38.2 && x <= -22.0 && z >= 3.6 && z <= 24.2 && currentY >= 2.8) return 4.2;
     if (x >= -25.6 && x <= -22.0 && z >= -4.2 && z <= 4.2 && currentY >= 2.8) return 4.2;
     const rSpiral = Math.hypot(x - (-28.0), z);
@@ -2382,9 +2413,15 @@
       if (Math.abs(targetH - currentY) < 1.35) return targetH;
       return currentY > 2.2 ? 4.2 : 0.18;
     }
+    // Palco DJ Elecuente (Saldanha)
     if (x <= -35.8 && x >= -41.5 && z >= -69 && z <= -57) return 0.65;
-    if (Math.abs(x) >= 11 && Math.abs(x) <= 22) return 0.18;
-    return 0.04;
+    // Palco DJ Clube Pink Street
+    if (x >= 41.6 && x <= 46.8 && z >= 900.8 && z <= 911.2) return 0.62;
+    // Interior Tasca de Fado (Bairro Alto)
+    if (x >= -61.8 && x <= -46.2 && z >= 555.0 && z <= 569.0) return 8.20;
+    // Passeios da Avenida da República (Saldanha)
+    if (z >= -196 && z <= 215 && Math.abs(x) >= 11 && Math.abs(x) <= 22) return 0.18;
+    return getTerrainHeight(x, z) + 0.05;
   }
 
   // Teste exato de segmento de raio contra caixa AABB expandida (garante que a câmara NUNCA entra em nenhum objeto!)
@@ -2409,7 +2446,14 @@
     if (maxLen < 0.05) return maxLen;
     let best = maxLen;
 
-    // Camada 1: Feixe de 5 raios (centro + esquerda/direita/cima/baixo) contra paredes, tetos, prédios e mobília
+    // Camada 1: Feixe de 5 raios (centro + esquerda/direita/cima/baixo) contra paredes heróis e setores OSM próximos!
+    const nearMeshes = cameraWallMeshes.slice();
+    for (let i = 0; i < osmSectorGroups.length; i++) {
+      const s = osmSectorGroups[i];
+      if (s.group.visible && Math.abs(s.cx - pivot.x) < 95 && Math.abs(s.cz - pivot.z) < 95) {
+        for (let j = 0; j < s.meshes.length; j++) nearMeshes.push(s.meshes[j]);
+      }
+    }
     const up = new THREE.Vector3(0, 1, 0);
     const right = new THREE.Vector3().crossVectors(dir, up).normalize();
     const camUp = new THREE.Vector3().crossVectors(right, dir).normalize();
@@ -2420,22 +2464,24 @@
       const origin = pivot.clone().addScaledVector(right, rx).addScaledVector(camUp, ry);
       camRay.set(origin, dir);
       camRay.far = best;
-      const hits = camRay.intersectObjects(cameraWallMeshes, false);
+      const hits = camRay.intersectObjects(nearMeshes, false);
       if (hits.length > 0 && hits[0].distance < best) {
         best = Math.max(0.55, hits[0].distance - 0.38);
       }
     }
 
-    // Camada 2: Teste exato contra TODOS os colliders AABB (sofás, piano, mesas, camas, árvores, prédios OSM!)
+    // Camada 2: Teste exato contra os colliders AABB próximos (grelha espacial O(1)!)
     const pad = 0.36;
-    for (const c of colliders) {
-      const t = raySegmentBoxDist(pivot.x, pivot.y, pivot.z, dir.x, dir.y, dir.z, best, c, pad);
+    const nearCols = queryCollidersNear(pivot.x, pivot.z, maxLen + 4);
+    for (let i = 0; i < nearCols.length; i++) {
+      const t = raySegmentBoxDist(pivot.x, pivot.y, pivot.z, dir.x, dir.y, dir.z, best, nearCols[i], pad);
       if (t < best) best = Math.max(0.55, t - 0.08);
     }
 
     // Camada 3: Evitar entrar dentro de carros estacionados/trânsito quando a pé
     for (const v of vehicles) {
       if (v === ignoreVeh) continue;
+      if (Math.hypot(v.pos.x - pivot.x, v.pos.z - pivot.z) > maxLen + 5) continue;
       const vr = v.radius * 0.85;
       const box = { minX: v.pos.x - vr, maxX: v.pos.x + vr, minY: v.pos.y, maxY: v.pos.y + 1.65, minZ: v.pos.z - vr, maxZ: v.pos.z + vr };
       const t = raySegmentBoxDist(pivot.x, pivot.y, pivot.z, dir.x, dir.y, dir.z, best, box, 0.28);
@@ -2637,18 +2683,23 @@
           kind: v.kind, side, steer: vm.steer, speed: v.speed, pedalPhase: vm.pedalPhase
         });
 
+        const fwdX = Math.sin(v.yaw), fwdZ = Math.cos(v.yaw);
+        const yAhead = getTerrainHeight(v.pos.x + fwdX * 1.6, v.pos.z + fwdZ * 1.6);
+        const yBehind = getTerrainHeight(v.pos.x - fwdX * 1.6, v.pos.z - fwdZ * 1.6);
+        const slopePitch = -Math.atan2(yAhead - yBehind, 3.2);
         const tRoll = -steerIn * Math.min(v.kind === "mota" ? 0.24 : 0.11, Math.abs(v.speed) * (v.kind === "mota" ? 0.012 : 0.0055)) * (hb ? 1.55 : 1.0) + (vm.phase === "approach" ? 0 : mountPose.mountRoll);
-        const tPitch = -throttle * 0.045;
+        const tPitch = slopePitch - throttle * 0.045;
         v.roll += (tRoll - v.roll) * Math.min(1, dt * 9);
         v.pitch += (tPitch - v.pitch) * Math.min(1, dt * 9);
         v.bodyHolder.rotation.z = v.roll;
         v.bodyHolder.rotation.x = v.pitch;
 
-        v.pos.x += Math.sin(v.yaw) * v.speed * dt;
-        v.pos.z += Math.cos(v.yaw) * v.speed * dt;
+        v.pos.x += fwdX * v.speed * dt;
+        v.pos.z += fwdZ * v.speed * dt;
         const px = v.pos.x, pz = v.pos.z;
         resolveCollisions(v.pos, v.radius * 0.85);
         if (Math.hypot(v.pos.x - px, v.pos.z - pz) > 0.05) v.speed *= -0.25;
+        v.pos.y = getTerrainHeight(v.pos.x, v.pos.z) + 0.05;
 
         v.group.rotation.y = v.yaw;
 
@@ -2734,14 +2785,16 @@
         const safeCarDist = computeSafeCameraDist(carPivot, carDir, baseCarDist, v);
         if (safeCarDist < smoothCarCamDist) smoothCarCamDist = safeCarDist;
         else smoothCarCamDist += (safeCarDist - smoothCarCamDist) * Math.min(1, dt * 5.5);
-        const carCamPos = clampCameraBounds(carPivot.clone().addScaledVector(carDir, smoothCarCamDist), 0.04, false);
+        const carCamPos = clampCameraBounds(carPivot.clone().addScaledVector(carDir, smoothCarCamDist), v.pos.y, false);
         camera.position.copy(carCamPos);
         const lookAhead = Math.max(0, Math.cos(carCamYawOff)) * 2.8;
         camera.lookAt(v.pos.x + Math.sin(v.yaw) * lookAhead, v.pos.y + 1.18, v.pos.z + Math.cos(v.yaw) * lookAhead);
       } else if (v.ai) {
         let blocked = false;
-        const lookZ = v.pos.z + v.dirZ * 6.5;
-        if (Math.hypot(player.pos.x - v.pos.x, player.pos.z - lookZ) < 4.5 && player.pos.y < 2) {
+        const isAxisX = v.aiAxis === "x";
+        const lookX = isAxisX ? v.pos.x + v.dirX * 6.5 : v.pos.x;
+        const lookZ = isAxisX ? v.pos.z : v.pos.z + v.dirZ * 6.5;
+        if (Math.hypot(player.pos.x - lookX, player.pos.z - lookZ) < 4.5 && Math.abs(player.pos.y - v.pos.y) < 2.0) {
           blocked = true;
           if (v.honkCooldown <= 0) {
             v.honkCooldown = 4.0;
@@ -2750,16 +2803,30 @@
         }
         for (const o of vehicles) {
           if (o === v) continue;
-          if (Math.abs(o.pos.x - v.pos.x) < 2.2) {
-            const ah = (o.pos.z - v.pos.z) * v.dirZ;
-            if (ah > 0 && ah < 8.5) blocked = true;
+          if (isAxisX) {
+            if (Math.abs(o.pos.z - v.pos.z) < 2.2) {
+              const ah = (o.pos.x - v.pos.x) * v.dirX;
+              if (ah > 0 && ah < 8.5) blocked = true;
+            }
+          } else {
+            if (Math.abs(o.pos.x - v.pos.x) < 2.2) {
+              const ah = (o.pos.z - v.pos.z) * v.dirZ;
+              if (ah > 0 && ah < 8.5) blocked = true;
+            }
           }
         }
         if (v.honkCooldown > 0) v.honkCooldown -= dt;
         v.speed += ((blocked ? 0 : v.cruiseSpeed) - v.speed) * Math.min(1, dt * 4.5);
-        v.pos.z += v.dirZ * v.speed * dt;
-        if (v.pos.z > 160 && v.dirZ > 0) v.pos.z = -170;
-        if (v.pos.z < -170 && v.dirZ < 0) v.pos.z = 160;
+        if (isAxisX) {
+          v.pos.x += v.dirX * v.speed * dt;
+          if (v.pos.x > 165 && v.dirX > 0) v.pos.x = -165;
+          if (v.pos.x < -165 && v.dirX < 0) v.pos.x = 165;
+        } else {
+          v.pos.z += v.dirZ * v.speed * dt;
+          if (v.pos.z > 205 && v.dirZ > 0) v.pos.z = -180;
+          if (v.pos.z < -180 && v.dirZ < 0) v.pos.z = 205;
+        }
+        v.pos.y = getTerrainHeight(v.pos.x, v.pos.z) + 0.05;
         v.group.rotation.y = v.yaw;
       }
     }
@@ -2784,10 +2851,18 @@
         if (npc.walkAction) npc.walkAction.timeScale = 0;
       } else {
         npc.model.rotation.z = 0;
-        npc.pos.z += npc.dir * npc.speed * dt;
-        if (npc.pos.z > 95) npc.dir = -1;
-        if (npc.pos.z < -125) npc.dir = 1;
-        npc.group.rotation.y = npc.dir > 0 ? 0 : Math.PI;
+        if (npc.patrolAxis === "x") {
+          npc.pos.x += npc.dir * npc.speed * dt;
+          if (npc.pos.x > (npc.maxP ?? 95)) npc.dir = -1;
+          if (npc.pos.x < (npc.minP ?? -95)) npc.dir = 1;
+          npc.group.rotation.y = npc.dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+        } else {
+          npc.pos.z += npc.dir * npc.speed * dt;
+          if (npc.pos.z > (npc.maxP ?? 115)) npc.dir = -1;
+          if (npc.pos.z < (npc.minP ?? -125)) npc.dir = 1;
+          npc.group.rotation.y = npc.dir > 0 ? 0 : Math.PI;
+        }
+        npc.pos.y = getTerrainBaseNoBridge(npc.pos.z) + 0.16;
         if (npc.walkAction) npc.walkAction.timeScale = 1.0;
         else npc.model.position.y = Math.abs(Math.sin(elapsed * 7 + npc.phase)) * 0.05;
       }
@@ -2818,23 +2893,35 @@
   }
 
   function updateEnvironmentAndTriggers(dt, elapsed) {
-    const inApt = player.pos.y >= 3.2 && player.pos.x < -21.8 && player.pos.z > 3.2;
+    const inApt = player.pos.y >= 3.2 && player.pos.x < -21.8 && player.pos.z > 3.2 && player.pos.z < 26;
     const inMB = player.pos.x > 22.0 && player.pos.x < 38.2 && player.pos.z > -26.2 && player.pos.z < -7.8;
     const inEL = player.pos.x < -22.0 && player.pos.x > -42.2 && player.pos.z > -76.2 && player.pos.z < -49.8;
     const inG = player.pos.x > 22.0 && player.pos.x < 42.2 && player.pos.z > -112.2 && player.pos.z < -91.8;
-    const indoors = inApt || inMB || inEL || inG;
+    const inTasca = player.pos.x > -62.0 && player.pos.x < -46.0 && player.pos.z > 554.8 && player.pos.z < 569.2;
+    const inPinkClub = player.pos.x > 26.4 && player.pos.x < 47.6 && player.pos.z > 896.4 && player.pos.z < 915.6;
+    const indoors = inApt || inMB || inEL || inG || inTasca || inPinkClub;
 
     hemiLight.intensity += (Math.max(0.02, (indoors ? 0.03 : 0.24) + state.ambientBoost) - hemiLight.intensity) * Math.min(1, dt * 5);
     moonLight.intensity += (Math.max(0.0, (indoors ? 0.01 : 0.36) + state.ambientBoost * 0.6) - moonLight.intensity) * Math.min(1, dt * 5);
 
     const zEl = document.getElementById("hud-zone");
     if (zEl) {
+      const pz = player.pos.z, px = player.pos.x;
       zEl.textContent = inApt ? "1.º Direito · Prédio Saldanha"
         : inMB ? "Bar «Music Box»"
         : inEL ? "Discoteca «Elecuente»"
         : inG ? "Garagem do Videoclip"
-        : (player.pos.x > 64 && player.pos.z > 46 && player.pos.z < 98) ? "Parque de Testes · Saldanha"
-        : Math.hypot(player.pos.x, player.pos.z - 72) < 28 ? "Praça Duque de Saldanha"
+        : inTasca ? "Tasca de Fado · Bairro Alto"
+        : inPinkClub ? "Clube Pink Street"
+        : pz >= 1135 ? "Margem Sul · Miradouro do Tejo"
+        : (pz >= 895 && Math.abs(px) <= 10) ? "Ponte 25 de Abril · Tejo"
+        : pz >= 865 ? "Cais do Sodré · Av. 24 de Julho"
+        : (pz >= 738 && pz <= 800 && px >= -88 && px <= 72) ? "Pink Street · Rua Nova do Carvalho"
+        : pz >= 640 ? "Cais do Sodré · Lisboa"
+        : pz >= 560 ? "Descida para o Cais do Sodré"
+        : pz >= 280 ? "Bairro Alto · Lisboa"
+        : pz >= 200 ? "Subida para o Bairro Alto"
+        : Math.hypot(px, pz - 72) < 28 ? "Praça Duque de Saldanha"
         : "Avenida da República · Saldanha";
     }
 
@@ -2843,7 +2930,8 @@
     const bass = window.AudioEngine ? window.AudioEngine.getBassLevel() : 0;
     clubSpotlights.forEach((pl, i) => {
       pl.intensity = 1.6 + bass * 4.5 + Math.sin(elapsed * 4 + i * 2.1) * 0.4;
-      pl.position.z = -63 + Math.sin(elapsed * (1.2 + i * 0.4) + i) * 7.5;
+      if (i < 3) pl.position.z = -63 + Math.sin(elapsed * (1.2 + i * 0.4) + i) * 7.5;
+      else pl.position.z = 906 + Math.sin(elapsed * (1.3 + (i - 3) * 0.45) + i) * 5.2;
     });
 
     if (garageDoorMesh) {
@@ -2899,7 +2987,11 @@
 
     for (const bm of osmBuildingMeshes) {
       const d = Math.hypot(bm.position.x - player.pos.x, bm.position.z - player.pos.z);
-      bm.visible = d <= state.lodDistance + 75;
+      bm.visible = d <= state.lodDistance + 85;
+    }
+    for (const sec of osmSectorGroups) {
+      const d = Math.hypot(sec.cx - player.pos.x, sec.cz - player.pos.z);
+      sec.group.visible = d <= state.lodDistance + 145;
     }
   }
 
@@ -2913,6 +3005,7 @@
     if (p.y > 3.2 && Math.hypot(p.x - (-23.2), p.z - 10.4) < 2.8) { UIShell.setPrompt("[E] Treinar no Piano Vertical (5 Pistas)"); return; }
     if (p.y > 3.2 && Math.hypot(p.x - (-31.2), p.z - 5.2) < 2.6) { UIShell.setPrompt("[E] Ligar / Desligar Candeeiro do Quarto 1"); return; }
     if (Math.hypot(p.x - (-36.5), p.z - (-63.0)) < 4.2) { UIShell.setPrompt("[E] Subir ao Palco DJ da Elecuente (Atuação 5 Pistas)"); return; }
+    if (Math.hypot(p.x - 41.5, p.z - 906.0) < 4.2) { UIShell.setPrompt("[E] Subir ao Palco DJ · Clube Pink Street (5 Pistas)"); return; }
     const m = getActiveMission();
     if (m && state.missionPhase === "wait_start" && Math.hypot(p.x - m.startPos.x, p.z - m.startPos.z) < 3.6) {
       UIShell.setPrompt(`[E] Falar com ${m.startNpcName} — Iniciar Missão ${m.id}`); return;
@@ -2921,12 +3014,12 @@
       UIShell.setPrompt("[E] Falar com o Gerente do Bar «Music Box»"); return;
     }
     for (const v of vehicles) {
-      if (Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 3.8 && Math.abs(p.y) < 1.5) {
+      if (Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 3.8 && Math.abs(p.y - v.pos.y) < 1.8) {
         UIShell.setPrompt(`[F] Entrar em ${v.name}`); return;
       }
     }
     for (const npc of npcs) {
-      if (npc.group.visible && Math.hypot(npc.pos.x - p.x, npc.pos.z - p.z) < 2.9 && Math.abs(p.y) < 1.5) {
+      if (npc.group.visible && Math.hypot(npc.pos.x - p.x, npc.pos.z - p.z) < 2.9 && Math.abs(p.y - npc.pos.y) < 1.8) {
         UIShell.setPrompt(`[E] Falar com ${npc.name}`); return;
       }
     }
@@ -3018,7 +3111,16 @@
         return serializeEd(rec);
       },
       teleport(dest) {
-        const spots = { casa: { x: -25.4, y: 4.2, z: 7.6 }, musicbox: { x: 19.5, y: 0.18, z: -17.0 }, elecuente: { x: -19.5, y: 0.18, z: -63.0 }, garagem: { x: 18.0, y: 0.18, z: -102.0 }, rotunda: { x: 0.0, y: 0.18, z: 48.0 }, testes: { x: 73.0, y: 0.18, z: 72.0, yaw: Math.PI / 2, camYaw: -Math.PI / 2 } };
+        const spots = {
+          casa:        { x: -25.4, y: 4.2,  z: 7.6,   yaw: 0.4,  camYaw: 2.65 },
+          musicbox:    { x: 19.5,  y: 0.18, z: -17.0, yaw: 1.57, camYaw: -1.57 },
+          elecuente:   { x: -19.5, y: 0.18, z: -63.0, yaw: -1.57, camYaw: 1.57 },
+          garagem:     { x: 18.0,  y: 0.18, z: -102.0, yaw: 1.57, camYaw: -1.57 },
+          rotunda:     { x: 0.0,   y: 0.18, z: 48.0,  yaw: 0.0,  camYaw: Math.PI },
+          bairro_alto: { x: -14.6, y: 8.12, z: 454.5, yaw: 0.0,  camYaw: Math.PI },
+          pink_street: { x: -17.5, y: 0.12, z: 774.0, yaw: 1.32, camYaw: -1.82 },
+          ponte:       { x: 0.0,   y: 0.12, z: 892.0, yaw: 0.0,  camYaw: Math.PI }
+        };
         const sp = spots[dest];
         if (!sp) return;
         if (state.drivingVehicle) handleVehicleToggleF();
@@ -3026,7 +3128,7 @@
         if (sp.yaw !== undefined) { player.yaw = sp.yaw; player.loco.yaw = sp.yaw; }
         player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0;
         if (sp.camYaw !== undefined) camYaw = sp.camYaw;
-        state.elevatorFloor = sp.y > 2 ? 1 : 0; state.elevatorY = sp.y > 2 ? 4.2 : 0;
+        state.elevatorFloor = (sp.z < 30 && sp.y > 2) ? 1 : 0; state.elevatorY = state.elevatorFloor ? 4.2 : 0;
       },
       adjustLighting(delta) { state.ambientBoost = Math.max(-0.18, Math.min(0.45, state.ambientBoost + delta)); },
       exportCustomizations() { return { version: "A-ThreeJS-Saldanha", exportedAt: new Date().toISOString(), objects: editableObjects.slice(-40).map(serializeEd) }; }
@@ -3048,7 +3150,7 @@
       onGraphicsChange: (cfg) => {
         state.lodDistance = cfg.lod; state.npcRadius = cfg.npcRadius; state.shadows = cfg.shadows;
         if (renderer) { renderer.setPixelRatio(Math.min(2, window.devicePixelRatio * cfg.res)); renderer.shadowMap.enabled = cfg.shadows; }
-        if (scene?.fog) scene.fog.far = cfg.lod + 45;
+        if (scene?.fog) scene.fog.far = Math.max(220, cfg.lod + 110);
       }
     });
 
@@ -3096,9 +3198,9 @@
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x090c16);
-    scene.fog = new THREE.Fog(0x10121f, 38, 240);
+    scene.fog = new THREE.Fog(0x10121f, 44, 310);
 
-    camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.15, 560);
+    camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.15, 1750);
     gltfLoader = new THREE.GLTFLoader();
     texLoader = new THREE.TextureLoader();
 
@@ -3116,17 +3218,32 @@
     buildSkyAndPeninsula();
     buildPredioSaldanha();
     buildVenues();
+    buildDistrictLandmarksAndBridge();
     createBlueMissionCylinder();
 
-    window.EditorAICore.init(buildEditorAdapter());
+    const editorAdapter = buildEditorAdapter();
+    window.EditorAICore.init(editorAdapter);
+    window.__STORY_MAP_DEBUG__ = {
+      teleport: (d) => editorAdapter.teleport(d),
+      getState: () => ({
+        x: Number(player.pos.x.toFixed(2)),
+        y: Number(player.pos.y.toFixed(2)),
+        z: Number(player.pos.z.toFixed(2)),
+        sectors: osmSectorGroups.length,
+        colliders: colliders.length,
+        vehicles: vehicles.length,
+        npcs: npcs.length,
+        audit: window.SurfaceLayers ? window.SurfaceLayers.getAuditReport() : null
+      })
+    };
     setupInputListeners(canvas);
     animate();
 
     // Carregamentos assíncronos em paralelo (NUNCA bloqueiam o 1.º Direito nem o clique inicial!)
-    window.LoadingScreen?.setProgress(20, "A carregar mapa Saldanha (OSM) e modelos 3D...");
+    window.LoadingScreen?.setProgress(20, "A carregar península de Lisboa (OSM) e modelos 3D...");
     window.AudioEngine.loadPlaylist().catch(() => {});
     buildStreetSignsAndGraffiti();
-    const osmPromise = loadSaldanhaOSM().finally(() => window.LoadingScreen?.step("Mapa Saldanha (OSM) carregado..."));
+    const osmPromise = loadLisboaHistoriaOSM().finally(() => window.LoadingScreen?.step("Mapa contínuo de Lisboa carregado..."));
     const modelsPromise = preloadAllRealModels();
     const urlParams = new URLSearchParams(window.location.search);
     const autoTab = urlParams.get("tab") || null;
@@ -3211,10 +3328,24 @@
       { t: "RUA DA ELECUENTE", s: "ZONA NOTURNA",      x: -21.70, y: 3.55, z: -51.4, ry: Math.PI / 2 }
     ].forEach(p => makeTextPlane(1.75, 0.72, drawStreetPlaque(p.t, p.s), { x: p.x, y: p.y, z: p.z, ry: p.ry, cw: 512, ch: 210, emissive: 0x262622, emissiveMap: true, emissiveIntensity: 0.28 }));
 
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 3.6, 8), new THREE.MeshStandardMaterial({ color: 0x22262e, metalness: 0.7, roughness: 0.35 }));
-    post.position.set(12.6, 1.8, 54.0);
-    scene.add(post);
-    makeTextPlane(1.65, 0.68, drawStreetPlaque("PR. DUQUE SALDANHA", "ROTUNDA"), { x: 12.6, y: 3.25, z: 53.92, ry: Math.PI, cw: 512, ch: 210, emissive: 0x262622, emissiveMap: true, emissiveIntensity: 0.3 });
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x22262e, metalness: 0.7, roughness: 0.35 });
+    const addSignPost = (title, sub, x, z, ry = Math.PI) => {
+      const gy = getTerrainBaseNoBridge(z);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 3.6, 8), postMat);
+      post.position.set(x, gy + 1.8, z);
+      scene.add(post);
+      makeTextPlane(1.85, 0.74, drawStreetPlaque(title, sub), {
+        x: x + Math.sin(ry) * 0.08, y: gy + 3.25, z: z + Math.cos(ry) * 0.08, ry,
+        cw: 512, ch: 210, emissive: 0x262622, emissiveMap: true, emissiveIntensity: 0.32
+      });
+    };
+    addSignPost("PR. DUQUE SALDANHA", "ROTUNDA · BAIRRO ALTO ↓", 12.6, 54.0, Math.PI);
+    addSignPost("BAIRRO ALTO ↑", "SALDANHA ↓ · CALÇADA", 10.5, 222.0, Math.PI);
+    addSignPost("RUA DA BARROCA", "BAIRRO ALTO · LISBOA", -8.5, 452.0, Math.PI);
+    addSignPost("TASCA DE FADO", "BAIRRO ALTO · MIRADOURO", -45.5, 570.0, 0);
+    addSignPost("PINK STREET", "RUA NOVA DO CARVALHO", -20.5, 770.0, Math.PI * 0.5);
+    addSignPost("CAIS DO SODRÉ", "AV. 24 DE JULHO · TEJO", 24.5, 892.0, Math.PI);
+    addSignPost("PONTE 25 DE ABRIL", "ESTUÁRIO DO TEJO ↓", 8.2, 895.0, Math.PI);
 
     const drawGraffiti = (text, fill, glow) => (ctx, W, H) => {
       ctx.clearRect(0, 0, W, H);
