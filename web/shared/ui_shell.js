@@ -72,19 +72,19 @@ window.UIShell = (() => {
 
         <div class="hud-topright">
           <div class="hud-sa-row">
-            <div class="hud-stats-col">
-              <div class="hud-clock-row">
-                <span id="hud-fps" class="hud-fps">60 FPS</span>
-              </div>
-              <div class="hud-bar-wrap"><div id="hud-health-fill" class="hud-bar-fill"></div></div>
-              <div id="hud-stamina-wrap" class="hud-bar-wrap stamina"><div id="hud-stamina-fill" class="hud-bar-fill"></div></div>
-              <div id="hud-money" class="hud-money">€000000050</div>
-            </div>
             <div id="hud-item-box" class="hud-item-box has-weapon-img" title="Arma Equipada: Punho">
               <div id="hud-item-icon" class="hud-item-icon"><img class="hud-weapon-img" src="../assets/textures/hud_punho.png" alt="Punho"></div>
               <div id="hud-item-label" class="hud-item-label">Punho</div>
             </div>
+            <div class="hud-stats-col">
+              <div class="hud-clock-row">
+                <span id="hud-fps" class="hud-fps">60 FPS</span>
+              </div>
+              <div id="hud-stamina-wrap" class="hud-bar-wrap stamina"><div id="hud-stamina-fill" class="hud-bar-fill"></div></div>
+            </div>
           </div>
+          <div class="hud-bar-wrap health"><div id="hud-health-fill" class="hud-bar-fill"></div></div>
+          <div id="hud-money" class="hud-money">€000000050</div>
         </div>
 
         <div id="fight-crosshair"></div>
