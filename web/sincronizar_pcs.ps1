@@ -47,6 +47,10 @@ $lockFile = Join-Path $env:TEMP "album_experimental_sync.lock"
 $onlineUrl = "https://tomasrosario1.github.io/Games-reprosit-rio/"
 $localUrl  = "http://127.0.0.1:8080/?menu=1"
 
+# Cor propria por PC: Verde no PC principal (DESKTOP-PD7LLOA), Amarelo neste portatil (LAPTOP-JJD9PM6T)
+$isPrimaryPC = ($env:COMPUTERNAME -ieq "DESKTOP-PD7LLOA")
+$pcAccent    = if ($isPrimaryPC) { "#2ed573" } else { "#f2b705" }
+
 function Write-Log($msg) {
     $stamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
     $line = "[$stamp] [$env:COMPUTERNAME] $msg"
@@ -80,9 +84,9 @@ function Show-SyncNotification {
     param(
         [string]$Title,
         [string]$Body,
-        [string]$AccentHex = "#f2b705",
+        [string]$AccentHex = $pcAccent,
         [array]$Buttons = @(@{ Label = "OK"; Value = "ok"; Primary = $true }),
-        [int]$TimeoutSeconds = 20,
+        [int]$TimeoutSeconds = 5,
         [string]$DefaultOnTimeout = "ok",
         [string]$TimeoutTemplate = "",
         [string]$Sound = "info"
@@ -284,13 +288,13 @@ if ($TestNotify) {
     $ans = Show-SyncNotification `
         -Title (U "\u00c1lbum Experimental \u00b7 Notifica\u00e7\u00e3o de Sincroniza\u00e7\u00e3o") `
         -Body (U "As notifica\u00e7\u00f5es interativas est\u00e3o ativas em $env:COMPUTERNAME!`nSempre que chegarem novidades do outro PC, houver conflito ou algo para enviar, vais poder ver e responder aqui.") `
-        -AccentHex "#f2b705" `
+        -AccentHex $pcAccent `
         -Buttons @(
             @{ Label = "Testar Resposta"; Value = "ok_test"; Primary = $true },
             @{ Label = "Abrir Jogo"; Value = "open_game"; Primary = $false },
             @{ Label = "Fechar"; Value = "close"; Primary = $false }
         ) `
-        -TimeoutSeconds 30 `
+        -TimeoutSeconds 5 `
         -DefaultOnTimeout "close" `
         -TimeoutTemplate (U "Notifica\u00e7\u00e3o de teste \u00b7 fecha em {0}s")
 
@@ -298,9 +302,9 @@ if ($TestNotify) {
         Show-SyncNotification `
             -Title (U "\u00c1lbum Experimental \u00b7 Resposta Confirmada") `
             -Body (U "Perfeito! Recebemos o teu clique. A sincroniza\u00e7\u00e3o de 5 em 5 minutos vai avisar-te aqui sempre que houver novidades.") `
-            -AccentHex "#2ed573" `
+            -AccentHex $pcAccent `
             -Buttons @(@{ Label = "OK"; Value = "ok"; Primary = $true }) `
-            -TimeoutSeconds 8 `
+            -TimeoutSeconds 5 `
             -DefaultOnTimeout "ok" | Out-Null
     } elseif ($ans -eq "open_game") {
         $target = if (Test-LocalServerUp) { $localUrl } else { $onlineUrl }
@@ -368,7 +372,7 @@ try {
 
         $bodyMsg = (U ("Chegaram {0} altera\u00e7\u00e3o(\u00f5es) do outro PC:`n{1}" -f $behind, $summaryText))
         $defaultAct = if ($dirtyCount -eq 0) { "update" } else { "defer" }
-        $timeoutSec = if ($dirtyCount -eq 0) { 20 } else { 45 }
+        $timeoutSec = 5
         $timeoutTpl = if ($dirtyCount -eq 0) {
             U "Atualiza automaticamente em {0}s (ou responde abaixo)"
         } else {
@@ -378,7 +382,7 @@ try {
         $choice = Show-SyncNotification `
             -Title (U "\u00c1lbum Experimental \u00b7 Novidades do outro PC") `
             -Body $bodyMsg `
-            -AccentHex "#f2b705" `
+            -AccentHex $pcAccent `
             -Buttons @(
                 @{ Label = "Atualizar Agora"; Value = "update"; Primary = $true },
                 @{ Label = "Adiar (5 min)"; Value = "defer"; Primary = $false }
@@ -417,7 +421,7 @@ try {
                     @{ Label = "Manter Este PC"; Value = "keep_local"; Primary = $true },
                     @{ Label = "Decidir Depois"; Value = "defer"; Primary = $false }
                 ) `
-                -TimeoutSeconds 60 `
+                -TimeoutSeconds 5 `
                 -DefaultOnTimeout "defer" `
                 -TimeoutTemplate (U "Sem resposta, mant\u00e9m tudo seguro e fecha em {0}s") `
                 -Sound "warn"
@@ -430,12 +434,12 @@ try {
                 $doneAct = Show-SyncNotification `
                     -Title (U "\u00c1lbum Experimental \u00b7 Sincronizado com o Outro PC") `
                     -Body (U ("Atualizado para a vers\u00e3o do outro PC! Backup local guardado na branch {0}.`nFaz Ctrl + Shift + R no browser." -f $bName)) `
-                    -AccentHex "#2ed573" `
+                    -AccentHex $pcAccent `
                     -Buttons @(
-                        @{ Label = "Abrir Jogo"; Value = "open_game"; Primary = $true },
-                        @{ Label = "OK"; Value = "ok"; Primary = $false }
+                        @{ Label = "Abrir Jogo"; Value = "open_game"; Primary = $false },
+                        @{ Label = "OK"; Value = "ok"; Primary = $true }
                     ) `
-                    -TimeoutSeconds 12 -DefaultOnTimeout "ok"
+                    -TimeoutSeconds 5 -DefaultOnTimeout "ok"
                 if ($doneAct -eq "open_game") {
                     Open-GameUrl (if (Test-LocalServerUp) { $localUrl } else { $onlineUrl })
                 }
@@ -446,9 +450,9 @@ try {
                 Show-SyncNotification `
                     -Title (U "\u00c1lbum Experimental \u00b7 Enviado para o GitHub") `
                     -Body (U "Conflito resolvido mantendo a vers\u00e3o de $env:COMPUTERNAME. O outro PC e a vers\u00e3o online v\u00e3o atualizar.") `
-                    -AccentHex "#2ed573" `
+                    -AccentHex $pcAccent `
                     -Buttons @(@{ Label = "OK"; Value = "ok"; Primary = $true }) `
-                    -TimeoutSeconds 10 -DefaultOnTimeout "ok" | Out-Null
+                    -TimeoutSeconds 5 -DefaultOnTimeout "ok" | Out-Null
             } else {
                 Write-Log "Conflito adiado pelo utilizador — repositorio intacto."
             }
@@ -467,12 +471,12 @@ try {
         $doneChoice = Show-SyncNotification `
             -Title (U "\u00c1lbum Experimental \u00b7 Atualizado!") `
             -Body (U ("Recebidas {0} altera\u00e7\u00e3o(\u00f5es) do outro PC sem conflitos.`nFaz Ctrl + Shift + R na aba do jogo para visualizar." -f $behind)) `
-            -AccentHex "#2ed573" `
+            -AccentHex $pcAccent `
             -Buttons @(
-                @{ Label = "Abrir Jogo"; Value = "open_game"; Primary = $true },
-                @{ Label = "OK"; Value = "ok"; Primary = $false }
+                @{ Label = "Abrir Jogo"; Value = "open_game"; Primary = $false },
+                @{ Label = "OK"; Value = "ok"; Primary = $true }
             ) `
-            -TimeoutSeconds 12 `
+            -TimeoutSeconds 5 `
             -DefaultOnTimeout "ok" `
             -Sound "info"
 
@@ -497,12 +501,12 @@ try {
         $pushChoice = Show-SyncNotification `
             -Title (U "\u00c1lbum Experimental \u00b7 Enviar para o GitHub") `
             -Body (U ("H\u00e1 novidades em $env:COMPUTERNAME prontas para sincronizar:`n{0}" -f $localSummary)) `
-            -AccentHex "#f2b705" `
+            -AccentHex $pcAccent `
             -Buttons @(
                 @{ Label = "Enviar Agora"; Value = "push"; Primary = $true },
                 @{ Label = "Adiar (5 min)"; Value = "defer"; Primary = $false }
             ) `
-            -TimeoutSeconds 15 `
+            -TimeoutSeconds 5 `
             -DefaultOnTimeout "push" `
             -TimeoutTemplate (U "Envia automaticamente em {0}s (ou clica Adiar)") `
             -Sound "info"
@@ -530,7 +534,7 @@ try {
                     -Body (U "N\u00e3o foi poss\u00edvel enviar para o GitHub agora (verifica a internet). Vai tentar novamente em 5 minutos.") `
                     -AccentHex "#ff4757" `
                     -Buttons @(@{ Label = "OK"; Value = "ok"; Primary = $true }) `
-                    -TimeoutSeconds 12 -DefaultOnTimeout "ok" -Sound "warn" | Out-Null
+                    -TimeoutSeconds 5 -DefaultOnTimeout "ok" -Sound "warn" | Out-Null
                 exit 3
             }
             Write-Log "Enviado com sucesso! Outro PC e GitHub Pages atualizados."
@@ -538,12 +542,12 @@ try {
             $sentAct = Show-SyncNotification `
                 -Title (U "\u00c1lbum Experimental \u00b7 Publicado no GitHub!") `
                 -Body (U ("Enviados {0} commit(s) de $env:COMPUTERNAME.`nO outro PC e a vers\u00e3o online (GitHub Pages) ficam atualizados." -f $aheadNow)) `
-                -AccentHex "#2ed573" `
+                -AccentHex $pcAccent `
                 -Buttons @(
-                    @{ Label = "Abrir Online"; Value = "open_online"; Primary = $true },
-                    @{ Label = "OK"; Value = "ok"; Primary = $false }
+                    @{ Label = "Abrir Online"; Value = "open_online"; Primary = $false },
+                    @{ Label = "OK"; Value = "ok"; Primary = $true }
                 ) `
-                -TimeoutSeconds 10 -DefaultOnTimeout "ok" -Sound "info"
+                -TimeoutSeconds 5 -DefaultOnTimeout "ok" -Sound "info"
 
             if ($sentAct -eq "open_online") {
                 Open-GameUrl $onlineUrl
