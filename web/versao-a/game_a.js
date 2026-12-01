@@ -995,8 +995,10 @@
       scene.add(tread);
     }
 
-    // Patamar do 1.º Andar (com ligação limpa à porta do 1.º Direito + revestimento interior da parede Este)
+    // Patamar do 1.º Andar (ligação contínua à porta do 1.º Direito, ponte para o elevador e guarda-corpo no vão das escadas!)
     makeBox(3.75, 0.2, 8.1, parquet, -24.08, 4.10, -0.10 + OZ, false);
+    makeBox(1.25, 0.18, 2.25, parquet, -26.45, 4.10, OZ, false); // Ponte limpa do patamar até à cabine do elevador!
+    makeBox(0.10, 1.02, 2.55, darkTrim, -25.92, 4.71, 2.48 + OZ, true); // Guarda-corpo de segurança do patamar (impede queda acidental!)
     makeBox(1.2, 2.4, 0.16, darkTrim, -23.8, 5.42, -3.90 + OZ, true);
     makeBox(0.22, 3.82, 7.9, wallMat, -22.22, 6.11, -0.10 + OZ, false, null, true);
     const landLight = new THREE.PointLight(0xffcf8b, 1.1, 9, 2);
@@ -2312,6 +2314,7 @@
     const lz = z - HOME_OZ;
     if (x >= -38.2 && x <= -22.0 && lz >= 3.6 && lz <= 24.2 && currentY >= 2.8) return 4.2;
     if (x >= -25.95 && x <= -22.0 && lz >= -4.2 && lz <= 4.2 && currentY >= 2.8) return 4.2;
+    if (x >= -29.1 && x <= -25.8 && Math.abs(lz) <= 1.2 && currentY >= 2.8 && state.elevatorFloor === 1) return 4.2;
     const rSpiral = Math.hypot(x - (-28.0), lz);
     if (rSpiral >= 1.5 && rSpiral <= 3.7 && x <= -24.1 && x >= -32.2 && Math.abs(lz) <= 3.9) {
       let ang = Math.atan2(lz, x - (-28.0));
