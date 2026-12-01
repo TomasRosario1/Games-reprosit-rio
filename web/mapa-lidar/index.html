@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visualizador 3D LiDAR — Pink Street · Lisboa</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #07090f;
+      color: #f3f4f6;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      user-select: none;
+    }
+    #c3d {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #c3d:active { cursor: grabbing; }
+
+    .panel {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      width: min(310px, calc(100vw - 28px));
+      background: rgba(8, 10, 16, 0.90);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      z-index: 10;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72);
+    }
+    .kicker { font-size: 10px; letter-spacing: 1.8px; text-transform: uppercase; color: #f2b705; }
+    h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.4px; margin-top: 2px; }
+    .stats {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.72);
+      line-height: 1.45;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 8px 0;
+    }
+    .sec-title {
+      font-size: 10px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.56);
+      margin-bottom: 5px;
+    }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .btn {
+      padding: 7px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.05);
+      color: #f3f4f6;
+      font-size: 11px;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .btn:hover { border-color: #f2b705; color: #f2b705; }
+    .btn.active { background: #f2b705; border-color: #f2b705; color: #000000; font-weight: 700; }
+
+    .layer-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .layer-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: rgba(255, 255, 255, 0.88);
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0;
+    }
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.82);
+    }
+    .slider-row label { display: flex; justify-content: space-between; }
+    .slider-row input[type="range"] { width: 100%; accent-color: #f2b705; }
+
+    .hint {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      background: rgba(8, 10, 16, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 12px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.78);
+      z-index: 10;
+    }
+    .hint strong { color: #f2b705; }
+
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: #f2b705;
+      z-index: 20;
+    }
+    #loading.hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div id="loading">A carregar nuvem de pontos LiDAR 3D...</div>
+  <canvas id="c3d"></canvas>
+
+  <aside class="panel">
+    <div>
+      <div class="kicker">Visualizador 3D · Mapa LiDAR Real</div>
+      <h1 id="map-title">Pink Street · Lisboa</h1>
+    </div>
+
+    <div class="stats" id="map-stats">A ler coordenadas reais...</div>
+
+    <div>
+      <div class="sec-title">Modo de Cor</div>
+      <div class="btn-grid">
+        <button class="btn active" data-mode="rgb">Cor Real (RGB)</button>
+        <button class="btn" data-mode="class">Classificação</button>
+        <button class="btn" data-mode="height">Altura (Elevação)</button>
+        <button class="btn" data-mode="intensity">Intensidade</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title">Camadas LiDAR</div>
+      <div class="layer-list">
+        <label class="layer-item"><input type="checkbox" data-cls="6" checked><span class="dot" style="background:#f59e0b"></span>Edifícios</label>
+        <label class="layer-item"><input type="checkbox" data-cls="2" checked><span class="dot" style="background:#60a5fa"></span>Solo / Ruas</label>
+        <label class="layer-item"><input type="checkbox" data-cls="veg" checked><span class="dot" style="background:#22c55e"></span>Vegetação</label>
+        <label class="layer-item"><input type="checkbox" data-cls="1" checked><span class="dot" style="background:#ec4899"></span>Outros</label>
+      </div>
+    </div>
+
+    <div class="slider-row">
+      <label><span>Tamanho dos Pontos</span><span id="pt-sz-val">2.6</span></label>
+      <input id="pt-sz" type="range" min="1.0" max="8.0" step="0.2" value="2.6">
+    </div>
+
+    <div>
+      <div class="sec-title">Câmara</div>
+      <div class="btn-grid">
+        <button class="btn" id="cam-3d">Perspetiva 3D</button>
+        <button class="btn" id="cam-top">Vista de Topo</button>
+        <button class="btn" id="cam-street">Nível da Rua</button>
+        <label class="btn" style="cursor:pointer;">Abrir Outro CSV<input id="csv-file" type="file" accept=".csv" style="display:none;"></label>
+      </div>
+    </div>
+
+    <div class="btn-grid">
+      <a class="btn" href="../index.html?menu=1">← Menu Inicial</a>
+      <a class="btn" href="../versao-a/index.html?autostart=1">Entrar no Jogo</a>
+    </div>
+  </aside>
+
+  <div class="hint">
+    <strong>Arrastar Esq.</strong> Rodar · <strong>Arrastar Dir.</strong> Mover · <strong>Roda</strong> Zoom · <strong>WASD</strong> Voar
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script>
+    (() => {
+      const canvas = document.getElementById("c3d");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x07090f);
+
+      const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.2, 4000);
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.maxDistance = 1600;
+
+      const grid = new THREE.GridHelper(800, 40, 0x2a3142, 0x151924);
+      grid.position.y = -0.2;
+      scene.add(grid);
+
+      let rawPoints = [];
+      let cloudMesh = null;
+      let colorMode = "rgb";
+      let bounds = { spanX: 100, spanZ: 100, minH: 0, maxH: 50 };
+      const visibleLayers = { "6": true, "2": true, "veg": true, "1": true };
+      const keys = {};
+
+      function heightColor(t) {
+        const c = new THREE.Color();
+        c.setHSL((1 - Math.max(0, Math.min(1, t))) * 0.66, 0.92, 0.56);
+        return c;
+      }
+
+      function classColor(cls) {
+        if (cls === 6) return [0.96, 0.66, 0.14];
+        if (cls === 2) return [0.38, 0.66, 0.98];
+        if (cls === 3 || cls === 4 || cls === 5) return [0.16, 0.80, 0.42];
+        return [0.92, 0.30, 0.62];
+      }
+
+      function layerKeyFor(cls) {
+        if (cls === 6) return "6";
+        if (cls === 2) return "2";
+        if (cls === 3 || cls === 4 || cls === 5) return "veg";
+        return "1";
+      }
+
+      function parseCSV(text, fileName) {
+        const lines = text.split(/\r?\n/);
+        const pts = [];
+        let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9;
+        const counts = { bld: 0, gnd: 0, veg: 0, oth: 0 };
+
+        for (let i = 1; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (!line) continue;
+          const p = line.split(",");
+          if (p.length < 11) continue;
+          const wx = parseFloat(p[3]);
+          const wy = parseFloat(p[4]);
+          const wz = parseFloat(p[5]);
+          if (!isFinite(wx) || !isFinite(wy) || !isFinite(wz)) continue;
+          const r = (parseInt(p[6], 10) || 180) / 255;
+          const g = (parseInt(p[7], 10) || 180) / 255;
+          const b = (parseInt(p[8], 10) || 180) / 255;
+          const cls = parseInt(p[9], 10) || 1;
+          const inten = Math.max(0, Math.min(1, (parseFloat(p[10]) || 100) / 255));
+          if (wx < minX) minX = wx; if (wx > maxX) maxX = wx;
+          if (wy < minY) minY = wy; if (wy > maxY) maxY = wy;
+          if (wz < minZ) minZ = wz; if (wz > maxZ) maxZ = wz;
+          if (cls === 6) counts.bld++;
+          else if (cls === 2) counts.gnd++;
+          else if (cls === 3 || cls === 4 || cls === 5) counts.veg++;
+          else counts.oth++;
+          pts.push({ wx, wy, wz, r, g, b, cls, inten });
+        }
+
+        const cx = (minX + maxX) * 0.5;
+        const cy = (minY + maxY) * 0.5;
+        rawPoints = pts.map(pt => ({
+          x: pt.wx - cx,
+          y: pt.wz - minZ,
+          z: -(pt.wy - cy), // Norte em -Z (Three.js padrão)
+          r: pt.r, g: pt.g, b: pt.b, cls: pt.cls, inten: pt.inten,
+          rawH: pt.wz
+        }));
+
+        bounds = {
+          spanX: maxX - minX,
+          spanZ: maxY - minY,
+          minH: minZ,
+          maxH: maxZ
+        };
+
+        document.getElementById("map-title").textContent = fileName || "Pink Street · Lisboa";
+        document.getElementById("map-stats").innerHTML =
+          `<strong>${rawPoints.length.toLocaleString("pt-PT")}</strong> pontos 3D LiDAR<br>` +
+          `Área real: <strong>${Math.round(bounds.spanX)} m × ${Math.round(bounds.spanZ)} m</strong> · Alt: <strong>${bounds.minH.toFixed(1)}–${bounds.maxH.toFixed(1)} m</strong><br>` +
+          `Edifícios: ${counts.bld.toLocaleString("pt-PT")} · Solo: ${counts.gnd.toLocaleString("pt-PT")} · Árvores: ${counts.veg.toLocaleString("pt-PT")}`;
+
+        rebuildCloud();
+        setCameraPreset("3d");
+        document.getElementById("loading").classList.add("hidden");
+      }
+
+      function rebuildCloud() {
+        if (cloudMesh) {
+          scene.remove(cloudMesh);
+          cloudMesh.geometry.dispose();
+          cloudMesh.material.dispose();
+          cloudMesh = null;
+        }
+        const filtered = rawPoints.filter(p => visibleLayers[layerKeyFor(p.cls)]);
+        const positions = new Float32Array(filtered.length * 3);
+        const colors = new Float32Array(filtered.length * 3);
+        const hSpan = Math.max(0.1, bounds.maxH - bounds.minH);
+
+        for (let i = 0; i < filtered.length; i++) {
+          const p = filtered[i];
+          positions[i * 3]     = p.x;
+          positions[i * 3 + 1] = p.y;
+          positions[i * 3 + 2] = p.z;
+
+          if (colorMode === "rgb") {
+            colors[i * 3] = p.r; colors[i * 3 + 1] = p.g; colors[i * 3 + 2] = p.b;
+          } else if (colorMode === "class") {
+            const c = classColor(p.cls);
+            colors[i * 3] = c[0]; colors[i * 3 + 1] = c[1]; colors[i * 3 + 2] = c[2];
+          } else if (colorMode === "height") {
+            const c = heightColor((p.rawH - bounds.minH) / hSpan);
+            colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+          } else {
+            const v = 0.2 + p.inten * 0.8;
+            colors[i * 3] = v; colors[i * 3 + 1] = v; colors[i * 3 + 2] = v;
+          }
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+        const ptSize = parseFloat(document.getElementById("pt-sz").value) || 2.6;
+        const mat = new THREE.PointsMaterial({
+          size: ptSize,
+          sizeAttenuation: true,
+          vertexColors: true
+        });
+        cloudMesh = new THREE.Points(geo, mat);
+        scene.add(cloudMesh);
+      }
+
+      function setCameraPreset(preset) {
+        const span = Math.max(bounds.spanX, bounds.spanZ, 120);
+        if (preset === "top") {
+          camera.position.set(0, span * 0.92, 0.1);
+          controls.target.set(0, 8, 0);
+        } else if (preset === "street") {
+          camera.position.set(80, 14, 70);
+          controls.target.set(0, 10, 0);
+        } else {
+          camera.position.set(span * 0.42, span * 0.34, span * 0.46);
+          controls.target.set(0, 10, 0);
+        }
+        controls.update();
+      }
+
+      document.querySelectorAll("[data-mode]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-mode]").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          colorMode = btn.dataset.mode;
+          rebuildCloud();
+        });
+      });
+
+      document.querySelectorAll("[data-cls]").forEach(chk => {
+        chk.addEventListener("change", () => {
+          visibleLayers[chk.dataset.cls] = chk.checked;
+          rebuildCloud();
+        });
+      });
+
+      document.getElementById("pt-sz").addEventListener("input", (e) => {
+        const v = parseFloat(e.target.value);
+        document.getElementById("pt-sz-val").textContent = v.toFixed(1);
+        if (cloudMesh) cloudMesh.material.size = v;
+      });
+
+      document.getElementById("cam-3d").addEventListener("click", () => setCameraPreset("3d"));
+      document.getElementById("cam-top").addEventListener("click", () => setCameraPreset("top"));
+      document.getElementById("cam-street").addEventListener("click", () => setCameraPreset("street"));
+
+      document.getElementById("csv-file").addEventListener("change", (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => parseCSV(String(r.result || ""), f.name);
+        r.readAsText(f);
+      });
+
+      window.addEventListener("keydown", e => { keys[e.code] = true; });
+      window.addEventListener("keyup", e => { keys[e.code] = false; });
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      let lastTs = performance.now();
+      function animate(now = performance.now()) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+
+        const spd = (keys.ShiftLeft || keys.ShiftRight) ? 160 : 65;
+        const fwd = new THREE.Vector3();
+        camera.getWorldDirection(fwd);
+        const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+        const move = new THREE.Vector3();
+        if (keys.KeyW || keys.ArrowUp) move.add(fwd);
+        if (keys.KeyS || keys.ArrowDown) move.sub(fwd);
+        if (keys.KeyD || keys.ArrowRight) move.add(right);
+        if (keys.KeyA || keys.ArrowLeft) move.sub(right);
+        if (move.lengthSq() > 0) {
+          move.normalize().multiplyScalar(spd * dt);
+          camera.position.add(move);
+          controls.target.add(move);
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      fetch("../assets/maps/pink_street_lidar.csv")
+        .then(res => res.text())
+        .then(txt => parseCSV(txt, "Pink Street · Lisboa (LiDAR)"))
+        .catch(err => {
+          document.getElementById("loading").textContent = "Erro ao carregar CSV: " + err;
+        });
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
