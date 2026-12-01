@@ -674,7 +674,7 @@
     addCollider(-10.5, 10.5, 61.5, 82.5, 0, 18);
 
     const marbleStone = makePBR(PBR_BASE + "Marble001_Color.jpg", PBR_BASE + "Marble001_Normal.jpg", 2, 4, { color: 0xe6e0d4, roughness: 0.55 });
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.7, 8.8, 16), marbleStone);
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 2.02, 6.6, 16), marbleStone);
     ped.position.set(0, 5.55, 72); scene.add(ped);
     const rotLight = new THREE.PointLight(0xffb45c, 2.4, 52);
     rotLight.position.set(0, 10.5, 72); scene.add(rotLight);
@@ -789,7 +789,7 @@
     // 1. TASCA DE FADO «A TASCA DO BAIRRO» — BAIRRO ALTO (x = -54, z = 562, y = 8.0m — Interior Visitável!)
     const YBA = 8.0;
     makeBox(15.6, 0.20, 13.6, floorWood, -54, YBA + 0.10, 562, false);
-    makeBox(16.2, 0.32, 14.2, extMatBA, -54, YBA + 4.26, 562, false, null, true);
+    makeBox(16.2, 0.32, 14.2, woodDark, -54, YBA + 4.26, 562, false, null, true);
     makeBox(16.2, 9.4, 14.2, extMatBA, -54, YBA + 9.14, 562, false, "Prédio Tasca do Bairro");
     makeBox(15.6, 4.0, 0.35, azulejo, -54, YBA + 2.1, 555.1, true, null, true);
     makeBox(0.35, 4.0, 13.8, azulejo, -61.8, YBA + 2.1, 562, true, null, true);

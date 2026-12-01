@@ -19,33 +19,40 @@ window.LisboaDetails = (() => {
   let pinkClubDancers = [];
   let trafficLightGroups = [];
 
-  // Gera placa/letreiro iluminado de alta qualidade com nome real do estabelecimento
-  function makeVenueSignTexture(THREE, name, subtitle, bgHex, accentHex, textHex = "#fff8eb") {
+  // Gera placa/letreiro iluminado de alta qualidade com proporção exata ao plano 3D (ZERO esticamento!)
+  function makeVenueSignTexture(THREE, name, subtitle, bgHex, accentHex, textHex = "#fff8eb", aspect = 3.6) {
+    const ch = 160;
+    const cw = Math.max(384, Math.min(1024, Math.round(ch * aspect)));
     const cv = document.createElement("canvas");
-    cv.width = 512; cv.height = 144;
+    cv.width = cw; cv.height = ch;
     const ctx = cv.getContext("2d");
     ctx.fillStyle = bgHex;
-    ctx.fillRect(0, 0, 512, 144);
+    ctx.fillRect(0, 0, cw, ch);
     ctx.strokeStyle = accentHex;
     ctx.lineWidth = 8;
-    ctx.strokeRect(8, 8, 496, 128);
+    ctx.strokeRect(8, 8, cw - 16, ch - 16);
     ctx.strokeStyle = "rgba(255,255,255,0.22)";
     ctx.lineWidth = 2;
-    ctx.strokeRect(18, 18, 476, 108);
+    ctx.strokeRect(18, 18, cw - 36, ch - 36);
     ctx.fillStyle = textHex;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const clean = String(name || "Lisboa").slice(0, 24);
-    const fontSize = clean.length > 16 ? 34 : 42;
+    const clean = String(name || "Lisboa").slice(0, 26);
+    const maxW = cw - 68;
+    let fontSize = 54;
     ctx.font = `700 ${fontSize}px Georgia, "Times New Roman", serif`;
+    while (ctx.measureText(clean).width > maxW && fontSize > 24) {
+      fontSize -= 2;
+      ctx.font = `700 ${fontSize}px Georgia, "Times New Roman", serif`;
+    }
     ctx.shadowColor = accentHex;
     ctx.shadowBlur = 10;
-    ctx.fillText(clean, 256, subtitle ? 56 : 72);
+    ctx.fillText(clean, cw / 2, subtitle ? ch * 0.40 : ch * 0.50);
     if (subtitle) {
       ctx.shadowBlur = 0;
       ctx.fillStyle = accentHex;
-      ctx.font = '600 20px Helvetica, Arial, sans-serif';
-      ctx.fillText(subtitle.toUpperCase(), 256, 104);
+      ctx.font = '600 22px Helvetica, Arial, sans-serif';
+      ctx.fillText(subtitle.toUpperCase(), cw / 2, ch * 0.74);
     }
     const tex = new THREE.CanvasTexture(cv);
     tex.encoding = THREE.sRGBEncoding;
@@ -111,52 +118,50 @@ window.LisboaDetails = (() => {
         const yaw = Math.atan2(nx, nz);
         const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
 
-        // Soco de pedra no rés-do-chão + friso do 1.º piso + cornija no topo + beirado terracota
-        pushM(stoneTrims, mx + nx * 0.08, gy + 0.36, mz + nz * 0.08, len + 0.12, 0.72, 0.18, yaw);
-        if (h > 6.5) pushM(stoneTrims, mx + nx * 0.10, gy + 3.45, mz + nz * 0.10, len + 0.14, 0.16, 0.22, yaw);
-        pushM(stoneTrims, mx + nx * 0.14, gy + h - 0.12, mz + nz * 0.14, len + 0.22, 0.26, 0.34, yaw);
-        pushM(roofEaves, mx + nx * 0.22, gy + h + 0.14, mz + nz * 0.22, len + 0.32, 0.18, 0.72, yaw, 0.22);
+        // Soco de pedra no rés-do-chão + friso elegante do 1.º piso (3.96m, SEM sobressair nas esquinas!) + cornija + beirado terracota
+        const trimLen = Math.max(0.5, len - 0.08);
+        pushM(stoneTrims, mx + nx * 0.05, gy + 0.32, mz + nz * 0.05, trimLen, 0.64, 0.12, yaw);
+        if (h > 7.2) pushM(stoneTrims, mx + nx * 0.06, gy + 3.96, mz + nz * 0.06, trimLen, 0.14, 0.14, yaw);
+        pushM(stoneTrims, mx + nx * 0.10, gy + h - 0.12, mz + nz * 0.10, trimLen, 0.24, 0.26, yaw);
+        pushM(roofEaves, mx + nx * 0.20, gy + h + 0.14, mz + nz * 0.20, len + 0.14, 0.18, 0.68, yaw, 0.22);
 
         // Porta de madeira tradicional lisboeta na frente de arestas médias/longas
         if (len >= 5.0 && ((bi + ei) % 2 === 0)) {
-          pushM(woodDoors, mx + nx * 0.08, gy + 1.22, mz + nz * 0.08, 1.32, 2.38, 0.14, yaw);
-          pushM(stoneTrims, mx + nx * 0.12, gy + 2.48, mz + nz * 0.12, 1.62, 0.18, 0.22, yaw); // verga de pedra
+          pushM(woodDoors, mx + nx * 0.06, gy + 1.20, mz + nz * 0.06, 1.32, 2.36, 0.12, yaw);
+          pushM(stoneTrims, mx + nx * 0.09, gy + 2.44, mz + nz * 0.09, 1.56, 0.16, 0.16, yaw); // verga de pedra
         }
 
-        // Varandas 3D lisboetas em ferro forjado com escoras diagonais apoiadas na fachada!
-        if (floors >= 2 && len >= 5.2 && ((bi * 3 + ei) % (isDense ? 2 : 3) === 0)) {
+        // Varandas 3D lisboetas em ferro forjado a partir de y = +4.12m (80cm acima dos letreiros de bares — ZERO sobreposição!)
+        const hasBalcony = (floors >= 2 && len >= 5.2 && ((bi * 3 + ei) % (isDense ? 2 : 3) === 0));
+        if (hasBalcony) {
           const balcCols = Math.min(3, Math.floor(len / 5.4));
           for (let c = 0; c < balcCols; c++) {
             const frac = (c + 0.5) / balcCols;
             const cx = ax + dx * frac, cz = az + dz * frac;
-            for (let fl = 1; fl <= Math.min(2, floors - 1); fl++) {
-              const fy = gy + fl * 3.35 + 0.25;
-              if (fy + 1.5 > gy + h) continue;
-              const bw = 2.05, bd = 0.78;
-              // Laje de pedra da varanda
-              pushM(balconySlabs, cx + nx * (bd * 0.5), fy, cz + nz * (bd * 0.5), bw, 0.14, bd, yaw);
-              // Corrimão frontal + laterais + 3 prumos verticais em ferro forjado
-              pushM(ironPieces, cx + nx * (bd - 0.05), fy + 0.96, cz + nz * (bd - 0.05), bw, 0.06, 0.06, yaw);
-              pushM(ironPieces, cx + nx * (bd - 0.05), fy + 0.52, cz + nz * (bd - 0.05), bw, 0.04, 0.04, yaw);
+            for (let fl = 0; fl < Math.min(2, floors - 1); fl++) {
+              const fy = gy + 4.12 + fl * 3.25;
+              if (fy + 1.4 > gy + h) continue;
+              const bw = 1.98, bd = 0.72;
+              pushM(balconySlabs, cx + nx * (bd * 0.5), fy, cz + nz * (bd * 0.5), bw, 0.13, bd, yaw);
+              pushM(ironPieces, cx + nx * (bd - 0.05), fy + 0.94, cz + nz * (bd - 0.05), bw, 0.055, 0.055, yaw);
+              pushM(ironPieces, cx + nx * (bd - 0.05), fy + 0.50, cz + nz * (bd - 0.05), bw, 0.038, 0.038, yaw);
               for (const side of [-1, 1]) {
                 const sx = cx + tx * (side * (bw * 0.48)), sz = cz + tz * (side * (bw * 0.48));
-                pushM(ironPieces, sx + nx * (bd * 0.5), fy + 0.96, sz + nz * (bd * 0.5), 0.06, 0.06, bd, yaw);
-                pushM(ironPieces, sx + nx * (bd - 0.05), fy + 0.50, sz + nz * (bd - 0.05), 0.05, 0.92, 0.05, yaw);
-                // Mísula/escora diagonal apoiada na fachada (como em revisao-pink-street.png!)
-                pushM(ironPieces, sx + nx * (bd * 0.36), fy - 0.32, sz + nz * (bd * 0.36), 0.07, 0.07, 0.82, yaw, -0.68);
+                pushM(ironPieces, sx + nx * (bd * 0.5), fy + 0.94, sz + nz * (bd * 0.5), 0.055, 0.055, bd, yaw);
+                pushM(ironPieces, sx + nx * (bd - 0.05), fy + 0.48, sz + nz * (bd - 0.05), 0.048, 0.90, 0.048, yaw);
+                pushM(ironPieces, sx + nx * (bd * 0.34), fy - 0.28, sz + nz * (bd * 0.34), 0.06, 0.06, 0.72, yaw, -0.68);
               }
-              // Prumo central da grade
-              pushM(ironPieces, cx + nx * (bd - 0.05), fy + 0.50, cz + nz * (bd - 0.05), 0.045, 0.92, 0.045, yaw);
+              pushM(ironPieces, cx + nx * (bd - 0.05), fy + 0.48, cz + nz * (bd - 0.05), 0.042, 0.90, 0.042, yaw);
             }
           }
         }
 
-        // Lanternas/candeeiros de consola presos às fachadas (típicos do Bairro Alto e Pink Street!)
-        if (isDense && len >= 6.5 && ((bi + ei) % 3 === 0)) {
-          const ly = gy + 4.35;
-          pushM(ironPieces, mx + nx * 0.38, ly, mz + nz * 0.38, 0.07, 0.07, 0.78, yaw);
-          pushM(ironPieces, mx + nx * 0.25, ly - 0.22, mz + nz * 0.25, 0.06, 0.06, 0.56, yaw, -0.72);
-          pushM(wallLampBulbs, mx + nx * 0.74, ly - 0.16, mz + nz * 0.74, 0.22, 0.32, 0.22, yaw);
+        // Lanternas de consola presas à fachada (só nas arestas sem varanda no centro -> ZERO sobreposição!)
+        if (isDense && !hasBalcony && len >= 5.5 && ((bi + ei) % 2 === 0)) {
+          const ly = gy + 4.45;
+          pushM(ironPieces, mx + nx * 0.35, ly, mz + nz * 0.35, 0.065, 0.065, 0.72, yaw);
+          pushM(ironPieces, mx + nx * 0.24, ly - 0.20, mz + nz * 0.24, 0.055, 0.055, 0.52, yaw, -0.72);
+          pushM(wallLampBulbs, mx + nx * 0.68, ly - 0.16, mz + nz * 0.68, 0.22, 0.32, 0.22, yaw);
         }
       }
     }
@@ -257,11 +262,17 @@ window.LisboaDetails = (() => {
     kWin.position.set(69.5, YBA + 1.78, 560.5); scene.add(kWin);
     addCollider(67.5, 71.5, 558.5, 562.5, YBA, YBA + 4);
 
-    // Toldo com suportes e letreiro legível na Tasca de Fado (x = -54, z = 569, y = 8m)
-    const fadoTex = makeVenueSignTexture(THREE, "A Tasca do Bairro", "Casa de Fado · Bairro Alto", "#23120e", "#f59e0b");
+    // Toldo com suportes e letreiro legível proporcional na Tasca de Fado (x = -54, z = 569, y = 8m)
+    const fadoTex = makeVenueSignTexture(THREE, "A Tasca do Bairro", "Casa de Fado · Bairro Alto", "#23120e", "#f59e0b", "#fff8eb", 5.0 / 1.15);
     const fadoSign = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 1.15), new THREE.MeshStandardMaterial({ map: fadoTex, emissiveMap: fadoTex, emissive: new THREE.Color(0xffc978), emissiveIntensity: 0.52 }));
     fadoSign.position.set(-54, YBA + 3.85, 569.36); scene.add(fadoSign);
     makeBox(5.4, 0.12, 1.25, awningMat, -54, YBA + 3.12, 569.55, false);
+    // 2 candeeiros pendentes quentes de taberna no teto interior de madeira da Tasca
+    [-57.2, -50.8].forEach(lx => {
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 6), ironMat); cord.position.set(lx, YBA + 3.65, 562.5); scene.add(cord);
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.24, 10), new THREE.MeshStandardMaterial({ color: 0x3b2316, emissive: 0xffa84c, emissiveIntensity: 0.75 }));
+      shade.position.set(lx, YBA + 3.15, 562.5); scene.add(shade);
+    });
     // Pormenor interior da Tasca de Fado: toalhas vermelhas, cadeiras, prateleira de garrafas, palco & guitarra portuguesa!
     const clothRed = new THREE.MeshStandardMaterial({ color: 0x8c1c24, roughness: 0.9 });
     [-58.0, -54.0, -50.0].forEach(mx => {
@@ -291,23 +302,23 @@ window.LisboaDetails = (() => {
     const woodMat = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 2, 1, { color: 0x6b4428, roughness: 0.65 });
     const kioskGreen = new THREE.MeshStandardMaterial({ color: 0x1c4a3a, roughness: 0.52, metalness: 0.28 });
 
-    // 1. Monumento ao Duque de Saldanha esculpido em detalhe (degraus octogonais + pedestal moldurado + estátua + 2 uplights!)
+    // 1. Monumento ao Duque de Saldanha esculpido com proporções clássicas nobres (visível da rotunda e avenida!)
     const rz = 72;
-    const step1 = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 5.8, 0.36, 8), marbleMat); step1.position.set(0, 0.54, rz); scene.add(step1);
-    const step2 = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.7, 0.36, 8), marbleMat); step2.position.set(0, 0.90, rz); scene.add(step2);
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.4, 4.6), marbleMat); plinth.position.set(0, 1.78, rz); scene.add(plinth);
-    const plaque = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.75, 4.72), bronzeMat); plaque.position.set(0, 1.85, rz); scene.add(plaque);
-    const capitel = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 2.5, 0.65, 16), marbleMat); capitel.position.set(0, 10.05, rz); scene.add(capitel);
-    // Estátua esculpida do Marechal Duque de Saldanha (torso + capa + cabeça + braço erguido com espada)
+    const step1 = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.6, 0.34, 8), marbleMat); step1.position.set(0, 0.52, rz); scene.add(step1);
+    const step2 = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.5, 0.34, 8), marbleMat); step2.position.set(0, 0.86, rz); scene.add(step2);
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(4.0, 1.55, 4.0), marbleMat); plinth.position.set(0, 1.80, rz); scene.add(plinth);
+    const plaque = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.72, 4.12), bronzeMat); plaque.position.set(0, 1.85, rz); scene.add(plaque);
+    const capitel = new THREE.Mesh(new THREE.CylinderGeometry(2.12, 1.68, 0.52, 16), marbleMat); capitel.position.set(0, 8.95, rz); scene.add(capitel);
+    // Estátua esculpida do Marechal Duque de Saldanha (bem visível no topo em y = 9.2..13.2m!)
     const stGroup = new THREE.Group();
-    stGroup.position.set(0, 10.4, rz);
-    const stBase = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 0.6, 12), bronzeMat); stBase.position.y = 0.3; stGroup.add(stBase);
-    const stTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.68, 2.6, 10), bronzeMat); stTorso.position.y = 1.9; stGroup.add(stTorso);
-    const stHead = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 10), bronzeMat); stHead.position.y = 3.55; stGroup.add(stHead);
-    const stArm = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 1.35, 8), bronzeMat);
-    stArm.position.set(0.55, 2.95, 0.35); stArm.rotation.z = -0.65; stArm.rotation.x = 0.45; stGroup.add(stArm);
-    const stSword = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.65, 0.10), bronzeMat);
-    stSword.position.set(1.05, 3.65, 0.65); stSword.rotation.z = -0.42; stGroup.add(stSword);
+    stGroup.position.set(0, 9.22, rz);
+    const stBase = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 0.52, 12), bronzeMat); stBase.position.y = 0.26; stGroup.add(stBase);
+    const stTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.65, 2.35, 10), bronzeMat); stTorso.position.y = 1.65; stGroup.add(stTorso);
+    const stHead = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 10), bronzeMat); stHead.position.y = 3.18; stGroup.add(stHead);
+    const stArm = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 1.25, 8), bronzeMat);
+    stArm.position.set(0.52, 2.62, 0.32); stArm.rotation.z = -0.65; stArm.rotation.x = 0.45; stGroup.add(stArm);
+    const stSword = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.55, 0.10), bronzeMat);
+    stSword.position.set(1.00, 3.28, 0.62); stSword.rotation.z = -0.42; stGroup.add(stSword);
     scene.add(stGroup);
 
     // 4 Candeeiros duplos em T clássicos da Praça Duque de Saldanha (como em revisao-saldanha.png!) + 2 projetores de chão
@@ -442,8 +453,8 @@ window.LisboaDetails = (() => {
     makeBox(1.25, 0.76, 0.85, woodDark, -26.4, Y0 + 0.42, 15.2, true);
     [-0.78, 0.78].forEach(dz => makeBox(0.42, 0.46, 0.42, woodDark, -26.4, Y0 + 0.25, 15.2 + dz, false));
 
-    // B. BAR «MUSIC BOX» (Missão 1): Bancos altos no balcão + garrafeira iluminada + mesas/cadeiras + letreiro real!
-    const mbTex = makeVenueSignTexture(THREE, "MUSIC BOX", "Bar · Esplanada · Saldanha", "#24110b", "#ff6b35");
+    // B. BAR «MUSIC BOX» (Missão 1): Bancos altos no balcão + garrafeira iluminada + mesas/cadeiras + letreiro real proporcional!
+    const mbTex = makeVenueSignTexture(THREE, "MUSIC BOX", "Bar · Esplanada · Saldanha", "#24110b", "#ff6b35", "#fff8eb", 5.1 / 0.95);
     const mbSign = new THREE.Mesh(new THREE.PlaneGeometry(5.1, 0.95), new THREE.MeshStandardMaterial({ map: mbTex, emissiveMap: mbTex, emissive: new THREE.Color(0xff9c66), emissiveIntensity: 0.62 }));
     mbSign.position.set(21.70, 3.85, -17.0); mbSign.rotation.y = -Math.PI / 2; scene.add(mbSign);
     // 6 bancos altos em frente ao balcão de 8.5m
@@ -475,13 +486,13 @@ window.LisboaDetails = (() => {
       { name: "Taberna da República", sub: "Petiscos · Cerveja", x: -22.65, z: -34, ry: Math.PI / 2, bg: "#0d1c29", ac: "#38bdf8" },
       { name: "Bar do Arco", sub: "Noite · Saldanha", x: 21.70, z: -62, ry: -Math.PI / 2, bg: "#0c2216", ac: "#2ed573" }
     ].forEach(b => {
-      const tex = makeVenueSignTexture(THREE, b.name, b.sub, b.bg, b.ac);
+      const tex = makeVenueSignTexture(THREE, b.name, b.sub, b.bg, b.ac, "#fff8eb", 4.4 / 0.85);
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.85), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new THREE.Color(b.ac), emissiveIntensity: 0.55 }));
       pl.position.set(b.x, 3.6, b.z); pl.rotation.y = b.ry; scene.add(pl);
     });
 
-    // C. DISCOTECA «ELECUENTE» (Missão 2): Letreiro real + colunas de som gigantes + pratos DJ + bar néon púrpura!
-    const elTex = makeVenueSignTexture(THREE, "ELECUENTE", "Club · Música Ao Vivo", "#1a0b26", "#c850ff");
+    // C. DISCOTECA «ELECUENTE» (Missão 2): Letreiro real proporcional + colunas de som gigantes + pratos DJ + bar néon púrpura!
+    const elTex = makeVenueSignTexture(THREE, "ELECUENTE", "Club · Música Ao Vivo", "#1a0b26", "#c850ff", "#fff8eb", 6.3 / 1.05);
     const elSign = new THREE.Mesh(new THREE.PlaneGeometry(6.3, 1.05), new THREE.MeshStandardMaterial({ map: elTex, emissiveMap: elTex, emissive: new THREE.Color(0xc850ff), emissiveIntensity: 0.72 }));
     elSign.position.set(-21.68, 4.2, -63.0); elSign.rotation.y = Math.PI / 2; scene.add(elSign);
     // 2 torres de colunas PA gigantes a flanquear o palco DJ
@@ -516,8 +527,8 @@ window.LisboaDetails = (() => {
       hd.position.set(hx, 2.55, hz); scene.add(hd);
     });
 
-    // E. CLUBE PINK STREET (Cais do Sodré, x = 37, z = 906): Letreiro legível + pista axadrezada + colunas PA + pratos DJ!
-    const psTex = makeVenueSignTexture(THREE, "CLUBE PINK STREET", "DJ Ao Vivo · Cais do Sodré", "#210c1c", "#ec4899");
+    // E. CLUBE PINK STREET (Cais do Sodré, x = 37, z = 906): Letreiro legível proporcional + pista axadrezada + colunas PA + pratos DJ!
+    const psTex = makeVenueSignTexture(THREE, "CLUBE PINK STREET", "DJ Ao Vivo · Cais do Sodré", "#210c1c", "#ec4899", "#fff8eb", 6.7 / 1.05);
     const psSign = new THREE.Mesh(new THREE.PlaneGeometry(6.7, 1.05), new THREE.MeshStandardMaterial({ map: psTex, emissiveMap: psTex, emissive: new THREE.Color(0xec4899), emissiveIntensity: 0.78 }));
     psSign.position.set(37.0, 4.15, 896.02); psSign.rotation.y = Math.PI; scene.add(psSign);
     // Pista axadrezada luminosa no Clube Pink Street
@@ -616,17 +627,17 @@ window.LisboaDetails = (() => {
       const gy = getTerrainBaseNoBridge(v.z);
       const isPS = v.d === "pink_street";
       const vg = new THREE.Group();
-      // Suportes metálicos inclinados ligando o toldo à fachada (NUNCA a flutuar!)
+      // Suportes metálicos + toldo em 2.84m + letreiro legível em 3.24m (85cm LIVRES abaixo das varandas 3D!)
       [-1.05, 1.05].forEach(sx => {
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.85), ironMat);
-        arm.position.set(sx, 2.98, 0.28); arm.rotation.x = 0.35; vg.add(arm);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.72), ironMat);
+        arm.position.set(sx, 2.68, 0.24); arm.rotation.x = 0.32; vg.add(arm);
       });
-      const awn = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.08, 0.78), isPS ? awningPS : awningBA);
-      awn.position.set(0, 3.16, 0.32); awn.rotation.x = 0.22; vg.add(awn);
-      // Letreiro legível com o nome real do bar!
-      const tex = makeVenueSignTexture(THREE, name, isPS ? "Pink Street" : "Bairro Alto", isPS ? "#240d1d" : "#22140d", isPS ? "#ec4899" : "#f59e0b");
-      const board = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.56, 0.10), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new THREE.Color(isPS ? 0xf472b6 : 0xffbe6b), emissiveIntensity: 0.55 }));
-      board.position.set(0, 3.60, 0.06); vg.add(board);
+      const awn = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.07, 0.68), isPS ? awningPS : awningBA);
+      awn.position.set(0, 2.84, 0.28); awn.rotation.x = 0.20; vg.add(awn);
+      // Letreiro legível proporcional com o nome real do bar!
+      const tex = makeVenueSignTexture(THREE, name, isPS ? "Pink Street" : "Bairro Alto", isPS ? "#240d1d" : "#22140d", isPS ? "#ec4899" : "#f59e0b", "#fff8eb", 2.40 / 0.56);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(2.40, 0.56, 0.10), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new THREE.Color(isPS ? 0xf472b6 : 0xffbe6b), emissiveIntensity: 0.55 }));
+      board.position.set(0, 3.24, 0.06); vg.add(board);
       vg.position.set(v.x, gy, v.z);
       vg.rotation.y = v.y || 0;
       scene.add(vg);
