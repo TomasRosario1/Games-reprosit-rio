@@ -382,23 +382,18 @@
 
   // ---------- CÉU NOTURNO DE LISBOA + ZONA RIBEIRINHA DA PINK STREET & CAIS DO SODRÉ ----------
   function buildSkyAndPinkStreetBase() {
-    // Cúpula celeste noturna de Lisboa com brilho quente de vapor de sódio e reflexo rosa no horizonte
+    // Cúpula celeste noturna de Lisboa (degradê suave sem quadrados desfocados + campo real THREE.Points de estrelas!)
     const skyCanvas = document.createElement("canvas");
     skyCanvas.width = 512; skyCanvas.height = 256;
     const sc = skyCanvas.getContext("2d");
     const sg = sc.createLinearGradient(0, 0, 0, 256);
     sg.addColorStop(0.0, "#050814");
-    sg.addColorStop(0.45, "#0d1328");
-    sg.addColorStop(0.72, "#20172b");
-    sg.addColorStop(0.88, "#381d26");
-    sg.addColorStop(1.0, "#120d14");
+    sg.addColorStop(0.45, "#0d142b");
+    sg.addColorStop(0.72, "#1d182d");
+    sg.addColorStop(0.88, "#341d26");
+    sg.addColorStop(1.0, "#100c14");
     sc.fillStyle = sg;
     sc.fillRect(0, 0, 512, 256);
-    for (let i = 0; i < 340; i++) {
-      const sx = Math.random() * 512, sy = Math.random() * 145;
-      sc.fillStyle = `rgba(255,248,235,${(0.25 + Math.random() * 0.7).toFixed(2)})`;
-      sc.fillRect(sx, sy, Math.random() > 0.85 ? 2 : 1, Math.random() > 0.85 ? 2 : 1);
-    }
     const skyTex = new THREE.CanvasTexture(skyCanvas);
     skyTex.encoding = THREE.sRGBEncoding;
     const skyDome = new THREE.Mesh(
@@ -408,22 +403,38 @@
     skyDome.position.set(0, 0, 20);
     scene.add(skyDome);
 
+    // 420 Estrelas pontuais nítidas (ZERO quadrados brancos esborratados!)
+    const starCoords = new Float32Array(420 * 3);
+    for (let i = 0; i < 420; i++) {
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(0.18 + Math.random() * 0.82);
+      const r = 1120;
+      starCoords[i * 3]     = r * Math.sin(ph) * Math.cos(th);
+      starCoords[i * 3 + 1] = r * Math.cos(ph);
+      starCoords[i * 3 + 2] = 20 + r * Math.sin(ph) * Math.sin(th);
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute("position", new THREE.BufferAttribute(starCoords, 3));
+    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfff6e5, size: 2.2, sizeAttenuation: false, fog: false })));
+
     // Lua luminosa sobre o Tejo
     const moon = new THREE.Mesh(
       new THREE.SphereGeometry(14, 16, 16),
       new THREE.MeshBasicMaterial({ color: 0xfff1d6, fog: false })
     );
-    moon.position.set(260, 270, 420);
+    moon.position.set(220, 240, 440);
     scene.add(moon);
 
-    // Estuário do Tejo a Sul do Cais do Sodré
+    // Estuário do Tejo a Sul do Cais do Sodré com brilho noturno azul-prata legível
     const waterGeo = new THREE.PlaneGeometry(3200, 3200, 24, 24);
     waterGeo.rotateX(-Math.PI / 2);
     const waterMat = makePBR(PBR_BASE + "P1140080E_Water.jpg", null, 110, 110, {
-      color: 0x132b45,
-      roughness: 0.20,
-      metalness: 0.70
+      color: 0x1d456f,
+      roughness: 0.22,
+      metalness: 0.58
     });
+    waterMat.emissive = new THREE.Color(0x0d2644);
+    waterMat.emissiveIntensity = 0.55;
     waterMesh = new THREE.Mesh(waterGeo, waterMat);
     waterMesh.position.set(0, -2.2, 520);
     scene.add(waterMesh);
@@ -448,7 +459,7 @@
       SL.addReservedFootprint(-35.5, 168, -48.5, -37.5, "Rua de Sao Paulo Este");
       SL.addReservedFootprint(-168, -57.0, -48.5, -37.5, "Rua de Sao Paulo Oeste");
       SL.addReservedFootprint(-35.5, -26.5, -48.0, -10.0, "Travessa de Sao Paulo");
-      SL.addReservedFootprint(-21.5, -8.5, 6.0, 82.0, "Travessa do Corpo Santo");
+      SL.addReservedFootprint(-21.0, -9.8, 14.0, 82.0, "Travessa do Corpo Santo");
     }
 
     // ---------- 1. BASE DE CALÇADA PORTUGUESA DE TODA A ZONA DA PINK STREET & CAIS DO SODRÉ ----------
@@ -748,6 +759,16 @@
       pinkPavingMat.emissiveIntensity = 0.45;
       pinkPavingMat.polygonOffset = true; pinkPavingMat.polygonOffsetFactor = -2;
       buildFlatTriSurface(data.pinkTris, 0.072, pinkPavingMat, 0.28);
+      // Continuidade suave do pavimento rosa no cruzamento da Rua do Alecrim até à esplanada do Music Box
+      const pinkCrossMat = makePBR(TEX_BASE + "pink_paving.png", TEX_BASE + "pink_paving_normal.png", 4, 2, {
+        color: 0xf494bc, roughness: 0.70, metalness: 0.08
+      });
+      pinkCrossMat.emissive = new THREE.Color(0x5a1838);
+      pinkCrossMat.emissiveIntensity = 0.45;
+      pinkCrossMat.polygonOffset = true; pinkCrossMat.polygonOffsetFactor = -2;
+      const pinkCross = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 7.6), pinkCrossMat);
+      pinkCross.rotation.x = -Math.PI / 2; pinkCross.rotation.z = 0.12;
+      pinkCross.position.set(13.5, 0.073, 7.0); pinkCross.receiveShadow = true; scene.add(pinkCross);
 
       const osmAsphMat = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 1, 1, {
         roughness: 0.70, metalness: 0.12, color: 0xbec3cb
@@ -917,14 +938,15 @@
     makeBox(11.9, H, 0.32, wallMat, -31.78, Y0 + H / 2, 3.8 + OZ, true, null, true);
     makeBox(1.3, H, 0.32, wallMat, -22.92, Y0 + H / 2, 3.8 + OZ, true, null, true);
 
-    // Divisória Corredor + Portas brancas com vidro martelado abertas + Rodapés
+    // Divisória Corredor + Portas brancas com vidro martelado abertas + Bandeiras de parede acima das vergas + Rodapés
     makeBox(0.22, H, 2.0, wallMat, -28.0, Y0 + H / 2, 4.9 + OZ, true, null, true);
     makeBox(0.22, H, 5.4, wallMat, -28.0, Y0 + H / 2, 10.1 + OZ, true, null, true);
     makeBox(0.22, H, 4.0, wallMat, -28.0, Y0 + H / 2, 16.4 + OZ, true, null, true);
     makeBox(0.22, H, 3.8, wallMat, -28.0, Y0 + H / 2, 21.9 + OZ, true, null, true);
     [6.0, 12.9, 18.5].forEach(dz => {
       makeBox(0.95, 2.25, 0.06, glassDoorMat, -27.5, Y0 + 1.12, dz - 0.08 + OZ, false);
-      makeBox(0.28, 0.12, 1.65, darkTrim, -28.0, Y0 + 2.3, dz + 0.72 + OZ, false);
+      makeBox(0.26, 0.12, 1.56, darkTrim, -28.0, Y0 + 2.30, dz + 0.68 + OZ, false);
+      makeBox(0.22, 1.44, 1.56, wallMat, -28.0, Y0 + 3.08, dz + 0.68 + OZ, false, null, true);
     });
     makeBox(5.9, H, 0.22, wallMat, -25.05, Y0 + H / 2, 12.5 + OZ, true, null, true);
     makeBox(5.9, H, 0.22, wallMat, -25.05, Y0 + H / 2, 18.0 + OZ, true, null, true);
@@ -1266,7 +1288,8 @@
       const box2 = new THREE.Box3().setFromObject(root);
       const center = new THREE.Vector3();
       box2.getCenter(center);
-      root.position.set(-center.x, -box2.min.y, -center.z);
+      // Assentar solas firmemente no solo (compensa margem da bind-pose em malhas esqueléticas)
+      root.position.set(-center.x, -box2.min.y - (frontRotY ? 0.035 : 0.0), -center.z);
     }
     return wrap;
   }
@@ -1510,6 +1533,17 @@
     player.group.add(inst.root);
   }
 
+  // Cota exata do solo para pés de NPCs nunca flutuarem acima do asfalto ou calçada!
+  function getNPCGroundY(x, z) {
+    if (x >= 22.1 && x <= 37.9 && z >= -1.9 && z <= 15.9) return 0.20;
+    if (x >= -17.8 && x <= -2.2 && z >= -25.9 && z <= -12.1) return 0.20;
+    if (x >= -71.8 && x <= -56.2 && z >= 58.1 && z <= 71.9) return 0.20;
+    if (z >= 106.0 || (z >= 74.2 && z <= 82.0 && Math.abs(x - 12) > 13.5 && Math.abs(x - 56) > 4.5 && Math.abs(x + 12.5) > 3.8)) return 0.18;
+    if (x >= -22.0 && x <= -16.2 && z >= 18.0 && z <= 52.0) return 0.18;
+    if (z >= -34 && z <= 13 && x >= -80 && x <= 66) return 0.072;
+    return 0.04;
+  }
+
   // ---------- POVOAMENTO VIVO DA PINK STREET (55 PESSOAS COM TODOS OS 20 MODELOS LISBOETAS!) ----------
   function spawnWorldNPCs() {
     // 1. 5 NPCs de Missão (posicionados nos marcos reais da Pink Street / Cais do Sodré)
@@ -1522,7 +1556,7 @@
     ];
     mSpecs.forEach(sp => {
       const g = new THREE.Group();
-      g.position.set(sp.x, 0.14, sp.z);
+      g.position.set(sp.x, getNPCGroundY(sp.x, sp.z), sp.z);
       g.rotation.y = sp.yaw;
       scene.add(g);
       const inst = createHumanInstance(sp.modelId);
@@ -1540,7 +1574,7 @@
       const g = new THREE.Group();
       const startX = cfg.ax !== undefined ? cfg.ax : cfg.x;
       const startZ = cfg.az !== undefined ? cfg.az : cfg.z;
-      const yBase = cfg.y !== undefined ? cfg.y : 0.12;
+      const yBase = getNPCGroundY(startX, startZ);
       g.position.set(startX, yBase, startZ);
       if (cfg.yaw !== undefined) g.rotation.y = cfg.yaw;
       scene.add(g);
@@ -2498,6 +2532,7 @@
         else if (npc.t <= 0) { npc.t = 0; npc.dir = 1; }
         npc.pos.x = npc.ax + dx * npc.t;
         npc.pos.z = npc.az + dz * npc.t;
+        npc.pos.y = getNPCGroundY(npc.pos.x, npc.pos.z);
         npc.group.rotation.y = Math.atan2(dx * npc.dir, dz * npc.dir);
         if (npc.setAnim) npc.setAnim("walk", npc.animSpeed);
       } else if (npc.mode === "talk") {
@@ -2580,8 +2615,8 @@
         state.garageWasOpen = wantOpen;
         if (window.AudioEngine && dg < 22) window.AudioEngine.playDoorMotor();
       }
-      state.garageOpenAmt += ((wantOpen ? 1 : 0) - state.garageOpenAmt) * Math.min(1, dt * 3.2);
-      garageDoorMesh.position.y = 1.92 + state.garageOpenAmt * 3.45;
+      state.garageOpenAmt += ((wantOpen ? 1 : 0) - state.garageOpenAmt) * Math.min(1, dt * 4.6);
+      garageDoorMesh.position.y = 1.92 + state.garageOpenAmt * 3.92;
     }
 
     if (waterMesh) waterMesh.position.y = -2.2 + Math.sin(elapsed * 1.1) * 0.08;
@@ -2754,10 +2789,10 @@
           pink_street: { x: -24.0, y: 0.12, z: -2.0,          yaw: 1.15, camYaw: -1.99 },
           musicbox:    { x: 14.5,  y: 0.12, z: 7.0,           yaw: 1.57, camYaw: -1.57 },
           pensao:      { x: -10.0, y: 0.12, z: -6.5,          yaw: Math.PI, camYaw: 0.0 },
-          elecuente:   { x: -30.5, y: 0.12, z: -43.0,         yaw: -1.57, camYaw: 1.57 },
+          elecuente:   { x: -33.2, y: 0.08, z: -43.0,         yaw: -1.57, camYaw: 1.57 },
           tasca:       { x: -64.0, y: 0.18, z: 77.5,          yaw: Math.PI, camYaw: 0.0 },
           garagem:     { x: 56.0,  y: 0.12, z: 81.5,          yaw: Math.PI, camYaw: 0.0 },
-          cais:        { x: 12.0,  y: 0.18, z: 112.0,         yaw: 0.0,  camYaw: Math.PI }
+          cais:        { x: -20.0, y: 0.18, z: 109.5,         yaw: 0.55, camYaw: -2.59 }
         };
         const sp = spots[dest];
         if (!sp) return;

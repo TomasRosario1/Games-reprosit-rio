@@ -202,7 +202,7 @@ window.PinkStreetDetails = (() => {
   }
 
   // ---------- 2. RUA NOVA DO CARVALHO (PINK STREET): GUARDA-CHUVAS 3D, ESPLANADAS, AQUECEDORES & BARES ----------
-  function buildPinkStreetAtmosphereAndSigns(ctx, venuesList) {
+  function buildPinkStreetAtmosphereAndSigns(ctx, venuesList, acceptedBuildings) {
     const { THREE, scene, makePBR, addCollider, PBR_BASE } = ctx;
     const ironMat = new THREE.MeshStandardMaterial({ color: 0x1b1e25, metalness: 0.74, roughness: 0.34 });
     const wireMat = new THREE.MeshBasicMaterial({ color: 0x18171e });
@@ -256,15 +256,48 @@ window.PinkStreetDetails = (() => {
       }
     });
 
-    // B. LETREIROS LEGÍVEIS REAIS + TOLDOS APOIADOS EM BRAÇOS METÁLICOS EM TODOS OS BARES OSM DA PINK STREET!
+    // B. LETREIROS LEGÍVEIS REAIS + TOLDOS APOIADOS E ENCAIXADOS NAS FACHADAS DOS EDIFÍCIOS OSM ACEITES (ZERO FLUTUANTES!)
     const awningPS = new THREE.MeshStandardMaterial({ color: 0x6b1f48, roughness: 0.82 });
     const awningGold = new THREE.MeshStandardMaterial({ color: 0x5c2026, roughness: 0.84 });
+    const snapToAcceptedBuilding = (vx, vz) => {
+      let best = null, bestD = 3.2;
+      for (let bi = 0; bi < (acceptedBuildings || []).length; bi++) {
+        const b = acceptedBuildings[bi];
+        const ring = b.ring;
+        if (!ring || ring.length < 3) continue;
+        let area2 = 0;
+        for (let i = 0; i < ring.length; i++) {
+          const a = ring[i], c = ring[(i + 1) % ring.length];
+          area2 += (a[0] * c[1] - c[0] * a[1]);
+        }
+        const outSign = area2 >= 0 ? 1 : -1;
+        for (let ei = 0; ei < ring.length; ei++) {
+          const p0 = ring[ei], p1 = ring[(ei + 1) % ring.length];
+          const ax = b.x + p0[0], az = b.z + p0[1];
+          const bx = b.x + p1[0], bz = b.z + p1[1];
+          const dx = bx - ax, dz = bz - az;
+          const len = Math.hypot(dx, dz);
+          if (len < 3.2) continue;
+          const t = Math.max(0.22, Math.min(0.78, ((vx - ax) * dx + (vz - az) * dz) / (len * len)));
+          const px = ax + dx * t, pz = az + dz * t;
+          const d = Math.hypot(vx - px, vz - pz);
+          if (d < bestD) {
+            const tx = dx / len, tz = dz / len;
+            const nx = outSign * tz, nz = outSign * (-tx);
+            bestD = d;
+            best = { x: px + nx * 0.08, z: pz + nz * 0.08, yaw: Math.atan2(nx, nz) };
+          }
+        }
+      }
+      return best;
+    };
     const shown = new Set();
     (venuesList || []).forEach((v, vi) => {
       const name = String(v.n || "").trim();
-      // Evitar duplicar Musicbox e Pensão Amor nos lotes onde já temos os edifícios heróis visitáveis!
       const low = name.toLowerCase();
       if (!name || low === "bar" || low === "musicbox" || low.includes("pensão amor") || shown.has(low)) return;
+      const snap = snapToAcceptedBuilding(v.x, v.z);
+      if (!snap) return; // Nunca colocar letreiro solto sem fachada de edifício real atrás!
       shown.add(low);
       const vg = new THREE.Group();
       [-1.05, 1.05].forEach(sx => {
@@ -277,8 +310,8 @@ window.PinkStreetDetails = (() => {
       const tex = makeVenueSignTexture(THREE, name, "Pink Street · Cais do Sodré", isWarm ? "#22140d" : "#240d1d", isWarm ? "#f59e0b" : "#ec4899", "#fff8eb", 2.40 / 0.56);
       const board = new THREE.Mesh(new THREE.BoxGeometry(2.40, 0.56, 0.10), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new THREE.Color(isWarm ? 0xffbe6b : 0xf472b6), emissiveIntensity: 0.58 }));
       board.position.set(0, 3.24, 0.06); vg.add(board);
-      vg.position.set(v.x, 0.04, v.z);
-      vg.rotation.y = v.y || 0;
+      vg.position.set(snap.x, 0.04, snap.z);
+      vg.rotation.y = snap.yaw;
       scene.add(vg);
     });
 
@@ -592,19 +625,25 @@ window.PinkStreetDetails = (() => {
     });
     const navG = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), new THREE.MeshBasicMaterial({ color: 0x22c55e })); navG.position.set(10.8, 2.2, 3.2); cacilheiroGroup.add(navG);
     const navR = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 })); navR.position.set(10.8, 2.2, -3.2); cacilheiroGroup.add(navR);
-    cacilheiroGroup.position.set(-100, -2.0, 178);
+    cacilheiroGroup.position.set(18, -1.9, 178);
     scene.add(cacilheiroGroup);
 
-    // E. HORIZONTE DO TEJO: SILHUETA DA PONTE 25 DE ABRIL + CRISTO REI AO FUNDO (enquadra visualmente o Cais do Sodré!)
-    const bridgeRed = new THREE.MeshStandardMaterial({ color: 0x7d231d, metalness: 0.55, roughness: 0.46, fog: true });
+    // E. HORIZONTE DO TEJO: PONTE 25 DE ABRIL ILUMINADA + MARGEM SUL SUAVE + CRISTO REI DOURADO!
+    const bridgeRed = new THREE.MeshStandardMaterial({ color: 0x8f2922, emissive: 0x3b0c0a, emissiveIntensity: 0.35, metalness: 0.52, roughness: 0.46, fog: true });
     const brGroup = new THREE.Group();
-    brGroup.position.set(-140, 0, 290);
-    brGroup.rotation.y = 0.38; // em perspetiva panorâmica a Sudoeste sobre o estuário do Tejo!
+    brGroup.position.set(-125, 0, 285);
+    brGroup.rotation.y = 0.36;
     const deck = new THREE.Mesh(new THREE.BoxGeometry(11, 2.2, 340), bridgeRed); deck.position.set(0, 14, 0); brGroup.add(deck);
+    // Cordão de luzes de vapor de sódio ao longo do tabuleiro da Ponte 25 de Abril
+    const deckLightMat = new THREE.MeshBasicMaterial({ color: 0xffc470 });
+    for (let bz = -150; bz <= 150; bz += 18) {
+      const dl = new THREE.Mesh(new THREE.SphereGeometry(0.42, 6, 6), deckLightMat);
+      dl.position.set(0, 16.0, bz); brGroup.add(dl);
+    }
     const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff2233 });
     animatedBeaconMats.push(beaconMat);
     const haloTex = getDiffuseHaloTex();
-    const bHaloMat = new THREE.SpriteMaterial({ map: haloTex, color: 0xff2233, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending });
+    const bHaloMat = new THREE.SpriteMaterial({ map: haloTex, color: 0xff2233, transparent: true, opacity: 0.78, depthWrite: false, blending: THREE.AdditiveBlending });
     [-75, 75].forEach(tz => {
       [-6.5, 6.5].forEach(tx => {
         const leg = new THREE.Mesh(new THREE.BoxGeometry(2.1, 58, 2.1), bridgeRed); leg.position.set(tx, 26, tz); brGroup.add(leg);
@@ -617,19 +656,35 @@ window.PinkStreetDetails = (() => {
     });
     scene.add(brGroup);
 
-    // Colina de Almada & Cristo Rei iluminado ao longe na Margem Sul
-    const crMat = new THREE.MeshStandardMaterial({ color: 0xded9cc, emissive: 0xffe4b3, emissiveIntensity: 0.28, roughness: 0.72 });
+    // Encosta orgânica suave da Margem Sul (Almada) com luzes costeiras + Cristo Rei iluminado a ouro quente
+    const crMat = new THREE.MeshStandardMaterial({ color: 0xede6d8, emissive: 0xffd28a, emissiveIntensity: 0.58, roughness: 0.65 });
+    const hillMat = new THREE.MeshStandardMaterial({ color: 0x161d24, roughness: 0.96 });
     const crGroup = new THREE.Group();
-    crGroup.position.set(-65, 16, 440);
-    const hill = new THREE.Mesh(new THREE.ConeGeometry(130, 34, 10), new THREE.MeshStandardMaterial({ color: 0x1e2620, roughness: 0.96 }));
-    hill.position.y = -2; crGroup.add(hill);
-    [[-2.8, -2.8], [2.8, -2.8], [-2.8, 2.8], [2.8, 2.8]].forEach(([cx, cz]) => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(1.8, 28, 1.8), crMat); leg.position.set(cx, 24, cz); crGroup.add(leg);
+    crGroup.position.set(-45, 0, 415);
+    [
+      { x: -160, y: -2, z: 25, rx: 145, ry: 22, rz: 70 },
+      { x: 0,    y: -1, z: 0,  rx: 155, ry: 27, rz: 72 },
+      { x: 155,  y: -2, z: 20, rx: 140, ry: 20, rz: 68 }
+    ].forEach(m => {
+      const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), hillMat);
+      mound.scale.set(m.rx, m.ry, m.rz);
+      mound.position.set(m.x, m.y, m.z);
+      crGroup.add(mound);
     });
-    const plat = new THREE.Mesh(new THREE.BoxGeometry(9.0, 2.4, 9.0), crMat); plat.position.y = 39; crGroup.add(plat);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.9, 13, 10), crMat); body.position.y = 46; crGroup.add(body);
-    const arms = new THREE.Mesh(new THREE.BoxGeometry(13.0, 1.6, 1.4), crMat); arms.position.y = 50; crGroup.add(arms);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 10), crMat); head.position.y = 54; crGroup.add(head);
+    // Luzes quentes das casas de Cacilhas / Almada na orla da Margem Sul
+    const coastLightMat = new THREE.MeshBasicMaterial({ color: 0xffb866 });
+    for (let cx = -210; cx <= 210; cx += 14) {
+      const cl = new THREE.Mesh(new THREE.SphereGeometry(0.52, 5, 5), coastLightMat);
+      cl.position.set(cx, 1.8 + ((Math.abs(cx) * 7) % 6), -58 + Math.sin(cx * 0.03) * 14);
+      crGroup.add(cl);
+    }
+    [[-2.8, -2.8], [2.8, -2.8], [-2.8, 2.8], [2.8, 2.8]].forEach(([cx, cz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(1.8, 28, 1.8), crMat); leg.position.set(cx, 38, cz); crGroup.add(leg);
+    });
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(9.0, 2.4, 9.0), crMat); plat.position.y = 53; crGroup.add(plat);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.9, 13, 10), crMat); body.position.y = 60; crGroup.add(body);
+    const arms = new THREE.Mesh(new THREE.BoxGeometry(13.0, 1.6, 1.4), crMat); arms.position.y = 64; crGroup.add(arms);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 10), crMat); head.position.y = 68; crGroup.add(head);
     scene.add(crGroup);
   }
 
@@ -662,7 +717,7 @@ window.PinkStreetDetails = (() => {
 
   function buildFromOSM(ctx, acceptedBuildings, venuesList) {
     buildOSMArchitecturalDetails(ctx, acceptedBuildings);
-    buildPinkStreetAtmosphereAndSigns(ctx, venuesList);
+    buildPinkStreetAtmosphereAndSigns(ctx, venuesList, acceptedBuildings);
   }
 
   return { buildStatic, buildFromOSM, update };
