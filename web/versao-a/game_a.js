@@ -674,10 +674,8 @@
     addCollider(-10.5, 10.5, 61.5, 82.5, 0, 18);
 
     const marbleStone = makePBR(PBR_BASE + "Marble001_Color.jpg", PBR_BASE + "Marble001_Normal.jpg", 2, 4, { color: 0xe6e0d4, roughness: 0.55 });
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.5, 9.5, 16), marbleStone);
-    ped.position.set(0, 5.15, 72); scene.add(ped);
-    const statue = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.9, 3.8, 12), new THREE.MeshStandardMaterial({ color: 0x3b4a42, metalness: 0.65, roughness: 0.35 }));
-    statue.position.set(0, 11.82, 72); scene.add(statue);
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.7, 8.8, 16), marbleStone);
+    ped.position.set(0, 5.55, 72); scene.add(ped);
     const rotLight = new THREE.PointLight(0xffb45c, 2.4, 52);
     rotLight.position.set(0, 10.5, 72); scene.add(rotLight);
 
@@ -820,50 +818,7 @@
     const mirLight = new THREE.PointLight(0xffb562, 1.8, 22, 1.6);
     mirLight.position.set(58, YBA + 5.5, 562); scene.add(mirLight);
 
-    // 2. ARCOS DE GUARDA-CHUVAS & GRINALDAS LUMINOSAS EXATAMENTE SOBRE A PINK STREET (Rua Nova do Carvalho!)
-    const umbColors = [0xec4899, 0xf59e0b, 0x38bdf8, 0xef4444, 0xa855f7, 0x22c55e, 0xf472b6, 0xfacc15];
-    const umbMats = umbColors.map(col => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.28, roughness: 0.52, side: THREE.DoubleSide }));
-    const umbGeo = new THREE.ConeGeometry(0.88, 0.34, 10, 1, true);
-    const bulbWarm = new THREE.MeshBasicMaterial({ color: 0xffd28e });
-    const bulbPink = new THREE.MeshBasicMaterial({ color: 0xff70b8 });
-    const wireMat = new THREE.MeshBasicMaterial({ color: 0x1e1b24 });
-    const pinkSegs = [
-      { ax: -70, az: 752, bx: 10, bz: 787, count: 10 },
-      { ax: 18,  az: 787, bx: 58, bz: 776, count: 5 }
-    ];
-    let uIdx = 0;
-    pinkSegs.forEach(seg => {
-      const dx = seg.bx - seg.ax, dz = seg.bz - seg.az;
-      const len = Math.hypot(dx, dz) || 1;
-      const px = -dz / len, pz = dx / len; // perpendicular à rua
-      const segYaw = Math.atan2(dx, dz);
-      for (let i = 0; i < seg.count; i++) {
-        const t = (i + 0.5) / seg.count;
-        const cx = seg.ax + dx * t;
-        const cz = seg.az + dz * t;
-        // Cabo transversal ligando os dois lados das fachadas sobre a rua
-        const wire = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.04, 0.04), wireMat);
-        wire.position.set(cx, 5.15, cz);
-        wire.rotation.y = segYaw;
-        scene.add(wire);
-        for (let j = -1; j <= 1; j++) {
-          const ux = cx + px * (j * 1.45);
-          const uz = cz + pz * (j * 1.45);
-          const umb = new THREE.Mesh(umbGeo, umbMats[(uIdx * 3 + j + 4) % umbMats.length]);
-          umb.position.set(ux, 5.05 + ((uIdx + j) % 2) * 0.22, uz);
-          scene.add(umb);
-          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), (uIdx + j) % 2 === 0 ? bulbPink : bulbWarm);
-          bulb.position.set(ux, 4.78, uz);
-          scene.add(bulb);
-        }
-        if (uIdx % 3 === 1) {
-          const pl = new THREE.PointLight(uIdx % 2 === 0 ? 0xff6bb5 : 0xffb35c, 2.1, 26, 1.5);
-          pl.position.set(cx, 4.8, cz);
-          scene.add(pl);
-        }
-        uIdx++;
-      }
-    });
+    // (Guarda-chuvas 3D de 8 gomos e grinaldas luminosas da Pink Street são construídos por LisboaDetails!)
 
     // 3. DISCOTECA «CLUBE PINK STREET» (x = 37, z = 906, y = 0.0m — Interior Visitável + Palco DJ [E]!)
     const darkClub = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 3, 2, { color: 0x1b1524, roughness: 0.85 });
@@ -1071,6 +1026,7 @@
         geom.dispose();
       };
 
+      const acceptedBuildings = [];
       for (const b of data.buildings || []) {
         const ring = b.r || b.ring;
         if (!ring || ring.length < 3) continue;
@@ -1101,6 +1057,7 @@
 
         if (SL && b.d === "saldanha") SL.addReservedFootprint(x0, x1, z0, z1, "OSM");
         addCollider(x0, x1, z0, z1, groundY - 1, groundY + height);
+        acceptedBuildings.push({ x: b.x, z: b.z, groundY, height: height - 0.16, district: b.d || "saldanha", ring });
       }
 
       // Fundir cada setor em no máximo 5 meshes (ultra-rápido a 60 FPS + Distance Culling + Raycast seletivo!)
@@ -1182,27 +1139,11 @@
       buildFlatTriSurface(data.baAsphaltTris, 0.052, osmAsphMat, 0.18);
       buildFlatTriSurface(data.psAsphaltTris, 0.052, osmAsphMat, 0.18);
 
-      // Estabelecimentos reais OSM do Bairro Alto & Pink Street (toldos a altura real 3,15m + letreiro discreto)
-      const awningBA = new THREE.MeshStandardMaterial({ color: 0x5c2026, roughness: 0.85 });
-      const awningPS = new THREE.MeshStandardMaterial({ color: 0x6b1f48, roughness: 0.82 });
-      const neonWarm = new THREE.MeshBasicMaterial({ color: 0xffa64d });
-      const neonPink = new THREE.MeshBasicMaterial({ color: 0xec4899 });
-      const signBackMat = new THREE.MeshStandardMaterial({ color: 0x1a1720, roughness: 0.65 });
-      (data.venues || []).slice(0, 26).forEach(v => {
-        const gy = getTerrainBaseNoBridge(v.z);
-        const vg = new THREE.Group();
-        const isPS = v.d === "pink_street";
-        const awn = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.10, 0.72), isPS ? awningPS : awningBA);
-        awn.position.set(0, 3.15, 0.28); vg.add(awn);
-        const board = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.36, 0.10), signBackMat);
-        board.position.set(0, 3.46, 0.08); vg.add(board);
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.05, 0.12), isPS ? neonPink : neonWarm);
-        bar.position.set(0, 3.66, 0.08); vg.add(bar);
-        vg.position.set(v.x, gy, v.z);
-        vg.rotation.y = v.y || 0;
-        scene.add(vg);
-        osmBuildingMeshes.push(vg);
-      });
+      // Arquitetura 3D lisboeta em InstancedMesh (varandas ferro forjado, cornijas, portas reais, lanternas)
+      // + Guarda-chuvas 3D de 8 gomos + Grinaldas Bairro Alto + Letreiros legíveis dos bares reais!
+      if (window.LisboaDetails) {
+        window.LisboaDetails.buildFromOSM(getDetailsCtx(), acceptedBuildings, data.venues || []);
+      }
 
       // Candeeiros de vapor de sódio com luz volumétrica difusa ao longo de toda a península!
       const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e222a, metalness: 0.72, roughness: 0.35 });
@@ -2994,6 +2935,7 @@
     }
 
     if (waterMesh) waterMesh.position.y = -2.2 + Math.sin(elapsed * 1.1) * 0.08;
+    if (window.LisboaDetails) window.LisboaDetails.update(dt, elapsed);
 
     const m = getActiveMission();
     if (blueCylinderMarker) {
@@ -3182,6 +3124,15 @@
     };
   }
 
+  function getDetailsCtx() {
+    return {
+      THREE, scene, makePBR, loadImgTex, makeBox, addCollider,
+      getTerrainHeight, getTerrainBaseNoBridge, getDiffuseHaloTex, getDiffuseBeamTex,
+      registerEditable, osmBuildingMeshes, osmSectorGroups, clubSpotlights,
+      createRedObjectArrow, createSignifierRing, TEX_BASE, PBR_BASE
+    };
+  }
+
   // ---------- INIT ----------
   async function init() {
     UIShell.mount({
@@ -3266,6 +3217,7 @@
     buildPredioSaldanha();
     buildVenues();
     buildDistrictLandmarksAndBridge();
+    if (window.LisboaDetails) window.LisboaDetails.buildStatic(getDetailsCtx());
     createBlueMissionCylinder();
 
     const editorAdapter = buildEditorAdapter();
