@@ -42,7 +42,7 @@ _Atualizado em: **01/12/2026 18:45** (branch `main`)_
 
 ---
 
-> **Jogar Agora Online (24/7 no Browser — PC e Telemóvel):**
+> **Jogar Agora Online**
 > - **Portal Web (Menu Principal):** https://tomasrosario1.github.io/Games-reprosit-rio/
 > - **Jogo Oficial (Three.js · 100% Pink Street, Lisboa):** https://tomasrosario1.github.io/Games-reprosit-rio/web/versao-a/
 > - **Sandbox 3D (Sítio de Testes Isolado):** https://tomasrosario1.github.io/Games-reprosit-rio/web/sandbox/
