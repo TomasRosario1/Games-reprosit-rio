@@ -984,46 +984,25 @@ window.PlayerLocomotion = (() => {
   }
 
   // ============================================================================
-  // SISTEMA DE ENTRADA / CONDUÇÃO / SAÍDA DE VEÍCULOS COM RESPEITO ESPACIAL
-  // Mantém a personagem visível dentro/em cima do veículo, verifica obstáculos
-  // de ambos os lados antes de entrar/sair e evita atravessar paredes ou carros.
+  // SISTEMA DE ENTRADA / CONDUÇÃO / SAÍDA DE CARROS COM CABEÇA 100% DENTRO DA CABINE
+  // Focado exclusivamente em carros: agacha-se ANTES de passar o aro da porta,
+  // senta-se dentro da cota real do tejadilho de cada modelo e aplica clamp
+  // geométrico no osso da cabeça para NUNCA sair para fora do teto em situação nenhuma.
   // ============================================================================
-  const VEHICLE_SEAT_SPECS = {
-    car: {
-      kind: "car",
-      seatX: 0.36, seatY: 0.02, seatZ: -0.06,
-      doorX: 1.48, doorY: 0.0,  doorZ: -0.06,
-      enterDur: 0.82, exitDur: 0.58,
-      leanMult: 0.06, mountTilt: 0.03
-    },
-    mota: {
-      kind: "mota",
-      seatX: 0.0,  seatY: 0.08, seatZ: -0.22,
-      doorX: 0.92, doorY: 0.0,  doorZ: -0.18,
-      enterDur: 0.78, exitDur: 0.56,
-      leanMult: 0.24, mountTilt: 0.16
-    },
-    bicicleta: {
-      kind: "bicicleta",
-      seatX: 0.0,  seatY: 0.14, seatZ: -0.22,
-      doorX: 0.84, doorY: 0.0,  doorZ: -0.18,
-      enterDur: 0.74, exitDur: 0.52,
-      leanMult: 0.20, mountTilt: 0.14
-    },
-    trotinete: {
-      kind: "trotinete",
-      seatX: 0.0,  seatY: 0.16, seatZ: -0.16,
-      doorX: 0.68, doorY: 0.0,  doorZ: -0.16,
-      enterDur: 0.56, exitDur: 0.44,
-      leanMult: 0.16, mountTilt: 0.08
-    }
+  const DEFAULT_CAR_SEAT = {
+    kind: "car",
+    seatX: 0.36, seatY: -0.24, seatZ: -0.10,
+    doorX: 1.46, doorY: 0.0,   doorZ: -0.10,
+    roofClearY: 1.18,
+    enterDur: 0.78, exitDur: 0.54,
+    leanMult: 0.055, mountTilt: 0.025
   };
 
-  function getVehicleSeatSpec(kind) {
-    if (kind === "mota") return VEHICLE_SEAT_SPECS.mota;
-    if (kind === "bicicleta") return VEHICLE_SEAT_SPECS.bicicleta;
-    if (kind === "trotinete") return VEHICLE_SEAT_SPECS.trotinete;
-    return VEHICLE_SEAT_SPECS.car;
+  function getVehicleSeatSpec(kindOrVehicle) {
+    if (kindOrVehicle && typeof kindOrVehicle === "object" && kindOrVehicle.seatSpec) {
+      return kindOrVehicle.seatSpec;
+    }
+    return DEFAULT_CAR_SEAT;
   }
 
   function vehicleLocalToWorld(v, lx, ly, lz) {
@@ -1036,8 +1015,8 @@ window.PlayerLocomotion = (() => {
   }
 
   function pickClearVehicleSide(v, playerPos, isSpotClearFn, isExit = false) {
-    const spec = getVehicleSeatSpec(v.kind);
-    const pad = isExit ? 0.28 : 0.08;
+    const spec = getVehicleSeatSpec(v);
+    const pad = isExit ? 0.30 : 0.10;
     const leftPt = vehicleLocalToWorld(v, (spec.doorX + pad), 0, spec.doorZ);
     const rightPt = vehicleLocalToWorld(v, -(spec.doorX + pad), 0, spec.doorZ);
     const leftOk = !isSpotClearFn || isSpotClearFn(leftPt.x, leftPt.z, v);
@@ -1060,38 +1039,39 @@ window.PlayerLocomotion = (() => {
   }
 
   function computeVehicleMountPose(vState) {
-    const spec = getVehicleSeatSpec(vState.kind);
-    const kind = spec.kind;
+    const spec = getVehicleSeatSpec(vState.vehicle || vState.kind);
     const side = (vState.side === -1) ? -1 : 1;
     const steer = clamp(vState.steer || 0, -1, 1);
     const speed = vState.speed || 0;
-    const pedalPhase = vState.pedalPhase || 0;
 
     let u = 1, isEntering = false, isExiting = false;
     if (vState.phase === "entering") { u = clamp(vState.t || 0, 0, 1); isEntering = true; }
     else if (vState.phase === "exiting") { u = 1 - clamp(vState.t || 0, 0, 1); isExiting = true; }
 
-    const grabP = smoothstep01(u / 0.32);
-    const moveP = (kind === "mota" || kind === "bicicleta")
-      ? smoothstep01((u - 0.34) / 0.48)
-      : smoothstep01((u - 0.28) / 0.54);
-    const seatP = smoothstep01((u - 0.44) / 0.50);
-    const legSwing = Math.sin(clamp((u - 0.26) / 0.54, 0, 1) * Math.PI);
-    const doorDuck = (kind === "car") ? Math.sin(clamp((u - 0.16) / 0.66, 0, 1) * Math.PI) : 0;
+    // 1. Primeiro baixa a cabeça/tronco (doorDuck) ANTES de deslizar para dentro do carro!
+    // 2. Depois move-se lateralmente para o banco (moveP) já agachado abaixo do tejadilho!
+    const grabP = smoothstep01(u / 0.28);
+    const duckPre = smoothstep01((u - 0.08) / 0.26);
+    const moveP = smoothstep01((u - 0.24) / 0.52);
+    const seatP = smoothstep01((u - 0.26) / 0.56);
+    const legSwing = Math.sin(clamp((u - 0.24) / 0.52, 0, 1) * Math.PI);
+    const doorDuck = Math.sin(clamp((u - 0.08) / 0.72, 0, 1) * Math.PI);
 
     const entryX = spec.doorX * side;
     const localX = entryX + (spec.seatX - entryX) * moveP;
     const localZ = spec.doorZ + (spec.seatZ - spec.doorZ) * moveP;
-    const arcLift = (kind === "car") ? 0 : (kind === "trotinete" ? legSwing * 0.14 : legSwing * 0.18);
-    const localY = spec.doorY + (spec.seatY - spec.doorY) * moveP + arcLift;
-    const localYaw = -Math.PI * 0.5 * side * (1 - smoothstep01((u - 0.24) / 0.56));
+    // Desce cedo (duckPre) para nunca atravessar o aro superior da porta nem o tejadilho!
+    const yBlend = Math.max(moveP, duckPre * 0.78);
+    const localY = spec.doorY + (spec.seatY - spec.doorY) * yBlend;
+    const localYaw = -Math.PI * 0.5 * side * (1 - smoothstep01((u - 0.22) / 0.54));
     const mountRoll = (isEntering || isExiting) ? Math.sin(clamp(u, 0, 1) * Math.PI) * spec.mountTilt * side : 0;
     const seatedAmt = seatP;
-    const leanRoll = (vState.phase === "driving") ? (-steer * Math.min(1, Math.abs(speed) / 10) * spec.leanMult) : 0;
+    const insideWeight = Math.max(moveP, seatP);
+    const leanRoll = (vState.phase === "driving") ? (-steer * Math.min(1, Math.abs(speed) / 14) * spec.leanMult) : 0;
 
     return {
-      spec, kind, side, u, grabP, moveP, seatedAmt, legSwing, doorDuck,
-      localX, localY, localZ, localYaw, mountRoll, leanRoll, steer, speed, pedalPhase
+      spec, kind: "car", side, u, grabP, moveP, seatedAmt, insideWeight, legSwing, doorDuck,
+      localX, localY, localZ, localYaw, mountRoll, leanRoll, steer, speed
     };
   }
 
@@ -1115,87 +1095,83 @@ window.PlayerLocomotion = (() => {
     }
 
     const s = m.seatedAmt;
-    const kind = m.kind;
     const steer = m.steer;
+    const duck = m.doorDuck;
 
     if (b.pelvis) {
-      let dropY = 0;
-      if (kind === "car") dropY = -0.38 * Math.max(s, m.doorDuck * 0.72);
-      else if (kind === "mota") dropY = -0.22 * s + m.legSwing * 0.06;
-      else if (kind === "bicicleta") dropY = -0.16 * s + m.legSwing * 0.06;
-      else dropY = -0.04 * s;
+      // Baixa bem a bacia dentro do banco (e agacha antes de entrar pela porta!)
+      const dropY = -0.34 * Math.max(s, duck * 0.85);
       b.pelvis.node.position.y = b.pelvis.restP.y + dropY;
-      const pelPitch = (kind === "car" ? -0.08 : (kind === "mota" ? 0.16 : (kind === "bicicleta" ? 0.14 : 0.05))) * s;
-      mulFn(b.pelvis.node, pelPitch * fs, 0, m.leanRoll * 0.55 * fs, apiObj);
+      const pelPitch = (-0.12 * s) + (duck * 0.16);
+      mulFn(b.pelvis.node, pelPitch * fs, 0, m.leanRoll * 0.45 * fs, apiObj);
     }
 
-    const trunkPitch = (kind === "car")
-      ? (-0.06 * s + m.doorDuck * 0.44)
-      : (kind === "mota" ? 0.28 * s : (kind === "bicicleta" ? 0.24 * s : 0.10 * s));
-    if (b.spine) mulFn(b.spine.node, trunkPitch * 0.55 * fs, steer * 0.08 * s, m.leanRoll * 0.45 * fs, apiObj);
-    if (b.chest) mulFn(b.chest.node, trunkPitch * 0.50 * fs, steer * 0.12 * s, m.leanRoll * 0.35 * fs, apiObj);
+    // Tronco inclina ligeiramente para a frente ao entrar pela porta e recosta-se no banco a conduzir
+    const trunkPitch = (-0.10 * s) + (duck * 0.48);
+    if (b.spine) mulFn(b.spine.node, trunkPitch * 0.55 * fs, steer * 0.07 * s, m.leanRoll * 0.35 * fs, apiObj);
+    if (b.chest) mulFn(b.chest.node, trunkPitch * 0.50 * fs, steer * 0.10 * s, m.leanRoll * 0.28 * fs, apiObj);
 
-    const headYaw = steer * 0.28 * s;
-    const headPitch = -trunkPitch * 0.45 - m.doorDuck * 0.18;
+    const headYaw = steer * 0.26 * s;
+    const headPitch = -trunkPitch * 0.35 + duck * 0.22;
     if (b.neck) mulFn(b.neck.node, headPitch * 0.45 * fs, headYaw * 0.45, 0, apiObj);
-    if (b.head) mulFn(b.head.node, headPitch * 0.55 * fs, headYaw * 0.55, -m.leanRoll * 0.3 * fs, apiObj);
+    if (b.head) mulFn(b.head.node, headPitch * 0.55 * fs, headYaw * 0.55, -m.leanRoll * 0.25 * fs, apiObj);
 
+    // Mãos firmes no volante (acompanham o virar da direção!)
     const armSign = isSingle ? -1 : -fs;
     const grabL = side > 0 ? m.grabP : 0;
     const grabR = side < 0 ? m.grabP : 0;
-    const reachL = (kind === "car")
-      ? Math.max(grabL * 0.85, s * 1.05)
-      : (kind === "trotinete" ? Math.max(grabL * 0.72, s * 0.88) : Math.max(grabL * 0.92, s * 1.08));
-    const reachR = (kind === "car")
-      ? Math.max(grabR * 0.85, s * 1.05)
-      : (kind === "trotinete" ? Math.max(grabR * 0.72, s * 0.88) : Math.max(grabR * 0.92, s * 1.08));
-    const steerArmL = steer * 0.22 * s;
-    const steerArmR = -steer * 0.22 * s;
-    const armSpread = (kind === "car") ? 0.16 : (kind === "trotinete" ? 0.12 : 0.22);
-    const elbowCar = (kind === "car") ? 0.72 : (kind === "trotinete" ? 0.48 : 0.54);
+    const reachL = Math.max(grabL * 0.82, s * 1.02);
+    const reachR = Math.max(grabR * 0.82, s * 1.02);
+    const steerArmL = steer * 0.24 * s;
+    const steerArmR = -steer * 0.24 * s;
+    const armSpread = 0.16;
+    const elbowCar = 0.74;
 
     if (b.upperArmL) mulFn(b.upperArmL.node, armSign * (reachL + steerArmL), 0, (isSingle ? 0.22 - armSpread * s : armSpread * s), apiObj);
     if (b.upperArmR) mulFn(b.upperArmR.node, armSign * (reachR + steerArmR), 0, (isSingle ? -0.22 + armSpread * s : -armSpread * s), apiObj);
     if (b.forearmL) mulFn(b.forearmL.node, -(elbowCar * Math.max(grabL * 0.55, s)), 0, 0, apiObj);
     if (b.forearmR) mulFn(b.forearmR.node, -(elbowCar * Math.max(grabR * 0.55, s)), 0, 0, apiObj);
 
+    // Pernas dobradas sob o tablier
     const swingL = side < 0 ? m.legSwing : 0;
     const swingR = side > 0 ? m.legSwing : 0;
-    let thighL = 0, thighR = 0, shinL = 0, shinR = 0, thighSpreadL = 0, thighSpreadR = 0;
-
-    if (kind === "car") {
-      thighL = 1.32 * s + swingL * 0.52 + swingR * 0.22;
-      thighR = 1.32 * s + swingR * 0.52 + swingL * 0.22;
-      shinL = 1.28 * s; shinR = 1.22 * s;
-      thighSpreadL = 0.08 * s; thighSpreadR = -0.08 * s;
-    } else if (kind === "mota") {
-      thighL = 0.82 * s + swingL * 1.05;
-      thighR = 0.82 * s + swingR * 1.05;
-      shinL = 0.96 * s + swingL * 0.48;
-      shinR = 0.96 * s + swingR * 0.48;
-      thighSpreadL = 0.26 * s + swingL * 0.72;
-      thighSpreadR = -0.26 * s - swingR * 0.72;
-    } else if (kind === "bicicleta") {
-      const pedAmt = (vState.phase === "driving") ? Math.min(1, Math.abs(m.speed) / 2.2) : 0;
-      const pedL = Math.sin(m.pedalPhase) * 0.42 * pedAmt;
-      const pedR = Math.sin(m.pedalPhase + Math.PI) * 0.42 * pedAmt;
-      thighL = 0.72 * s + pedL + swingL * 1.02;
-      thighR = 0.72 * s + pedR + swingR * 1.02;
-      shinL = 0.82 * s - pedL * 0.85 + swingL * 0.45;
-      shinR = 0.82 * s - pedR * 0.85 + swingR * 0.45;
-      thighSpreadL = 0.18 * s + swingL * 0.68;
-      thighSpreadR = -0.18 * s - swingR * 0.68;
-    } else {
-      thighL = 0.16 * s + swingL * 0.48;
-      thighR = 0.22 * s + swingR * 0.48;
-      shinL = 0.24 * s + swingL * 0.35;
-      shinR = 0.30 * s + swingR * 0.35;
-    }
-
-    if (b.thighL) mulFn(b.thighL.node, -thighL * fs, 0, thighSpreadL, apiObj);
-    if (b.thighR) mulFn(b.thighR.node, -thighR * fs, 0, thighSpreadR, apiObj);
+    const thighL = 1.40 * s + swingL * 0.46 + swingR * 0.20;
+    const thighR = 1.40 * s + swingR * 0.46 + swingL * 0.20;
+    const shinL = 1.36 * s;
+    const shinR = 1.32 * s;
+    if (b.thighL) mulFn(b.thighL.node, -thighL * fs, 0, 0.08 * s, apiObj);
+    if (b.thighR) mulFn(b.thighR.node, -thighR * fs, 0, -0.08 * s, apiObj);
     if (b.shinL) mulFn(b.shinL.node, shinL * fs, 0, 0, apiObj);
     if (b.shinR) mulFn(b.shinR.node, shinR * fs, 0, 0, apiObj);
+  }
+
+  // GARANTIA GEOMÉTRICA ABSOLUTA: mede o osso real da cabeça no espaço do mundo
+  // e impede-a de alguma vez sair acima do tejadilho interior do carro (em QUALQUER fase)!
+  let _headTmpVec = null;
+  function enforceHeadInsideCabinThree(playerGroup, rig, vehicle, THREE, insideWeight = 1) {
+    if (!playerGroup || !vehicle || !THREE || insideWeight <= 0.06) return;
+    if (!_headTmpVec) _headTmpVec = new THREE.Vector3();
+    const spec = getVehicleSeatSpec(vehicle);
+    const roofClearY = (vehicle.cabinRoofY !== undefined ? vehicle.cabinRoofY : spec.roofClearY) - 0.08;
+    const maxAllowedHeadTopY = vehicle.pos.y + roofClearY;
+
+    playerGroup.updateMatrixWorld(true);
+    let headTopY = null;
+    if (rig && rig.bones && rig.bones.head && rig.bones.head.node) {
+      rig.bones.head.node.getWorldPosition(_headTmpVec);
+      // +0.23m cobre o topo da cabeça + boné de Nero Dancho com margem de segurança!
+      headTopY = _headTmpVec.y + 0.23;
+    } else {
+      const bb = new THREE.Box3().setFromObject(playerGroup);
+      headTopY = bb.max.y;
+    }
+    const excess = headTopY - maxAllowedHeadTopY;
+    if (excess > 0) {
+      // Aplica o rebaixamento suave proporcional a insideWeight (totalmente dentro quando insideWeight >= 0.35)
+      const w = clamp(insideWeight / 0.35, 0, 1);
+      playerGroup.position.y -= excess * w;
+      playerGroup.updateMatrixWorld(true);
+    }
   }
 
   function applyVehiclePoseThree(rig, vState, THREE) {
@@ -1223,6 +1199,7 @@ window.PlayerLocomotion = (() => {
     pickClearVehicleSide,
     computeVehicleMountPose,
     applyVehiclePoseThree,
-    applyVehiclePoseBabylon
+    applyVehiclePoseBabylon,
+    enforceHeadInsideCabinThree
   };
 })();

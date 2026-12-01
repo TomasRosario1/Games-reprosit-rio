@@ -107,8 +107,15 @@ window.UIShell = (() => {
         </div>
 
         <div id="hud-speedo">
-          <div id="speedo-val" class="speedo-val">0 km/h</div>
+          <div class="speedo-top-row">
+            <span id="speedo-val" class="speedo-val">0 km/h</span>
+            <span id="speedo-gear" class="speedo-gear">1</span>
+          </div>
           <div id="speedo-veh" class="speedo-sub">Monza SL/E 84</div>
+          <div class="speedo-dmg-row">
+            <div class="speedo-dmg-track"><div id="speedo-dmg-fill" class="speedo-dmg-fill" style="width:100%;"></div></div>
+            <span id="speedo-dmg-txt" class="speedo-dmg-txt">100%</span>
+          </div>
         </div>
       </div>
 
@@ -237,11 +244,15 @@ window.UIShell = (() => {
                 <select id="ed-spawn-kind">
                   <option value="candeeiro">Candeeiro de Sódio</option>
                   <option value="holofote">Holofote de Estúdio</option>
-                  <option value="monza">Carro Monza SL/E 84 (.glb)</option>
-                  <option value="taxi">Táxi Preto & Verde Lisboa</option>
-                  <option value="mota">Mota Urbana</option>
-                  <option value="trotinete">Trotinete Verde-Água</option>
-                  <option value="bicicleta">Bicicleta Urbana</option>
+                  <option value="monza">Monza SL/E 84 (Clássico)</option>
+                  <option value="taxi">Táxi Preto &amp; Verde Lisboa</option>
+                  <option value="sedan">Sedan Urbano</option>
+                  <option value="hatch">Hatchback Citadino</option>
+                  <option value="compact">Compacto Europeu</option>
+                  <option value="wagon">Carrinha Familiar</option>
+                  <option value="suv">SUV Urbano</option>
+                  <option value="pickup">Pickup de Carga</option>
+                  <option value="police">Carro Polícia Lisboa</option>
                   <option value="mesa">Mesa de Esplanada</option>
                   <option value="arvore">Árvore da Avenida</option>
                   <option value="banco">Banco de Calçada</option>

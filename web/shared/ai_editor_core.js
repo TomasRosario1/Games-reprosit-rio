@@ -141,11 +141,15 @@ window.EditorAICore = (() => {
 
     if (low.includes("cria") || low.includes("adiciona") || low.includes("spawn") || low.includes("poe") || low.includes("mete")) {
       let kind = "candeeiro";
-      if (low.includes("carro") || low.includes("monza")) kind = "monza";
+      if (low.includes("policia") || low.includes("psp")) kind = "police";
       else if (low.includes("taxi")) kind = "taxi";
-      else if (low.includes("mota")) kind = "mota";
-      else if (low.includes("trotinete")) kind = "trotinete";
-      else if (low.includes("bicicleta")) kind = "bicicleta";
+      else if (low.includes("suv") || low.includes("jipe")) kind = "suv";
+      else if (low.includes("pickup") || low.includes("carrinha carga")) kind = "pickup";
+      else if (low.includes("carrinha") || low.includes("wagon") || low.includes("familiar")) kind = "wagon";
+      else if (low.includes("compact")) kind = "compact";
+      else if (low.includes("hatch")) kind = "hatch";
+      else if (low.includes("sedan")) kind = "sedan";
+      else if (low.includes("carro") || low.includes("monza")) kind = "monza";
       else if (low.includes("arvore")) kind = "arvore";
       else if (low.includes("mesa") || low.includes("esplanada")) kind = "mesa";
       else if (low.includes("neon") || low.includes("luz") || low.includes("holofote")) kind = "holofote";

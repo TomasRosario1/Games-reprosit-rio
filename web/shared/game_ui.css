@@ -585,9 +585,24 @@ html, body {
   display: block;
 }
 
+.speedo-top-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .speedo-val {
   font-size: 20px;
   color: #ffffff;
+}
+
+.speedo-gear {
+  font-size: 13px;
+  color: #f2b705;
+  padding: 1px 6px;
+  border: 1px solid rgba(242, 183, 5, 0.55);
+  background: rgba(242, 183, 5, 0.14);
 }
 
 .speedo-sub {
@@ -595,6 +610,33 @@ html, body {
   letter-spacing: 1px;
   text-transform: uppercase;
   color: rgba(255,255,255,0.7);
+}
+
+.speedo-dmg-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.speedo-dmg-track {
+  flex: 1;
+  min-width: 82px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.speedo-dmg-fill {
+  height: 100%;
+  background: #2ed573;
+  transition: width 0.15s ease, background 0.2s ease;
+}
+
+.speedo-dmg-txt {
+  font-size: 10px;
+  letter-spacing: 0.4px;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 /* Mira circular no centro do ecrã — MODO DE LUTA */
