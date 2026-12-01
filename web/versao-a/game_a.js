@@ -3107,7 +3107,10 @@
           garagem:     { x: 18.0,  y: 0.18, z: -102.0, yaw: 1.57, camYaw: -1.57 },
           rotunda:     { x: 0.0,   y: 0.18, z: 48.0,  yaw: 0.0,  camYaw: Math.PI },
           bairro_alto: { x: -14.6, y: 8.12, z: 454.5, yaw: 0.0,  camYaw: Math.PI },
+          tasca:       { x: -54.0, y: 8.16, z: 573.0, yaw: Math.PI, camYaw: 0.0 },
+          miradouro:   { x: 58.0,  y: 8.16, z: 562.0, yaw: 0.0,  camYaw: Math.PI },
           pink_street: { x: -24.0, y: 0.12, z: 775.5, yaw: 1.15, camYaw: -1.99 },
+          clube_pink:  { x: 37.0,  y: 0.12, z: 891.0, yaw: 0.0,  camYaw: Math.PI },
           ponte:       { x: 0.0,   y: 0.12, z: 892.0, yaw: 0.0,  camYaw: Math.PI }
         };
         const sp = spots[dest];

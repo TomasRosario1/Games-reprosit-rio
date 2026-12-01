@@ -164,7 +164,10 @@ window.EditorAICore = (() => {
       if (low.includes("elecuente") || low.includes("disco")) { adapter.teleport("elecuente"); return "Teleportado para a Discoteca Elecuente."; }
       if (low.includes("garagem") || low.includes("video")) { adapter.teleport("garagem"); return "Teleportado para a Garagem do Videoclip."; }
       if (low.includes("rotunda") || low.includes("saldanha")) { adapter.teleport("rotunda"); return "Teleportado para a Praça Duque de Saldanha."; }
-      if (low.includes("bairro") || low.includes("alto") || low.includes("fado")) { adapter.teleport("bairro_alto"); return "Teleportado para o Bairro Alto (Patamar +8m)."; }
+      if (low.includes("tasca") || low.includes("fado")) { adapter.teleport("tasca"); return "Teleportado para A Tasca do Bairro (Fado · Bairro Alto)."; }
+      if (low.includes("miradouro")) { adapter.teleport("miradouro"); return "Teleportado para o Miradouro do Bairro Alto (vista Tejo & Ponte)."; }
+      if (low.includes("clube pink") || low.includes("discoteca pink")) { adapter.teleport("clube_pink"); return "Teleportado para o Clube Pink Street (Cais do Sodré)."; }
+      if (low.includes("bairro") || low.includes("alto")) { adapter.teleport("bairro_alto"); return "Teleportado para o Bairro Alto (Patamar +8m)."; }
       if (low.includes("pink") || low.includes("rosa") || low.includes("cais") || low.includes("sodre")) { adapter.teleport("pink_street"); return "Teleportado para a Pink Street / Cais do Sodré."; }
       if (low.includes("ponte") || low.includes("tejo") || low.includes("25 de abril")) { adapter.teleport("ponte"); return "Teleportado para a Ponte 25 de Abril sobre o Tejo."; }
     }
