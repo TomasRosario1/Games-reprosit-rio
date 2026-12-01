@@ -1,4 +1,4 @@
-# Álbum Experimental — Bíblia Criativa, Artística e Técnica
+# Álbum Experimental — Bíblia Criativa, Artística e Técnic
 ### Banda «Ódio Puro no Meu Peito» · 100% Pink Street / Cais do Sodré, Lisboa · Edição Web 3D (Three.js · Sandbox 3D · LiDAR HD)
 
 | [🆕 Últimas Alterações](#ultimas-alteracoes) | [📜 Diário Completo (`NOVIDADES.md`)](NOVIDADES.md) | [🎮 Jogar Online 24/7](https://tomasrosario1.github.io/Games-reprosit-rio/) | [🛰️ Mapa LiDAR HD](https://tomasrosario1.github.io/Games-reprosit-rio/web/mapa-lidar/) | [📖 Bíblia do Projeto](#1-identidade-visão-criativa-e-filosofia-de-produção) |
@@ -170,7 +170,8 @@ flowchart TD
 - **7 Modelos 3D Reais (alinhados a `+Z`):** **Monza SL/E 84**, **Táxi de Lisboa Preto & Verde**, **Sedan Urbano**, **Hatchback**, **Motas** (4 cores), **Bicicletas** e **Trotinetes Elétricas**.
 - **12 Veículos de Tráfego Autónomo:** 4 faixas contínuas na **Av. 24 de Julho**, mais circulação na **Rua do Alecrim** e **Rua de São Paulo**, com travagem, buzina e entrada direta com `F`.
 - **15 Veículos Estacionados Conduzíveis (`F`):** Espalhados junto ao `1.º Direito`, Pink Street, Praça do Duque da Terceira, Garagem e Cais do Sodré, com entrada/saída segura verificada contra obstáculos, condutor visível, faróis difusos acoplados e áudio específico por veículo (incluindo rolar/corrente/campainha na bicicleta).
-
+Carros onde podes-te inspirar "https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5" modelos 3d dos carros.
+  "https://github.com/shaydex-codes/outonparole/tree/main" Baseia-te neste github para animação dos veículos, como se comporta o veiculo, como sofre dano, e imita o comportamento do carro com a estrada, e ainda a animação como os personagens são atropelados.
 ---
 
 ## 6. HUD, Minimapa da Pink Street, Campanha (3 Missões · 6 Cutscenes) e 5 Pistas
