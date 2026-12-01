@@ -87,7 +87,7 @@ _Atualizado em: **01/12/2026 19:02** (branch `main`)_
 | :--- | :--- | :--- |
 | **Menu Principal** | `web/index.html` | Capa semi-realista de Nero Dancho, introdução cinematográfica (8,2 s), acesso direto ao jogo na Pink Street, Sítio de Testes e Editor Visual de Menus (`F9`). |
 | **Jogo Oficial (Three.js)** | `web/versao-a/` | Mapa 100% **Pink Street / Cais do Sodré** (`game_a.js` + `pink_street_details.js`), 98 edifícios OSM reais, 6 espaços interiores visitáveis, 3 missões, 6 cutscenes, 55 pessoas (`person_00..19.glb`) e frota 3D real. |
-| **Sandbox 3D (Sítio de Testes)** | `web/sandbox/` | Showroom técnico isolado da história para testar veículos, personagens, objetos, materiais PBR e pista. |
+| **Sandbox 3D (Sítio de Testes)** | `web/sandbox/` | Showroom técnico isolado da história para testar os 20 carros, personagens, objetos, materiais PBR e pista oval de drift/colisões. |
 | **Visualizador LiDAR HD** | `web/mapa-lidar/` | Visualizador 3D da nuvem real de **74 mil pontos LiDAR HD** da Pink Street com comparador Base vs HD. |
 
 ---
@@ -196,7 +196,7 @@ flowchart TD
 | Agachar (Joelho Esquelético) | `C` (`X` ou `Ctrl` no Sandbox) |
 | Saltar / Travão de Mão (Drift) | `Espaço` |
 | Câmara / Combo 4 Socos | Rato + Roda · `Clique Esquerdo` |
-| Interagir / Entrar Veículo / Buzina | `E` · `F` · `H` |
+| Interagir / Entrar no Carro / Buzina | `E` · `F` · `H` |
 | Pausa / Mini-Blender IA / Músicas | `ESC` · `F10` · `M` |
 | Editor Visual do Menu Inicial | `F9` (no ecrã inicial) |
 

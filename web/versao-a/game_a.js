@@ -7,7 +7,7 @@
        • Protagonista Nero Dancho (locomoção orgânica + condução 3D)
        • Todos os 20 modelos humanos lisboetas reais (person_00..19.glb) com
          6 estilos urbanos e animações esqueléticas nativas (idle/walk/talk/flinch/dance)!
-   - Frota 100% Carros 3D Reais & Esculpidos (Generic Passenger Car Pack + Out on Parole):
+   - Frota 100% Carros 3D Reais & Esculpidos (9 Classes de Passageiros):
        • Monza SL/E 84, Táxi de Lisboa (Preto & Verde), Sedan, Hatchback,
          Compacto, Carrinha Familiar, SUV, Pickup e Polícia Municipal PSP
        • Física de derrapagem com marcas de pneu, fumo, colisão progressiva com

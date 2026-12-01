@@ -26,7 +26,7 @@ O mundo fica parado durante a edição. A palavra-passe evita abertura acidental
 
 ## Acrescentar peças, pessoas e veículos
 
-O painel esquerdo contém paredes, portas, **Prédio**, luzes, NPCs, missões, carro, mota, bicicleta, trotinete e peças simples. O prédio-base é um exterior fechado de três pisos, com cornijas, janelas e telhado texturados; podes alterar proporções, fachada, posição e duplicá-lo. As janelas e o telhado conservam os seus materiais ao mudar a cor da fachada. Os pormenores são agrupados para reduzir o número de objetos desenhados. Não cria interiores automaticamente.
+O painel esquerdo contém paredes, portas, **Prédio**, luzes, NPCs, missões, carros (Monza, Táxi, Sedan, Hatchback, Compacto, Carrinha, SUV, Pickup e Polícia PSP) e peças simples. O prédio-base é um exterior fechado de três pisos, com cornijas, janelas e telhado texturados; podes alterar proporções, fachada, posição e duplicá-lo. As janelas e o telhado conservam os seus materiais ao mudar a cor da fachada. Os pormenores são agrupados para reduzir o número de objetos desenhados. Não cria interiores automaticamente.
 
 Depois de colocar um elemento, seleciona-o para ajustar as propriedades. A lista permite selecionar objetos que são pequenos ou difíceis de atingir por clique. Algumas peças repetidas do cenário são instâncias de MultiMesh e também podem ser alteradas individualmente.
 

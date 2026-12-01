@@ -129,7 +129,7 @@ Requisitos:
 ## 3. Referências e recursos
 
 Utilizar projetos de código aberto como referências técnicas para:
-- Física e condução automóvel, bicicleta, mota e trotinete.
+- Física e condução automóvel (exclusivamente carros — comportamento na estrada, derrapagem com marcas de pneu e fumo, dano progressivo com queda de peças e atropelamento de peões).
 - Vários comportamentos dos NPCs, terem várias personalidades diferentes e agirem perante a personalidade.
 - Movimentação e animação de personagens organico e natural, dependedo da personalidade.
 - Sistemas policiais e perseguições, haver uma persigição ao nps ou players que atropelam e que entrem em conclito com algum personagem (combater com outro personagem).

@@ -366,7 +366,7 @@ window.AudioEngine = (() => {
       }
     }
 
-    // Chiar de pneus em drift / travão de mão / derrapagem (inspirado em Out on Parole)
+    // Chiar de pneus em drift / travão de mão / derrapagem lateral
     if (tireNoiseGain && tireFilter && skidOsc && skidOscGain) {
       if (skid > 0.14) {
         const sk = Math.min(1, (skid - 0.14) / 0.86);

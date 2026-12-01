@@ -7,10 +7,10 @@
 | ---: | :--- | :--- | :--- |
 | 1 | Organizar projeto, GitHub e sincronização | Concluída | Repositório unificado com GitHub Pages 24/7 e sync automático entre PCs com notificações Windows. |
 | 2 | Importar mapa real OpenStreetMap & LiDAR | Concluída | `pink_street_osm.json` (98 edifícios, pavimento rosa, asfalto, 21 bares) + `pink_street_hd.csv` (74k pontos LiDAR HD). |
-| 3 | Física de veículos e entrada/saída | Concluída | Carros, motas, bicicletas e trotinetes conduzíveis (`F`) com verificação de obstáculos, condutor visível e áudio por veículo. |
+| 3 | Física de carros, dano progressivo e entrada/saída | Concluída | Frota 100% carros conduzíveis (`F`) com física *Out on Parole* (drift, skidmarks, fumo de pneus, 5 mudanças), colisão progressiva com queda de peças, atropelamento animado e cabeça garantida 100% dentro da cabine. |
 | 4 | Detalhar ruas, bares e ligações da Pink Street | Concluída | `pink_street_details.js`: varandas 3D, portas, lanternas, guarda-chuvas 3D, esplanadas, aquecedores, Av. 24 de Julho e Tejo. |
 | 5 | Consolidar movimentação da personagem | Concluída | Locomoção orgânica v2 (`player_locomotion.js`), agachamento (`C`), pivot 180° e câmara anti-clipping de 3 camadas. |
-| 6 | Importar modelos 3D reais de veículos | Concluída | Monza SL/E 84, Táxi de Lisboa, Sedan, Hatchback, Motas, Bicicletas e Trotinetes (`.glb`/`.gltf`). |
+| 6 | Importar e construir frota 3D de carros | Concluída | 9 classes 100% carros: Monza SL/E 84, Táxi de Lisboa, Sedan, Hatchback (`.glb`/`.gltf`) + Compacto, Carrinha, SUV, Pickup e Polícia PSP (`car_physics_fx.js`). |
 | 7 | Referências técnicas estudadas | Concluída | Documentadas em `REFERENCIAS_NPCS.md` e `Ter como referencia`. |
 | 8 | Sistema policial | Planeada na Web | Mantida no plano futuro de expansão da Pink Street. |
 | 9 | Movimentação básica de NPCs | Concluída | 55 pessoas ativas com patrulhas diagonais pela curva da Pink Street, Alecrim, São Paulo e Cais do Sodré. |

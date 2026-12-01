@@ -1,9 +1,9 @@
 /* ============================================================================
    ÁLBUM EXPERIMENTAL — SÍTIO DE TESTES (SANDBOX 3D COMPLETO)
    - Zona 1: TODOS os 20 carros e variantes 3D 100% conduzíveis [F]
-             (modelos reais .glb/.gltf + frota esculpida inspirada no Generic
-             Passenger Car Pack, com física Out on Parole, skidmarks, fumo de
-             pneus, 4 rodas animadas e colisão progressiva com queda de peças!)
+             (modelos reais .glb/.gltf + frota esculpida de passageiros com
+             física de derrapagem Pacejka, skidmarks, fumo de pneus, 4 rodas
+             animadas e colisão progressiva com queda de peças!)
    - Zona 2: TODOS os 48 personagens e variantes (clássico reais + Protagonistas +
              Peões + Catálogo completo person_00..19.glb) vestíveis/jogáveis [E]
    - Zona 3: TODOS os 29 objetos, mobília, luzes, palcos, portões e marcadores do jogo

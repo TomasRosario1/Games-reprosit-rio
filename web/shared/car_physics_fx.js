@@ -1,14 +1,14 @@
 /* ============================================================================
    CAR PHYSICS, PROGRESSIVE DAMAGE, SKIDMARKS, TIRE SMOKE & PED HIT ENGINE
-   Inspirado diretamente em:
-     - Out on Parole (github.com/shaydex-codes/outonparole): física 2D de
-       derrapagem (Pacejka lateral slip + travão de mão), caixa de 5 velocidades,
-       suspensão 4 cantos, marcas de pneu no asfalto (skidmarks), fumo dos pneus,
-       colisão OBB/SAT carro-mundo e carro-carro, dano progressivo com fumo/fogo
-       no capô e física de atropelamento de peões com queda e recuperação!
-     - Generic Passenger Car Pack (Comrade1280 · Sketchfab): frota 100% carros
-       (Monza, Táxi, Sedan, Hatchback, Compacto, Carrinha, SUV, Pickup, Polícia)
-       com rodas 3D independentes que viram e giram + peças destacáveis em colisão!
+   Motor automóvel dedicado exclusivamente a carros:
+     - Física 2D de derrapagem (Pacejka lateral slip + travão de mão), caixa
+       automática de 5 velocidades, suspensão 4 cantos, marcas de pneu no
+       asfalto (skidmarks), fumo dos pneus, colisão OBB/SAT carro-mundo e
+       carro-carro, dano progressivo com fumo/fogo no capô e física de
+       atropelamento de peões com queda e recuperação!
+     - Frota 100% carros de passageiros (Monza, Táxi, Sedan, Hatchback,
+       Compacto, Carrinha, SUV, Pickup, Polícia) com rodas 3D independentes
+       que viram e giram + peças destacáveis em colisão!
    ============================================================================ */
 window.CarPhysicsFX = (() => {
   "use strict";
@@ -961,7 +961,7 @@ window.CarPhysicsFX = (() => {
   }
 
   // ============================================================================
-  // 5. FÍSICA DE CONDUÇÃO ESTILO OUT ON PAROLE (DERRAPAGEM, 5 VELOCIDADES, SKIDS)
+  // 5. FÍSICA DE CONDUÇÃO 2D (DERRAPAGEM PACEJKA, 5 VELOCIDADES, SKIDMARKS)
   // ============================================================================
   function lockOf(v, speedAbs) {
     const wb = v.halfL * 1.28;
@@ -1005,7 +1005,7 @@ window.CarPhysicsFX = (() => {
     const hb = !!input.handbrake;
     const steerRaw = clamp(input.steer, -1, 1); // +1 esquerda, -1 direita
 
-    // Direção progressiva (suavizada e sensível à velocidade, como em Out on Parole!)
+    // Direção progressiva (suavizada e sensível à velocidade)
     const steerNonLin = steerRaw * (0.55 + 0.45 * Math.abs(steerRaw));
     const fastFactor = clamp((speed2D - 5) / 22, 0, 1);
     const steerRate = Math.abs(steerRaw) < 0.05 ? (12 - 3 * fastFactor) : (16 - 7 * fastFactor);
@@ -1100,7 +1100,7 @@ window.CarPhysicsFX = (() => {
     v.pos.x += v.vx * safeDt;
     v.pos.z += v.vz * safeDt;
 
-    // 5-Gear Automatic Transmission & RPM (exato de Out on Parole!)
+    // Caixa automática de 5 velocidades & conta-rotações (RPM)
     const gv = effVmax * GEAR_FRAC[v.gear];
     if (v.shiftTimer > 0) v.shiftTimer -= safeDt;
     if (v.shiftTimer <= 0 && !dead) {
@@ -1229,7 +1229,7 @@ window.CarPhysicsFX = (() => {
   }
 
   // ============================================================================
-  // 6. COLISÕES OBB/SAT (CARRO-MUNDO & CARRO-CARRO — OUT ON PAROLE)
+  // 6. COLISÕES OBB/SAT (CARRO-MUNDO & CARRO-CARRO)
   // ============================================================================
   function satOBB(ax, az, afx, afz, alx, alz, ahl, ahw, bx, bz, bfx, bfz, blx, blz, bhl, bhw) {
     const axes = [
@@ -1346,7 +1346,7 @@ window.CarPhysicsFX = (() => {
   }
 
   // ============================================================================
-  // 7. ATROPELAMENTO REALISTA DE PEÕES (OUT ON PAROLE: IMPACTO, VOO, QUEDA E LEVANTAR!)
+  // 7. ATROPELAMENTO REALISTA DE PEÕES (IMPACTO, VOO, QUEDA E LEVANTAR!)
   // ============================================================================
   function checkCarVsPedestrians(car, npcs, fx, onHitNPC) {
     const sp = Math.hypot(car.vx || 0, car.vz || 0);
@@ -1392,7 +1392,7 @@ window.CarPhysicsFX = (() => {
       if (window.AudioEngine?.playBodyThud) window.AudioEngine.playBodyThud();
       if (fx) fx.addShake(clamp(sp / 28, 0.12, 0.45));
 
-      // Alarme dos peões próximos (fogem assustados como em Out on Parole `ped_alarm`!)
+      // Alarme dos peões próximos (fogem assustados ao presenciar um atropelamento!)
       for (let j = 0; j < npcs.length; j++) {
         const other = npcs[j];
         if (other === npc || other.knockState) continue;

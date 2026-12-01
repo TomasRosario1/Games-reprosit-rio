@@ -22,14 +22,15 @@ Jogo 3D de navegador de mundo aberto para o álbum **«Álbum Experimental»** d
 - `index.html` — Menu inicial ilustrado («Álbum Experimental» com Nero Dancho, Editor de Menus `[F9]` e acesso ao «Sítio de Testes»).
 - `versao-a/` (`index.html`, `game_a.js`, `pink_street_details.js`) — **Versão Oficial Única do Jogo** (Three.js r128 + GLTFLoader, **100% Pink Street / Cais do Sodré, Lisboa**).
 - `versao-b/index.html` — Redirecionamento direto para `../versao-a/index.html`.
-- `sandbox/` (`index.html`, `sandbox_test.js`) — **Sítio de Testes 3D** isolado do mapa da história (Praça, Veículos, Personagens, Objetos, Materiais PBR e Pista).
+- `sandbox/` (`index.html`, `sandbox_test.js`) — **Sítio de Testes 3D** isolado do mapa da história (Praça, 20 Carros em 2 filas, Personagens, Objetos, Materiais PBR e Pista Oval de Drift/Lombas).
 - `shared/`:
   - `surface_layers.js` — **Regra Anti-Sobreposição de Texturas (`window.SurfaceLayers`)**: hierarquia de cotas `Y` não-coplanares, registo de zonas reservadas para prédios OSM e guarda em tempo real `enforceBoxNoOverlap()` contra Z-fighting.
-  - `loading_screen.js` — Ecrã de carregamento em preto puro (`#000000`) com letreiro grafiti *«Ódio Puro no Meu Peito»* e barra de progresso ligada ao carregamento real dos modelos 3D e do mapa OSM da Pink Street.
-  - `game_ui.css` — Enquadramento **4:3 clássico** obrigatório em PC, tipografia **`Helvetica` normal (`font-weight: 400`)** global (`Helvetica Bold` apenas em `MISSÃO CUMPRIDA`), fontes personalizadas, HUD e radar.
-  - `ui_shell.js` — HUD, Pausa, Briefing, Editor Mini-Blender (`F10`) e minimapa circular a preto e branco desenhado especificamente para a Pink Street, Rua do Alecrim, Rua de São Paulo, Praça do Duque da Terceira, Av. 24 de Julho e Rio Tejo.
-  - `player_locomotion.js` — Motor orgânico de locomoção v2 (`window.PlayerLocomotion`) + entrada/saída segura de veículos com condutor visível.
-  - `missions_data.js`, `rhythm_5lane.js`, `filters_20.js` (22 filtros com nomes próprios — sem referências a consolas ou outros jogos!), `audio_engine.js` (áudio espacial Music Box / Elecuente / Pensão Amor + músicas sob pedido + sons por tipo de veículo), `frases_feitas.js`, `ai_editor_core.js`, `npc_variants.js`.
+  - `loading_screen.js` — Ecrã de carregamento em cartão cinzento escuro com letreiro grafiti *«Ódio Puro no Meu Peito»* (3 s pós-stencil) e barra de progresso ligada ao carregamento real dos modelos 3D e do mapa OSM da Pink Street.
+  - `game_ui.css` — Enquadramento **4:3 clássico** obrigatório em PC, tipografia **`Helvetica` normal (`font-weight: 400`)** global (`Helvetica Bold` apenas em `MISSÃO CUMPRIDA`), fontes personalizadas, HUD, indicador de mudança/integridade do carro e radar.
+  - `ui_shell.js` — HUD, Pausa, Briefing, Editor Mini-Blender (`F10`, apenas carros) e minimapa circular a preto e branco rodado pelo corpo do personagem/carro na Pink Street, Rua do Alecrim, Rua de São Paulo, Praça do Duque da Terceira, Av. 24 de Julho e Rio Tejo.
+  - `player_locomotion.js` — Motor orgânico de locomoção v2 (`window.PlayerLocomotion`) + entrada/saída segura exclusivamente para carros com `enforceHeadInsideCabinThree` (cabeça 100% dentro da cabine em todas as situações).
+  - `car_physics_fx.js` — Motor 100% carros (`window.CarPhysicsFX`): 9 classes (4 `.glb`/`.gltf` reais + 5 modelos esculpidos de 4 rodas independentes), física de derrapagem Pacejka + 5 mudanças, marcas de pneu no asfalto (`skidmarks`), fumo de pneus, colisão OBB/SAT com dano progressivo (fumo → fogo → motor avariado + queda física de peças 3D) e animação de atropelamento de peões.
+  - `missions_data.js`, `rhythm_5lane.js` (`Fácil`, `Médio`, `Extrime` com velocidade constante e faixas desbloqueáveis), `filters_20.js` (22 filtros com nomes próprios — sem referências a consolas ou outros jogos!), `light_glare.js`, `audio_engine.js` (áudio espacial + motor de carro 5 mudanças + chiar de pneus + embates + queda de peças), `frases_feitas.js`, `ai_editor_core.js`, `npc_variants.js`.
 - `assets/`:
   - `characters/person_00..19.glb` + `catalog.json` — **20 modelos humanos lisboetas reais** (10 homens + 10 mulheres, 6 estilos urbanos, 11 animações nativas `idle/walk/run/crouch/talk/flinch/dance`, frente `-Z`).
   - `characters/base/` — Modelos base do protagonista (`personagem_m_andar.glb`, `personagem_m_rigged.glb`, `personagem_m_estatico.glb`, `personagem_f_base.glb`).
@@ -38,9 +39,10 @@ Jogo 3D de navegador de mundo aberto para o álbum **«Álbum Experimental»** d
 
 ## 3. Regras Técnicas Críticas (Já Auditadas — Não Quebrar!)
 0. **REGRA DE IDENTIDADE DO JOGO:** **NUNCA** colocar nomes de outros jogos ou consolas dentro do jogo, interface, filtros, comentários ou nomes de ficheiros em `web/`.
-1. **Eixos frontais dos veículos (`.glb`/`.gltf`):**
-   - Frente nativa **`-Z`** (`frontRotY = Math.PI`): `monza_sle_84_low_poly.glb`, `car_blender.glb`, `motorbike_blender.glb`, `bicycle_blender.glb`, `scooter_blender.glb`.
-   - Frente nativa **`+Z`** (`frontRotY = 0`): `car.gltf`, `car_hatchback.gltf`.
+1. **Frota 100% carros & eixos frontais (`.glb`/`.gltf`):**
+   - **Apenas carros** (sem veículos de duas rodas em código, ativos ou documentação).
+   - Frente nativa **`-Z`** (`frontRotY = Math.PI`): `monza_sle_84_low_poly.glb`, `car_blender.glb`.
+   - Frente nativa **`+Z`** (`frontRotY = 0`): `car.gltf`, `car_hatchback.gltf` e modelos esculpidos de `car_physics_fx.js` (`compact`, `wagon`, `suv`, `pickup`, `police`).
 2. **Eixos frontais e ossos das personagens:**
    - `personagem_m_andar.glb` (protagonista): frente nativa **`+Z`** (`frontRotY = 0`), root-motion em Z removido ao carregar e armature travada em `x = 0, z = 0`.
    - `person_00..19.glb` (20 habitantes da Pink Street): frente nativa **`-Z`** (`frontRotY = Math.PI`), 11 animações nativas incluindo `idle`, `walk`, `talk`, `flinch` e `dance`.

@@ -22,7 +22,7 @@
 
 ## 3. Personagens, Movimento e Veículos
 - **Catálogo Completo de 20 Humanos Lisboetas (`person_00..19.glb`):** 10 homens e 10 mulheres em 6 estilos urbanos (*Beto, Alternativo, Urbano, Emo, Casual, Indie*) com **11 animações esqueléticas nativas** (`idle`, `walk`, `run`, `crouch`, `talk`, `flinch`, `dance`) — 55 pessoas ativas na zona entre peões na curva da Pink Street, 6 pares sociais a conversar, barmen/seguranças, 5 NPCs de missão e 14 dançarinos da Elecuente.
-- **Locomoção & Condução:** Motor orgânico v2 (`player_locomotion.js`), agachamento (`C`), combo de 4 socos, câmara anti-clipping de 3 camadas, 7 modelos reais de veículos conduzíveis (`F`: Monza SL/E 84, Táxi de Lisboa, Sedan, Hatchback, Motas, Bicicletas e Trotinetes) + 12 veículos de tráfego autónomo na Av. 24 de Julho, Rua do Alecrim e Rua de São Paulo.
+- **Locomoção & Condução (100% Carros):** Motor orgânico v2 (`player_locomotion.js`), agachamento (`C`), combo de 4 socos, câmara anti-clipping de 3 camadas e motor automóvel dedicado (`car_physics_fx.js`) exclusivamente para carros (9 classes: Monza SL/E 84, Táxi de Lisboa, Sedan, Hatchback, Compacto, Carrinha, SUV, Pickup e Polícia PSP) com derrapagem, marcas de pneu, fumo, colisão progressiva com queda de peças, atropelamento animado, cabeça 100% dentro da cabine e 12 carros de tráfego autónomo na Av. 24 de Julho, Rua do Alecrim e Rua de São Paulo.
 
 ## 4. Campanha, Música Sob Pedido, HUD & Editor
 - **3 Missões · 6 Cutscenes:** *«Noite no Music Box»* (€150), *«Estreia na Elecuente»* (€250) e *«Carro para o Videoclip»* (€400), todas concentradas na zona da Pink Street / Cais do Sodré.
