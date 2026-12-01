@@ -11,12 +11,17 @@ window.LoadingScreen = (() => {
   const DPR = 2;
 
   const WORDS = [
-    { text: "Odio",  x: 216, y: 88,  size: 94, stroke: 17, start: 0,  end: 21 },
+    { text: "Ódio",  x: 216, y: 88,  size: 94, stroke: 17, start: 0,  end: 21 },
     { text: "Puro",  x: 244, y: 168, size: 94, stroke: 17, start: 21, end: 44 },
     { text: "no",    x: 226, y: 232, size: 72, stroke: 15, start: 44, end: 56 },
     { text: "Meu",   x: 240, y: 312, size: 94, stroke: 17, start: 56, end: 78 },
     { text: "Peito", x: 228, y: 394, size: 98, stroke: 17, start: 78, end: 100 }
   ];
+
+  // Quebra ligaduras automáticas da fonte (remove traços por baixo de letras como ro/no/me)
+  function noLiga(str) {
+    return Array.from(str).join("\u200C");
+  }
 
   let rootEl = null;
   let canvasEl = null;
@@ -87,8 +92,9 @@ window.LoadingScreen = (() => {
     gg.lineCap = "round";
 
     wordMetrics = WORDS.map(w => {
+      const renderText = noLiga(w.text);
       tg.font = fontSpec(w.size);
-      const m = tg.measureText(w.text);
+      const m = tg.measureText(renderText);
       const tw = Math.max(84, m.width || w.text.length * w.size * 0.50);
       const ascent = (m.actualBoundingBoxAscent || w.size * 0.78);
       const descent = (m.actualBoundingBoxDescent || w.size * 0.14);
@@ -96,7 +102,7 @@ window.LoadingScreen = (() => {
       const x1 = w.x + tw * 0.56;
       const yTop = w.y - ascent - 2;
       const yBot = w.y + descent + 2;
-      return { ...w, x0, x1, yTop, yBot, bandTop: yTop - 6, bandBot: yBot + 6, cy: (yTop + yBot) * 0.5, ch: yBot - yTop };
+      return { ...w, renderText, x0, x1, yTop, yBot, bandTop: yTop - 6, bandBot: yBot + 6, cy: (yTop + yBot) * 0.5, ch: yBot - yTop };
     });
 
     // Faixas verticais sem sobreposição entre linhas (cada palavra fica 100% preenchida sem vazar para a seguinte!)
@@ -109,7 +115,7 @@ window.LoadingScreen = (() => {
     wordMetrics.forEach(w => {
       tg.font = fontSpec(w.size);
       tg.fillStyle = "#ffffff";
-      tg.fillText(w.text, w.x, w.y);
+      tg.fillText(w.renderText, w.x, w.y);
     });
   }
 
