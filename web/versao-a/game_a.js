@@ -133,12 +133,15 @@
     walkAction: null,
     armatureNode: null,
     loco: window.PlayerLocomotion.createController(0.4),
-    pos: new THREE.Vector3(-25.4, 4.2, 7.6 + HOME_OZ),
+    pos: new THREE.Vector3(-24.8, 4.2, 6.4 + HOME_OZ),
     vel: new THREE.Vector3(),
     yaw: 0.4,
     grounded: true,
     jumpLeg: 1
   };
+
+  let invisibleBarrierGroup = null;
+  let showInvisibleBarriers = true;
 
   const vehicles = [];
   const npcs = [];
@@ -462,34 +465,63 @@
       SL.addReservedFootprint(-21.0, -9.8, 14.0, 82.0, "Travessa do Corpo Santo");
     }
 
-    // ---------- 1. BASE DE CALÇADA PORTUGUESA DE TODA A ZONA DA PINK STREET & CAIS DO SODRÉ ----------
-    const landMat = makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 68, 48, { roughness: 0.88, color: 0xb4b6bc });
-    const landMesh = new THREE.Mesh(new THREE.PlaneGeometry(336, 238), landMat);
+    // ---------- 1. PENÍNSULA NATURAL DA PINK STREET / CAIS DO SODRÉ (RODEADA PELO TEJO A SUL, ESTE E OESTE!) ----------
+    const landMat = makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 64, 48, { roughness: 0.88, color: 0xb4b6bc });
+    const landMesh = new THREE.Mesh(new THREE.PlaneGeometry(316, 238), landMat);
     landMesh.rotation.x = -Math.PI / 2;
-    landMesh.position.set(0, SY.PENINSULA_TOP, 13); // x: -168..+168, z: -106..+132
+    landMesh.position.set(0, SY.PENINSULA_TOP, 13); // Península real: x ∈ [-158..+158], z ∈ [-106..+132]
     landMesh.receiveShadow = true;
     scene.add(landMesh);
 
-    // Muralha de pedra do Cais do Sodré junto ao Rio Tejo (z = 132) + murete baixo com abertura para a escadaria (x=5..19)!
+    // Muralhas de pedra do Cais a descer até ao Rio Tejo nos 3 lados costeiros da Península (Sul, Oeste e Este!)
     const quayStone = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 24, 2, { color: 0x6f6c65, roughness: 0.92 });
-    const seawall = new THREE.Mesh(new THREE.BoxGeometry(336, 6.6, 1.4), quayStone);
-    seawall.position.set(0, -3.3, 132.4);
-    scene.add(seawall);
-    const curbStone = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 16, 1, { color: 0x868178, roughness: 0.88 });
-    makeBox(172.0, 0.72, 0.65, curbStone, -82.0, 0.36, 131.5, true, "Murete Cais Poente");
-    makeBox(148.0, 0.72, 0.65, curbStone, 94.0,  0.36, 131.5, true, "Murete Cais Nascente");
+    const seawallS = new THREE.Mesh(new THREE.BoxGeometry(318, 6.6, 1.4), quayStone); seawallS.position.set(0, -3.3, 132.4); scene.add(seawallS);
+    const seawallW = new THREE.Mesh(new THREE.BoxGeometry(1.4, 6.6, 240), quayStone); seawallW.position.set(-158.4, -3.3, 13); scene.add(seawallW);
+    const seawallE = new THREE.Mesh(new THREE.BoxGeometry(1.4, 6.6, 240), quayStone); seawallE.position.set(158.4, -3.3, 13); scene.add(seawallE);
 
-    // Limite natural urbano a Norte (Encosta de Lisboa atrás da Rua de São Paulo — horizonte citadino sem vazio!)
+    // Parapeitos físicos em pedra + gradeamento ribeirinho em ferro forjado (ZERO barreiras invisíveis na orla!)
+    const curbStone = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 16, 1, { color: 0x868178, roughness: 0.88 });
+    const railIron = new THREE.MeshStandardMaterial({ color: 0x1a1e26, metalness: 0.78, roughness: 0.34 });
+    // Frente Sul (Tejo): muretes sólidos + gradeamento em ferro forjado entre as 2 colunas da escadaria (x = 4.8..19.2)
+    makeBox(162.8, 0.82, 0.65, curbStone, -76.6, 0.41, 131.5, true, "Murete Cais Poente");
+    makeBox(138.8, 0.82, 0.65, curbStone, 88.6,  0.41, 131.5, true, "Murete Cais Nascente");
+    makeBox(14.4, 0.08, 0.10, railIron, 12.0, 1.02, 131.5, true, "Gradeamento Cais das Colunas");
+    makeBox(14.4, 0.06, 0.08, railIron, 12.0, 0.56, 131.5, false);
+    for (let rx = 5.4; rx <= 18.6; rx += 0.88) {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.02, 6), railIron);
+      bar.position.set(rx, 0.51, 131.5); scene.add(bar);
+    }
+
+    // Muretes físicos costeiros nas frentes Oeste (x = -157.4) e Este (x = +157.4) sobre o Tejo (fora dos túneis viários)
+    [-157.4, 157.4].forEach((cx, si) => {
+      const lbl = si === 0 ? "Poente" : "Nascente";
+      // Frente ribeirinha Sul da península (z = 106..131.5)
+      makeBox(0.68, 0.84, 25.5, curbStone, cx, 0.42, 118.75, true, `Murete Península ${lbl} Sul`);
+      // Troço médio (z = -37.5..81.5) com muros de cais e fachadas contínuas
+      makeBox(0.68, 0.84, 119.0, curbStone, cx, 0.42, 22.0, true, `Murete Península ${lbl} Centro`);
+      // Troço Norte (z = -104..-48.5)
+      makeBox(0.68, 0.84, 55.5, curbStone, cx, 0.42, -76.25, true, `Murete Península ${lbl} Norte`);
+    });
+
+    // Encosta urbana física contínua a Norte (z = -104) — muro de contenção em pedra + fachadas pombalinas + portão no topo da Rua do Alecrim!
+    const northWallStone = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 24, 2, { color: 0x5c5852, roughness: 0.92 });
+    makeBox(163.0, 4.6, 1.6, northWallStone, -76.5, 2.3, -104.2, true, "Muralha Encosta Norte Oeste");
+    makeBox(139.0, 4.6, 1.6, northWallStone, 88.5,  2.3, -104.2, true, "Muralha Encosta Norte Este");
+    // Portão lisboeta em ferro forjado + pilares de pedra no fecho Norte da Rua do Alecrim (x = 5..19, z = -103.6)
+    makeBox(1.2, 3.6, 1.2, curbStone, 5.4, 1.8, -103.6, true);
+    makeBox(1.2, 3.6, 1.2, curbStone, 18.6, 1.8, -103.6, true);
+    makeBox(12.2, 2.4, 0.16, railIron, 12.0, 1.2, -103.6, true, "Portão Encosta do Chiado");
+
     const hillMat = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 3, 2, { color: 0x2c3035, roughness: 0.96 });
-    const hillMesh = new THREE.Mesh(new THREE.BoxGeometry(380, 22, 60), hillMat);
-    hillMesh.position.set(0, 9.5, -142);
+    const hillMesh = new THREE.Mesh(new THREE.BoxGeometry(360, 22, 60), hillMat);
+    hillMesh.position.set(0, 9.5, -138);
     hillMesh.rotation.x = 0.24;
     scene.add(hillMesh);
     const northSkyline = [
-      { x: -145, z: -128, w: 30, d: 20, h: 42, st: 0 }, { x: -102, z: -132, w: 32, d: 20, h: 48, st: 1 },
-      { x: -56,  z: -129, w: 28, d: 20, h: 44, st: 2 }, { x: -10,  z: -132, w: 30, d: 20, h: 52, st: 3 },
-      { x: 42,   z: -130, w: 32, d: 20, h: 46, st: 0 }, { x: 92,   z: -132, w: 30, d: 20, h: 50, st: 1 },
-      { x: 142,  z: -128, w: 30, d: 20, h: 40, st: 2 }
+      { x: -140, z: -124, w: 30, d: 20, h: 42, st: 0 }, { x: -98,  z: -128, w: 32, d: 20, h: 48, st: 1 },
+      { x: -54,  z: -125, w: 28, d: 20, h: 44, st: 2 }, { x: -8,   z: -128, w: 30, d: 20, h: 52, st: 3 },
+      { x: 42,   z: -126, w: 32, d: 20, h: 46, st: 0 }, { x: 92,   z: -128, w: 30, d: 20, h: 50, st: 1 },
+      { x: 138,  z: -124, w: 30, d: 20, h: 40, st: 2 }
     ];
     northSkyline.forEach((b, i) => {
       const mat = makePBR(TEX_BASE + `facade_${b.st}.png`, TEX_BASE + `facade_${b.st}_normal.png`, Math.max(2, Math.round(b.w / 7)), Math.max(3, Math.round(b.h / 8)), {
@@ -498,23 +530,62 @@
       makeBox(b.w, b.h, b.d, mat, b.x, b.h / 2 + 6, b.z, false, `Skyline Encosta Norte ${i + 1}`);
     });
 
-    // Edifícios de fecho lateral a Oeste (x=-166) e Este (x=+166) (barreira urbana natural)
-    for (let z = -90; z <= 60; z += 30) {
-      if (Math.abs(z + 43) < 12) continue;
-      [-166, 166].forEach((bx, si) => {
+    // Portais de Túnel Viário nas pontas Este/Oeste da Av. 24 de Julho e Rua de São Paulo (trânsito AI entra/sai suavemente!)
+    // + Grupo de visualização de barreiras invisíveis em VERMELHO TRANSPARENTE!
+    invisibleBarrierGroup = new THREE.Group();
+    invisibleBarrierGroup.visible = showInvisibleBarriers;
+    scene.add(invisibleBarrierGroup);
+    const redBarrierMat = new THREE.MeshBasicMaterial({
+      color: 0xff1e2d, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false
+    });
+    const redEdgeMat = new THREE.LineBasicMaterial({ color: 0xff4d5a, transparent: true, opacity: 0.78 });
+    const addVisibleInvisibleBarrier = (w, h, d, x, y, z) => {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const m = new THREE.Mesh(geo, redBarrierMat);
+      m.position.set(x, y, z);
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), redEdgeMat);
+      m.add(edges);
+      invisibleBarrierGroup.add(m);
+      addCollider(x - w / 2, x + w / 2, z - d / 2, z + d / 2, y - h / 2, y + h / 2);
+    };
+
+    const tunnelStone = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 4, 2, { color: 0x3b3e45, roughness: 0.92 });
+    const buildTunnelPortal = (tx, tz, spanZ, hClear = 5.4) => {
+      // Pilares laterais + verga superior sólida em pedra do túnel rodoviário
+      makeBox(4.2, hClear + 2.2, 1.8, tunnelStone, tx, (hClear + 2.2) / 2, tz - spanZ / 2 - 0.9, true);
+      makeBox(4.2, hClear + 2.2, 1.8, tunnelStone, tx, (hClear + 2.2) / 2, tz + spanZ / 2 + 0.9, true);
+      makeBox(4.4, 2.2, spanZ + 3.6, tunnelStone, tx, hClear + 1.1, tz, false);
+      // Fundo escuro de profundidade visual do túnel (fora da via jogável)
+      const darkOut = tx < 0 ? tx - 2.0 : tx + 2.0;
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(spanZ, hClear), new THREE.MeshBasicMaterial({ color: 0x05060a, side: THREE.DoubleSide }));
+      back.rotation.y = Math.PI / 2;
+      back.position.set(darkOut, hClear / 2, tz);
+      scene.add(back);
+      // Única barreira invisível restante (impede o jogador/carro de sair pelo túnel do trânsito AI) -> VISÍVEL A VERMELHO TRANSPARENTE!
+      addVisibleInvisibleBarrier(0.45, hClear, spanZ, tx, hClear / 2, tz);
+    };
+    buildTunnelPortal(-156.5, 94.0, 24.0, 5.8);  // Túnel Oeste Av. 24 de Julho (Alcântara)
+    buildTunnelPortal(156.5,  94.0, 24.0, 5.8);  // Túnel Este Av. 24 de Julho (Terreiro do Paço)
+    buildTunnelPortal(-156.5, -43.0, 10.2, 4.8); // Túnel Oeste Rua de São Paulo (Santos)
+    buildTunnelPortal(156.5,  -43.0, 10.2, 4.8); // Túnel Este Rua de São Paulo (Baixa)
+
+    // Blocos urbanos costeiros de fecho a Oeste (x=-151) e Este (x=+151) com vista sobre o Tejo a Sul!
+    for (let z = -88; z <= 56; z += 34) {
+      if (Math.abs(z + 43) < 16) continue;
+      [-151, 151].forEach((bx, si) => {
         const st = (Math.abs(z) + si) % 4;
         const mat = makePBR(TEX_BASE + `facade_${st}.png`, TEX_BASE + `facade_${st}_normal.png`, 3, 3, {
           emissiveMap: TEX_BASE + `facade_${st}_emission.png`, emissiveColor: 0xffc97a, emissiveIntensity: 0.65
         });
-        makeBox(12, 22 + (st * 3), 26, mat, bx, 11 + st * 1.5, z, true);
+        makeBox(11, 20 + (st * 3), 26, mat, bx, 10 + st * 1.5, z, true);
       });
     }
 
     // ---------- 2. REDE RODOVIÁRIA DA PINK STREET & AV. 24 DE JULHO (4 FAIXAS + PASSADEIRAS + CALÇADA!) ----------
-    const asph24 = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 34, 4, { roughness: 0.66, metalness: 0.14, color: 0xc5cad2 });
-    const av24 = new THREE.Mesh(new THREE.PlaneGeometry(334, 24.0), asph24);
+    const asph24 = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 32, 4, { roughness: 0.66, metalness: 0.14, color: 0xc5cad2 });
+    const av24 = new THREE.Mesh(new THREE.PlaneGeometry(314, 24.0), asph24);
     av24.rotation.x = -Math.PI / 2;
-    av24.position.set(0, SY.ROAD_MAIN, 94.0); // z: 82..106
+    av24.position.set(0, SY.ROAD_MAIN, 94.0); // z: 82..106 dentro da península (-157..+157)
     av24.receiveShadow = true;
     scene.add(av24);
 
@@ -541,12 +612,12 @@
     corpoSanto.receiveShadow = true;
     scene.add(corpoSanto);
 
-    // Rua de São Paulo Este (x = -35..+164, z = -48..-38) e Oeste (x = -164..-57, z = -48..-38) + Travessa de São Paulo (x=-35..-27, z=-43..-10)
-    const asphEW = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 22, 2, { roughness: 0.68, color: 0xc0c5cd });
-    const spEast = new THREE.Mesh(new THREE.PlaneGeometry(199, 10.0), asphEW);
-    spEast.rotation.x = -Math.PI / 2; spEast.position.set(64.5, SY.ROAD_MAIN, -43.0); spEast.receiveShadow = true; scene.add(spEast);
-    const spWest = new THREE.Mesh(new THREE.PlaneGeometry(107, 10.0), asphEW);
-    spWest.rotation.x = -Math.PI / 2; spWest.position.set(-110.5, SY.ROAD_MAIN, -43.0); spWest.receiveShadow = true; scene.add(spWest);
+    // Rua de São Paulo Este (x = -35..+156, z = -48..-38) e Oeste (x = -156..-57, z = -48..-38) + Travessa de São Paulo
+    const asphEW = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 20, 2, { roughness: 0.68, color: 0xc0c5cd });
+    const spEast = new THREE.Mesh(new THREE.PlaneGeometry(191, 10.0), asphEW);
+    spEast.rotation.x = -Math.PI / 2; spEast.position.set(60.5, SY.ROAD_MAIN, -43.0); spEast.receiveShadow = true; scene.add(spEast);
+    const spWest = new THREE.Mesh(new THREE.PlaneGeometry(99, 10.0), asphEW);
+    spWest.rotation.x = -Math.PI / 2; spWest.position.set(-106.5, SY.ROAD_MAIN, -43.0); spWest.receiveShadow = true; scene.add(spWest);
     const travSP = new THREE.Mesh(new THREE.PlaneGeometry(8.0, 34.0), makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 1.5, 6, { roughness: 0.70, color: 0xc0c5cd }));
     travSP.rotation.x = -Math.PI / 2; travSP.position.set(-31.0, SY.ROAD_MAIN, -26.0); travSP.receiveShadow = true; scene.add(travSP);
 
@@ -573,15 +644,15 @@
     // Passeios elevados de Calçada Portuguesa na Av. 24 de Julho (Norte z=74..82 com aberturas de ruas; Sul z=106..131) + lancil granito!
     const calcadaLong = makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 64, 5, { roughness: 0.88 });
     const kerbMat = new THREE.MeshStandardMaterial({ color: 0x7c7e85, roughness: 0.85 });
-    // Passeio Sul contínuo (frente ribeirinha do Cais do Sodré z = 106..131)
-    const swSouth = new THREE.Mesh(new THREE.BoxGeometry(334, 0.17, 25.0), calcadaLong);
+    // Passeio Sul contínuo dentro da península (x = -157..+157, z = 106..131)
+    const swSouth = new THREE.Mesh(new THREE.BoxGeometry(314, 0.17, 25.0), calcadaLong);
     swSouth.position.set(0, SY.SIDEWALK_TOP - 0.085, 118.5); swSouth.receiveShadow = true; scene.add(swSouth);
-    const kerbS = new THREE.Mesh(new THREE.BoxGeometry(334, 0.19, 0.24), kerbMat);
+    const kerbS = new THREE.Mesh(new THREE.BoxGeometry(314, 0.19, 0.24), kerbMat);
     kerbS.position.set(0, SY.KERB_TOP - 0.095, 106.1); scene.add(kerbS);
 
-    // Passeio Norte da Av. 24 de Julho (z = 74..82) segmentado para não tapar Trav. Corpo Santo (-16..-9), Praça (0..24) nem entrada da Garagem (52..60)!
+    // Passeio Norte da Av. 24 de Julho (z = 74..82) segmentado dentro da península (-157..+157)
     [
-      { x0: -166, x1: -16.5 }, { x0: -8.5, x1: -1.5 }, { x0: 25.5, x1: 51.5 }, { x0: 60.5, x1: 166 }
+      { x0: -156.5, x1: -16.5 }, { x0: -8.5, x1: -1.5 }, { x0: 25.5, x1: 51.5 }, { x0: 60.5, x1: 156.5 }
     ].forEach(seg => {
       const w = seg.x1 - seg.x0, cx = (seg.x0 + seg.x1) * 0.5;
       const sw = new THREE.Mesh(new THREE.BoxGeometry(w, 0.17, 7.6), makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", Math.max(2, Math.round(w / 4)), 2, { roughness: 0.88 }));
@@ -871,31 +942,37 @@
     const azulejo = makePBR(TEX_BASE + "azulejo_blue.png", TEX_BASE + "azulejo_blue_normal.png", 4, 3, { roughness: 0.38 });
     const glassDoorMat = new THREE.MeshStandardMaterial({ map: createLisbonGlassDoorTexture(), roughness: 0.42 });
 
-    // Pisos 2-4 + telhado terracota
-    makeBox(16.4, 13.4, 34.4, extMat, -30.0, 14.96, 7.0 + OZ, false, "Prédio Pink Street (Pisos 2-4)");
-    makeBox(16.8, 0.8, 34.8, makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 5, 8), -30.0, 22.08, 7.0 + OZ, false);
+    // Pisos 2-4 + telhado terracota (volume superior fechado y = 8.26..22.48)
+    makeBox(16.2, 13.4, 34.2, extMat, -30.0, 14.96, 7.0 + OZ, false, "Prédio Pink Street (Pisos 2-4)");
+    makeBox(16.6, 0.8, 34.6, makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 5, 8), -30.0, 22.08, 7.0 + OZ, false);
 
-    // R/C fechado fora da caixa de escadas
-    makeBox(15.76, 3.94, 19.4, extMat, -30.0, 1.99, 14.0 + OZ, true, null, true);
-    makeBox(15.76, 4.14, 5.8, extMat, -30.0, 2.09, -7.25 + OZ, true, null, true);
+    // ALA NORTE FECHADA (R/C + 1.º Andar completos y = 0.02..8.26 — ZERO buraco a Norte!)
+    makeBox(16.0, 8.24, 5.9, extMat, -30.0, 4.14, -7.15 + OZ, true, "Ala Norte Prédio", true);
+    // ALA OESTE ATRÁS DA CAIXA DE ESCADAS (R/C + 1.º Andar completos y = 0.02..8.26 — ZERO buraco a Oeste!)
+    makeBox(4.2, 8.24, 8.3, extMat, -35.9, 4.14, -0.05 + OZ, true, "Ala Oeste Escadas", true);
+    // R/C SUL SOB O 1.º DIREITO (termina em y = 3.96, 24 cm abaixo do taco 4.20 do 1.º Direito)
+    makeBox(16.0, 3.94, 19.9, extMat, -30.0, 1.99, 14.05 + OZ, true, null, true);
 
-    // Átrio R/C em Mármore Real
-    makeBox(11.6, 0.16, 8.0, marbleMat, -28.0, 0.10, OZ, false);
-    makeBox(0.35, 7.96, 8.0, wallMat, -34.0, 4.00, OZ, true, null, true);
-    makeBox(11.6, 4.14, 0.3, wallMat, -28.0, 2.09, -4.15 + OZ, true, null, true);
-    makeBox(11.6, 4.14, 0.3, wallMat, -28.0, 2.09, 4.15 + OZ, true, null, true);
-    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.28, -3.92 + OZ, false);
-    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.28, 3.92 + OZ, false);
-    makeBox(0.35, 4.14, 2.6, extMat, -22.02, 2.09, -2.9 + OZ, true, null, true);
-    makeBox(0.35, 4.14, 2.6, extMat, -22.02, 2.09, 2.9 + OZ, true, null, true);
-    makeBox(0.35, 1.16, 3.2, extMat, -22.02, 3.58, OZ, false, null, true);
+    // Átrio R/C em Mármore Real + Caixa de Escadas 100% fechada até ao teto (y = 8.24)!
+    makeBox(11.8, 0.16, 8.2, marbleMat, -28.0, 0.10, OZ, false);
+    makeBox(12.2, 0.24, 8.4, wallMat, -28.0, 8.12, OZ, false, null, true); // Teto fechado da caixa de escadas!
+    makeBox(0.28, 7.98, 8.2, wallMat, -33.72, 4.01, OZ, true, null, true); // Parede interior Oeste (R/C + 1.º)
+    makeBox(11.8, 7.98, 0.28, wallMat, -28.0, 4.01, -4.08 + OZ, true, null, true); // Parede interior Norte (R/C + 1.º!)
+    makeBox(11.8, 4.14, 0.28, wallMat, -28.0, 2.09, 4.08 + OZ, true, null, true);  // Parede R/C Sul
+    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.28, -3.88 + OZ, false);
+    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.28, 3.88 + OZ, false);
+    // Fachada Este da Caixa de Escadas (R/C com portal de entrada + 1.º Andar totalmente fechado com fachada exterior!)
+    makeBox(0.35, 4.18, 2.65, extMat, -22.02, 2.11, -2.92 + OZ, true, null, true);
+    makeBox(0.35, 4.18, 2.65, extMat, -22.02, 2.11, 2.92 + OZ, true, null, true);
+    makeBox(0.35, 1.18, 3.25, extMat, -22.02, 3.61, OZ, false, null, true);
+    makeBox(0.24, 4.06, 8.4, extMat, -21.96, 6.23, OZ, true, null, true); // Fachada exterior 1.º Andar escadas!
     const lobbyLight = new THREE.PointLight(0xffcb80, 1.35, 11, 2);
     lobbyLight.position.set(-24.2, 3.5, OZ); scene.add(lobbyLight);
 
     // Elevador Central (-28, y, OZ) no olho da Escada em Caracol
     const ironMat = new THREE.MeshStandardMaterial({ color: 0x261d17, metalness: 0.65, roughness: 0.38 });
     [[-1.15, -1.15], [1.15, -1.15], [-1.15, 1.15], [1.15, 1.15]].forEach(([dx, dz]) => {
-      makeBox(0.14, 8.4, 0.14, ironMat, -28.0 + dx, 4.2, dz + OZ, false);
+      makeBox(0.14, 8.1, 0.14, ironMat, -28.0 + dx, 4.05, dz + OZ, false);
     });
     elevatorCabin = new THREE.Group();
     const cabFloor = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.14, 2.1), parquet); cabFloor.position.y = 0.07; elevatorCabin.add(cabFloor);
@@ -918,31 +995,42 @@
       scene.add(tread);
     }
 
-    // Patamar do 1.º Andar
-    makeBox(3.25, 0.2, 7.6, parquet, -23.88, 4.10, -0.18 + OZ, false);
-    makeBox(1.2, 2.4, 0.16, darkTrim, -23.8, 5.42, -3.95 + OZ, true);
-    makeBox(0.3, 3.78, 7.6, wallMat, -22.1, 6.10, -0.18 + OZ, true, null, true);
+    // Patamar do 1.º Andar (com ligação limpa à porta do 1.º Direito + revestimento interior da parede Este)
+    makeBox(3.5, 0.2, 7.9, parquet, -23.95, 4.10, -0.10 + OZ, false);
+    makeBox(1.2, 2.4, 0.16, darkTrim, -23.8, 5.42, -3.90 + OZ, true);
+    makeBox(0.22, 3.82, 7.9, wallMat, -22.22, 6.11, -0.10 + OZ, false, null, true);
     const landLight = new THREE.PointLight(0xffcf8b, 1.1, 9, 2);
     landLight.position.set(-23.8, 7.4, OZ); scene.add(landLight);
 
-    // 1.º DIREITO — APARTAMENTO T7 (y = 4.2 até 8.0)
+    // 1.º DIREITO — APARTAMENTO T7 (y = 4.2 até 8.0) + FACHADAS EXTERIORES CONTÍNUAS (ZERO buracos exteriores!)
     const Y0 = 4.2, H = 3.8;
-    makeBox(15.5, 0.22, 20.1, parquet, -30.0, Y0 - 0.11, 13.70 + OZ, false);
-    makeBox(15.8, 0.24, 20.2, wallMat, -30.0, Y0 + H + 0.12, 13.75 + OZ, false, null, true);
+    makeBox(15.6, 0.22, 20.1, parquet, -30.0, Y0 - 0.11, 13.85 + OZ, false);
+    makeBox(16.0, 0.24, 20.4, wallMat, -30.0, Y0 + H + 0.12, 13.85 + OZ, false, null, true);
 
-    makeBox(0.32, 1.0, 20.2, wallMat, -22.1, Y0 + 0.5, 13.75 + OZ, true, null, true);
-    makeBox(0.32, 1.0, 20.2, wallMat, -22.1, Y0 + 3.3, 13.75 + OZ, false, null, true);
-    makeBox(0.32, 1.8, 1.95, wallMat, -22.1, Y0 + 1.9, 4.62 + OZ, true, null, true);
-    makeBox(0.32, 1.8, 14.35, wallMat, -22.1, Y0 + 1.9, 16.68 + OZ, true, null, true);
+    // Revestimento exterior em fachada lisboeta (Oeste, Sul e Este à volta da janela) para zero frestas vistas da rua!
+    makeBox(0.20, H + 0.28, 20.4, extMat, -38.04, Y0 + H / 2, 13.85 + OZ, false, null, true);
+    makeBox(16.2, H + 0.28, 0.20, extMat, -30.0, Y0 + H / 2, 24.06 + OZ, false, null, true);
+    makeBox(0.18, 1.04, 20.2, extMat, -21.94, Y0 + 0.50, 13.85 + OZ, false, null, true);
+    makeBox(0.18, 1.08, 20.2, extMat, -21.94, Y0 + 3.34, 13.85 + OZ, false, null, true);
+    makeBox(0.18, 1.84, 1.98, extMat, -21.94, Y0 + 1.90, 4.62 + OZ, false, null, true);
+    makeBox(0.18, 1.84, 14.55, extMat, -21.94, Y0 + 1.90, 16.78 + OZ, false, null, true);
+
+    makeBox(0.30, 1.0, 20.2, wallMat, -22.14, Y0 + 0.5, 13.75 + OZ, true, null, true);
+    makeBox(0.30, 1.0, 20.2, wallMat, -22.14, Y0 + 3.3, 13.75 + OZ, false, null, true);
+    makeBox(0.30, 1.8, 1.95, wallMat, -22.14, Y0 + 1.9, 4.62 + OZ, true, null, true);
+    makeBox(0.30, 1.8, 14.35, wallMat, -22.14, Y0 + 1.9, 16.68 + OZ, true, null, true);
     makeBox(0.16, 0.1, 3.9, darkTrim, -22.1, Y0 + 1.02, 7.55 + OZ, false);
     makeBox(0.16, 0.1, 3.9, darkTrim, -22.1, Y0 + 2.8, 7.55 + OZ, false);
     makeBox(0.16, 1.8, 0.08, darkTrim, -22.1, Y0 + 1.9, 7.55 + OZ, false);
     makeBox(0.04, 1.75, 3.85, new THREE.MeshStandardMaterial({ color: 0x8bb9d9, transparent: true, opacity: 0.22, roughness: 0.1 }), -22.1, Y0 + 1.9, 7.55 + OZ, false);
 
-    makeBox(0.32, H, 20.2, wallMat, -37.9, Y0 + H / 2, 13.75 + OZ, true, null, true);
-    makeBox(15.46, H, 0.32, wallMat, -30.0, Y0 + H / 2, 23.9 + OZ, true, null, true);
-    makeBox(11.9, H, 0.32, wallMat, -31.78, Y0 + H / 2, 3.8 + OZ, true, null, true);
-    makeBox(1.3, H, 0.32, wallMat, -22.92, Y0 + H / 2, 3.8 + OZ, true, null, true);
+    makeBox(0.30, H, 20.2, wallMat, -37.86, Y0 + H / 2, 13.75 + OZ, true, null, true);
+    makeBox(15.46, H, 0.30, wallMat, -30.0, Y0 + H / 2, 23.86 + OZ, true, null, true);
+    // Parede Norte do 1.º Direito com PORTA DE SAÍDA LARGA E DESIMPEDIDA (x = -25.85 .. -23.45, z = 3.8 + OZ!)
+    makeBox(11.9, H, 0.32, wallMat, -31.82, Y0 + H / 2, 3.8 + OZ, true, null, true);
+    makeBox(1.3, H, 0.32, wallMat, -22.88, Y0 + H / 2, 3.8 + OZ, true, null, true);
+    makeBox(2.45, 1.38, 0.32, wallMat, -24.65, Y0 + 3.11, 3.8 + OZ, false, null, true); // Verga superior da porta de saída
+    makeBox(2.45, 0.10, 0.36, darkTrim, -24.65, Y0 + 2.40, 3.8 + OZ, false);
 
     // Divisória Corredor + Portas brancas com vidro martelado abertas + Bandeiras de parede acima das vergas + Rodapés
     makeBox(0.22, H, 2.0, wallMat, -28.0, Y0 + H / 2, 4.9 + OZ, true, null, true);
@@ -969,14 +1057,15 @@
       pl.position.set(-29.2, Y0 + 3.1, cz + OZ); scene.add(pl);
     });
 
-    // Sala de Estar: Tapete Persa + Sofá Verde + Mesa de Centro Vidro + Louceiro + Candeeiro Carmim + Piano Vertical
+    // Sala de Estar (Nova disposição: SAÍDA 100% LIVRE E DESIMPEDIDA! Sofá encostado à parede Oeste a olhar para a janela e piano!)
     const rugMat = new THREE.MeshStandardMaterial({
       map: createPersianRugTexture(),
       normalMap: loadImgTex(PBR_BASE + "Fabric032_Normal.jpg", 3, 4, false),
       roughness: 0.94
     });
-    makeBox(3.6, 0.03, 4.6, rugMat, -25.3, Y0 + 0.02, 7.6 + OZ, false, "Tapete Persa Sala");
+    makeBox(3.4, 0.03, 4.4, rugMat, -25.2, Y0 + 0.02, 8.8 + OZ, false, "Tapete Persa Sala");
 
+    // Sofá Verde encostado à parede Oeste (z = 8.7..11.0 + OZ), deixando a entrada/saída (z = 3.8..6.8 + OZ) totalmente livre!
     const greenFabric = makePBR(PBR_BASE + "Fabric023_Color.jpg", PBR_BASE + "Fabric023_Normal.jpg", 3, 2, { color: 0x2d6644, roughness: 0.88 });
     const sofaGroup = new THREE.Group();
     const sBase = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.38, 0.88), woodReal); sBase.position.set(0, 0.19, 0); sofaGroup.add(sBase);
@@ -987,11 +1076,13 @@
     [-1.08, 1.08].forEach(ax => {
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.88), woodReal); arm.position.set(ax, 0.46, 0); sofaGroup.add(arm);
     });
-    sofaGroup.position.set(-25.2, Y0, 4.95 + OZ);
+    sofaGroup.rotation.y = Math.PI / 2;
+    sofaGroup.position.set(-27.25, Y0, 9.9 + OZ);
     scene.add(sofaGroup);
-    addCollider(-26.4, -24.0, 4.4 + OZ, 5.5 + OZ, Y0, Y0 + 1.2);
+    addCollider(-27.8, -26.7, 8.7 + OZ, 11.1 + OZ, Y0, Y0 + 1.2);
     registerEditable(sofaGroup, "Sofá Verde Sala", "mobilia", "#2d6644");
 
+    // Mesa de Centro em frente ao Sofá (com passagem ampla de 1.8m até ao Piano e 4.5m até à porta de saída!)
     const tblGroup = new THREE.Group();
     [[-0.56, -0.3], [0.56, -0.3], [-0.56, 0.3], [0.56, 0.3]].forEach(([lx, lz]) => {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.42, 8), darkTrim);
@@ -1000,23 +1091,26 @@
     const tFrame = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.06, 0.74), darkTrim); tFrame.position.y = 0.42; tblGroup.add(tFrame);
     const tGlass = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.03, 0.62), new THREE.MeshStandardMaterial({ color: 0xaad8ec, transparent: true, opacity: 0.42, roughness: 0.08, metalness: 0.2 }));
     tGlass.position.y = 0.455; tblGroup.add(tGlass);
-    tblGroup.position.set(-25.2, Y0, 6.6 + OZ);
+    tblGroup.rotation.y = Math.PI / 2;
+    tblGroup.position.set(-25.55, Y0, 9.9 + OZ);
     scene.add(tblGroup);
-    addCollider(-25.9, -24.5, 6.15 + OZ, 7.05 + OZ, Y0, Y0 + 0.6);
+    addCollider(-25.95, -25.15, 9.2 + OZ, 10.6 + OZ, Y0, Y0 + 0.6);
     registerEditable(tblGroup, "Mesa Centro Vidro", "mobilia", "#3b2416");
 
-    makeBox(0.58, 2.25, 1.9, darkTrim, -27.55, Y0 + 1.12, 9.2 + OZ, true, "Louceiro Clássico");
-    makeBox(0.06, 1.0, 1.55, new THREE.MeshStandardMaterial({ color: 0x6f8d9c, transparent: true, opacity: 0.35, roughness: 0.1 }), -27.24, Y0 + 1.62, 9.2 + OZ, false);
+    // Louceiro encostado ao canto Noroeste (fora da passagem da porta de saída e da porta do corredor!)
+    makeBox(0.56, 2.25, 1.45, darkTrim, -27.55, Y0 + 1.12, 4.75 + OZ, true, "Louceiro Clássico");
+    makeBox(0.06, 1.0, 1.20, new THREE.MeshStandardMaterial({ color: 0x6f8d9c, transparent: true, opacity: 0.35, roughness: 0.1 }), -27.25, Y0 + 1.62, 4.75 + OZ, false);
 
+    // Candeeiro de pé carmim no canto Nordeste junto à janela
     const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.16, 1.68, 10), darkTrim);
-    lampPole.position.set(-23.2, Y0 + 0.84, 5.0 + OZ); scene.add(lampPole);
+    lampPole.position.set(-22.65, Y0 + 0.84, 4.45 + OZ); scene.add(lampPole);
     const redShade = new THREE.Mesh(
       new THREE.CylinderGeometry(0.18, 0.35, 0.4, 14),
       new THREE.MeshStandardMaterial({ color: 0x991820, emissive: 0xd9382e, emissiveIntensity: 0.9 })
     );
-    redShade.position.set(-23.2, Y0 + 1.72, 5.0 + OZ); scene.add(redShade);
-    const salaLight = new THREE.PointLight(0xffa662, 1.35, 9.5, 2);
-    salaLight.position.set(-23.5, Y0 + 1.9, 5.3 + OZ); scene.add(salaLight);
+    redShade.position.set(-22.65, Y0 + 1.72, 4.45 + OZ); scene.add(redShade);
+    const salaLight = new THREE.PointLight(0xffa662, 1.40, 10.5, 2);
+    salaLight.position.set(-23.6, Y0 + 2.1, 6.2 + OZ); scene.add(salaLight);
 
     // Piano Vertical Preto
     const pianoGroup = new THREE.Group();
@@ -1724,10 +1818,12 @@
     else if (opts.kind === "bicicleta") tpl = templates.bicycle;
     else if (opts.kind === "trotinete") tpl = templates.scooter;
 
+    let cloneRef = null;
     if (tpl) {
       const clone = tpl.clone(true);
       tintVehicleModel(clone, opts.colorHex, opts.kind === "taxi");
       bodyHolder.add(clone);
+      cloneRef = clone;
       if (opts.kind === "taxi") {
         const sign = new THREE.Mesh(
           new THREE.BoxGeometry(0.58, 0.2, 0.24),
@@ -1744,12 +1840,67 @@
     scene.add(g);
 
     const isTwo = (opts.kind === "mota" || opts.kind === "bicicleta" || opts.kind === "trotinete");
-    const noseZ = opts.kind === "trotinete" ? 0.56 : (opts.kind === "bicicleta" ? 0.84 : (opts.kind === "mota" ? 1.02 : 2.02));
-    const tailZ = opts.kind === "trotinete" ? -0.52 : (opts.kind === "bicicleta" ? -0.82 : (opts.kind === "mota" ? -0.98 : -2.02));
-    const lightY = isTwo ? (opts.kind === "trotinete" ? 0.92 : 0.78) : 0.68;
-    const headXs = isTwo ? [0] : [-0.62, 0.62];
-    const headMat = new THREE.MeshBasicMaterial({ color: 0xffecc7 });
-    const tailMat = new THREE.MeshBasicMaterial({ color: 0x991b1b });
+
+    // MEDIÇÃO REAL POR RAYCAST NA MALHA 3D DO VEÍCULO — COLA CADA FAROL À CARROÇARIA/GUIADOR (ZERO FARÓIS NO AR!)
+    let vBox = new THREE.Box3(new THREE.Vector3(-0.9, 0, -2.0), new THREE.Vector3(0.9, 1.4, 2.0));
+    const vSize = new THREE.Vector3(1.8, 1.4, 4.0);
+    if (cloneRef) {
+      cloneRef.updateMatrixWorld(true);
+      vBox = new THREE.Box3().setFromObject(cloneRef);
+      // Converter para espaço local de bodyHolder (g já foi transladado!)
+      vBox.translate(new THREE.Vector3(-opts.x, -groundY, -opts.z));
+      // Se g estava rodado, recalcular sem rotação temporariamente para obter AABB exata em espaço local!
+      const savedRot = g.rotation.y;
+      g.rotation.y = 0;
+      g.updateMatrixWorld(true);
+      vBox.setFromObject(cloneRef);
+      vBox.translate(new THREE.Vector3(-opts.x, -groundY, -opts.z));
+      vBox.getSize(vSize);
+      g.rotation.y = savedRot;
+      g.updateMatrixWorld(true);
+    }
+
+    const probeLocalSurface = (hx, targetY, isFront, fallbackZ) => {
+      if (!cloneRef) return { y: targetY, z: fallbackZ };
+      const savedPos = g.position.clone();
+      const savedRot = g.rotation.y;
+      g.position.set(0, 0, 0);
+      g.rotation.y = 0;
+      g.updateMatrixWorld(true);
+      const rc = new THREE.Raycaster();
+      const startZ = isFront ? (vBox.max.z + 1.2) : (vBox.min.z - 1.2);
+      const dirZ = isFront ? -1 : 1;
+      const yOffsets = [0, -0.08, 0.08, -0.16, 0.16, -0.24];
+      const xOffsets = isTwo ? [0, -0.05, 0.05] : [0, (hx < 0 ? 0.10 : -0.10)];
+      let hitPt = null;
+      for (let yi = 0; yi < yOffsets.length && !hitPt; yi++) {
+        for (let xi = 0; xi < xOffsets.length && !hitPt; xi++) {
+          rc.set(new THREE.Vector3(hx + xOffsets[xi], targetY + yOffsets[yi], startZ), new THREE.Vector3(0, 0, dirZ));
+          const hits = rc.intersectObject(cloneRef, true);
+          if (hits.length > 0) hitPt = hits[0].point;
+        }
+      }
+      g.position.copy(savedPos);
+      g.rotation.y = savedRot;
+      g.updateMatrixWorld(true);
+      if (hitPt) {
+        return { y: hitPt.y, z: hitPt.z + (isFront ? 0.008 : -0.008) };
+      }
+      return { y: targetY, z: fallbackZ };
+    };
+
+    const frontYBase = opts.kind === "bicicleta" ? (vBox.min.y + vSize.y * 0.78)
+      : opts.kind === "trotinete" ? (vBox.min.y + vSize.y * 0.80)
+      : opts.kind === "mota" ? (vBox.min.y + vSize.y * 0.66)
+      : (vBox.min.y + vSize.y * 0.45);
+    const rearYBase = opts.kind === "bicicleta" ? (vBox.min.y + vSize.y * 0.64)
+      : opts.kind === "trotinete" ? (vBox.min.y + vSize.y * 0.18)
+      : opts.kind === "mota" ? (vBox.min.y + vSize.y * 0.60)
+      : (vBox.min.y + vSize.y * 0.48);
+
+    const headXs = isTwo ? [0] : [-vSize.x * 0.34, vSize.x * 0.34];
+    const headMat = new THREE.MeshBasicMaterial({ color: opts.ai ? 0xffecc7 : 0x5c5b55 });
+    const tailMat = new THREE.MeshBasicMaterial({ color: opts.ai ? 0x991b1b : 0x451215 });
     const beamMat = new THREE.MeshBasicMaterial({
       color: 0xffebb8, map: getDiffuseBeamTex(), transparent: true, opacity: opts.ai ? 0.16 : 0.0,
       depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
@@ -1766,23 +1917,35 @@
       map: getDiffuseHaloTex(), color: 0xff2b3a, transparent: true, opacity: opts.ai ? 0.22 : 0.0,
       depthWrite: false, blending: THREE.AdditiveBlending
     });
-    const beamGeo = new THREE.ConeGeometry(isTwo ? 1.55 : 2.05, isTwo ? 7.5 : 11.5, 18, 1, true);
+    const beamGeo = new THREE.ConeGeometry(isTwo ? 1.35 : 2.05, isTwo ? 6.8 : 11.5, 18, 1, true);
     beamGeo.rotateX(-Math.PI / 2);
+
+    const lensW = opts.kind === "bicicleta" || opts.kind === "trotinete" ? 0.075 : (isTwo ? 0.14 : 0.24);
+    const lensH = opts.kind === "bicicleta" || opts.kind === "trotinete" ? 0.055 : (isTwo ? 0.10 : 0.11);
+    let noseZ = vBox.max.z * 0.85;
+    let lightY = frontYBase;
+
     headXs.forEach(hx => {
-      const lens = new THREE.Mesh(new THREE.BoxGeometry(isTwo ? 0.16 : 0.28, 0.12, 0.06), headMat);
-      lens.position.set(hx, lightY, noseZ); bodyHolder.add(lens);
+      const fHit = probeLocalSurface(hx, frontYBase, true, vBox.max.z * (isTwo ? 0.56 : 0.94));
+      const rHit = probeLocalSurface(hx, rearYBase, false, vBox.min.z * (isTwo ? 0.56 : 0.94));
+      noseZ = fHit.z;
+      lightY = fHit.y;
+
+      const lens = new THREE.Mesh(new THREE.BoxGeometry(lensW, lensH, 0.035), headMat);
+      lens.position.set(hx, fHit.y, fHit.z); bodyHolder.add(lens);
       const hHalo = new THREE.Sprite(headHaloMat);
-      hHalo.position.set(hx, lightY, noseZ + 0.08); hHalo.scale.set(isTwo ? 0.9 : 1.25, isTwo ? 0.9 : 1.25, 1); bodyHolder.add(hHalo);
+      hHalo.position.set(hx, fHit.y, fHit.z + 0.04); hHalo.scale.set(isTwo ? 0.65 : 1.15, isTwo ? 0.65 : 1.15, 1); bodyHolder.add(hHalo);
       const beam = new THREE.Mesh(beamGeo, beamMat);
-      beam.position.set(hx, lightY - 0.14, noseZ + (isTwo ? 3.75 : 5.75)); beam.rotation.x = 0.06; bodyHolder.add(beam);
-      const tail = new THREE.Mesh(new THREE.BoxGeometry(isTwo ? 0.14 : 0.30, 0.12, 0.06), tailMat);
-      tail.position.set(hx, lightY + 0.04, tailZ); bodyHolder.add(tail);
+      beam.position.set(hx, fHit.y - 0.12, fHit.z + (isTwo ? 3.4 : 5.75)); beam.rotation.x = 0.06; bodyHolder.add(beam);
+
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(lensW * 0.92, lensH * 0.92, 0.035), tailMat);
+      tail.position.set(hx, rHit.y, rHit.z); bodyHolder.add(tail);
       const tHalo = new THREE.Sprite(tailHaloMat);
-      tHalo.position.set(hx, lightY + 0.04, tailZ - 0.08); tHalo.scale.set(isTwo ? 0.7 : 1.05, isTwo ? 0.7 : 1.05, 1); bodyHolder.add(tHalo);
+      tHalo.position.set(hx, rHit.y, rHit.z - 0.04); tHalo.scale.set(isTwo ? 0.52 : 0.95, isTwo ? 0.52 : 0.95, 1); bodyHolder.add(tHalo);
     });
-    const roadGlow = new THREE.Mesh(new THREE.PlaneGeometry(isTwo ? 3.8 : 5.6, isTwo ? 8.0 : 12.5), roadGlowMat);
+    const roadGlow = new THREE.Mesh(new THREE.PlaneGeometry(isTwo ? 3.2 : 5.4, isTwo ? 7.0 : 12.2), roadGlowMat);
     roadGlow.rotation.x = -Math.PI / 2;
-    roadGlow.position.set(0, 0.06, noseZ + (isTwo ? 3.8 : 5.8));
+    roadGlow.position.set(0, 0.06, noseZ + (isTwo ? 3.5 : 5.8));
     bodyHolder.add(roadGlow);
 
     const v = {
@@ -1796,7 +1959,7 @@
       maxSpeed: opts.kind === "trotinete" ? 10 : opts.kind === "bicicleta" ? 13 : opts.kind === "mota" ? 28 : 26,
       accel: isTwo ? 14 : 12.5,
       radius: isTwo ? 0.85 : 1.9,
-      noseZ, lightY, beamMat, tailMat, roadGlowMat, headHaloMat, tailHaloMat,
+      noseZ, lightY, headMat, beamMat, tailMat, roadGlowMat, headHaloMat, tailHaloMat,
       ai: !!opts.ai,
       aiAxis: opts.aiAxis || "x",
       dirZ: opts.dirZ || 0,

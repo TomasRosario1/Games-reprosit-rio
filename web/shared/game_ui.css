@@ -89,6 +89,10 @@ html, body {
   outline: none;
 }
 
+#game-canvas.gameplay-cursor-hidden {
+  cursor: none !important;
+}
+
 /* Camada de filtros retro (retro / clássico / urbano / CRT / VHS / etc.) */
 #filter-overlay {
   position: absolute;
