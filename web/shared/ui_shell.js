@@ -141,13 +141,14 @@ window.UIShell = (() => {
               <select id="rhythm-track-select"></select>
               <button id="rhythm-preview-btn" class="ui-btn">Ouvir</button>
             </div>
+            <p id="rhythm-unlock-info" style="font-size:11px; color:#f2b705; margin-top:4px;"></p>
           </div>
           <div class="ui-field">
             <label>Dificuldade</label>
             <select id="rhythm-diff-select">
-              <option value="facil">Fácil (Aquecimento)</option>
-              <option value="media" selected>Média (Ritmo de Palco)</option>
-              <option value="dificil">Difícil (Modo Solo + Acordes)</option>
+              <option value="facil">Fácil (Batida Principal)</option>
+              <option value="medio" selected>Médio (Ritmo &amp; Melodia)</option>
+              <option value="extrime">Extrime (Máxima Intensidade + Acordes)</option>
             </select>
           </div>
           <div class="ui-card" style="margin-top:10px;">
@@ -306,6 +307,7 @@ window.UIShell = (() => {
                 <label style="cursor:pointer;"><input id="gfx-subs" type="checkbox" checked> Legendas Ativas</label>
                 <label style="cursor:pointer;"><input id="gfx-shadows" type="checkbox" checked> Sombras Dinâmicas</label>
                 <label style="cursor:pointer;"><input id="gfx-fps" type="checkbox"> Mostrar FPS</label>
+                <label style="cursor:pointer;"><input id="gfx-barriers" type="checkbox" checked> Ver Barreiras Invisíveis (Vermelho)</label>
               </div>
             </div>
           </div>
@@ -335,7 +337,7 @@ window.UIShell = (() => {
                 <h3 style="margin:0;">Playlist Real (/musicas + Carregar MP3 Local)</h3>
                 <button id="music-stop-btn" class="ui-btn">Parar Música</button>
               </div>
-              <p style="margin-bottom:8px; font-size:12px; color:rgba(255,255,255,0.72);">Modo sob pedido: a música só toca no Piano (1.º Direito), dentro do Bar «Music Box» e da Discoteca «Elecuente», ou quando carregares em Tocar.</p>
+              <p style="margin-bottom:8px; font-size:12px; color:rgba(255,255,255,0.72);">Músicas desbloqueáveis em sequência: começa com a 1.ª faixa e completa cada música inteira no Piano (1.º Direito) ou na Elecuente para desbloquear a próxima!</p>
               <div id="music-playlist-list" style="margin-bottom:10px;"></div>
               <input id="music-upload-input" type="file" accept="audio/*" multiple style="font-size:12px; color:#fff;">
               <p style="margin-top:6px; color:rgba(255,255,255,0.65);">Os ficheiros .mp3/.ogg/.wav carregados ficam guardados automaticamente em IndexedDB.</p>
@@ -488,7 +490,7 @@ window.UIShell = (() => {
         showFeedback(`Gráficos: ${map.label}`, "ok", true);
       });
     });
-    ["gfx-res", "gfx-lod", "gfx-npc-radius", "gfx-vol", "gfx-subs", "gfx-shadows"].forEach(id => {
+    ["gfx-res", "gfx-lod", "gfx-npc-radius", "gfx-vol", "gfx-subs", "gfx-shadows", "gfx-barriers"].forEach(id => {
       document.getElementById(id)?.addEventListener("input", emitGraphics);
       document.getElementById(id)?.addEventListener("change", emitGraphics);
     });
@@ -531,6 +533,7 @@ window.UIShell = (() => {
     const vol = parseFloat(document.getElementById("gfx-vol")?.value || 0.72);
     const subs = !!document.getElementById("gfx-subs")?.checked;
     const shadows = !!document.getElementById("gfx-shadows")?.checked;
+    const showBarriers = document.getElementById("gfx-barriers") ? !!document.getElementById("gfx-barriers").checked : true;
 
     const s = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
     s("gfx-res-val", Math.round(res * 100) + "%");
@@ -539,7 +542,7 @@ window.UIShell = (() => {
     s("gfx-vol-val", Math.round(vol * 100) + "%");
 
     if (window.AudioEngine) window.AudioEngine.setVolume(vol);
-    if (onGraphicsChange) onGraphicsChange({ res, lod, npcRadius, vol, subs, shadows });
+    if (onGraphicsChange) onGraphicsChange({ res, lod, npcRadius, vol, subs, shadows, showBarriers });
   }
 
   function highlightFilterChip(id) {
@@ -570,21 +573,26 @@ window.UIShell = (() => {
     const stopBtn = document.getElementById("music-stop-btn");
     if (stopBtn) stopBtn.disabled = !playing;
     box.innerHTML = list.map((t, i) => {
-      const isActive = playing && i === cur;
+      const unlocked = window.AudioEngine.isTrackUnlocked ? window.AudioEngine.isTrackUnlocked(i) : true;
+      const isActive = unlocked && playing && i === cur;
       return `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; margin-bottom:4px; background:rgba(255,255,255,${isActive ? "0.14" : "0.04"}); border:1px solid rgba(255,255,255,${isActive ? "0.35" : "0.1"});">
-        <span style="font-size:12px;">${i + 1}. ${t.title} <small style="color:#f2b705;">(${t.source})</small></span>
-        <button class="ui-btn ${isActive ? "primary" : ""}" data-play-track="${i}">${isActive ? "Parar" : "Tocar"}</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; margin-bottom:4px; opacity:${unlocked ? "1" : "0.52"}; background:rgba(255,255,255,${isActive ? "0.14" : "0.04"}); border:1px solid rgba(255,255,255,${isActive ? "0.35" : "0.1"});">
+        <span style="font-size:12px;">${unlocked ? "" : "🔒 "}${i + 1}. ${t.title} <small style="color:${unlocked ? "#f2b705" : "#f87171"};">(${unlocked ? t.source : "Completa a música anterior"})</small></span>
+        <button class="ui-btn ${isActive ? "primary" : ""}" data-play-track="${i}" ${unlocked ? "" : "disabled"}>${unlocked ? (isActive ? "Parar" : "Tocar") : "Bloqueada"}</button>
       </div>`;
     }).join("");
     box.querySelectorAll("[data-play-track]").forEach(b => {
       b.addEventListener("click", () => {
         const idx = Number(b.dataset.playTrack);
+        if (window.AudioEngine.isTrackUnlocked && !window.AudioEngine.isTrackUnlocked(idx)) {
+          showFeedback("🔒 Completa a música anterior inteira para desbloquear esta!", "warn", true);
+          return;
+        }
         const nowPlaying = window.AudioEngine.isPlaying && window.AudioEngine.isPlaying();
         if (nowPlaying && idx === window.AudioEngine.getCurrentTrackIdx()) {
           window.AudioEngine.stopMusic();
         } else {
-          window.AudioEngine.playTrack(idx, "manual");
+          window.AudioEngine.playTrack(idx, "manual", true);
         }
         renderPlaylistUI();
       });
@@ -758,8 +766,8 @@ window.UIShell = (() => {
     }
   }
 
-  // Radar circular estilo estilo clássico urbano com 1.ª letra dos locais (C, M, E, G)
-  function drawRadar(playerPos, camYaw, targetPos, vehicles = [], npcs = []) {
+  // Radar circular acompanha SEMPRE a orientação do CORPO da personagem (bodyYaw), não a câmara!
+  function drawRadar(playerPos, bodyYaw, targetPos, vehicles = [], npcs = []) {
     const canvas = document.getElementById("radar-canvas");
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -768,28 +776,30 @@ window.UIShell = (() => {
     const cx = w / 2;
     const cy = h / 2;
     const scale = 0.72; // px por metro
+    // Em Three.js forward = (sin(yaw), cos(yaw)); rotação (bodyYaw + PI) alinha a frente do corpo sempre para CIMA!
+    const rot = bodyYaw + Math.PI;
 
     ctx.clearRect(0, 0, w, h);
-    // Água da península (tons clássicos sóbrios de mapa estilo clássico urbano)
+    // Água da península do Tejo (envolve Sul, Este e Oeste da Pink Street!)
     ctx.fillStyle = "#223447";
     ctx.fillRect(0, 0, w, h);
 
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(-camYaw);
+    ctx.rotate(rot);
 
     const toLocal = (wx, wz) => ({
       x: (wx - playerPos.x) * scale,
       y: (wz - playerPos.z) * scale
     });
 
-    // Zona exclusiva da Pink Street / Cais do Sodré junto ao Rio Tejo
-    const pTL = toLocal(-170, -108);
+    // Península da Pink Street / Cais do Sodré rodeada pelo Tejo a Sul, Este e Oeste!
+    const pTL = toLocal(-158, -104);
     ctx.fillStyle = "#3c4046";
-    ctx.fillRect(pTL.x, pTL.y, 340 * scale, 240 * scale);
+    ctx.fillRect(pTL.x, pTL.y, 316 * scale, 236 * scale);
     ctx.strokeStyle = "#181a1e";
     ctx.lineWidth = 2;
-    ctx.strokeRect(pTL.x, pTL.y, 340 * scale, 240 * scale);
+    ctx.strokeRect(pTL.x, pTL.y, 316 * scale, 236 * scale);
 
     // Quarteirões reais da zona da Pink Street (Norte, Centro e Cais do Sodré)
     ctx.fillStyle = "#30343a";
@@ -1006,7 +1016,7 @@ window.UIShell = (() => {
       }
       ctx.save();
       ctx.translate(lx, ly);
-      ctx.rotate(camYaw);
+      ctx.rotate(-rot);
       drawPoiSymbol(poi.icon);
       ctx.restore();
     }
@@ -1023,7 +1033,7 @@ window.UIShell = (() => {
       const mLetter = targetPos.letter || "M";
       ctx.save();
       ctx.translate(tx, ty);
-      ctx.rotate(camYaw);
+      ctx.rotate(-rot);
       ctx.lineJoin = "round";
       ctx.font = "400 17px Helvetica, Arial, sans-serif";
       ctx.textAlign = "center";
@@ -1039,7 +1049,7 @@ window.UIShell = (() => {
     // Marcador Norte "N" real do estilo clássico urbano — letra N branca com delinear preto a rodar no aro!
     ctx.save();
     ctx.translate(0, -61);
-    ctx.rotate(camYaw);
+    ctx.rotate(-rot);
     ctx.lineJoin = "round";
     ctx.font = "400 13px Helvetica, Arial, sans-serif";
     ctx.textAlign = "center";

@@ -4,6 +4,13 @@
 window.AudioEngine = (() => {
   const DB_NAME = "AlbumExperimentalAudioDB";
   const STORE_NAME = "tracks";
+  const UNLOCK_STORAGE_KEY = "album_unlocked_tracks_v1";
+
+  let unlockedAlbumCount = 1; // Apenas a 1.ª música começa desbloqueada; completar cada música desbloqueia a seguinte!
+  try {
+    const savedUnlock = parseInt(localStorage.getItem(UNLOCK_STORAGE_KEY) || "1", 10);
+    if (!Number.isNaN(savedUnlock) && savedUnlock >= 1) unlockedAlbumCount = savedUnlock;
+  } catch (_) {}
 
   let ctx = null;
   let masterGain = null;
@@ -144,11 +151,13 @@ window.AudioEngine = (() => {
     musicEl.loop = false;
     musicEl.addEventListener("ended", () => {
       if (musicSource === "club" && playlist.length > 0) {
-        playTrack((currentTrackIdx + 1) % playlist.length, "club");
-      } else if (musicSource === "rhythm" || musicSource === "manual") {
+        const maxU = Math.max(1, Math.min(unlockedAlbumCount, playlist.length));
+        playTrack((currentTrackIdx + 1) % maxU, "club");
+      } else if (musicSource === "manual") {
         musicEl.currentTime = 0;
         musicEl.play().catch(() => {});
       }
+      // Em modo "rhythm", deixar a música terminar naturalmente para concluir a atuação!
     });
     musicSrcNode = ctx.createMediaElementSource(musicEl);
     musicSrcNode.connect(musicGain);
@@ -209,9 +218,44 @@ window.AudioEngine = (() => {
     noiseSrc.start();
   }
 
-  function playTrack(idx = 0, source = "manual") {
+  function isTrackUnlocked(idx) {
+    const t = playlist[idx];
+    if (!t) return false;
+    if (t.source === "MP3 Local") return true;
+    return idx < unlockedAlbumCount;
+  }
+
+  function unlockAfterCompleting(completedIdx) {
+    const albumCount = playlist.filter(t => t.source !== "MP3 Local").length;
+    if (completedIdx + 1 >= unlockedAlbumCount && completedIdx + 1 < albumCount) {
+      unlockedAlbumCount = completedIdx + 2;
+      try { localStorage.setItem(UNLOCK_STORAGE_KEY, String(unlockedAlbumCount)); } catch (_) {}
+      return playlist[completedIdx + 1] || null;
+    }
+    return null;
+  }
+
+  function getMusicTime() {
+    if (!musicEl) return 0;
+    return Number.isFinite(musicEl.currentTime) ? musicEl.currentTime : 0;
+  }
+
+  function getMusicDuration() {
+    if (!musicEl) return 0;
+    return (Number.isFinite(musicEl.duration) && musicEl.duration > 0) ? musicEl.duration : 0;
+  }
+
+  function isMusicEnded() {
+    return !!(musicEl && musicEl.ended);
+  }
+
+  function playTrack(idx = 0, source = "manual", restart = false) {
     ensureInit();
     if (!playlist.length) return null;
+    const normIdx = ((idx % playlist.length) + playlist.length) % playlist.length;
+    if (!isTrackUnlocked(normIdx)) {
+      return { locked: true, track: playlist[normIdx] };
+    }
     if (clubStopTimer) {
       clearTimeout(clubStopTimer);
       clubStopTimer = null;
@@ -221,15 +265,17 @@ window.AudioEngine = (() => {
       activeClubId = null;
       clubMutedUntilExit = false;
     }
-    currentTrackIdx = ((idx % playlist.length) + playlist.length) % playlist.length;
+    currentTrackIdx = normIdx;
     const t = playlist[currentTrackIdx];
     const targetUrl = new URL(t.url, window.location.href).href;
     if (musicEl.src !== targetUrl) {
       musicEl.src = t.url;
+    } else if (restart || musicSource === "rhythm") {
+      try { musicEl.currentTime = 0; } catch (_) {}
     }
     if (musicGain && ctx) {
-      const targetVol = musicSource === "rhythm" ? 0.72 : (musicSource === "club" ? 0.75 : 0.62);
-      musicGain.gain.setTargetAtTime(targetVol, ctx.currentTime, 0.12);
+      const targetVol = musicSource === "rhythm" ? 0.78 : (musicSource === "club" ? 0.75 : 0.65);
+      musicGain.gain.setTargetAtTime(targetVol, ctx.currentTime, 0.10);
     }
     musicEl.play().catch(() => {});
     return t;
@@ -379,7 +425,9 @@ window.AudioEngine = (() => {
       }
       const venueId = edgeEL <= edgeMB && edgeEL <= edgePA ? "elecuente" : (edgePA < edgeMB ? "pensao" : "musicbox");
       if (musicSource === "none" && !clubMutedUntilExit && playlist.length > 0) {
-        const trackIdx = venueId === "elecuente" ? (1 % playlist.length) : (venueId === "pensao" ? (2 % playlist.length) : 0);
+        const maxU = Math.max(1, Math.min(unlockedAlbumCount, playlist.length));
+        const pref = venueId === "elecuente" ? 1 : (venueId === "pensao" ? 2 : 0);
+        const trackIdx = pref % maxU;
         activeClubId = venueId;
         playTrack(trackIdx, "club");
       }
@@ -526,6 +574,13 @@ window.AudioEngine = (() => {
     getCurrentTrack: () => playlist[currentTrackIdx] || null,
     getCurrentTrackIdx: () => currentTrackIdx,
     getMusicSource: () => musicSource,
+    getUnlockedCount: () => unlockedAlbumCount,
+    isTrackUnlocked,
+    unlockAfterCompleting,
+    getMusicTime,
+    getMusicDuration,
+    isMusicEnded,
+    getAudioContext: () => { ensureInit(); return ctx; },
     isPlaying,
     setVolume,
     playPunch,
