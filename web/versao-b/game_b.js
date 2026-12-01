@@ -1467,11 +1467,10 @@
       player.pos.set(-28.0, state.elevatorY + 0.16, 0);
       if (window.AudioEngine) window.AudioEngine.playElevatorBell();
       UIShell.showFeedback(state.elevatorFloor === 1 ? "🛗 A subir para o 1.º Direito" : "🛗 A descer para a Avenida", "info", false);
-      UIShell.showNpcChatter("Elevador Central", state.elevatorFloor === 1 ? "A subir para o 1.º Direito..." : "A descer para a Avenida da República...");
       return;
     }
     if (p.y > 3.2 && Math.hypot(p.x - (-23.2), p.z - 10.4) < 2.8) {
-      window.Rhythm5Lane.open({ mode: "piano", onFinish: res => { if (res.completed) UIShell.showNpcChatter("Treino Piano", `Ensaio concluído! ${res.score} pts.`); } });
+      window.Rhythm5Lane.open({ mode: "piano", onFinish: res => { if (res.completed) UIShell.showFeedback(`Ensaio concluído (${res.score} pts)`, "ok", false); } });
       return;
     }
     if (p.y > 3.2 && Math.hypot(p.x - (-31.2), p.z - 5.2) < 2.6 && bedroomLampLight) {
@@ -1479,7 +1478,6 @@
       bedroomLampLight.intensity = state.bedroomLightOn ? 1.35 : 0.0;
       if (window.AudioEngine?.playToggle) window.AudioEngine.playToggle(state.bedroomLightOn);
       UIShell.showFeedback(state.bedroomLightOn ? "💡 Candeeiro aceso" : "💡 Candeeiro apagado", "info", false);
-      UIShell.showNpcChatter("Quarto 1", state.bedroomLightOn ? "Candeeiro aceso." : "Candeeiro apagado (escuridão total).");
       return;
     }
     if (Math.hypot(p.x - (-36.5), p.z - (-63.0)) < 4.2) {
@@ -1488,7 +1486,7 @@
         onFinish: res => {
           if (res.completed) {
             if (state.missionId === 2 && (state.missionPhase === "club_tour_done" || state.missionPhase === "goto_target")) completeCurrentMission();
-            else { state.money += 60; UIShell.showNpcChatter("Elecuente", `Pista cheia! +€60 (${res.score} pts)`); }
+            else { state.money += 60; UIShell.showFeedback(`Atuação Elecuente: +€60 (${res.score} pts)`, "ok", false); }
           }
         }
       });
@@ -1502,7 +1500,20 @@
       }
       if (m.id === 1 && state.missionPhase === "goto_target" && Math.hypot(p.x - m.targetPos.x, p.z - m.targetPos.z) < 4.2) {
         startCutscene(m.cutsceneEnd, m.targetPos, completeCurrentMission);
+        return;
       }
+    }
+    let nearestNpc = null, bestNpcD = 2.9;
+    for (const npc of npcs) {
+      if (!npc.node.isEnabled()) continue;
+      const d = Math.hypot(npc.pos.x - p.x, npc.pos.z - p.z);
+      if (d < bestNpcD && Math.abs(p.y) < 1.5) { bestNpcD = d; nearestNpc = npc; }
+    }
+    if (nearestNpc) {
+      nearestNpc.talkPauseTimer = 3.2;
+      nearestNpc.node.rotation.y = Math.atan2(p.x - nearestNpc.pos.x, p.z - nearestNpc.pos.z);
+      if (window.AudioEngine?.playVoiceBlip) window.AudioEngine.playVoiceBlip(185);
+      UIShell.showNpcChatter(nearestNpc.name, window.FrasesFeitas.randomAmbient());
     }
   }
 
@@ -1553,7 +1564,7 @@
         UIShell.showFeedback("Entrada bloqueada por obstáculos! Tenta pelo outro lado.", "warn", false);
         return;
       }
-      if (nearest.ai) { nearest.ai = false; UIShell.showNpcChatter("Condutor", window.FrasesFeitas.randomTraffic()); }
+      if (nearest.ai) nearest.ai = false;
       const distToDoor = Math.hypot(pick.doorWorld.x - player.pos.x, pick.doorWorld.z - player.pos.z);
       state.drivingVehicle = nearest;
       carCamYawOff = 0;
@@ -1591,7 +1602,6 @@
       const dx = npc.pos.x - player.pos.x, dz = npc.pos.z - player.pos.z, dist = Math.hypot(dx, dz);
       if (dist < 2.4 && (dx * fwdX + dz * fwdZ) / (dist || 1) > 0.2) {
         npc.flinchTimer = 1.6;
-        UIShell.showNpcChatter(npc.name, window.FrasesFeitas.randomCombat());
       }
     }
   }
@@ -1974,7 +1984,6 @@
           if (v.honkCooldown <= 0) {
             v.honkCooldown = 4.0;
             if (window.AudioEngine) window.AudioEngine.playHorn(v.kind);
-            UIShell.showNpcChatter("Trânsito Saldanha", window.FrasesFeitas.randomTraffic());
           }
         }
         for (const o of vehicles) {
@@ -2005,6 +2014,10 @@
         npc.flinchTimer -= dt;
         if (npc.walkGroup) npc.walkGroup.speedRatio = 0;
         npc.model.rotation.z = Math.sin(elapsed * 22) * 0.14;
+      } else if (npc.talkPauseTimer > 0) {
+        npc.talkPauseTimer -= dt;
+        npc.model.rotation.z = 0;
+        if (npc.walkGroup) npc.walkGroup.speedRatio = 0;
       } else {
         npc.model.rotation.z = 0;
         npc.pos.z += npc.dir * npc.speed * dt;
@@ -2013,11 +2026,6 @@
         npc.node.rotation.y = npc.dir > 0 ? 0 : Math.PI;
         if (npc.walkGroup) npc.walkGroup.speedRatio = 1.0;
         else npc.model.position.y = Math.abs(Math.sin(elapsed * 7 + npc.phase)) * 0.05;
-        npc.talkCooldown -= dt;
-        if (npc.talkCooldown <= 0 && dist < 11 && !state.cutscene && !window.Rhythm5Lane.isActive()) {
-          npc.talkCooldown = 16 + Math.random() * 18;
-          UIShell.showNpcChatter(npc.name, window.FrasesFeitas.randomAmbient());
-        }
       }
     }
     clubDancers.forEach((d, idx) => {
@@ -2150,6 +2158,7 @@
     if (m && state.missionPhase === "wait_start" && Math.hypot(p.x - m.startPos.x, p.z - m.startPos.z) < 3.6) { UIShell.setPrompt(`[E] Falar com ${m.startNpcName} — Iniciar Missão ${m.id}`); return; }
     if (m && m.id === 1 && state.missionPhase === "goto_target" && Math.hypot(p.x - m.targetPos.x, p.z - m.targetPos.z) < 4.2) { UIShell.setPrompt("[E] Falar com o Gerente do Bar «Music Box»"); return; }
     for (const v of vehicles) { if (Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 3.8 && Math.abs(p.y) < 1.5) { UIShell.setPrompt(`[F] Entrar em ${v.name}`); return; } }
+    for (const npc of npcs) { if (npc.node.isEnabled() && Math.hypot(npc.pos.x - p.x, npc.pos.z - p.z) < 2.9 && Math.abs(p.y) < 1.5) { UIShell.setPrompt(`[E] Falar com ${npc.name}`); return; } }
     UIShell.setPrompt("");
   }
 

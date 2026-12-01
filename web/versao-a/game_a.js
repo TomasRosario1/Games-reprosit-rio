@@ -1569,13 +1569,12 @@
       player.pos.set(-28.0, state.elevatorY + 0.16, 0);
       if (window.AudioEngine) window.AudioEngine.playElevatorBell();
       UIShell.showFeedback(state.elevatorFloor === 1 ? "🛗 A subir para o 1.º Direito" : "🛗 A descer para a Avenida", "info", false);
-      UIShell.showNpcChatter("Elevador Central", state.elevatorFloor === 1 ? "A subir para o 1.º Direito..." : "A descer para o R/C (Avenida da República)...");
       return;
     }
     if (p.y > 3.2 && Math.hypot(p.x - (-23.2), p.z - 10.4) < 2.8) {
       window.Rhythm5Lane.open({
         mode: "piano",
-        onFinish: (res) => { if (res.completed) UIShell.showNpcChatter("Treino Piano", `Excelente ensaio! ${res.score} pts.`); }
+        onFinish: (res) => { if (res.completed) UIShell.showFeedback(`Ensaio concluído (${res.score} pts)`, "ok", false); }
       });
       return;
     }
@@ -1584,7 +1583,6 @@
       bedroomLampLight.intensity = state.bedroomLightOn ? 1.55 : 0.0;
       if (window.AudioEngine?.playToggle) window.AudioEngine.playToggle(state.bedroomLightOn);
       UIShell.showFeedback(state.bedroomLightOn ? "💡 Candeeiro aceso" : "💡 Candeeiro apagado", "info", false);
-      UIShell.showNpcChatter("Quarto 1", state.bedroomLightOn ? "Candeeiro aceso." : "Candeeiro apagado (escuridão total).");
       return;
     }
     if (Math.hypot(p.x - (-36.5), p.z - (-63.0)) < 4.2) {
@@ -1594,7 +1592,7 @@
         onFinish: (res) => {
           if (res.completed) {
             if (state.missionId === 2 && (state.missionPhase === "club_tour_done" || state.missionPhase === "goto_target")) completeCurrentMission();
-            else { state.money += 60; UIShell.showNpcChatter("Elecuente", `Pista ao rubro! +€60 (${res.score} pts)`); }
+            else { state.money += 60; UIShell.showFeedback(`Atuação Elecuente: +€60 (${res.score} pts)`, "ok", false); }
           }
         }
       });
@@ -1612,7 +1610,21 @@
       }
       if (m.id === 1 && state.missionPhase === "goto_target" && Math.hypot(p.x - m.targetPos.x, p.z - m.targetPos.z) < 4.2) {
         startCutscene(m.cutsceneEnd, m.targetPos, completeCurrentMission);
+        return;
       }
+    }
+    // Conversação direta com NPC próximo [E] (único momento fora de cutscenes em que saem frases feitas!)
+    let nearestNpc = null, bestNpcD = 2.9;
+    for (const npc of npcs) {
+      if (!npc.group.visible) continue;
+      const d = Math.hypot(npc.pos.x - p.x, npc.pos.z - p.z);
+      if (d < bestNpcD && Math.abs(p.y) < 1.5) { bestNpcD = d; nearestNpc = npc; }
+    }
+    if (nearestNpc) {
+      nearestNpc.talkPauseTimer = 3.2;
+      nearestNpc.group.rotation.y = Math.atan2(p.x - nearestNpc.pos.x, p.z - nearestNpc.pos.z);
+      if (window.AudioEngine?.playVoiceBlip) window.AudioEngine.playVoiceBlip(185);
+      UIShell.showNpcChatter(nearestNpc.name, window.FrasesFeitas.randomAmbient());
     }
   }
 
@@ -1644,7 +1656,7 @@
       const v = state.drivingVehicle;
       const pick = window.PlayerLocomotion.pickClearVehicleSide(v, player.pos, isHumanSpotClear, true);
       if (!pick.ok) {
-        UIShell.showNpcChatter("Aviso", "Sem espaço livre para sair — afasta o veículo das paredes ou carros!");
+        UIShell.showFeedback("Sem espaço livre para sair — afasta o veículo dos obstáculos.", "warn", false);
         return;
       }
       v.speed *= 0.25;
@@ -1659,10 +1671,10 @@
     if (nearest) {
       const pick = window.PlayerLocomotion.pickClearVehicleSide(nearest, player.pos, isHumanSpotClear, false);
       if (!pick.ok) {
-        UIShell.showNpcChatter("Aviso", "As portas deste veículo estão bloqueadas por obstáculos!");
+        UIShell.showFeedback("As portas deste veículo estão bloqueadas por obstáculos.", "warn", false);
         return;
       }
-      if (nearest.ai) { nearest.ai = false; UIShell.showNpcChatter("Condutor", window.FrasesFeitas.randomTraffic()); }
+      if (nearest.ai) nearest.ai = false;
       const dDoor = Math.hypot(player.pos.x - pick.doorWorld.x, player.pos.z - pick.doorWorld.z);
       state.drivingVehicle = nearest;
       state.vehicleMount = {
@@ -1695,7 +1707,6 @@
       const dist = Math.hypot(dx, dz);
       if (dist < 2.4 && (dx * fwdX + dz * fwdZ) / (dist || 1) > 0.2) {
         npc.flinchTimer = 1.6;
-        UIShell.showNpcChatter(npc.name, window.FrasesFeitas.randomCombat());
       }
     }
   }
@@ -2104,8 +2115,7 @@
           blocked = true;
           if (v.honkCooldown <= 0) {
             v.honkCooldown = 4.0;
-            if (window.AudioEngine) window.AudioEngine.playHorn();
-            UIShell.showNpcChatter("Trânsito Saldanha", window.FrasesFeitas.randomTraffic());
+            if (window.AudioEngine) window.AudioEngine.playHorn(v.kind);
           }
         }
         for (const o of vehicles) {
@@ -2138,6 +2148,10 @@
         npc.flinchTimer -= dt;
         if (npc.walkAction) npc.walkAction.timeScale = 0;
         npc.model.rotation.z = Math.sin(elapsed * 22) * 0.14;
+      } else if (npc.talkPauseTimer > 0) {
+        npc.talkPauseTimer -= dt;
+        npc.model.rotation.z = 0;
+        if (npc.walkAction) npc.walkAction.timeScale = 0;
       } else {
         npc.model.rotation.z = 0;
         npc.pos.z += npc.dir * npc.speed * dt;
@@ -2146,12 +2160,6 @@
         npc.group.rotation.y = npc.dir > 0 ? 0 : Math.PI;
         if (npc.walkAction) npc.walkAction.timeScale = 1.0;
         else npc.model.position.y = Math.abs(Math.sin(elapsed * 7 + npc.phase)) * 0.05;
-
-        npc.talkCooldown -= dt;
-        if (npc.talkCooldown <= 0 && dist < 11 && !state.cutscene && !window.Rhythm5Lane.isActive()) {
-          npc.talkCooldown = 16 + Math.random() * 18;
-          UIShell.showNpcChatter(npc.name, window.FrasesFeitas.randomAmbient());
-        }
       }
       if (npc.mixer) npc.mixer.update(dt);
     }
@@ -2285,6 +2293,11 @@
     for (const v of vehicles) {
       if (Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 3.8 && Math.abs(p.y) < 1.5) {
         UIShell.setPrompt(`[F] Entrar em ${v.name}`); return;
+      }
+    }
+    for (const npc of npcs) {
+      if (npc.group.visible && Math.hypot(npc.pos.x - p.x, npc.pos.z - p.z) < 2.9 && Math.abs(p.y) < 1.5) {
+        UIShell.setPrompt(`[E] Falar com ${npc.name}`); return;
       }
     }
     UIShell.setPrompt("");
