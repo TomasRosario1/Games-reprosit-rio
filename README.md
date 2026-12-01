@@ -171,7 +171,7 @@ flowchart TD
 - **12 Veículos de Tráfego Autónomo:** 4 faixas contínuas na **Av. 24 de Julho**, mais circulação na **Rua do Alecrim** e **Rua de São Paulo**, com travagem, buzina e entrada direta com `F`.
 - **15 Veículos Estacionados Conduzíveis (`F`):** Espalhados junto ao `1.º Direito`, Pink Street, Praça do Duque da Terceira, Garagem e Cais do Sodré, com entrada/saída segura verificada contra obstáculos, condutor visível, faróis difusos acoplados e áudio específico por veículo (incluindo rolar/corrente/campainha na bicicleta).
 Carros onde podes-te inspirar "https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5" modelos 3d dos carros.
-  "https://github.com/shaydex-codes/outonparole/tree/main" Baseia-te neste github para animação dos veículos, como se comporta o veiculo, como sofre dano, e imita o comportamento do carro com a estrada, e ainda a animação como os personagens são atropelados.
+  "https://github.com/shaydex-codes/outonparole/tree/main" Baseia-te neste github para animação dos veículos, como se comporta o veiculo, como sofre dano, e imita o comportamento do carro com a estrada, os carros a deslisar e fica com as marcas de pneu no chão e faz fumo a deslisar o pneu, e ainda a animação como os personagens são atropelados.
 ---
 
 ## 6. HUD, Minimapa da Pink Street, Campanha (3 Missões · 6 Cutscenes) e 5 Pistas
