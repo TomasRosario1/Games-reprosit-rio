@@ -1,12 +1,12 @@
 /* ============================================================================
    ÁLBUM EXPERIMENTAL — ECRÃ DE LOADING STENCIL DE GRAFITI EM FUNDO PRETO PURO
-   1. Uma folha de papel/cartolina de stencil (com fita-cola nos cantos e as
-      letras "Ódio / Puro / no / Meu / Peito" recortadas) assenta na parede.
+   1. Uma folha quadrada de cartão cinzento escuro (com as letras
+      "Ódio / Puro / no / Meu / Peito" recortadas) assenta na parede.
    2. A tinta spray branca é passada por cima do stencil em tempo real,
-      preenchendo o grafiti por baixo, sujando o papel com overspray e criando
+      preenchendo o grafiti por baixo, sujando o cartão com overspray e criando
       respingos orgânicos de tinta (com corrimento mínimo).
-   3. Ao chegar a 100%, o papel do stencil é retirado/descolado, revelando o
-      grafiti branco limpo + respingos diretamente na parede preta.
+   3. Ao chegar a 100%, o cartão do stencil é retirado/descolado, revelando o
+      grafiti branco limpo + respingos diretamente na parede preta por 6s.
    ============================================================================ */
 window.LoadingScreen = (() => {
   const W = 460;
@@ -105,20 +105,20 @@ window.LoadingScreen = (() => {
     sg.globalCompositeOperation = "source-over";
     sg.clearRect(0, 0, W, H);
 
-    // 1. Corpo do papel/cartolina de stencil (kraft/cartão cinzento-bege escuro urbano)
+    // 1. Corpo do cartão de stencil (cinzento escuro neutro urbano)
     const grad = sg.createLinearGradient(SHEET.x, SHEET.y, SHEET.x + SHEET.w, SHEET.y + SHEET.h);
-    grad.addColorStop(0.0, "#7c7568");
-    grad.addColorStop(0.48, "#6f695d");
-    grad.addColorStop(1.0, "#615c51");
+    grad.addColorStop(0.0, "#3c3f44");
+    grad.addColorStop(0.48, "#313439");
+    grad.addColorStop(1.0, "#26282c");
     sg.fillStyle = grad;
-    sg.shadowColor = "rgba(0, 0, 0, 0.72)";
+    sg.shadowColor = "rgba(0, 0, 0, 0.78)";
     sg.shadowBlur = 14;
     sg.shadowOffsetX = 4;
     sg.shadowOffsetY = 6;
     sg.fillRect(SHEET.x, SHEET.y, SHEET.w, SHEET.h);
     sg.shadowColor = "transparent";
 
-    // Textura fibrosa subtil de papel cartão (determinística para visual consistente)
+    // Textura fibrosa subtil de cartão cinzento escuro (determinística para visual consistente)
     let seed = 4219;
     const prng = () => {
       seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -129,24 +129,24 @@ window.LoadingScreen = (() => {
       const fy = SHEET.y + prng() * SHEET.h;
       const fl = 1.5 + prng() * 5.5;
       const bright = prng() > 0.5;
-      sg.fillStyle = bright ? "rgba(255,248,232,0.06)" : "rgba(20,18,14,0.09)";
+      sg.fillStyle = bright ? "rgba(225, 228, 234, 0.055)" : "rgba(10, 11, 13, 0.14)";
       sg.fillRect(fx, fy, fl, 1);
     }
 
-    // Dobra/vinco muito ligeiro na folha de papel
-    sg.strokeStyle = "rgba(255, 250, 238, 0.08)";
+    // Dobra/vinco muito ligeiro na folha de cartão
+    sg.strokeStyle = "rgba(220, 224, 232, 0.065)";
     sg.lineWidth = 1.2;
     sg.beginPath();
     sg.moveTo(SHEET.x + 8, SHEET.y + SHEET.h * 0.52);
     sg.lineTo(SHEET.x + SHEET.w - 8, SHEET.y + SHEET.h * 0.49);
     sg.stroke();
 
-    // Borda recortada da cartolina
-    sg.strokeStyle = "rgba(235, 226, 206, 0.28)";
+    // Borda recortada do cartão cinzento escuro
+    sg.strokeStyle = "rgba(175, 180, 188, 0.24)";
     sg.lineWidth = 1.4;
     sg.strokeRect(SHEET.x + 0.7, SHEET.y + 0.7, SHEET.w - 1.4, SHEET.h - 1.4);
 
-    // 2. Recortar as letras do stencil ("Ódio / Puro / no / Meu / Peito") para criar buracos reais no papel!
+    // 2. Recortar as letras do stencil ("Ódio / Puro / no / Meu / Peito") para criar buracos reais no cartão!
     sg.globalCompositeOperation = "destination-out";
     sg.textAlign = "center";
     sg.textBaseline = "alphabetic";
@@ -158,11 +158,11 @@ window.LoadingScreen = (() => {
       sg.fillText(w.renderText, w.x, w.y);
     });
 
-    // 3. Rebordo fino de corte de x-ato à volta das letras recortadas (profundidade do papel — folha quadrada limpa sem fita-cola)
+    // 3. Rebordo fino de corte de x-ato à volta das letras recortadas (folha quadrada limpa sem fita-cola)
     sg.globalCompositeOperation = "source-atop";
     wordMetrics.forEach(w => {
       sg.font = fontSpec(w.size);
-      sg.strokeStyle = "rgba(22, 20, 16, 0.65)";
+      sg.strokeStyle = "rgba(10, 11, 13, 0.78)";
       sg.lineWidth = 2.6;
       sg.strokeText(w.renderText, w.x, w.y);
     });
