@@ -12,10 +12,10 @@
 > **Resumo da fase atual (1 de Dezembro de 2026):** O jogo deu um salto grande na Edição Web — o mapa expandiu-se de Saldanha até ao **Bairro Alto, Pink Street e Ponte 25 de Abril** com relevo real e otimização do motor 3D, a interface recebeu o novo **HUD compacto de `128px`** e o **stencil cinzento escuro** no carregamento, a capa ganhou pintura semi-realista + **Editor Visual de Menus**, e os dois PCs agora comunicam com **notificações interativas do Windows**.
 
 ### 🎮 O que aconteceu dentro do jogo
-- **Lisboa Expandida numa Península Contínua:** Já não ficas limitado ao Saldanha — agora o mapa liga continuamente **Saldanha (`0 m`) → Bairro Alto (`+8 m`, *Tasca do Bairro / Fado*) → Pink Street & Cais do Sodré (`0 m`, *Pensão Amor* e *Clube Pink Street DJ*) → Ponte 25 de Abril (`+8,2 m`) sobre o Tejo**, com novos ícones no radar e teleportes no Assistente IA (`F10`).
+- **Lisboa Expandida numa Península Contínua:**  Pink Street & Cais do Sodré (*Pensão Amor* e *Clube Pink Street DJ* com novos ícones no radar e teleportes no Assistente IA (`F10`).
 - **Visualizador 3D LiDAR da Pink Street:** Nova página dedicada ([web/mapa-lidar/](web/mapa-lidar/index.html)) com nuvem de **74 mil pontos LiDAR HD** da Pink Street e botão para comparar a versão Base com a versão HD.
 - **Nova Capa Semi-Realista & Editor de Menus Ao Vivo:** A capa do menu inicial (`Nero Dancho` sobre Lisboa) foi atualizada para pintura semi-realista sem contornos pretos (`?v=6`) e o menu inicial passou a incluir o botão **Editar Menu** (arrastar elementos, trocar cores, fontes e capa em tempo real).
-- **Ecrã de Loading em Stencil Cinzento Escuro:** O carregamento mostra agora uma folha quadrada limpa de **cartão cinzento escuro** (sem fitas-cola) onde o spray branco pinta *«Ódio Puro no Meu Peito»* com respingos orgânicos e corrimento mínimo, descola o cartão aos `100%` e segura o grafiti limpo durante **6 segundos**.
+- **Ecrã de Loading em Stencil Cinzento Escuro:** O carregamento mostra agora uma folha quadrada limpa de **cartão cinzento escuro** (sem fitas-cola) onde o spray branco pinta *«Ódio Puro no Meu Peito»* com respingos orgânicos e corrimento mínimo, descola o cartão aos `100%` e segura o grafiti limpo durante **3 segundos**.
 - **HUD Superior Direito Reordenado e Compacto (`128px`):** Largura exata de **2 caixas de soco** — **Punho transparente** (`64×64`) à esquerda + **barra branca/cinzenta de estamina** à direita → **barra vermelha de vida** (`128px`) por baixo → **dinheiro verde** (`€000000050`) na fonte original, sem relógio e com o contador de **FPS oculto por defeito** (ativável em `ESC → Gráficos / LOD → Mostrar FPS`).
 - **Música Sob Pedido & Pisos Sem Piscar:** As 7 faixas reais da banda só tocam no **Piano**, dentro do **Music Box** / **Elecuente** ou quando clicas em **Tocar** em `Músicas`; foram eliminadas todas as sobreposições de pisos/fachadas (*Z-fighting*) no `1.º Direito` e na rua.
 
@@ -53,12 +53,9 @@ _Atualizado em: **01/12/2026 18:00** (branch `main`)_
 
 ---
 
-> **Jogar Agora Online (24/7 no Browser — PC e Telemóvel):**
+> **Jogar Agora Online**
 > - **Portal Web (Menu Principal):** https://tomasrosario1.github.io/Games-reprosit-rio/
-> - **Versão A (Three.js · Lisboa Contínua):** https://tomasrosario1.github.io/Games-reprosit-rio/web/versao-a/
-> - **Versão B (Babylon.js · Saldanha Noite Húmida):** https://tomasrosario1.github.io/Games-reprosit-rio/web/versao-b/
-> - **Sandbox 3D (Sítio de Testes Completo):** https://tomasrosario1.github.io/Games-reprosit-rio/web/sandbox/
-> - **Visualizador 3D LiDAR (Pink Street HD):** https://tomasrosario1.github.io/Games-reprosit-rio/web/mapa-lidar/
+> - (Coloca aqui a versão aberta na web, sff)
 
 > **Propósito deste documento:** Obra de referência definitiva de *«Álbum Experimental»*, consolidando neste único repositório (`TomasRosario1/Games-reprosit-rio`) **todas as referências originais ([Ter como referencia](<Ter como referencia>)), todos os modelos 3D (`.glb`/`.gltf`), os 22 efeitos/filtros PS2, a Edição Web jogável (`web/`) e a Edição Desktop Godot 4 (`project.godot`)**.
 
@@ -70,18 +67,16 @@ _Atualizado em: **01/12/2026 18:00** (branch `main`)_
 - **Universo Musical:** Disco e narrativa interativa da banda **«Ódio Puro no Meu Peito»**, passada numa noite densa e vibrante na zona do **Saldanha, em Lisboa** (expandindo para Bairro Alto e Pink Street na arquitetura de península).
 - **Objetivo Central:** Reproduzir a estética, o peso e a atmosfera da era dourada de *Grand Theft Auto* (**GTA III**, **Vice City**, **San Andreas**, **GTA IV** e **GTA V**), sem cair em estética de cubos (*Minecraft / Roblox*) e respeitando as **74 técnicas gráficas da era PS2** documentadas em [Ter como referencia](<Ter como referencia>).
 - **Formato de Ecrã Obrigatório (PC):** **Proporção clássica `4:3` PS2** com moldura negra lateral em monitores panorâmicos.
-- **Tipografia Oficial Global:** **`Helvetica` normal (`400`)** em todo o jogo (`Helvetica Bold 700` exclusivamente no banner dourado **`MISSÃO CUMPRIDA`**).
-
+- Excepto quando é aberto no telefone ai fica uma versão adptada ao telefone.
+- **Tipografia Oficial Global:** (As letras fontes de letras estavam no outro computador, por isso tenta puxalo para aqui para ele falar sobre as fontes são para onde)
+- 
 ### 1.1. Edição Web Completa (`web/` — 2 Motores Paralelos + Sandbox 3D)
 Todas as versões Web partilham os mesmos modelos 3D reais (`web/assets/`), texturas PBR fotográficas de Lisboa otimizadas (`~32 MB` total), músicas `.ogg` (`web/musicas/`) e módulos partilhados (`web/shared/`):
 
-| Dimensão | Versão A — **Three.js** (*GTA San Andreas PS2*) | Versão B — **Babylon.js** (*GTA III / IV Liberty Night*) | **Sandbox 3D** (*Sítio de Testes*) |
-| :--- | :--- | :--- | :--- |
-| **Pasta** | `web/versao-a/` | `web/versao-b/` | `web/sandbox/` |
-| **Motor 3D** | `Three.js r128` + `GLTFLoader` + `SkeletonUtils` | `Babylon.js` + `babylonjs.loaders` + `GlowLayer` | `Three.js r128` (Showroom 60 FPS) |
-| **Assinatura Visual** | Noite quente de vapor de sódio âmbar, neblina *RenderWare*, sombras suaves | Noite húmida de alto contraste, *bloom* real nos néons, velas e candeeiros, asfalto especular | Iluminação comutável (`L`): Dia Claro · Estúdio · Noite Lisboa |
+
+| **Assinatura Visual** | Noite quente de vapor de sódio âmbar, neblina *RenderWare*, sombras suaves | Noite húmida de alto contraste, *bloom* real nos néons, velas e candeeiros, asfalto especular | Iluminação comutável (`L`): Estúdio · Noite Lisboa |
 | **Física Automóvel** | Estilo `handling.cfg` *GTA San Andreas* (ágil, drift fácil, *SpeedFX FoV*) | Peso e suspensão profunda estilo *GTA IV* | **23 veículos** conduzíveis em pista oval + lombas |
-| **Efeitos PS2** | `PS2 · GTA San Andreas` (+ **22 filtros PS1/PS2/CRT editáveis**) | `PS2 · GTA III Liberty` (+ **22 filtros PS1/PS2/CRT editáveis**) | Ciclo rápido dos **22 filtros** com tecla `T` |
+| **Efeitos PS2** | `PS2 · GTA San Andreas` dependedo do local e hora o ambiente modava de cor como um filtro. (+ **22 filtros PS1/PS2/CRT editáveis**) | `PS2 · GTA III Liberty` (+ **22 filtros PS1/PS2/CRT editáveis**) | Ciclo rápido dos **22 filtros** com tecla `T` |
 
 ---
 
@@ -89,20 +84,15 @@ Todas as versões Web partilham os mesmos modelos 3D reais (`web/assets/`), text
 
 Câmara 3D a sobrevoar a Avenida da República noturna atrás de **4 painéis verticais expansíveis** (clicáveis em qualquer zona ou via teclas `1–4` / `Enter`):
 
-| Painel | Protagonista | Cor-Assinatura | Papel na Banda | Arranque |
-| :--- | :--- | :--- | :--- | :--- |
-| **História 01** | **Nero Dancho** | **Bordeaux** (`#C7332E`) | Voz & Letras | Acorda no `1.º Direito` pronto para descer até ao Saldanha. |
-| **História 02** | **Delyk Desosa** | **Azul-Noite** (`#2980AD`) | Produção, Piano & Beats | Afina os acordes no piano vertical da sala antes de atravessar a avenida. |
-| **História 03** | **Santana** | **Verde Bomber** (`#338F52`) | Rua & Logística | Domina as esquinas, os contactos dos bares e os carros da avenida. |
-| **História 04** | **DJ Samuka** | **Cor-de-Rosa** (`#EC4899`) | DJ & Mistura Ao Vivo | Comanda os pratos, o grave e as luzes da Discoteca *Elecuente* em identidade rosa. |
+(atualiza a parte do personagem e como vai ser as missões aqui.)
 
 ---
 
-## 3. Geografia, Escala Real e Península do Saldanha
+## 3. Geografia, Escala Real e Península da Pinkstreet
 
 - **Escala métrica real (`1 unidade = 1 metro`):** Península de **`360 m × 390 m`** sobre muralhas de cais envolvida por estuário noturno (`1400 m × 1400 m`) e delimitada naturalmente por **12 torres de skyline (`46–74 m`)** em vez de paredes invisíveis arbitrárias.
-- **Malha Real do Saldanha (`Saldenha.osm`):** **129 edifícios reais** (`web/assets/maps/saldanha_osm.json`) com fachadas lisboetas (`facade_0..3.png`), mapas de janelas emissivas, mapas normais e telhados em terracota.
-- **Avenida da República:** 4 faixas de trânsito (`22 m` de largura), passeios amplos de calçada portuguesa (`11 m` cada lado), 5 ruas transversais, **Praça Duque de Saldanha** (`46 m` de diâmetro com monumento) e **Parque de Testes In-World** a Este da rotunda (`x = 68..132 m, z = 48..96 m`).
+- **Malha Real  mapas de janelas emissivas, mapas normais e telhados em terracota.
+- (Atualiza com o que te disse para fazeres no mapa.)
 
 ```mermaid
 flowchart TD
@@ -111,7 +101,7 @@ flowchart TD
   ELE["E · DISCOTECA «ELECUENTE» (Oeste · z = -63m · Palco 5 Pistas)"]
   BARS["BARES & ESPLANADAS EXTRA (Taberna da República · Bar do Arco · Café Saldanha)"]
   MB["M · BAR «MUSIC BOX» + ESPLANADA (Este · z = -17m)"]
-  CASA["CASA · PRÉDIO SALDANHA (Oeste · z = 0..+24m · Escada Caracol + Elevador + 1.º Direito T7)"]
+  CASA["CASA · PRÉDIO SALDANHA (Oeste · z = 0..+24m · Escada  + Elevador + 1.º Direito T7)"]
   ROT["PRAÇA DUQUE DE SALDANHA (Centro · z = +72m · Rotunda Monumental)"]
   TEST["PARQUE DE TESTES IN-WORLD (Este da Rotunda · x = 68..132m, z = 72m)"]
   MARS["ÁGUA & CAIS SUL (z = +185m)"]
@@ -130,7 +120,8 @@ flowchart TD
 
 ## 4. Direção de Fotografia, Efeitos PS2 (22 Filtros) e Regra Estrita de Escuridão
 
-- **Regra Global de Iluminação Realista:** Nenhuma divisão fechada sem fonte luminosa acesa pode ficar artificialmente iluminada. No exterior dominam o luar baixo, os **candeeiros de vapor de sódio (`#FFA445`)**, néons das fachadas e faróis reais; nos interiores a luz ambiente desce para `~0,03` e apenas as fontes físicas iluminam (lustres, abajur vermelho, velas do piano, ventoinha da cozinha, interruptor `E` no Quarto 1, holofotes da *Elecuente* reativos aos graves e holofotes brancos da Garagem).
+- **Regra Global de Iluminação Realista:** As luzes de candieiros tem um efeito visual que progresivamente dentro de um circulo a luza vai se disolvendo, e fica como um circulo no local da luz o centro é sempre mais claro que as pontas. As luzes quando estão viradas para a câmara (a nossa visão da terceira pessoa para o personagem) fazer um efeito que parece que encadeam, e faze alguns traços horizontais de disfoque como tivessemos a ver as luzes com os olhos semi cerrados(Difração nas pestanas e fendas palpebras, tranformando numa fenda estreita quando a luz passa por conta das pestanas tem uma abertura reduzida as ondas de luz.) 
+-  As divisão fechada que não tenham fonte luminosa acesa pode ficar escuro dentro do espaço. No exterior dominam o luar baixo, os **candeeiros de vapor de sódio (`#FFA445`)**, néons das fachadas e faróis reais; nos interiores a luz ambiente desce para `~0,03` e apenas as fontes físicas iluminam (lustres, abajur vermelho, velas do piano, ventoinha da cozinha, interruptor `E` no Quarto 1, holofotes da *Elecuente* reativos aos graves e holofotes brancos da Garagem).
 - **22 Efeitos & Filtros PS2 / PS1 / CRT Editáveis (`web/shared/filters_20.js`):** Inspirados diretamente nas **74 técnicas da PS2** de [Ter como referencia](<Ter como referencia>) — nevoeiro atmosférico, *bloom/glow*, *color grading*, vinheta, *scanlines 480i*, *dithering*, contraste cinematográfico, *SpeedFX FoV* e sliders em tempo real (Intensidade, Contraste, Saturação, Brilho e Scanlines guardados em `localStorage`):
   - **PS1:** *Clássico 1998*, *Noite Dither*
   - **PS2:** *GTA San Andreas*, *GTA III Liberty*, *Vice City Néon*, *Interlaced 480i*
@@ -143,12 +134,12 @@ flowchart TD
 
 ---
 
-## 5. Prédio Saldanha (`1.º Direito` T7) e Locais Visitáveis da Avenida
+## 5. Prédio Pinkstreet (`1.º Direito` T7) e Locais Visitáveis da Avenida
 
-### 5.1. Prédio Saldanha (`x = -38..-22 m, z = -10..+24 m`)
-Prédio lisboeta de 5 pisos onde apenas o R/C, a caixa de escadas/elevador e o **`1.º Direito`** estão abertos:
+### 5.1. Prédio Pinkstreet (`x = -38..-22 m, z = -10..+24 m`)
+Prédio lisboeta de 5 pisos onde apenas o R/C, a caixa de escadas/elevador e o **`1.º Direito`** e o resto do prédio está abertos, com portas que tem interagir com elas:
 - **Elevador Central (`x = -28, z = 0`):** No olho central das escadas; tecla **`E`** desloca a cabine entre o R/C (`y = 0 m`) e o 1.º Andar (`y = 4,2 m`).
-- **Escada em Caracol:** 26 degraus radiais em madeira escura a 360° em torno do elevador.
+- **Escada:** em torno do elevador e ocupando espaço entre o elevador e as paredes.
 - **Apartamento `1.º Direito` T7 (`y = 4,2..7,6 m`):**
   1. **Corredor Estreito Tradicional** com 2 lustres de cristal vintage.
   2. **Sala de Estar + Piano Vertical (Ponto de Arranque):** Janelas transparentes sobre a avenida, tapete persa vermelho-carmim, sofás de verga com almofadas verde-escuro, mesa de centro, louceiro, candeeiro vermelho vivo e **Piano Vertical Preto (`-22,75, 10,2`)** com 2 velas acesas, candeeiro metálico, 3 cadeiras verde-menta e seta vermelha (`E` abre o **Treino Musical de 5 Pistas**).
@@ -156,9 +147,9 @@ Prédio lisboeta de 5 pisos onde apenas o R/C, a caixa de escadas/elevador e o *
   4. **Casa de Banho:** Azulejos azuis tradicionais (`azulejo_blue.png`).
   5. **7 Quartos:** Camas em madeira escura; **Quarto 1** com interruptor interativo (`E`).
 
-### 5.2. Locais Visitáveis na Avenida da República
+### 5.2. Locais Visitáveis 
 1. **Bar «Music Box» + Esplanada (`+22..+38, -26..-8`):** 4 mesas sob guarda-sóis bordeaux, néon laranja-fogo, balcão de `8,5 m`, áudio espacial 3D e o Gerente (Missão 1).
-2. **Bares Complementares:** **Café Saldanha**, **Taberna da República** e **Bar do Arco**.
+2. **Bares Complementares:** **Café Pink**, **Taberna da República** e **Bar do Arco**.
 3. **Discoteca «Elecuente» (`-42..-22, -76..-50`):** Néon púrpura-elétrico, porteiro, pista em xadrez, 3 holofotes móveis reativos aos graves reais (`AnalyserNode`), palco DJ (`E` inicia concerto 5 pistas) e público dinâmico intercalado (Homem · Mulher) que entra e sai pela porta consoante a atuação.
 4. **Garagem do Videoclip (`+22..+42, -112..-92`):** Portão metálico automático (`6,0 × 3,85 m`) com sensor de proximidade (`11,5 m`) e som elétrico, interior escuro com holofotes brancos de estúdio e câmara de cinema em tripé.
 
@@ -168,9 +159,9 @@ Prédio lisboeta de 5 pisos onde apenas o R/C, a caixa de escadas/elevador e o *
 
 ### 6.1. Personagens, Variantes e Intercalação Homem · Mulher
 - **Modelos GTA San Andreas (`web/assets/characters/gta/`):** `emmet_andar.glb` (21 ossos, root-motion removido para ficar 100% no pivô central), `emmet_rigged.glb`, `gta_sa_emmet.glb` e `gta_sa_denise_robinson.glb`.
-- **Catálogo de 20 Humanos Lisboetas (`web/assets/characters/person_00..19.glb`):** 10 homens (`00..09`) e 10 mulheres (`10..19`) de 6 estilos urbanos (*beto, alternativo, chunga, emo, normal, indie*), 18 ossos e **11 animações esqueléticas nativas**.
+- **Catálogo de 20 Humanos Lisboetas (`web/assets/characters/person_00..19.glb`):** 10 homens (`00..09`) e 10 mulheres (`10..19`) de 6 estilos urbanos (*beto, alternativo, chunga, emo, normal, indie*), 18 ossos e **11 animações esqueléticas nativas** dependendo do grupo que estão incluidos agem de forma diferente e disse frases do género do grupo que estão inceridos.
 - **Variantes de Cor, Volume Corporal e Altura (`web/shared/npc_variants.js`):** 16 paletas urbanas, 6 volumes corporais independentes (`0,82x` a `1,40x`) e alturas (`1,56 m` a `1,98 m`).
-- **Intercalação 1-a-1 (Homem · Mulher):** Todas as 4 filas da Zona 2 do Sandbox (**48 personagens**), Parque de Testes, ambos os passeios da Avenida da República e pista da Elecuente.
+- **Intercalação 1-a-1 (Homem · Mulher):** Todas as 4 filas da Zona 2 do Sandbox (**totos os personagens**), Parque de Testes, ambos os passeios da Avenida da República e pista da Elecuente.
 
 ### 6.2. Motor Orgânico de Locomoção GTA v2 (`web/shared/gta_locomotion.js`)
 Inspirado em **GTA San Andreas** (ginga/swagger), **GTA IV Euphoria** (peso, inércia e equilíbrio) e **GTA V RAGE** (camadas procedurais na coluna e olhar):
@@ -223,7 +214,7 @@ Inspirado em **GTA San Andreas** (ginga/swagger), **GTA IV Euphoria** (peso, in�
 
 Todo o protótipo **desktop, offline e em terceira pessoa em Godot 4 Compatibility** permanece preservado intacto na raiz deste repositório:
 
-- **Mapa Contínuo em Península (`0,77 km²`):** **Saldanha, Bairro Alto e Pink Street**, margem do rio, Ponte 25 de Abril estilizada, **598 contornos OSM** (`Maps.rar`), **290 edifícios próprios**, **191 setores dinâmicos**, **18 estabelecimentos com interiores** e atuação de DJ na Pink Street ([Alterações e capturas](docs/REVISAO_LISBOA.md) · [Origem e validação dos mapas](docs/VALIDACAO_MAPAS.md)).
+- **Mapa Contínuo em Península (`0,77 km²`):** **Pink Street**, margem do rio,  **598 contornos OSM** (`Maps.rar`), **290 edifícios próprios**, **191 setores dinâmicos**, **18 estabelecimentos com interiores** e atuação de DJ na Pink Street ([Alterações e capturas](docs/REVISAO_LISBOA.md) · [Origem e validação dos mapas](docs/VALIDACAO_MAPAS.md)).
 - **Arquivo de Personagens e Revisão em Vídeo:** [arquivo/personagens/README.md](arquivo/personagens/README.md) e [revisão 06 do Emmet](arquivo/personagens/emmet/revisao_06/README.md) (montagem na mota/bicicleta, carro revisão 05, trotinete revisão 04 e caminhada revisão 03).
 - **Como abrir no Godot 4 (Windows):** `Code → Download ZIP` (ou `git clone`), abrir no Godot 4 → **Importar → `project.godot`**, manter renderizador **Compatibility** e premir **`F5`**.
 - **Percurso Godot:** Telhado do Saldanha → escadas de madeira → rua (carro/mota/bicicleta/trotinete com `E`) → Bairro Alto & Pink Street → mesa de DJ (`D F J K`). O percurso *pulseira → segurança → Lado B* continua acessível na praça da Madrugada.
