@@ -820,32 +820,50 @@
     const mirLight = new THREE.PointLight(0xffb562, 1.8, 22, 1.6);
     mirLight.position.set(58, YBA + 5.5, 562); scene.add(mirLight);
 
-    // 2. ARCOS DE GUARDA-CHUVAS & GRINALDAS LUMINOSAS SOBRE A PINK STREET (Rua Nova do Carvalho!)
+    // 2. ARCOS DE GUARDA-CHUVAS & GRINALDAS LUMINOSAS EXATAMENTE SOBRE A PINK STREET (Rua Nova do Carvalho!)
     const umbColors = [0xec4899, 0xf59e0b, 0x38bdf8, 0xef4444, 0xa855f7, 0x22c55e, 0xf472b6, 0xfacc15];
-    const umbMats = umbColors.map(col => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.22, roughness: 0.55, side: THREE.DoubleSide }));
-    const umbGeo = new THREE.ConeGeometry(0.92, 0.34, 10, 1, true);
+    const umbMats = umbColors.map(col => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.28, roughness: 0.52, side: THREE.DoubleSide }));
+    const umbGeo = new THREE.ConeGeometry(0.88, 0.34, 10, 1, true);
     const bulbWarm = new THREE.MeshBasicMaterial({ color: 0xffd28e });
     const bulbPink = new THREE.MeshBasicMaterial({ color: 0xff70b8 });
-    for (let i = 0; i < 11; i++) {
-      const t = i / 10;
-      const cx = -64 + t * 116; // -64 .. +52 ao longo da Rua Nova do Carvalho!
-      const cz = 753 + t * 32;  // 753 .. 785
-      for (let j = -1; j <= 1; j++) {
-        const ux = cx + j * 1.45 * 0.27;
-        const uz = cz + j * 1.45 * -0.96;
-        const umb = new THREE.Mesh(umbGeo, umbMats[(i * 3 + j + 4) % umbMats.length]);
-        umb.position.set(ux, 5.45 + ((i + j) % 2) * 0.28, uz);
-        scene.add(umb);
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), (i + j) % 2 === 0 ? bulbPink : bulbWarm);
-        bulb.position.set(ux, 5.18, uz);
-        scene.add(bulb);
+    const wireMat = new THREE.MeshBasicMaterial({ color: 0x1e1b24 });
+    const pinkSegs = [
+      { ax: -70, az: 752, bx: 10, bz: 787, count: 10 },
+      { ax: 18,  az: 787, bx: 58, bz: 776, count: 5 }
+    ];
+    let uIdx = 0;
+    pinkSegs.forEach(seg => {
+      const dx = seg.bx - seg.ax, dz = seg.bz - seg.az;
+      const len = Math.hypot(dx, dz) || 1;
+      const px = -dz / len, pz = dx / len; // perpendicular à rua
+      const segYaw = Math.atan2(dx, dz);
+      for (let i = 0; i < seg.count; i++) {
+        const t = (i + 0.5) / seg.count;
+        const cx = seg.ax + dx * t;
+        const cz = seg.az + dz * t;
+        // Cabo transversal ligando os dois lados das fachadas sobre a rua
+        const wire = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.04, 0.04), wireMat);
+        wire.position.set(cx, 5.15, cz);
+        wire.rotation.y = segYaw;
+        scene.add(wire);
+        for (let j = -1; j <= 1; j++) {
+          const ux = cx + px * (j * 1.45);
+          const uz = cz + pz * (j * 1.45);
+          const umb = new THREE.Mesh(umbGeo, umbMats[(uIdx * 3 + j + 4) % umbMats.length]);
+          umb.position.set(ux, 5.05 + ((uIdx + j) % 2) * 0.22, uz);
+          scene.add(umb);
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), (uIdx + j) % 2 === 0 ? bulbPink : bulbWarm);
+          bulb.position.set(ux, 4.78, uz);
+          scene.add(bulb);
+        }
+        if (uIdx % 3 === 1) {
+          const pl = new THREE.PointLight(uIdx % 2 === 0 ? 0xff6bb5 : 0xffb35c, 2.1, 26, 1.5);
+          pl.position.set(cx, 4.8, cz);
+          scene.add(pl);
+        }
+        uIdx++;
       }
-      if (i % 3 === 1) {
-        const pl = new THREE.PointLight(i % 2 === 0 ? 0xff6bb5 : 0xffb35c, 1.85, 24, 1.6);
-        pl.position.set(cx, 5.1, cz);
-        scene.add(pl);
-      }
-    }
+    });
 
     // 3. DISCOTECA «CLUBE PINK STREET» (x = 37, z = 906, y = 0.0m — Interior Visitável + Palco DJ [E]!)
     const darkClub = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 3, 2, { color: 0x1b1524, roughness: 0.85 });
@@ -933,11 +951,17 @@
       pier.position.set(0, -1.6, tz); scene.add(pier);
     });
 
-    // Cabos parabólicos de suspensão + pendurais verticais
+    // Cabos parabólicos de suspensão ancorados suavemente ao tabuleiro + pendurais verticais
     const cableY = (z) => {
-      if (z < 965) return 11.5 + 27.0 * Math.pow((z - 920) / 45, 1.4);
-      if (z > 1065) return 11.5 + 27.0 * Math.pow((1110 - z) / 45, 1.4);
-      return 14.5 + 24.0 * Math.pow((z - 1015) / 50, 2.0);
+      if (z < 965) {
+        const t = Math.max(0, Math.min(1, (z - 938) / 27));
+        return 8.6 + 29.8 * Math.pow(t, 1.35);
+      }
+      if (z > 1065) {
+        const t = Math.max(0, Math.min(1, (1092 - z) / 27));
+        return 8.6 + 29.8 * Math.pow(t, 1.35);
+      }
+      return 14.5 + 23.9 * Math.pow((z - 1015) / 50, 2.0);
     };
     const addBridgeBeam = (ax, ay, az, bx, by, bz, r) => {
       const vA = new THREE.Vector3(ax, ay, az), vB = new THREE.Vector3(bx, by, bz);
@@ -949,8 +973,9 @@
       scene.add(m);
     };
     for (const side of [-7.1, 7.1]) {
-      for (let z = 920; z < 1110; z += 10) {
-        addBridgeBeam(side, cableY(z), z, side, cableY(z + 10), z + 10, 0.34);
+      for (let z = 938; z < 1092; z += 7) {
+        const zNext = Math.min(1092, z + 7);
+        addBridgeBeam(side, cableY(z), z, side, cableY(zNext), zNext, 0.34);
         if (z >= 942 && z <= 1088) {
           const cy = cableY(z);
           const hDrop = cy - 8.2;
@@ -1106,18 +1131,32 @@
       });
 
       // Superfícies OSM reais de pavimento: RUA ROSA (Pink Street!) + Asfalto Bairro Alto & Pink Street
+      // Garante winding CCW voltado para +Y em CADA triângulo para iluminação PBR 100% correta!
       const buildFlatTriSurface = (flatCoords, yOff, mat, uvScale = 0.22) => {
         if (!flatCoords || flatCoords.length < 6) return;
-        const triVerts = Math.floor(flatCoords.length / 2);
-        const positions = new Float32Array(triVerts * 3);
-        const normals = new Float32Array(triVerts * 3);
-        const uvs = new Float32Array(triVerts * 2);
-        for (let i = 0; i < triVerts; i++) {
-          const wx = flatCoords[i * 2], wz = flatCoords[i * 2 + 1];
-          const wy = getTerrainBaseNoBridge(wz) + yOff;
-          positions[i * 3] = wx; positions[i * 3 + 1] = wy; positions[i * 3 + 2] = wz;
-          normals[i * 3] = 0; normals[i * 3 + 1] = 1; normals[i * 3 + 2] = 0;
-          uvs[i * 2] = wx * uvScale; uvs[i * 2 + 1] = wz * uvScale;
+        const triCount = Math.floor(flatCoords.length / 6);
+        const positions = new Float32Array(triCount * 9);
+        const normals = new Float32Array(triCount * 9);
+        const uvs = new Float32Array(triCount * 6);
+        for (let t = 0; t < triCount; t++) {
+          const b = t * 6;
+          let x0 = flatCoords[b],     z0 = flatCoords[b + 1];
+          let x1 = flatCoords[b + 2], z1 = flatCoords[b + 3];
+          let x2 = flatCoords[b + 4], z2 = flatCoords[b + 5];
+          // Em Y-up (right-handed), cross((p1-p0), (p2-p0)).y = (z1-z0)*(x2-x0) - (x1-x0)*(z2-z0) deve ser > 0!
+          const ny = (z1 - z0) * (x2 - x0) - (x1 - x0) * (z2 - z0);
+          if (ny < 0) {
+            const tx = x1, tz = z1; x1 = x2; z1 = z2; x2 = tx; z2 = tz;
+          }
+          const verts = [[x0, z0], [x1, z1], [x2, z2]];
+          for (let k = 0; k < 3; k++) {
+            const wx = verts[k][0], wz = verts[k][1];
+            const wy = getTerrainBaseNoBridge(wz) + yOff;
+            const vi = t * 3 + k;
+            positions[vi * 3] = wx; positions[vi * 3 + 1] = wy; positions[vi * 3 + 2] = wz;
+            normals[vi * 3] = 0; normals[vi * 3 + 1] = 1; normals[vi * 3 + 2] = 0;
+            uvs[vi * 2] = wx * uvScale; uvs[vi * 2 + 1] = wz * uvScale;
+          }
         }
         const g = new THREE.BufferGeometry();
         g.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -1129,31 +1168,36 @@
       };
 
       const pinkPavingMat = makePBR(TEX_BASE + "pink_paving.png", TEX_BASE + "pink_paving_normal.png", 1, 1, {
-        roughness: 0.72, metalness: 0.08, side: THREE.DoubleSide
+        color: 0xf092b8, roughness: 0.72, metalness: 0.08
       });
+      pinkPavingMat.emissive = new THREE.Color(0x521833);
+      pinkPavingMat.emissiveIntensity = 0.42;
       pinkPavingMat.polygonOffset = true; pinkPavingMat.polygonOffsetFactor = -2;
       buildFlatTriSurface(data.pinkTris, 0.072, pinkPavingMat, 0.28);
 
       const osmAsphMat = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 1, 1, {
-        roughness: 0.70, metalness: 0.12, color: 0xbec3cb, side: THREE.DoubleSide
+        roughness: 0.70, metalness: 0.12, color: 0xbec3cb
       });
       osmAsphMat.polygonOffset = true; osmAsphMat.polygonOffsetFactor = -1;
       buildFlatTriSurface(data.baAsphaltTris, 0.052, osmAsphMat, 0.18);
       buildFlatTriSurface(data.psAsphaltTris, 0.052, osmAsphMat, 0.18);
 
-      // Estabelecimentos reais OSM do Bairro Alto & Pink Street (toldos, néon subtil e letreiros)
+      // Estabelecimentos reais OSM do Bairro Alto & Pink Street (toldos a altura real 3,15m + letreiro discreto)
       const awningBA = new THREE.MeshStandardMaterial({ color: 0x5c2026, roughness: 0.85 });
       const awningPS = new THREE.MeshStandardMaterial({ color: 0x6b1f48, roughness: 0.82 });
       const neonWarm = new THREE.MeshBasicMaterial({ color: 0xffa64d });
       const neonPink = new THREE.MeshBasicMaterial({ color: 0xec4899 });
-      (data.venues || []).slice(0, 28).forEach(v => {
+      const signBackMat = new THREE.MeshStandardMaterial({ color: 0x1a1720, roughness: 0.65 });
+      (data.venues || []).slice(0, 26).forEach(v => {
         const gy = getTerrainBaseNoBridge(v.z);
         const vg = new THREE.Group();
         const isPS = v.d === "pink_street";
-        const awn = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 1.05), isPS ? awningPS : awningBA);
-        awn.position.set(0, 2.35, 0.45); vg.add(awn);
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 0.14), isPS ? neonPink : neonWarm);
-        bar.position.set(0, 2.72, 0.12); vg.add(bar);
+        const awn = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.10, 0.72), isPS ? awningPS : awningBA);
+        awn.position.set(0, 3.15, 0.28); vg.add(awn);
+        const board = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.36, 0.10), signBackMat);
+        board.position.set(0, 3.46, 0.08); vg.add(board);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.05, 0.12), isPS ? neonPink : neonWarm);
+        bar.position.set(0, 3.66, 0.08); vg.add(bar);
         vg.position.set(v.x, gy, v.z);
         vg.rotation.y = v.y || 0;
         scene.add(vg);
@@ -1213,12 +1257,15 @@
         if (Math.abs(z - 72) < 22) continue;
         [-12.2, 12.2].forEach(lx => addStreetLamp(lx, z, lx < 0 ? 1 : -1, idx % 4 === 0));
       }
-      // Candeeiros nas ligações Saldanha<->Bairro Alto<->Pink Street & Av. 24 de Julho
+      // Candeeiros nas ligações Saldanha<->Bairro Alto<->Pink Street & Av. 24 de Julho (NUNCA bloquear rampa da Ponte em x=0!)
       for (let x = -150; x <= 150; x += 50) {
         addStreetLamp(x, 217, 0, Math.abs(x) === 50);
         addStreetLamp(x, 612, 0, Math.abs(x) === 50);
-        addStreetLamp(x, 894, 0, Math.abs(x) <= 50);
+        if (Math.abs(x) > 14) addStreetLamp(x, 894, 0, Math.abs(x) === 50);
       }
+      // 2 candeeiros flanqueando a entrada da Ponte 25 de Abril (nos passeios laterais x = ±12m!)
+      addStreetLamp(-12.5, 894, 1, true);
+      addStreetLamp(12.5, 894, -1, true);
       // Candeeiros reais OSM do Bairro Alto & Pink Street
       (data.lamps || []).forEach((lp, li) => {
         addStreetLamp(lp[0], lp[1], 0, li % 5 === 0);
@@ -3118,7 +3165,7 @@
           garagem:     { x: 18.0,  y: 0.18, z: -102.0, yaw: 1.57, camYaw: -1.57 },
           rotunda:     { x: 0.0,   y: 0.18, z: 48.0,  yaw: 0.0,  camYaw: Math.PI },
           bairro_alto: { x: -14.6, y: 8.12, z: 454.5, yaw: 0.0,  camYaw: Math.PI },
-          pink_street: { x: -17.5, y: 0.12, z: 774.0, yaw: 1.32, camYaw: -1.82 },
+          pink_street: { x: -24.0, y: 0.12, z: 775.5, yaw: 1.15, camYaw: -1.99 },
           ponte:       { x: 0.0,   y: 0.12, z: 892.0, yaw: 0.0,  camYaw: Math.PI }
         };
         const sp = spots[dest];
