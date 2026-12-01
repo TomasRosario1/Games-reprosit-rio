@@ -535,7 +535,7 @@ window.LoadingScreen = (() => {
       ctx.restore();
     }
 
-    // Após retirar totalmente o papel do stencil, segura 6 segundos para apreciar o grafiti limpo antes de entrar no jogo
+    // Após retirar totalmente o cartão do stencil, segura 3 segundos para apreciar o grafiti limpo antes de entrar no jogo
     if (peelStarted && peelT >= 1 && !fadeStarted) {
       fadeStarted = true;
       setTimeout(() => {
@@ -545,7 +545,7 @@ window.LoadingScreen = (() => {
           if (rootEl) rootEl.classList.add("hidden");
           finished = true;
         }, 540);
-      }, 6000);
+      }, 3000);
     }
 
     rafId = requestAnimationFrame(renderFrame);
