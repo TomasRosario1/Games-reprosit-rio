@@ -1,7 +1,10 @@
 /* ============================================================================
    ÁLBUM EXPERIMENTAL — SÍTIO DE TESTES (SANDBOX 3D COMPLETO)
-   - Zona 1: TODOS os 23 veículos e variantes 3D reais (.glb/.gltf) 100% conduzíveis [F]
-   - Zona 2: TODOS os 43 personagens e variantes (clássico reais + Protagonistas +
+   - Zona 1: TODOS os 20 carros e variantes 3D 100% conduzíveis [F]
+             (modelos reais .glb/.gltf + frota esculpida inspirada no Generic
+             Passenger Car Pack, com física Out on Parole, skidmarks, fumo de
+             pneus, 4 rodas animadas e colisão progressiva com queda de peças!)
+   - Zona 2: TODOS os 48 personagens e variantes (clássico reais + Protagonistas +
              Peões + Catálogo completo person_00..19.glb) vestíveis/jogáveis [E]
    - Zona 3: TODOS os 29 objetos, mobília, luzes, palcos, portões e marcadores do jogo
    - Zona 4: TODAS as 26 fachadas, telhados, pavimentos e texturas PBR reais
@@ -40,7 +43,7 @@
 
   const ZONES = {
     center:     { x: 0,    y: 0.05, z: 4,    yaw: Math.PI,     camYaw: 0.0,           label: "Praça Central do Showroom" },
-    vehicles:   { x: 0,    y: 0.05, z: -9,   yaw: Math.PI,     camYaw: 0.0,           label: "Zona 1 · Veículos & Variantes (23)" },
+    vehicles:   { x: 0,    y: 0.05, z: -9,   yaw: Math.PI,     camYaw: 0.0,           label: "Zona 1 · Carros & Variantes (20)" },
     characters: { x: 26,   y: 0.05, z: 7.5,  yaw: 0,           camYaw: Math.PI,       label: "Zona 2 · Personagens & Variantes (48)" },
     objects:    { x: -28,  y: 0.05, z: 7.5,  yaw: 0,           camYaw: Math.PI,       label: "Zona 3 · Objetos, Mobília & Props (29)" },
     materials:  { x: 0,    y: 0.05, z: 61.5, yaw: 0,           camYaw: Math.PI,       label: "Zona 4 · Fachadas & Materiais PBR (26)" },
@@ -94,6 +97,9 @@
   let garageDoorMesh = null;
   let blueCylinderMarker = null;
   let redArrowMesh = null;
+  let sbCarFX = null;
+  let sbDamageNotice = "";
+  let sbDamageNoticeTimer = 0;
 
   const templates = {
     emmet: null,
@@ -104,9 +110,6 @@
     carBlender: null,
     carSedan: null,
     carHatch: null,
-    motorbike: null,
-    bicycle: null,
-    scooter: null,
     persons: {} // person_00 .. person_19
   };
 
@@ -418,7 +421,7 @@
     addBox(0.6, 1.1, 166, railMat, 94, 0.55, 17, true, true);
 
     // 4 Pórticos elevados das zonas principais
-    buildZoneArch(0,   -7.5, 0,            "ZONA 1 · VEÍCULOS & VARIANTES", "23 Modelos Reais (.glb/.gltf) · Tecla [F] para Conduzir", "#f2b705");
+    buildZoneArch(0,   -7.5, 0,            "ZONA 1 · CARROS & VARIANTES", "20 Carros Conduzíveis · Drift, Skidmarks & Dano Progressivo [F]", "#f2b705");
     buildZoneArch(11.5, 19,  -Math.PI / 2, "ZONA 2 · PERSONAGENS & VARIANTES", "48 Modelos Intercalados (H · M) · Tecla [E] para Usar", "#ec4899");
     buildZoneArch(-11.5,19,  Math.PI / 2,  "ZONA 3 · OBJETOS, MOBÍLIA & PROPS", "29 Peças do 1.º Direito, Rua, Bares, Elecuente & Garagem", "#2ed573");
     buildZoneArch(0,   55.5, Math.PI,      "ZONA 4 · FACHADAS & MATERIAIS PBR", "26 Texturas Reais de Lisboa & CC0 · Tecla [L] Dia/Noite", "#38bdf8");
@@ -1007,9 +1010,9 @@
       { kind: "monza", name: "Monza SL/E 84 (Original)",      sub: "monza_sle_84_low_poly.glb",  colorHex: null },
       { kind: "monza", name: "Monza SL/E 84 (Azul Noite)",    sub: "Variante #294f7a",           colorHex: "#294f7a" },
       { kind: "monza", name: "Monza SL/E 84 (Bordô Nero)",    sub: "Variante #8b1e24",           colorHex: "#8b1e24" },
-      { kind: "taxi",  name: "Táxi Lisboa (Preto & Verde)",   sub: "car_blender.glb + Sinal",    colorHex: "#14161b" },
-      { kind: "carB",  name: "Carro Blender (Original 36m)",  sub: "car_blender.glb",            colorHex: null },
-      { kind: "carB",  name: "Carro Blender (Ouro Cais)",     sub: "Variante #f2b705",           colorHex: "#f2b705" },
+      { kind: "taxi",  name: "Táxi Lisboa (Preto & Verde)",   sub: "car_blender.glb + Luminoso", colorHex: "#14161b" },
+      { kind: "sedan", name: "Carro Blender (Original)",      sub: "car_blender.glb",            colorHex: null, useCarB: true },
+      { kind: "sedan", name: "Carro Blender (Ouro Cais)",     sub: "Variante #f2b705",           colorHex: "#f2b705", useCarB: true },
       { kind: "sedan", name: "Sedan Urbano (Original)",       sub: "car.gltf",                   colorHex: null },
       { kind: "sedan", name: "Sedan Urbano (Prata)",          sub: "Variante #9aa3b2",           colorHex: "#9aa3b2" },
       { kind: "coupe", name: "Hatchback (Original)",          sub: "car_hatchback.gltf",         colorHex: null },
@@ -1017,19 +1020,17 @@
       { kind: "coupe", name: "Hatchback Coupe (Ouro)",        sub: "Variante #d49a1a",           colorHex: "#d49a1a" }
     ];
 
-    const twoWheelRow = [
-      { kind: "mota",      name: "Mota Blender (Original)",  sub: "motorbike_blender.glb",  colorHex: null },
-      { kind: "mota",      name: "Mota Urbana Vermelha",     sub: "Variante #dc2626",       colorHex: "#dc2626" },
-      { kind: "mota",      name: "Mota Café Racer Preta",    sub: "Variante #1e293b",       colorHex: "#1e293b" },
-      { kind: "mota",      name: "Mota Desportiva Azul",     sub: "Variante #2563eb",       colorHex: "#2563eb" },
-      { kind: "mota",      name: "Mota Amarela",             sub: "Variante #eab308",       colorHex: "#eab308" },
-      { kind: "bicicleta", name: "Bicicleta (Original)",     sub: "bicycle_blender.glb",    colorHex: null },
-      { kind: "bicicleta", name: "Bicicleta Lisboa Verde",   sub: "Variante #16a34a",       colorHex: "#16a34a" },
-      { kind: "bicicleta", name: "Bicicleta Urbana Azul",    sub: "Variante #0ea5e9",       colorHex: "#0ea5e9" },
-      { kind: "trotinete", name: "Trotinete (Original)",     sub: "scooter_blender.glb",    colorHex: null },
-      { kind: "trotinete", name: "Trotinete Verde-Água",     sub: "Variante #2dd4bf",       colorHex: "#2dd4bf" },
-      { kind: "trotinete", name: "Trotinete Branca",         sub: "Variante #f8fafc",       colorHex: "#f8fafc" },
-      { kind: "trotinete", name: "Trotinete Laranja",        sub: "Variante #fb923c",       colorHex: "#fb923c" }
+    // 2.ª fila: Frota esculpida inspirada no Generic Passenger Car Pack (Comrade1280) com 4 rodas independentes!
+    const sculptedRow = [
+      { kind: "compact", name: "Compacto Citadino (Amarelo)", sub: "Frota Passageiros · 4 Rodas", colorHex: "#e6b422" },
+      { kind: "compact", name: "Compacto Citadino (Verde)",   sub: "Frota Passageiros · 4 Rodas", colorHex: "#2d7d4f" },
+      { kind: "wagon",   name: "Carrinha Familiar (Prata)",   sub: "Frota Passageiros · 4 Rodas", colorHex: "#9aa5b4" },
+      { kind: "wagon",   name: "Carrinha Familiar (Azul)",    sub: "Frota Passageiros · 4 Rodas", colorHex: "#2c5482" },
+      { kind: "suv",     name: "SUV Urbano (Preto)",          sub: "Frota Passageiros · 4 Rodas", colorHex: "#242830" },
+      { kind: "suv",     name: "SUV Urbano (Cinza Pedra)",    sub: "Frota Passageiros · 4 Rodas", colorHex: "#6f7882" },
+      { kind: "pickup",  name: "Pickup de Carga (Bordô)",     sub: "Frota Passageiros · 4 Rodas", colorHex: "#7b2626" },
+      { kind: "pickup",  name: "Pickup de Carga (Branca)",    sub: "Frota Passageiros · 4 Rodas", colorHex: "#d6dce2" },
+      { kind: "police",  name: "Polícia Municipal PSP",       sub: "Pirilampo & Para-choques",    colorHex: "#f2f4f8" }
     ];
 
     const bayLineMat = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
@@ -1044,39 +1045,41 @@
       const bodyHolder = new THREE.Group();
       g.add(bodyHolder);
 
-      let tpl = null;
-      if (spec.kind === "monza") tpl = templates.monza;
-      else if (spec.kind === "taxi" || spec.kind === "carB") tpl = templates.carBlender || templates.monza;
-      else if (spec.kind === "sedan") tpl = templates.carSedan || templates.carBlender;
-      else if (spec.kind === "coupe") tpl = templates.carHatch || templates.carBlender;
-      else if (spec.kind === "mota") tpl = templates.motorbike;
-      else if (spec.kind === "bicicleta") tpl = templates.bicycle;
-      else if (spec.kind === "trotinete") tpl = templates.scooter;
-
-      if (tpl) {
-        const clone = tpl.clone(true);
-        tintVehicleModel(clone, spec.colorHex, spec.kind === "taxi");
-        bodyHolder.add(clone);
-        if (spec.kind === "taxi") {
-          const sign = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.2, 0.24), new THREE.MeshBasicMaterial({ color: 0xf2b705 }));
-          sign.position.set(0, 1.56, 0);
-          bodyHolder.add(sign);
+      const tune = window.CarPhysicsFX.getTune(spec.kind);
+      let modelRoot = null;
+      if (tune.isSculpted) {
+        modelRoot = window.CarPhysicsFX.buildSculptedCarModel(THREE, spec.kind, spec.colorHex);
+      } else {
+        let tpl = null;
+        if (spec.kind === "monza") tpl = templates.monza;
+        else if (spec.kind === "taxi" || spec.useCarB) tpl = templates.carBlender || templates.monza;
+        else if (spec.kind === "sedan") tpl = templates.carSedan || templates.carBlender;
+        else if (spec.kind === "coupe") tpl = templates.carHatch || templates.carBlender;
+        if (tpl) {
+          modelRoot = tpl.clone(true);
+          tintVehicleModel(modelRoot, spec.colorHex, spec.kind === "taxi");
         }
       }
+      if (modelRoot) bodyHolder.add(modelRoot);
 
-      g.position.set(x, 0.04, z);
+      g.position.set(x, 0.045, z);
       g.rotation.y = 0; // Frente virada para o visitante (+Z)
       scene.add(g);
 
-      const isTwo = (spec.kind === "mota" || spec.kind === "bicicleta" || spec.kind === "trotinete");
+      // Medir bounding box exata do modelo para faróis/farolins rentes à carroçaria (ZERO no ar!)
+      bodyHolder.updateMatrixWorld(true);
+      const vBox = new THREE.Box3().setFromObject(bodyHolder);
+      // Converter para espaço local do bodyHolder
+      vBox.min.sub(g.position);
+      vBox.max.sub(g.position);
+      const vSize = vBox.getSize(new THREE.Vector3());
+      if (vSize.x < 0.5) vSize.set(1.80, 1.42, 4.20);
 
-      // Faróis difusos e luzes traseiras anexados ao bodyHolder (acompanham sempre o veículo!)
-      const targetLen = spec.kind === "trotinete" ? 1.18 : spec.kind === "bicicleta" ? 1.78 : spec.kind === "mota" ? 2.15 : spec.kind === "coupe" ? 3.95 : 4.25;
-      const fz = spec.kind === "trotinete" ? 0.54 : spec.kind === "bicicleta" ? 0.82 : spec.kind === "mota" ? 1.02 : (targetLen * 0.48);
-      const rz = spec.kind === "trotinete" ? -0.52 : spec.kind === "bicicleta" ? -0.80 : spec.kind === "mota" ? -0.98 : (-targetLen * 0.48);
-      const fy = spec.kind === "trotinete" ? 0.88 : spec.kind === "bicicleta" ? 0.86 : spec.kind === "mota" ? 0.82 : 0.66;
-      const ry = isTwo ? 0.76 : 0.72;
-      const xs = isTwo ? [0] : [-0.62, 0.62];
+      const fz = vBox.max.z - 0.02;
+      const rz = vBox.min.z + 0.02;
+      const fy = vBox.min.y + vSize.y * 0.42;
+      const ry = vBox.min.y + vSize.y * 0.46;
+      const xs = [-vSize.x * 0.34, vSize.x * 0.34];
 
       const hlMat = new THREE.MeshBasicMaterial({ color: 0x998c6e });
       const beamMat = new THREE.MeshBasicMaterial({
@@ -1093,38 +1096,47 @@
       });
       const tlMat = new THREE.MeshBasicMaterial({ color: 0x4a0d12 });
 
-      const beamLen = isTwo ? 5.8 : 9.4;
+      const beamLen = 9.4;
+      const headLensMeshes = [];
+      const headHaloSprites = [];
+      const tailLensMeshes = [];
+
       xs.forEach(lx => {
-        const lens = new THREE.Mesh(new THREE.BoxGeometry(isTwo ? 0.16 : 0.26, isTwo ? 0.12 : 0.14, 0.06), hlMat);
+        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.05), hlMat);
         lens.position.set(lx, fy, fz);
         bodyHolder.add(lens);
+        headLensMeshes.push(lens);
 
-        const halo = new THREE.Mesh(new THREE.PlaneGeometry(isTwo ? 0.72 : 1.05, isTwo ? 0.72 : 1.05), haloMat);
-        halo.position.set(lx, fy, fz + 0.06);
+        const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.05), haloMat);
+        halo.position.set(lx, fy, fz + 0.05);
         bodyHolder.add(halo);
+        headHaloSprites.push(halo);
 
-        const beamGeo = new THREE.CylinderGeometry(isTwo ? 0.12 : 0.21, isTwo ? 1.2 : 2.05, beamLen, 14, 1, true);
+        const beamGeo = new THREE.CylinderGeometry(0.21, 2.05, beamLen, 14, 1, true);
         const beam = new THREE.Mesh(beamGeo, beamMat);
         beam.rotation.x = -Math.PI / 2 + 0.06;
         beam.position.set(lx, fy - 0.12, fz + beamLen * 0.5);
         bodyHolder.add(beam);
 
-        const tail = new THREE.Mesh(new THREE.BoxGeometry(isTwo ? 0.14 : 0.28, 0.12, 0.06), tlMat);
+        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.05), tlMat);
         tail.position.set(lx, ry, rz);
         bodyHolder.add(tail);
+        tailLensMeshes.push(tail);
       });
 
-      const poolMesh = new THREE.Mesh(new THREE.PlaneGeometry(isTwo ? 3.8 : 6.4, isTwo ? 6.6 : 11.2), poolMat);
+      const poolMesh = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 11.2), poolMat);
       poolMesh.rotation.x = -Math.PI / 2;
-      poolMesh.position.set(0, 0.06, fz + (isTwo ? 3.5 : 5.8));
+      poolMesh.position.set(0, 0.05, fz + 5.8);
       bodyHolder.add(poolMesh);
 
       const v = {
+        id: `sb_car_${vehicles.length}`,
         name: spec.name,
         sub: spec.sub,
         kind: spec.kind,
         group: g,
         bodyHolder,
+        modelRoot,
         pos: g.position,
         homeX: x,
         homeZ: z,
@@ -1134,19 +1146,23 @@
         pitch: 0,
         steer: 0,
         braking: false,
-        maxSpeed: spec.kind === "trotinete" ? 11 : spec.kind === "bicicleta" ? 14 : spec.kind === "mota" ? 29 : 27,
-        accel: isTwo ? 14.5 : 13.0,
-        radius: isTwo ? 0.9 : 1.95,
-        lights: { hlMat, beamMat, haloMat, poolMat, tlMat }
+        maxSpeed: tune.vmax,
+        accel: tune.accel,
+        radius: 1.95,
+        lights: { hlMat, beamMat, haloMat, poolMat, tlMat },
+        headLensMeshes,
+        headHaloSprites,
+        tailLensMeshes
       };
+      window.CarPhysicsFX.initCarDynamicState(v, vBox, vSize, spec.colorHex || "#6b7280", THREE);
       vehicles.push(v);
 
-      placePlaque(x, z + (isTwo ? 2.4 : 3.4), 0, spec.name, spec.sub, "#f2b705", isTwo ? 1.85 : 2.25);
-      exhibits.push({ x, z, tag: "ZONA 1 · VEÍCULO CONDUZÍVEL [F]", name: spec.name, meta: `${spec.sub} — Carrega em [F] para conduzir na pista oval!` });
+      placePlaque(x, z + 3.4, 0, spec.name, spec.sub, "#f2b705", 2.25);
+      exhibits.push({ x, z, tag: "ZONA 1 · CARRO CONDUZÍVEL [F]", name: spec.name, meta: `${spec.sub} — Carrega em [F] para testar drift, marcas de pneu e colisão progressiva!` });
     };
 
     carRow.forEach((sp, i) => spawnBayVehicle(sp, -45 + i * 9, -16, 4.2, 6.0));
-    twoWheelRow.forEach((sp, i) => spawnBayVehicle(sp, -44 + i * 8, -33, 2.6, 3.8));
+    sculptedRow.forEach((sp, i) => spawnBayVehicle(sp, -36 + i * 9, -33, 4.2, 6.0));
   }
 
   // ---------- ZONA 2: TODOS OS 43 PERSONAGENS & VARIANTES ----------
@@ -1651,6 +1667,52 @@
     camera.lookAt(target);
   }
 
+  function getSandboxGroundY(x, z) {
+    // Lombas suaves na reta sul (z ~ 91) para testar a suspensão real!
+    if (Math.abs(z - 91) < 6) {
+      const md = Math.min(Math.abs(x + 25), Math.abs(x), Math.abs(x - 25));
+      if (md < 1.8) return 0.045 + Math.cos((md / 1.8) * Math.PI * 0.5) * 0.14;
+    }
+    return 0.045;
+  }
+
+  function queryCollidersNear(x, z, r) {
+    const out = [];
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      if (x + r >= c.minX && x - r <= c.maxX && z + r >= c.minZ && z - r <= c.maxZ) out.push(c);
+    }
+    return out;
+  }
+
+  function notifySandbox(msg) {
+    sbDamageNotice = msg;
+    sbDamageNoticeTimer = 3.2;
+  }
+
+  function updateSandboxSpeedoHUD(v) {
+    const kmh = Math.round(Math.hypot(v.vx || 0, v.vz || 0) * 3.8);
+    const sv = document.getElementById("sb-speedo-val");
+    if (sv) sv.textContent = `${kmh} km/h`;
+    const sg = document.getElementById("sb-speedo-gear");
+    if (sg) {
+      if (v.health <= 0.5) { sg.textContent = "X"; sg.style.background = "#ef4444"; sg.style.color = "#fff"; }
+      else if (v.speed < -0.5) { sg.textContent = "R"; sg.style.background = "#f97316"; sg.style.color = "#06070b"; }
+      else { sg.textContent = String((v.gear || 0) + 1); sg.style.background = "#f2b705"; sg.style.color = "#06070b"; }
+    }
+    const hp = Math.round(v.health !== undefined ? v.health : 100);
+    const fill = document.getElementById("sb-speedo-dmg-fill");
+    const txt = document.getElementById("sb-speedo-dmg-txt");
+    if (fill) {
+      fill.style.width = `${hp}%`;
+      fill.style.backgroundColor = hp > 60 ? "#2ed573" : (hp > 30 ? "#f59e0b" : "#ef4444");
+    }
+    if (txt) {
+      txt.textContent = hp <= 0 ? "AVARIADO" : `${hp}%`;
+      txt.style.color = hp <= 30 ? "#fca5a5" : "#cbd5e1";
+    }
+  }
+
   function isHumanSpotClear(x, z, ignoreVeh = null) {
     const radius = 0.44;
     if (x < -91 || x > 91 || z < -63 || z > 97) return false;
@@ -1660,9 +1722,8 @@
     }
     for (const v of vehicles) {
       if (v === ignoreVeh) continue;
-      const isTwo = (v.kind === "mota" || v.kind === "bicicleta" || v.kind === "trotinete");
-      const halfW = (isTwo ? 0.45 : 1.02) + radius;
-      const halfL = (isTwo ? 1.05 : 2.15) + radius;
+      const halfW = (v.halfW || 1.02) + radius;
+      const halfL = (v.halfL || 2.15) + radius;
       const dx = x - v.pos.x, dz = z - v.pos.z;
       const s = Math.sin(-v.yaw), c = Math.cos(-v.yaw);
       const localX = dx * c - dz * s;
@@ -1675,11 +1736,12 @@
   function updateVehicleLights(v, active) {
     if (!v || !v.lights) return;
     const isNight = LIGHT_MODES[state.lightIdx].id === "night";
-    const on = active && isNight;
+    const bothBroken = v.headBrokenL && v.headBrokenR;
+    const on = active && isNight && !bothBroken && v.health > 0.5;
     const L = v.lights;
-    L.hlMat.color.setHex(active ? (isNight ? 0xfff4d8 : 0xede2c4) : 0x706650);
-    L.beamMat.opacity = on ? 0.24 : (active ? 0.04 : 0.0);
-    L.haloMat.opacity = on ? 0.34 : (active ? 0.08 : 0.0);
+    L.hlMat.color.setHex((active && !bothBroken) ? (isNight ? 0xfff4d8 : 0xede2c4) : 0x706650);
+    L.beamMat.opacity = on ? 0.24 : ((active && !bothBroken) ? 0.04 : 0.0);
+    L.haloMat.opacity = on ? 0.34 : ((active && !bothBroken) ? 0.08 : 0.0);
     L.poolMat.opacity = on ? 0.22 : 0.0;
     L.tlMat.color.setHex(v.braking ? 0xff2a3c : (active ? 0xb81e28 : 0x420b10));
   }
@@ -1687,14 +1749,14 @@
   function updateDriving(dt, elapsed) {
     const v = state.drivingVehicle;
     if (!v) return;
-    if (!state.vehicleMount) state.vehicleMount = { phase: "driving", t: 1, approachTime: 0, side: 1, vehicle: v, steer: 0, pedalPhase: 0 };
+    if (!state.vehicleMount) state.vehicleMount = { phase: "driving", t: 1, approachTime: 0, side: 1, vehicle: v, steer: 0 };
     const vm = state.vehicleMount;
-    const spec = window.PlayerLocomotion.getVehicleSeatSpec(v.kind);
+    const spec = window.PlayerLocomotion.getVehicleSeatSpec(v);
     const side = (vm.side === -1) ? -1 : 1;
-    let throttle = 0, steer = 0, drift = false;
+    let throttle = 0, brake = 0, steer = 0, handbrake = false;
 
     if (vm.phase === "approach") {
-      v.speed *= Math.pow(0.15, dt);
+      v.vx *= Math.pow(0.15, dt); v.vz *= Math.pow(0.15, dt); v.speed *= Math.pow(0.15, dt);
       v.braking = false;
       vm.approachTime = (vm.approachTime || 0) + dt;
       const doorPt = window.PlayerLocomotion.vehicleLocalToWorld(v, spec.doorX * side, 0, spec.doorZ);
@@ -1703,6 +1765,7 @@
       if (dist < 0.36 || vm.approachTime > 1.25) {
         vm.phase = "entering";
         vm.t = 0;
+        if (window.AudioEngine?.playCarDoor) window.AudioEngine.playCarDoor();
       } else {
         const stepDist = Math.min(dist, 3.8 * dt);
         player.pos.x += (dx / dist) * stepDist;
@@ -1711,7 +1774,7 @@
         const relX = player.pos.x - v.pos.x, relZ = player.pos.z - v.pos.z;
         const cY = Math.cos(-v.yaw), sY = Math.sin(-v.yaw);
         const lx = relX * cY - relZ * sY, lz = relX * sY + relZ * cY;
-        const hw = (v.radius < 1.2 ? 0.52 : 1.12), hl = (v.radius < 1.2 ? 1.12 : 2.22);
+        const hw = (v.halfW || 1.0) + 0.16, hl = (v.halfL || 2.15) + 0.12;
         if (Math.abs(lx) < hw && Math.abs(lz) < hl) {
           const pushed = window.PlayerLocomotion.vehicleLocalToWorld(v, side * hw, 0, lz);
           player.pos.x = pushed.x; player.pos.z = pushed.z;
@@ -1732,48 +1795,48 @@
     } else {
       if (vm.phase === "entering") {
         vm.t = Math.min(1, vm.t + dt / spec.enterDur);
-        v.speed *= Math.pow(0.15, dt);
+        v.vx *= Math.pow(0.15, dt); v.vz *= Math.pow(0.15, dt); v.speed *= Math.pow(0.15, dt);
         v.braking = false;
         if (vm.t >= 1) vm.phase = "driving";
       } else if (vm.phase === "exiting") {
         vm.t = Math.min(1, vm.t + dt / spec.exitDur);
-        v.speed *= Math.pow(0.08, dt);
+        v.vx *= Math.pow(0.08, dt); v.vz *= Math.pow(0.08, dt); v.speed *= Math.pow(0.08, dt);
         v.braking = false;
       } else {
-        throttle = (keys["KeyW"] || keys["ArrowUp"] ? 1 : 0) - (keys["KeyS"] || keys["ArrowDown"] ? 1 : 0);
+        throttle = (keys["KeyW"] || keys["ArrowUp"]) ? 1 : 0;
+        brake = (keys["KeyS"] || keys["ArrowDown"]) ? 1 : 0;
         steer = (keys["KeyA"] || keys["ArrowLeft"] ? 1 : 0) - (keys["KeyD"] || keys["ArrowRight"] ? 1 : 0);
-        drift = !!keys["Space"];
+        handbrake = !!keys["Space"];
         v.steer = steer;
-        v.braking = (throttle < 0 && v.speed > 0.6) || drift;
+      }
 
-        if (throttle > 0) v.speed = Math.min(v.maxSpeed, v.speed + v.accel * dt);
-        else if (throttle < 0) v.speed = Math.max(-9, v.speed - v.accel * 1.15 * dt);
-        else v.speed *= Math.pow(drift ? 0.35 : 0.76, dt * 4);
-        if (drift) v.speed *= Math.pow(0.65, dt * 3);
-
-        const steerRate = (drift ? 2.85 : 2.15) * Math.min(1, Math.abs(v.speed) / 3.2) * (v.speed >= 0 ? 1 : -1);
-        v.yaw += steer * steerRate * dt;
+      if (vm.phase === "driving") {
+        const res = window.CarPhysicsFX.stepDrivenCar(
+          v,
+          { throttle, brake, steer, handbrake },
+          dt,
+          sbCarFX,
+          getSandboxGroundY,
+          elapsed
+        );
+        v.braking = res.brakingNow || handbrake;
+        window.CarPhysicsFX.resolveCarWorldCollisions(v, queryCollidersNear, sbCarFX, notifySandbox);
+        window.CarPhysicsFX.resolveCarVsCarCollisions(v, vehicles, sbCarFX, notifySandbox);
+        // Manter dentro do perímetro da arena Sandbox
+        v.pos.x = Math.max(-91.5, Math.min(91.5, v.pos.x));
+        v.pos.z = Math.max(-63.5, Math.min(97.5, v.pos.z));
       }
 
       vm.steer += (steer - vm.steer) * Math.min(1, dt * 10);
-      vm.pedalPhase = (vm.pedalPhase + v.speed * dt * 2.6) % (Math.PI * 2);
-      const vState = { phase: vm.phase, t: vm.t, kind: v.kind, side, steer: vm.steer, speed: v.speed, pedalPhase: vm.pedalPhase };
+      const vState = { phase: vm.phase, t: vm.t, kind: v.kind, vehicle: v, side, steer: vm.steer, speed: v.speed };
       const mountPose = window.PlayerLocomotion.computeVehicleMountPose(vState);
 
-      v.pos.x += Math.sin(v.yaw) * v.speed * dt;
-      v.pos.z += Math.cos(v.yaw) * v.speed * dt;
-      resolveCollisions(v.pos, v.radius);
-
-      // Simulação de lomba suave na reta sul da pista de testes para testar suspensão!
-      const onBump = Math.abs(v.pos.z - 91) < 6 && (Math.abs(v.pos.x + 25) < 2.2 || Math.abs(v.pos.x) < 2.2 || Math.abs(v.pos.x - 25) < 2.2);
-      const targetPitch = throttle * -0.045 + (onBump ? Math.sin(performance.now() * 0.025) * 0.09 : 0);
-      const isTwo = (v.kind === "mota" || v.kind === "bicicleta" || v.kind === "trotinete");
-      const targetRoll = -steer * Math.min(1, Math.abs(v.speed) / 14) * (isTwo ? 0.24 : 0.095) + mountPose.mountRoll;
-      v.roll += (targetRoll - v.roll) * Math.min(1, dt * 8);
-      v.pitch += (targetPitch - v.pitch) * Math.min(1, dt * 8);
       v.group.rotation.y = v.yaw;
-      v.bodyHolder.rotation.z = v.roll;
-      v.bodyHolder.rotation.x = v.pitch;
+      if (vm.phase !== "driving") {
+        v.roll += (mountPose.mountRoll - v.roll) * Math.min(1, dt * 8);
+        v.bodyHolder.rotation.z = v.roll;
+        v.bodyHolder.rotation.x = v.pitch;
+      }
 
       const wPos = window.PlayerLocomotion.vehicleLocalToWorld(v, mountPose.localX, mountPose.localY, mountPose.localZ);
       player.pos.set(wPos.x, wPos.y, wPos.z);
@@ -1791,9 +1854,22 @@
         player.group.visible = true;
         player.group.position.set(wPos.x, wPos.y, wPos.z);
         player.group.rotation.y = player.yaw;
+        // GARANTIA ABSOLUTA: cabeça do personagem NUNCA sai acima do tejadilho do carro!
+        window.PlayerLocomotion.enforceHeadInsideCabinThree(player.group, player.rig, v, THREE, mountPose.insideWeight);
       }
       updateVehicleLights(v, vm.phase === "driving" || (vm.phase === "entering" && vm.t > 0.65));
-      if (window.AudioEngine) window.AudioEngine.updateVehicleSound(vm.phase === "driving" ? v.speed : 0, vm.phase === "driving" ? v.kind : null);
+      if (window.AudioEngine) {
+        if (vm.phase === "driving") {
+          window.AudioEngine.updateVehicleSound(v.speed, v.kind, {
+            rpm: v.rpm,
+            skid: v.skid,
+            health: v.health,
+            sputter: v.sputterActive
+          });
+        } else {
+          window.AudioEngine.updateVehicleSound(0, null);
+        }
+      }
 
       if (vm.phase === "exiting" && vm.t >= 1) {
         const exitPt = window.PlayerLocomotion.vehicleLocalToWorld(v, (spec.doorX + 0.28) * side, 0, spec.doorZ);
@@ -1816,22 +1892,20 @@
       }
     }
 
-    const kmh = Math.round(Math.abs(v.speed) * 4.4);
-    const sv = document.getElementById("sb-speedo-val");
-    if (sv) sv.textContent = `${kmh} km/h`;
+    updateSandboxSpeedoHUD(v);
 
     if (carHeadlight) {
       const isNight = LIGHT_MODES[state.lightIdx].id === "night";
       const isDriven = !vm || vm.phase === "driving";
-      carHeadlight.intensity = (isNight && isDriven) ? 2.0 : 0;
-      const fDist = v.radius < 1.2 ? 1.05 : 2.05;
+      const bothBroken = v.headBrokenL && v.headBrokenR;
+      carHeadlight.intensity = (isNight && isDriven && !bothBroken && v.health > 0.5) ? 2.0 : 0;
+      const fDist = (v.halfL || 2.1) + 0.05;
       carHeadlight.position.set(v.pos.x + Math.sin(v.yaw) * fDist, v.pos.y + 0.88, v.pos.z + Math.cos(v.yaw) * fDist);
       carHeadlight.target.position.set(v.pos.x + Math.sin(v.yaw) * 19, Math.max(0.05, v.pos.y - v.pitch * 9), v.pos.z + Math.cos(v.yaw) * 19);
       carHeadlight.target.updateMatrixWorld();
     }
 
     if (!state.freeCam) {
-      // Câmara livre 360° no veículo + íman quase instantâneo ao largar o rato (0.18s)!
       if (!mouseDragging) {
         carCamIdleTimer += dt;
         if (carCamIdleTimer >= CAR_CAM_MAGNET_DELAY) {
@@ -1847,7 +1921,8 @@
       }
 
       const orbitYaw = v.yaw + Math.PI + carCamYawOff;
-      const target = new THREE.Vector3(v.pos.x, v.pos.y + (v.radius < 1.2 ? 1.25 : 1.38), v.pos.z);
+      const shake = sbCarFX ? sbCarFX.getShakeOffset(elapsed) : { x: 0, y: 0, z: 0 };
+      const target = new THREE.Vector3(v.pos.x + shake.x, v.pos.y + 1.38 + shake.y, v.pos.z + shake.z);
       const desiredPos = new THREE.Vector3(
         target.x + Math.sin(orbitYaw) * Math.cos(carCamPitch) * carCamDist,
         target.y + Math.sin(carCamPitch) * carCamDist,
@@ -1861,7 +1936,7 @@
       camera.position.y = Math.max(0.55, camera.position.y);
       const lookAhead = Math.max(0, Math.cos(carCamYawOff)) * 2.2;
       camera.lookAt(v.pos.x + Math.sin(v.yaw) * lookAhead, v.pos.y + 1.15, v.pos.z + Math.cos(v.yaw) * lookAhead);
-      camera.fov = 60 + Math.min(14, Math.abs(v.speed) * 0.55);
+      camera.fov = 60 + Math.min(14, Math.hypot(v.vx || 0, v.vz || 0) * 0.52);
       camera.updateProjectionMatrix();
     }
   }
@@ -1915,12 +1990,13 @@
       const pick = window.PlayerLocomotion.pickClearVehicleSide(v, player.pos, isHumanSpotClear, true);
       if (!pick.ok) {
         const pr = document.getElementById("sb-prompt");
-        if (pr) { pr.textContent = "Saída bloqueada por obstáculos! Afasta o veículo."; pr.classList.add("visible"); }
+        if (pr) { pr.textContent = "Saída bloqueada por obstáculos! Afasta o carro."; pr.classList.add("visible"); }
         return;
       }
-      v.speed *= 0.25;
-      state.vehicleMount = { phase: "exiting", t: 0, approachTime: 0, side: pick.side, vehicle: v, steer: 0, pedalPhase: 0 };
+      v.speed *= 0.25; v.vx *= 0.25; v.vz *= 0.25;
+      state.vehicleMount = { phase: "exiting", t: 0, approachTime: 0, side: pick.side, vehicle: v, steer: 0 };
       if (player.group) player.group.visible = true;
+      if (window.AudioEngine?.playCarDoor) window.AudioEngine.playCarDoor();
       return;
     }
     let nearest = null, bestD = 4.6;
@@ -1939,7 +2015,7 @@
       state.drivingVehicle = nearest;
       carCamYawOff = 0;
       carCamPitch = 0.22;
-      carCamDist = nearest.radius < 1.2 ? 5.0 : 7.4;
+      carCamDist = 7.4;
       carCamIdleTimer = 0;
       state.vehicleMount = {
         phase: distToDoor > 0.45 ? "approach" : "entering",
@@ -1947,13 +2023,16 @@
         approachTime: 0,
         side: pick.side,
         vehicle: nearest,
-        steer: 0,
-        pedalPhase: 0
+        steer: 0
       };
       if (player.group) player.group.visible = true;
       document.getElementById("sb-speedo")?.classList.add("visible");
       document.getElementById("sb-speedo-veh").textContent = nearest.name;
-      if (window.AudioEngine) window.AudioEngine.ensureInit();
+      updateSandboxSpeedoHUD(nearest);
+      if (window.AudioEngine) {
+        window.AudioEngine.ensureInit();
+        if (distToDoor <= 0.45 && window.AudioEngine.playCarDoor) window.AudioEngine.playCarDoor();
+      }
     }
   }
 
@@ -2028,7 +2107,14 @@
     const p = player.pos;
     const pr = document.getElementById("sb-prompt");
     if (state.drivingVehicle) {
-      if (pr) { pr.textContent = `[F] Sair de ${state.drivingVehicle.name} · [Espaço] Drift · [H] Buzina`; pr.classList.add("visible"); }
+      if (pr) {
+        if (sbDamageNoticeTimer > 0 && sbDamageNotice) {
+          pr.textContent = sbDamageNotice;
+        } else {
+          pr.textContent = `[F] Sair de ${state.drivingVehicle.name} · [Espaço] Travão de Mão (Drift) · [H] Buzina`;
+        }
+        pr.classList.add("visible");
+      }
       return;
     }
 
@@ -2066,7 +2152,7 @@
 
   // ---------- INIT & LOOP ----------
   async function init() {
-    window.LoadingScreen?.mount({ totalSteps: 31, subtitle: "Álbum Experimental · Sítio de Testes" });
+    window.LoadingScreen?.mount({ totalSteps: 28, subtitle: "Álbum Experimental · Sítio de Testes" });
     const canvas = document.getElementById("game-canvas");
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "default" });
@@ -2111,6 +2197,7 @@
     scene.add(carHeadlight); scene.add(carHeadlight.target);
 
     if (window.FiltersSystem) window.FiltersSystem.selectPreset("clean_raw", false);
+    if (window.CarPhysicsFX) sbCarFX = window.CarPhysicsFX.createWorldFX(THREE, scene, getSandboxGroundY);
 
     buildArenaAndTestTrack();
     buildAllObjectsZone();
@@ -2118,9 +2205,9 @@
     applyLightMode(0);
     bindInputs(canvas);
 
-    // 1. Carregar primeiro os 4 ficheiros base de personagem + 7 modelos reais de veículos!
+    // 1. Carregar primeiro os 4 ficheiros base de personagem + 4 modelos reais de carros!
     const trackGLTF = (url, label) => loadGLTFAsync(url).then(res => { window.LoadingScreen?.step(label); return res; });
-    const [emmet, emmetRig, emmetSt, denise, monza, carB, carS, carH, moto, bici, scoot] = await Promise.all([
+    const [emmet, emmetRig, emmetSt, denise, monza, carB, carS, carH] = await Promise.all([
       trackGLTF(BASE_CHAR_DIR + "personagem_m_andar.glb", "Personagem Masculino"),
       trackGLTF(BASE_CHAR_DIR + "personagem_m_rigged.glb", "Rig Masculino"),
       trackGLTF(BASE_CHAR_DIR + "personagem_m_estatico.glb", "Modelo Base"),
@@ -2128,10 +2215,7 @@
       trackGLTF(VEH_BASE + "monza_sle_84_low_poly.glb", "Monza SL/E 84"),
       trackGLTF(VEH_BASE + "car_blender.glb", "Táxi de Lisboa"),
       trackGLTF(VEH_BASE + "car.gltf", "Sedan Urbano"),
-      trackGLTF(VEH_BASE + "car_hatchback.gltf", "Hatchback Cais"),
-      trackGLTF(VEH_BASE + "motorbike_blender.glb", "Mota Urbana"),
-      trackGLTF(VEH_BASE + "bicycle_blender.glb", "Bicicleta Lisboa"),
-      trackGLTF(VEH_BASE + "scooter_blender.glb", "Trotinete Elétrica")
+      trackGLTF(VEH_BASE + "car_hatchback.gltf", "Hatchback Cais")
     ]);
 
     if (emmet) templates.emmet = { scene: emmet.scene, clips: emmet.animations || [] };
@@ -2142,9 +2226,6 @@
     if (carB) templates.carBlender = smoothAndNormalize(carB.scene, 1.4, true, 4.25, Math.PI);
     if (carS) templates.carSedan = smoothAndNormalize(carS.scene, 1.4, true, 4.20, 0);
     if (carH) templates.carHatch = smoothAndNormalize(carH.scene, 1.4, true, 3.95, 0);
-    if (moto) templates.motorbike = smoothAndNormalize(moto.scene, 1.1, true, 2.15, Math.PI);
-    if (bici) templates.bicycle = smoothAndNormalize(bici.scene, 1.05, true, 1.78, Math.PI);
-    if (scoot) templates.scooter = smoothAndNormalize(scoot.scene, 1.15, true, 1.18, Math.PI);
 
     buildAllVehiclesZone();
     buildBaseCharactersRows();
@@ -2253,6 +2334,8 @@
       fpsFrames = 0; fpsAcc = 0;
     }
 
+    if (sbDamageNoticeTimer > 0) sbDamageNoticeTimer = Math.max(0, sbDamageNoticeTimer - dt);
+
     if (state.freeCam) {
       updateFreeCam(dt);
     } else if (state.drivingVehicle) {
@@ -2260,6 +2343,22 @@
     } else {
       updatePlayerOnFoot(dt, elapsed);
       if (window.AudioEngine) window.AudioEngine.updateVehicleSound(0, null);
+    }
+
+    // Atualizar efeitos mundiais de carros (skidmarks, fumo, fogo, faíscas, peças 3D no chão) + carros empurrados
+    if (sbCarFX) sbCarFX.update(dt);
+    for (let i = 0; i < vehicles.length; i++) {
+      const v = vehicles[i];
+      if (v !== state.drivingVehicle && v.knockVelTimer > 0) {
+        v.knockVelTimer = Math.max(0, v.knockVelTimer - dt);
+        const damp = Math.exp(-3.8 * dt);
+        v.vx *= damp; v.vz *= damp; v.angVelY *= damp;
+        v.pos.x = Math.max(-91.5, Math.min(91.5, v.pos.x + v.vx * dt));
+        v.pos.z = Math.max(-63.5, Math.min(97.5, v.pos.z + v.vz * dt));
+        v.yaw += v.angVelY * dt;
+        v.group.rotation.y = v.yaw;
+      }
+      if (window.CarPhysicsFX) window.CarPhysicsFX.updateCarVisualEffects(v, dt, elapsed, sbCarFX);
     }
 
     // Atualizar animações dos objetos & personagens em exposição (culling > 44m + bloqueio root-motion!)
