@@ -56,7 +56,9 @@ window.Rhythm5Lane = (() => {
     if (title) {
       title.textContent = mode === "piano"
         ? "Treino no Piano · 1.º Direito (5 Pistas)"
-        : "Concerto na Discoteca «Elecuente» (5 Pistas)";
+        : mode === "pinkstreet"
+          ? "Atuação DJ · Clube Pink Street (5 Pistas)"
+          : "Concerto na Discoteca «Elecuente» (5 Pistas)";
     }
 
     if (trackSel && window.AudioEngine) {
