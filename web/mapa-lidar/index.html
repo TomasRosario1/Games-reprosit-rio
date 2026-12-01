@@ -142,6 +142,14 @@
     <div class="stats" id="map-stats">A ler coordenadas reais...</div>
 
     <div>
+      <div class="sec-title">Versão do Mapa</div>
+      <div class="btn-grid">
+        <button class="btn active" id="src-hd">HD · 74k pts</button>
+        <button class="btn" id="src-base">Base · 19k pts</button>
+      </div>
+    </div>
+
+    <div>
       <div class="sec-title">Modo de Cor</div>
       <div class="btn-grid">
         <button class="btn active" data-mode="rgb">Cor Real (RGB)</button>
@@ -162,8 +170,8 @@
     </div>
 
     <div class="slider-row">
-      <label><span>Tamanho dos Pontos</span><span id="pt-sz-val">2.6</span></label>
-      <input id="pt-sz" type="range" min="1.0" max="8.0" step="0.2" value="2.6">
+      <label><span>Tamanho dos Pontos</span><span id="pt-sz-val">1.8</span></label>
+      <input id="pt-sz" type="range" min="0.8" max="8.0" step="0.2" value="1.8">
     </div>
 
     <div>
@@ -421,12 +429,28 @@
         renderer.render(scene, camera);
       }
 
-      fetch("../assets/maps/pink_street_lidar.csv")
-        .then(res => res.text())
-        .then(txt => parseCSV(txt, "Pink Street · Lisboa (LiDAR)"))
-        .catch(err => {
-          document.getElementById("loading").textContent = "Erro ao carregar CSV: " + err;
-        });
+      function loadRemoteCSV(url, title) {
+        const ld = document.getElementById("loading");
+        ld.textContent = "A carregar " + title + "...";
+        ld.classList.remove("hidden");
+        fetch(url)
+          .then(res => res.text())
+          .then(txt => parseCSV(txt, title))
+          .catch(err => { ld.textContent = "Erro ao carregar CSV: " + err; });
+      }
+
+      document.getElementById("src-hd").addEventListener("click", () => {
+        document.getElementById("src-hd").classList.add("active");
+        document.getElementById("src-base").classList.remove("active");
+        loadRemoteCSV("../assets/maps/pink_street_hd.csv", "Pink Street · HD (74k pts)");
+      });
+      document.getElementById("src-base").addEventListener("click", () => {
+        document.getElementById("src-base").classList.add("active");
+        document.getElementById("src-hd").classList.remove("active");
+        loadRemoteCSV("../assets/maps/pink_street_lidar.csv", "Pink Street · Base (19k pts)");
+      });
+
+      loadRemoteCSV("../assets/maps/pink_street_hd.csv", "Pink Street · HD (74k pts)");
 
       animate();
     })();
