@@ -17,6 +17,16 @@ window.UIShell = (() => {
     const root = document.getElementById("viewport-4x3");
     if (!root) return;
 
+    // Aplicar personalização visual guardada no Editor de Menus (se o utilizador definiu cores próprias)
+    try {
+      const savedTheme = JSON.parse(localStorage.getItem("album_menu_theme_v1") || "null");
+      if (savedTheme && savedTheme.accentColor) {
+        let st = document.getElementById("album-custom-menu-theme");
+        if (!st) { st = document.createElement("style"); st.id = "album-custom-menu-theme"; document.head.appendChild(st); }
+        st.textContent = `#pause-modal .pause-title, #pause-modal .pause-tab.active, #pause-modal .ui-btn.primary { border-color: ${savedTheme.accentColor}; } #pause-modal .pause-title, #pause-modal .pause-tab.active { color: ${savedTheme.accentColor}; } #pause-modal .ui-btn.primary { background: ${savedTheme.accentColor}; color: #000; }`;
+      }
+    } catch (_) {}
+
     const isSingle = window.MissionsData.PROTAGONISTS.length === 1;
     const panelsHTML = window.MissionsData.PROTAGONISTS.map((p, idx) => `
       <div class="story-panel ${idx === 0 ? "selected" : ""}" data-story="${p.id}" style="--accent:${p.accent};">

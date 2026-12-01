@@ -14,12 +14,47 @@
       font-style: normal;
       font-display: swap;
     }
+    @font-face {
+      font-family: "AlbumLegendas";
+      src: url("./assets/fonts/futura_legendas.otf") format("opentype");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "AlbumPlacasRua";
+      src: url("./assets/fonts/penny_placas_rua.ttf") format("truetype");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "AlbumGrafiti";
+      src: url("./assets/fonts/white_grafitis.ttf") format("truetype");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
 
     *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
       user-select: none;
+    }
+
+    :root {
+      --menu-accent: #f2b705;
+      --menu-bar-bg: #000000;
+      --menu-bar-text: #8f959e;
+      --menu-bar-h: 54px;
+      --menu-bar-font: 17px;
+      --menu-title-color: #ffffff;
+      --menu-stroke-color: #000000;
+      --menu-album-color: #ffffff;
+      --menu-title-font: "AlbumWordmark", "Impact", "Arial Black", sans-serif;
+      --menu-intro-bg: #000000;
+      --menu-mist-alpha: 0.34;
     }
 
     html, body {
@@ -64,7 +99,7 @@
       justify-content: center;
       padding: 24px 30px;
       text-align: center;
-      background: #000000;
+      background: var(--menu-intro-bg);
       cursor: pointer;
       opacity: 0;
       transition: opacity 0.8s ease;
@@ -89,10 +124,10 @@
     }
 
     .band-intro-word {
-      font-family: "AlbumWordmark", "Impact", "Arial Black", sans-serif;
+      font-family: var(--menu-title-font);
       font-weight: 400;
-      fill: #ffffff;
-      stroke: #000000;
+      fill: var(--menu-title-color);
+      stroke: var(--menu-stroke-color);
       stroke-linejoin: round;
       stroke-linecap: round;
       paint-order: stroke fill;
@@ -118,7 +153,6 @@
       pointer-events: auto;
     }
 
-    /* Área visual superior (arte de capa Nero Dancho + Skyline de Lisboa em alto brilho P&B) */
     .hero-canvas {
       position: relative;
       flex: 1;
@@ -132,10 +166,14 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: left center;
+      object-position: 0% 50%;
       transform: scale(1.01);
       animation: heroSlowDrift 18s ease-in-out infinite alternate;
       pointer-events: none;
+    }
+
+    #stage-4x3.editing .hero-art {
+      animation: none;
     }
 
     @keyframes heroSlowDrift {
@@ -143,22 +181,20 @@
       100% { transform: scale(1.038) translate(-0.8%, -0.4%); }
     }
 
-    /* Leve vinheta clara no lado direito para legibilidade máxima do título */
     .hero-right-mist {
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at 72% 46%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.0) 56%);
+      background: radial-gradient(circle at 72% 46%, rgba(255, 255, 255, var(--menu-mist-alpha)) 0%, rgba(255, 255, 255, 0.0) 56%);
       pointer-events: none;
     }
 
-    /* Pequeno emblema quadrado âmbar no canto superior direito */
     .corner-emblem {
       position: absolute;
       top: 18px;
       right: 20px;
       width: 44px;
       height: 44px;
-      background: #f2b705;
+      background: var(--menu-accent);
       border: 2.5px solid #000000;
       border-radius: 7px;
       display: flex;
@@ -169,21 +205,22 @@
     }
 
     .corner-emblem span {
-      font-family: "AlbumWordmark", "Impact", sans-serif;
+      font-family: var(--menu-title-font);
       font-size: 25px;
       line-height: 1;
       color: #000000;
       letter-spacing: -0.5px;
       transform: translateY(1px);
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "clig" 0, "dlig" 0, "calt" 0, "swsh" 0, "salt" 0, "ss01" 0;
     }
 
-    /* Logótipo principal à direita sobre a skyline clara de Lisboa */
     .hero-logo-block {
       position: absolute;
-      right: 3.5%;
+      left: 44%;
       top: 47%;
       transform: translateY(-50%);
-      width: min(55%, 500px);
+      width: 52%;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
@@ -199,10 +236,10 @@
     }
 
     .hero-logo-word {
-      font-family: "AlbumWordmark", "Impact", "Arial Black", sans-serif;
+      font-family: var(--menu-title-font);
       font-weight: 400;
-      fill: #ffffff;
-      stroke: #000000;
+      fill: var(--menu-title-color);
+      stroke: var(--menu-stroke-color);
       stroke-linejoin: round;
       stroke-linecap: round;
       paint-order: stroke fill;
@@ -215,8 +252,8 @@
       font-weight: 700;
       letter-spacing: 4px;
       text-transform: uppercase;
-      font-size: clamp(14px, 1.65vw, 18px);
-      color: #ffffff;
+      font-size: 16px;
+      color: var(--menu-album-color);
       margin-top: 8px;
       text-shadow:
         -2px -2px 0 #000000,
@@ -230,41 +267,55 @@
          0px  4px 10px rgba(0, 0, 0, 0.45);
     }
 
+    /* DESTAQUE DE ARRASTO QUANDO O EDITOR DE MENUS ESTÁ ABERTO */
+    #stage-4x3.editing .draggable-el {
+      pointer-events: auto;
+      cursor: move;
+      outline: 1.5px dashed rgba(242, 183, 5, 0.9);
+      outline-offset: 6px;
+    }
+
+    #stage-4x3.editing .draggable-el:hover {
+      outline-color: #ffffff;
+    }
+
     /* BARRA INFERIOR PRETA SÓLIDA COM OPÇÕES DE MENU */
     .bottom-bar {
-      height: 54px;
+      height: var(--menu-bar-h);
       flex-shrink: 0;
-      background: #000000;
-      padding: 0 24px;
+      background: var(--menu-bar-bg);
+      padding: 0 22px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
       z-index: 5;
     }
 
     .bottom-nav {
       display: flex;
       align-items: center;
-      gap: 24px;
+      gap: 20px;
+      flex-wrap: nowrap;
     }
 
     .nav-item {
       text-decoration: none;
       font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
       font-weight: 700;
-      font-size: 17px;
+      font-size: var(--menu-bar-font);
       letter-spacing: 0.3px;
-      color: #8f959e;
+      color: var(--menu-bar-text);
       transition: color 0.14s ease, transform 0.14s ease;
       cursor: pointer;
       outline: none;
+      white-space: nowrap;
     }
 
     .nav-item:hover,
     .nav-item:focus-visible,
     .nav-item.active {
-      color: #f2b705;
+      color: var(--menu-accent);
     }
 
     .nav-item:active {
@@ -275,13 +326,13 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 5px 12px;
+      padding: 5px 11px;
       border: 1px solid rgba(255, 255, 255, 0.24);
       border-radius: 4px;
       font-size: 11px;
       letter-spacing: 1.6px;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.52);
+      color: rgba(255, 255, 255, 0.56);
       white-space: nowrap;
     }
 
@@ -289,8 +340,204 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #f2b705;
-      opacity: 0.85;
+      background: var(--menu-accent);
+      opacity: 0.9;
+    }
+
+    /* EDITOR VISUAL DE MENUS (PAINEL LATERAL AO VIVO) */
+    #menu-editor-panel {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      bottom: calc(var(--menu-bar-h) + 10px);
+      width: min(312px, 44%);
+      background: rgba(8, 10, 16, 0.94);
+      border: 1px solid rgba(242, 183, 5, 0.55);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+      z-index: 25;
+      display: none;
+      flex-direction: column;
+      color: #f3f4f6;
+      font-size: 11px;
+      backdrop-filter: blur(6px);
+    }
+
+    #menu-editor-panel.show { display: flex; }
+
+    .me-header {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(242, 183, 5, 0.10);
+    }
+
+    .me-title {
+      font-size: 12px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #f2b705;
+      font-weight: 700;
+    }
+
+    .me-close {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .me-close:hover { border-color: #f2b705; color: #f2b705; }
+
+    .me-tip {
+      padding: 7px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 10px;
+      line-height: 1.35;
+    }
+
+    .me-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .me-sec {
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.025);
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .me-sec-title {
+      font-size: 10px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: #f2b705;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 4px;
+    }
+
+    .me-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .me-field label {
+      display: flex;
+      justify-content: space-between;
+      color: rgba(255, 255, 255, 0.82);
+      font-size: 10.5px;
+    }
+
+    .me-field input[type="text"],
+    .me-field select {
+      width: 100%;
+      padding: 5px 7px;
+      background: #12151f;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 11px;
+      user-select: text;
+    }
+
+    .me-field input[type="range"] {
+      width: 100%;
+      accent-color: #f2b705;
+      cursor: pointer;
+    }
+
+    .me-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .me-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .me-color-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .me-color-box input[type="color"] {
+      width: 100%;
+      height: 26px;
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      background: #000000;
+      cursor: pointer;
+    }
+
+    .me-check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.88);
+      cursor: pointer;
+    }
+
+    .me-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .me-btn {
+      flex: 1;
+      min-width: 82px;
+      padding: 6px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      font-size: 10.5px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .me-btn:hover { border-color: #f2b705; color: #f2b705; }
+    .me-btn.primary { background: #f2b705; border-color: #f2b705; color: #000000; font-weight: 700; }
+    .me-btn.primary:hover { filter: brightness(1.1); color: #000000; }
+    .me-btn.danger { border-color: rgba(239, 68, 68, 0.65); color: #fca5a5; }
+    .me-btn.danger:hover { background: rgba(239, 68, 68, 0.2); color: #ffffff; }
+
+    .me-footer {
+      padding: 9px 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.65);
+    }
+
+    #me-toast {
+      font-size: 10px;
+      color: #86efac;
+      min-height: 14px;
+      text-align: center;
     }
 
     /* DIÁLOGO LIMPO DE SAÍDA */
@@ -348,13 +595,13 @@
     }
 
     .exit-btn:hover { border-color: #ffffff; background: rgba(255, 255, 255, 0.12); }
-    .exit-btn.confirm { border-color: #f2b705; background: #f2b705; color: #000000; }
+    .exit-btn.confirm { border-color: var(--menu-accent); background: var(--menu-accent); color: #000000; }
     .exit-btn.confirm:hover { filter: brightness(1.1); }
 
-    @media (max-width: 640px) {
-      .bottom-bar { height: 50px; padding: 0 14px; }
-      .bottom-nav { gap: 14px; }
-      .nav-item { font-size: 14px; }
+    @media (max-width: 700px) {
+      .bottom-bar { padding: 0 12px; }
+      .bottom-nav { gap: 12px; }
+      .nav-item { font-size: 13px; }
       .bottom-badge { display: none; }
     }
   </style>
@@ -363,7 +610,7 @@
   <main id="stage-4x3">
     <!-- Fase 1: Abertura limpa com o nome da banda em grande escala (8s) -->
     <section id="band-intro" aria-label="Ódio Puro no Meu Peito">
-      <svg class="band-intro-svg" viewBox="0 0 760 520" role="img" aria-label="Ódio Puro no Meu Peito">
+      <svg class="band-intro-svg" id="band-intro-svg" viewBox="0 0 760 520" role="img" aria-label="Ódio Puro no Meu Peito">
         <text class="band-intro-word" x="380" y="138" font-size="144" stroke-width="24" text-anchor="middle">Ódio Puro</text>
         <text class="band-intro-word" x="380" y="294" font-size="122" stroke-width="22" text-anchor="middle">no Meu</text>
         <text class="band-intro-word" x="380" y="454" font-size="152" stroke-width="24" text-anchor="middle">Peito</text>
@@ -372,15 +619,15 @@
 
     <!-- Fase 2: Menu Inicial com Arte de Capa + Barra Preta Inferior -->
     <section id="main-menu" aria-label="Menu Principal">
-      <div class="hero-canvas">
-        <img class="hero-art" src="./assets/textures/menu_hero_lisboa.jpg" alt="Nero Dancho sobre Lisboa">
-        <div class="hero-right-mist"></div>
+      <div class="hero-canvas" id="hero-canvas">
+        <img class="hero-art" id="hero-art" src="./assets/textures/menu_hero_lisboa.jpg" alt="Nero Dancho sobre Lisboa">
+        <div class="hero-right-mist" id="hero-right-mist"></div>
 
-        <div class="corner-emblem" title="Ódio Puro no Meu Peito">
-          <span>OP</span>
+        <div class="corner-emblem draggable-el" id="corner-emblem" title="Ódio Puro no Meu Peito">
+          <span id="corner-emblem-text">OP</span>
         </div>
 
-        <div class="hero-logo-block">
+        <div class="hero-logo-block draggable-el" id="hero-logo-block">
           <svg class="hero-logo-svg" viewBox="0 0 490 364" role="img" aria-label="Ódio Puro no Meu Peito">
             <defs>
               <filter id="heroWordDrop" x="-10%" y="-10%" width="125%" height="130%">
@@ -394,7 +641,7 @@
               <text class="hero-logo-word" x="308" y="340" font-size="104" stroke-width="20" text-anchor="middle">Peito</text>
             </g>
           </svg>
-          <div class="hero-logo-album">Álbum Experimental</div>
+          <div class="hero-logo-album" id="hero-logo-album">Álbum Experimental</div>
         </div>
       </div>
 
@@ -403,15 +650,134 @@
           <a class="nav-item active" href="./versao-a/index.html?autostart=1" data-nav="0">Jogar</a>
           <a class="nav-item" href="./versao-a/index.html?autostart=1&tab=graficos" data-nav="1">Opções</a>
           <a class="nav-item" href="./versao-a/index.html?autostart=1&tab=musicas" data-nav="2">Músicas</a>
-          <a class="nav-item" href="#voltar" id="nav-back" data-nav="3">Voltar</a>
-          <a class="nav-item" href="#sair" id="nav-exit" data-nav="4">Sair</a>
+          <a class="nav-item" href="#editar-menu" id="nav-edit-menu" data-nav="3">Editar Menu</a>
+          <a class="nav-item" href="#voltar" id="nav-back" data-nav="4">Voltar</a>
+          <a class="nav-item" href="#sair" id="nav-exit" data-nav="5">Sair</a>
         </nav>
-        <div class="bottom-badge">
+        <div class="bottom-badge" id="bottom-badge">
           <span class="bottom-badge-dot"></span>
-          <span>Saldanha · Lisboa</span>
+          <span id="bottom-badge-text">Saldanha · Lisboa</span>
         </div>
       </footer>
     </section>
+
+    <!-- EDITOR VISUAL DE MENUS AO VIVO -->
+    <aside id="menu-editor-panel" aria-label="Editor Visual de Menus">
+      <div class="me-header">
+        <span class="me-title">Editor Visual de Menus</span>
+        <button class="me-close" id="me-close-btn" title="Fechar Editor">✕</button>
+      </div>
+      <div class="me-tip">Arrasta o letreiro ou o emblema OP diretamente com o rato no ecrã, ou ajusta abaixo em tempo real.</div>
+      <div class="me-body">
+        <div class="me-sec">
+          <div class="me-sec-title">Letreiro & Textos</div>
+          <div class="me-field">
+            <label>Fonte do Letreiro</label>
+            <select id="me-font">
+              <option value='"AlbumWordmark", "Impact", sans-serif'>Pricedown (Oficial)</option>
+              <option value='"AlbumGrafiti", "Impact", sans-serif'>Grafiti Urbano</option>
+              <option value='"AlbumPlacasRua", Georgia, serif'>Placas de Lisboa</option>
+              <option value='"AlbumLegendas", Helvetica, sans-serif'>Futura Clássica</option>
+              <option value='"Helvetica Neue", Helvetica, Arial, sans-serif'>Helvetica Limpa</option>
+            </select>
+          </div>
+          <div class="me-field">
+            <label><span>Tamanho «Ódio Puro»</span><span id="me-logo-w-val">52%</span></label>
+            <input id="me-logo-w" type="range" min="28" max="72" step="1" value="52">
+          </div>
+          <div class="me-field">
+            <label><span>Contorno das Letras</span><span id="me-stroke-val">20px</span></label>
+            <input id="me-stroke" type="range" min="0" max="30" step="1" value="20">
+          </div>
+          <div class="me-field">
+            <label>Texto do Álbum</label>
+            <input id="me-album-text" type="text" value="Álbum Experimental">
+          </div>
+          <div class="me-field">
+            <label><span>Tamanho «Álbum Experimental»</span><span id="me-album-sz-val">16px</span></label>
+            <input id="me-album-sz" type="range" min="10" max="28" step="1" value="16">
+          </div>
+          <div class="me-row-3">
+            <label class="me-color-box">Letra<input id="me-title-col" type="color" value="#ffffff"></label>
+            <label class="me-color-box">Contorno<input id="me-stroke-col" type="color" value="#000000"></label>
+            <label class="me-color-box">Álbum<input id="me-album-col" type="color" value="#ffffff"></label>
+          </div>
+          <div class="me-row-2">
+            <div class="me-field"><label>Emblema</label><input id="me-emblem-text" type="text" value="OP" maxlength="4"></div>
+            <div class="me-field"><label>Selo Inferior</label><input id="me-badge-text" type="text" value="Saldanha · Lisboa"></div>
+          </div>
+          <div class="me-row-2">
+            <label class="me-check"><input id="me-show-emblem" type="checkbox" checked> Mostrar OP</label>
+            <label class="me-check"><input id="me-show-badge" type="checkbox" checked> Mostrar Selo</label>
+          </div>
+        </div>
+
+        <div class="me-sec">
+          <div class="me-sec-title">Imagem de Capa & Fundo</div>
+          <div class="me-btn-row">
+            <label class="me-btn" style="cursor:pointer;">
+              Carregar Imagem
+              <input id="me-bg-upload" type="file" accept="image/*" style="display:none;">
+            </label>
+            <button class="me-btn" id="me-bg-reset">Capa Original</button>
+          </div>
+          <div class="me-row-2">
+            <div class="me-field">
+              <label><span>Posição X</span><span id="me-bg-x-val">0%</span></label>
+              <input id="me-bg-x" type="range" min="0" max="100" step="1" value="0">
+            </div>
+            <div class="me-field">
+              <label><span>Posição Y</span><span id="me-bg-y-val">50%</span></label>
+              <input id="me-bg-y" type="range" min="0" max="100" step="1" value="50">
+            </div>
+          </div>
+          <div class="me-field">
+            <label><span>Zoom da Imagem</span><span id="me-bg-zoom-val">101%</span></label>
+            <input id="me-bg-zoom" type="range" min="100" max="160" step="1" value="101">
+          </div>
+          <div class="me-field">
+            <label><span>Neblina Clara (Direita)</span><span id="me-mist-val">34%</span></label>
+            <input id="me-mist" type="range" min="0" max="85" step="1" value="34">
+          </div>
+        </div>
+
+        <div class="me-sec">
+          <div class="me-sec-title">Barra Inferior & Abertura</div>
+          <div class="me-row-3">
+            <label class="me-color-box">Barra<input id="me-bar-bg" type="color" value="#000000"></label>
+            <label class="me-color-box">Destaque<input id="me-accent" type="color" value="#f2b705"></label>
+            <label class="me-color-box">Botões<input id="me-bar-txt" type="color" value="#8f959e"></label>
+          </div>
+          <div class="me-row-2">
+            <div class="me-field">
+              <label><span>Altura Barra</span><span id="me-bar-h-val">54px</span></label>
+              <input id="me-bar-h" type="range" min="40" max="80" step="1" value="54">
+            </div>
+            <div class="me-field">
+              <label><span>Letra Barra</span><span id="me-bar-f-val">17px</span></label>
+              <input id="me-bar-f" type="range" min="12" max="22" step="1" value="17">
+            </div>
+          </div>
+          <div class="me-row-2">
+            <div class="me-field">
+              <label><span>Abertura (seg)</span><span id="me-intro-s-val">8.2s</span></label>
+              <input id="me-intro-s" type="range" min="0" max="15" step="0.5" value="8.2">
+            </div>
+            <label class="me-color-box">Fundo Abertura<input id="me-intro-bg" type="color" value="#000000"></label>
+          </div>
+          <button class="me-btn" id="me-test-intro">Testar Abertura Agora</button>
+        </div>
+      </div>
+
+      <div class="me-footer">
+        <div id="me-toast"></div>
+        <div class="me-btn-row">
+          <button class="me-btn primary" id="me-save-btn">Guardar</button>
+          <button class="me-btn" id="me-export-btn">Exportar</button>
+          <button class="me-btn danger" id="me-reset-btn">Repor</button>
+        </div>
+      </div>
+    </aside>
 
     <div id="exit-overlay" role="dialog" aria-modal="true" aria-label="Sair do jogo">
       <div class="exit-box" id="exit-box">
@@ -427,19 +793,293 @@
 
   <script>
     (() => {
+      const STORAGE_KEY = "album_menu_theme_v1";
+      const DEFAULT_BG = "./assets/textures/menu_hero_lisboa.jpg";
+      const DEFAULTS = {
+        fontFamily: '"AlbumWordmark", "Impact", sans-serif',
+        logoWidthPct: 52,
+        logoLeftPct: 44,
+        logoTopPct: 47,
+        strokeWidth: 20,
+        albumText: "Álbum Experimental",
+        albumSize: 16,
+        titleColor: "#ffffff",
+        strokeColor: "#000000",
+        albumColor: "#ffffff",
+        emblemText: "OP",
+        emblemLeftPct: 92.8,
+        emblemTopPct: 2.6,
+        showEmblem: true,
+        badgeText: "Saldanha · Lisboa",
+        showBadge: true,
+        bgDataUrl: "",
+        bgPosX: 0,
+        bgPosY: 50,
+        bgZoom: 101,
+        mistAlpha: 34,
+        barBg: "#000000",
+        accentColor: "#f2b705",
+        barTextColor: "#8f959e",
+        barHeight: 54,
+        barFontSize: 17,
+        introSeconds: 8.2,
+        introBg: "#000000"
+      };
+
+      let theme = { ...DEFAULTS };
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) theme = { ...DEFAULTS, ...JSON.parse(saved) };
+      } catch (_) {}
+
+      const stage = document.getElementById("stage-4x3");
       const intro = document.getElementById("band-intro");
       const menu = document.getElementById("main-menu");
+      const heroCanvas = document.getElementById("hero-canvas");
+      const heroArt = document.getElementById("hero-art");
+      const logoBlock = document.getElementById("hero-logo-block");
+      const albumEl = document.getElementById("hero-logo-album");
+      const emblemEl = document.getElementById("corner-emblem");
+      const emblemTextEl = document.getElementById("corner-emblem-text");
+      const badgeEl = document.getElementById("bottom-badge");
+      const badgeTextEl = document.getElementById("bottom-badge-text");
+      const editorPanel = document.getElementById("menu-editor-panel");
+      const toastEl = document.getElementById("me-toast");
       const exitOverlay = document.getElementById("exit-overlay");
       const exitTitle = document.getElementById("exit-title");
       const exitSub = document.getElementById("exit-sub");
       const exitActions = document.getElementById("exit-actions");
       const navItems = Array.from(document.querySelectorAll(".nav-item"));
       const params = new URLSearchParams(window.location.search);
-      const skipIntro = params.get("menu") === "1";
+      const skipIntro = params.get("menu") === "1" || theme.introSeconds <= 0;
 
       let activeIdx = 0;
       let transitioned = false;
+      let editorOpen = false;
       let autoTimer = null;
+
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        setTimeout(() => { if (toastEl.textContent === msg) toastEl.textContent = ""; }, 2600);
+      }
+
+      function applyTheme() {
+        const r = document.documentElement.style;
+        r.setProperty("--menu-title-font", theme.fontFamily);
+        r.setProperty("--menu-title-color", theme.titleColor);
+        r.setProperty("--menu-stroke-color", theme.strokeColor);
+        r.setProperty("--menu-album-color", theme.albumColor);
+        r.setProperty("--menu-accent", theme.accentColor);
+        r.setProperty("--menu-bar-bg", theme.barBg);
+        r.setProperty("--menu-bar-text", theme.barTextColor);
+        r.setProperty("--menu-bar-h", theme.barHeight + "px");
+        r.setProperty("--menu-bar-font", theme.barFontSize + "px");
+        r.setProperty("--menu-intro-bg", theme.introBg);
+        r.setProperty("--menu-mist-alpha", (theme.mistAlpha / 100).toFixed(2));
+
+        logoBlock.style.width = theme.logoWidthPct + "%";
+        logoBlock.style.left = theme.logoLeftPct + "%";
+        logoBlock.style.top = theme.logoTopPct + "%";
+
+        document.querySelectorAll(".hero-logo-word").forEach((el, idx) => {
+          const sw = idx === 2 ? Math.round(theme.strokeWidth * 0.8) : theme.strokeWidth;
+          el.setAttribute("stroke-width", String(sw));
+        });
+
+        albumEl.textContent = theme.albumText;
+        albumEl.style.fontSize = theme.albumSize + "px";
+
+        emblemEl.style.display = theme.showEmblem ? "flex" : "none";
+        emblemEl.style.left = theme.emblemLeftPct + "%";
+        emblemEl.style.top = theme.emblemTopPct + "%";
+        emblemEl.style.right = "auto";
+        emblemTextEl.textContent = theme.emblemText || "OP";
+
+        badgeEl.style.display = theme.showBadge ? "inline-flex" : "none";
+        badgeTextEl.textContent = theme.badgeText || "";
+
+        heroArt.src = theme.bgDataUrl || DEFAULT_BG;
+        heroArt.style.objectPosition = `${theme.bgPosX}% ${theme.bgPosY}%`;
+        heroArt.style.transform = `scale(${(theme.bgZoom / 100).toFixed(2)})`;
+      }
+
+      function syncEditorControls() {
+        const set = (id, val, lblId, suffix = "") => {
+          const el = document.getElementById(id);
+          if (el) {
+            if (el.type === "checkbox") el.checked = !!val;
+            else el.value = val;
+          }
+          if (lblId) {
+            const lb = document.getElementById(lblId);
+            if (lb) lb.textContent = val + suffix;
+          }
+        };
+        set("me-font", theme.fontFamily);
+        set("me-logo-w", theme.logoWidthPct, "me-logo-w-val", "%");
+        set("me-stroke", theme.strokeWidth, "me-stroke-val", "px");
+        set("me-album-text", theme.albumText);
+        set("me-album-sz", theme.albumSize, "me-album-sz-val", "px");
+        set("me-title-col", theme.titleColor);
+        set("me-stroke-col", theme.strokeColor);
+        set("me-album-col", theme.albumColor);
+        set("me-emblem-text", theme.emblemText);
+        set("me-badge-text", theme.badgeText);
+        set("me-show-emblem", theme.showEmblem);
+        set("me-show-badge", theme.showBadge);
+        set("me-bg-x", theme.bgPosX, "me-bg-x-val", "%");
+        set("me-bg-y", theme.bgPosY, "me-bg-y-val", "%");
+        set("me-bg-zoom", theme.bgZoom, "me-bg-zoom-val", "%");
+        set("me-mist", theme.mistAlpha, "me-mist-val", "%");
+        set("me-bar-bg", theme.barBg);
+        set("me-accent", theme.accentColor);
+        set("me-bar-txt", theme.barTextColor);
+        set("me-bar-h", theme.barHeight, "me-bar-h-val", "px");
+        set("me-bar-f", theme.barFontSize, "me-bar-f-val", "px");
+        set("me-intro-s", theme.introSeconds, "me-intro-s-val", "s");
+        set("me-intro-bg", theme.introBg);
+      }
+
+      function toggleEditor(force) {
+        editorOpen = typeof force === "boolean" ? force : !editorOpen;
+        editorPanel.classList.toggle("show", editorOpen);
+        stage.classList.toggle("editing", editorOpen);
+        if (editorOpen) {
+          showMenu(true);
+          syncEditorControls();
+        }
+      }
+
+      function bindLive(id, key, opts = {}) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const ev = (el.type === "checkbox" || el.tagName === "SELECT") ? "change" : "input";
+        el.addEventListener(ev, () => {
+          const val = el.type === "checkbox" ? el.checked : (opts.num ? Number(el.value) : el.value);
+          theme[key] = val;
+          if (opts.lbl) {
+            const lb = document.getElementById(opts.lbl);
+            if (lb) lb.textContent = val + (opts.suffix || "");
+          }
+          applyTheme();
+        });
+      }
+
+      bindLive("me-font", "fontFamily");
+      bindLive("me-logo-w", "logoWidthPct", { num: true, lbl: "me-logo-w-val", suffix: "%" });
+      bindLive("me-stroke", "strokeWidth", { num: true, lbl: "me-stroke-val", suffix: "px" });
+      bindLive("me-album-text", "albumText");
+      bindLive("me-album-sz", "albumSize", { num: true, lbl: "me-album-sz-val", suffix: "px" });
+      bindLive("me-title-col", "titleColor");
+      bindLive("me-stroke-col", "strokeColor");
+      bindLive("me-album-col", "albumColor");
+      bindLive("me-emblem-text", "emblemText");
+      bindLive("me-badge-text", "badgeText");
+      bindLive("me-show-emblem", "showEmblem");
+      bindLive("me-show-badge", "showBadge");
+      bindLive("me-bg-x", "bgPosX", { num: true, lbl: "me-bg-x-val", suffix: "%" });
+      bindLive("me-bg-y", "bgPosY", { num: true, lbl: "me-bg-y-val", suffix: "%" });
+      bindLive("me-bg-zoom", "bgZoom", { num: true, lbl: "me-bg-zoom-val", suffix: "%" });
+      bindLive("me-mist", "mistAlpha", { num: true, lbl: "me-mist-val", suffix: "%" });
+      bindLive("me-bar-bg", "barBg");
+      bindLive("me-accent", "accentColor");
+      bindLive("me-bar-txt", "barTextColor");
+      bindLive("me-bar-h", "barHeight", { num: true, lbl: "me-bar-h-val", suffix: "px" });
+      bindLive("me-bar-f", "barFontSize", { num: true, lbl: "me-bar-f-val", suffix: "px" });
+      bindLive("me-intro-s", "introSeconds", { num: true, lbl: "me-intro-s-val", suffix: "s" });
+      bindLive("me-intro-bg", "introBg");
+
+      // Upload de imagem de capa personalizada (com otimização automática para caber em localStorage)
+      document.getElementById("me-bg-upload")?.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 1280;
+            const scale = Math.min(1, maxW / img.width);
+            const cv = document.createElement("canvas");
+            cv.width = Math.round(img.width * scale);
+            cv.height = Math.round(img.height * scale);
+            cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+            theme.bgDataUrl = cv.toDataURL("image/jpeg", 0.86);
+            applyTheme();
+            showToast("Nova imagem carregada — clica Guardar!");
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById("me-bg-reset")?.addEventListener("click", () => {
+        theme.bgDataUrl = "";
+        theme.bgPosX = 0; theme.bgPosY = 50; theme.bgZoom = 101;
+        applyTheme();
+        syncEditorControls();
+        showToast("Capa original reposta.");
+      });
+
+      document.getElementById("me-test-intro")?.addEventListener("click", () => {
+        toggleEditor(false);
+        replayIntro();
+      });
+
+      document.getElementById("me-save-btn")?.addEventListener("click", () => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(theme));
+          showToast("Visual dos menus guardado!");
+        } catch (_) {
+          showToast("Imagem demasiado grande — reduzida automaticamente.");
+        }
+      });
+
+      document.getElementById("me-export-btn")?.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(theme, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "menu_visual_config.json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast("Configuração exportada (.json).");
+      });
+
+      document.getElementById("me-reset-btn")?.addEventListener("click", () => {
+        theme = { ...DEFAULTS };
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        applyTheme();
+        syncEditorControls();
+        showToast("Visual original reposto.");
+      });
+
+      document.getElementById("me-close-btn")?.addEventListener("click", () => toggleEditor(false));
+
+      // Arrastar letreiro e emblema OP diretamente com o rato no modo edição!
+      function makeDraggable(el, leftKey, topKey) {
+        let dragging = false, startX = 0, startY = 0, origL = 0, origT = 0;
+        el.addEventListener("mousedown", (e) => {
+          if (!editorOpen) return;
+          e.preventDefault();
+          dragging = true;
+          startX = e.clientX; startY = e.clientY;
+          origL = theme[leftKey]; origT = theme[topKey];
+        });
+        window.addEventListener("mousemove", (e) => {
+          if (!dragging) return;
+          const rect = heroCanvas.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const dxPct = ((e.clientX - startX) / rect.width) * 100;
+          const dyPct = ((e.clientY - startY) / rect.height) * 100;
+          theme[leftKey] = Math.max(-5, Math.min(95, Number((origL + dxPct).toFixed(1))));
+          theme[topKey] = Math.max(0, Math.min(95, Number((origT + dyPct).toFixed(1))));
+          applyTheme();
+        });
+        window.addEventListener("mouseup", () => { dragging = false; });
+      }
+
+      makeDraggable(logoBlock, "logoLeftPct", "logoTopPct");
+      makeDraggable(emblemEl, "emblemLeftPct", "emblemTopPct");
 
       function setActive(idx) {
         activeIdx = (idx + navItems.length) % navItems.length;
@@ -456,9 +1096,7 @@
           intro.style.display = "none";
           menu.classList.add("show");
         } else {
-          setTimeout(() => {
-            menu.classList.add("show");
-          }, 360);
+          setTimeout(() => { menu.classList.add("show"); }, 360);
         }
       }
 
@@ -469,7 +1107,8 @@
         intro.style.display = "";
         intro.classList.remove("hide");
         requestAnimationFrame(() => intro.classList.add("show"));
-        autoTimer = setTimeout(() => showMenu(false), 8200);
+        const ms = Math.max(1200, Math.round((theme.introSeconds || 8.2) * 1000));
+        autoTimer = setTimeout(() => showMenu(false), ms);
       }
 
       function openExitDialog() {
@@ -481,9 +1120,7 @@
         document.getElementById("exit-confirm-btn")?.addEventListener("click", performExit);
       }
 
-      function closeExitDialog() {
-        exitOverlay.classList.remove("show");
-      }
+      function closeExitDialog() { exitOverlay.classList.remove("show"); }
 
       function performExit() {
         try { window.close(); } catch (_) {}
@@ -496,9 +1133,13 @@
       function activateNav(el) {
         if (!el) return;
         const href = el.getAttribute("href");
-        if (href === "#voltar") {
+        if (href === "#editar-menu") {
+          toggleEditor();
+        } else if (href === "#voltar") {
+          toggleEditor(false);
           replayIntro();
         } else if (href === "#sair") {
+          toggleEditor(false);
           openExitDialog();
         } else if (href) {
           window.location.href = href;
@@ -510,7 +1151,7 @@
         el.addEventListener("focus", () => setActive(i));
         el.addEventListener("click", (e) => {
           const href = el.getAttribute("href");
-          if (href === "#voltar" || href === "#sair") {
+          if (href && href.startsWith("#")) {
             e.preventDefault();
             activateNav(el);
           }
@@ -524,16 +1165,32 @@
         }
       });
 
+      applyTheme();
+      syncEditorControls();
+
       if (skipIntro) {
         showMenu(true);
       } else {
         requestAnimationFrame(() => intro.classList.add("show"));
-        autoTimer = setTimeout(() => showMenu(false), 8200);
+        autoTimer = setTimeout(() => showMenu(false), Math.round((theme.introSeconds || 8.2) * 1000));
       }
 
       window.addEventListener("keydown", (e) => {
+        if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+          if (e.code === "Escape") { document.activeElement.blur(); toggleEditor(false); }
+          return;
+        }
+        if (e.code === "F9") {
+          e.preventDefault();
+          toggleEditor();
+          return;
+        }
         if (exitOverlay.classList.contains("show")) {
           if (e.code === "Escape") { e.preventDefault(); closeExitDialog(); }
+          return;
+        }
+        if (editorOpen) {
+          if (e.code === "Escape") { e.preventDefault(); toggleEditor(false); }
           return;
         }
         if (!transitioned) {
