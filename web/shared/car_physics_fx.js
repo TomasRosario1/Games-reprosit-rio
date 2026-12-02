@@ -1777,6 +1777,13 @@ window.CarPhysicsFX = (() => {
     v.gear = 0;
     v.shiftTimer = 0;
     v.rpm = 0.16;
+    v.gear = 0;
+    v.rpm = 0.16;
+    v.shiftTimer = 0;
+    v.shiftKickTimer = 0;
+    v.downshiftBlipTimer = 0;
+    v.shifting = false;
+    v.throttle = 0;
     v.skid = 0;
     v.health = 100;
     v.maxHealth = 100;
@@ -1999,6 +2006,7 @@ window.CarPhysicsFX = (() => {
     const brk = clamp(input.brake, 0, 1);
     const hb = !!input.handbrake;
     const steerRaw = clamp(input.steer, -1, 1); // +1 esquerda, -1 direita
+    v.throttle = thr;
 
     // Direção imediata e fácil de virar (sem sensação presa nem peso excessivo)
     const steerRate = Math.abs(steerRaw) < 0.05 ? 18 : 22;
@@ -2006,9 +2014,24 @@ window.CarPhysicsFX = (() => {
     const effSteer = clamp(v.steerSmoothed + (speed2D > 1.5 ? v.damageSteerBias : 0), -1, 1);
     const delta = effSteer * lockOf(v, Math.abs(vLong));
 
-    // Força do motor e travagem (caixa de 5 mudanças!)
+    // Força do motor e travagem (caixa automática de 5 mudanças com corte de embraiagem & golpe de engate!)
     const reversing = (brk > 0.05 && thr < 0.05 && vLong < 0.6 && !hb && !dead);
     const brakingNow = (brk > 0.05 && vLong >= 0.6) || (thr > 0.05 && vLong <= -0.6);
+
+    if (v.shiftTimer > 0) {
+      const prevShift = v.shiftTimer;
+      v.shiftTimer = Math.max(0, v.shiftTimer - safeDt);
+      // Instante exato em que a embraiagem larga e a nova mudança engata -> golpe seco de tração + traseira agacha!
+      if (prevShift > 0.06 && v.shiftTimer <= 0.06 && thr > 0.15 && !v.airborne && !dead) {
+        v.shiftKickTimer = 0.24;
+        v.pitchVel = (v.pitchVel || 0) - 0.26;
+        v.heaveVel = (v.heaveVel || 0) - 0.045;
+      }
+    }
+    if (v.shiftKickTimer > 0) v.shiftKickTimer = Math.max(0, v.shiftKickTimer - safeDt);
+    if (v.downshiftBlipTimer > 0) v.downshiftBlipTimer = Math.max(0, v.downshiftBlipTimer - safeDt);
+    const clutchCut = v.shiftTimer > 0.06 && !reversing;
+    v.shifting = clutchCut;
 
     // Detetar arranque muito rápido a partir de parado (único caso de derrapagem sem travão de mão!)
     if (thr > 0.85 && !dead && !hb && vLong >= -0.2 && vLong < 1.6) {
@@ -2026,10 +2049,16 @@ window.CarPhysicsFX = (() => {
       if (reversing) {
         const revScale = clamp(1 - (vLong * vLong) / 90, 0, 1);
         aLong = -0.50 * v.accel * brk * revScale * powerMul;
-      } else if (thr > 0.05 && vLong > -0.6 && v.shiftTimer <= 0.08) {
-        const topScale = clamp(1 - (vLong * vLong) / Math.max(25, effVmax * effVmax), 0, 1);
-        const gearBoost = 1 + 0.36 * (1 - v.gear / 4);
-        aLong = v.accel * thr * topScale * gearBoost * powerMul;
+      } else if (thr > 0.05 && vLong > -0.6) {
+        if (clutchCut) {
+          // Corte breve de tração durante a troca de mudança (0.18s) -> sensação autêntica de embraiagem!
+          aLong = -0.65;
+        } else {
+          const topScale = clamp(1 - (vLong * vLong) / Math.max(25, effVmax * effVmax), 0, 1);
+          const gearTorque = [1.34, 1.18, 1.04, 0.92, 0.82][v.gear] || 1.0;
+          const kickBoost = v.shiftKickTimer > 0 ? (1.0 + 0.22 * (v.shiftKickTimer / 0.24)) : 1.0;
+          aLong = v.accel * thr * topScale * gearTorque * kickBoost * powerMul;
+        }
       } else if (brakingNow) {
         aLong = -(vLong >= 0 ? 1 : -1) * Math.max(brk, thr) * 19.5;
       }
@@ -2102,20 +2131,49 @@ window.CarPhysicsFX = (() => {
     v.pos.x += v.vx * safeDt;
     v.pos.z += v.vz * safeDt;
 
-    // Caixa automática de 5 velocidades & conta-rotações (RPM)
+    // Caixa automática de 5 velocidades & conta-rotações (RPM realista que sobe e cai a cada mudança!)
     const gv = effVmax * GEAR_FRAC[v.gear];
-    if (v.shiftTimer > 0) v.shiftTimer -= safeDt;
-    if (v.shiftTimer <= 0 && !dead) {
+    if (v.shiftTimer <= 0 && !dead && !reversing) {
       const vPos = Math.max(0, newVLong);
-      if (v.gear < 4 && vPos > gv * 0.92 && thr > 0.1) { v.gear++; v.shiftTimer = 0.20; }
-      else if (v.gear > 0 && vPos < effVmax * GEAR_FRAC[v.gear - 1] * 0.74) v.gear--;
+      if (v.gear < 4 && vPos > gv * 0.91 && thr > 0.12) {
+        v.gear++;
+        v.shiftTimer = 0.24;
+        // Reação imediata da carroçaria ao carregar na embraiagem: nariz mergulha ligeiramente para a frente!
+        if (!wasAirborne) {
+          v.pitchVel = (v.pitchVel || 0) + 0.30;
+          v.heaveVel = (v.heaveVel || 0) + 0.035;
+        }
+        if (window.AudioEngine?.playGearShift && !v.ai) {
+          window.AudioEngine.playGearShift(1, v.gear + 1, thr);
+        }
+      } else if (v.gear > 0 && vPos < effVmax * GEAR_FRAC[v.gear - 1] * 0.76) {
+        v.gear--;
+        v.downshiftBlipTimer = 0.18;
+        if (!wasAirborne) {
+          v.pitchVel = (v.pitchVel || 0) + 0.14;
+        }
+        if (window.AudioEngine?.playGearShift && !v.ai && vPos > 1.8) {
+          window.AudioEngine.playGearShift(-1, v.gear + 1, thr);
+        }
+      }
     }
-    const curGv = Math.max(3, effVmax * GEAR_FRAC[v.gear]);
-    const spdU = reversing ? Math.abs(newVLong) / 9.5 : Math.max(0, newVLong) / curGv;
-    let targetRpm = dead ? 0.0 : (0.16 + 0.84 * clamp(Math.max(spdU, v.gear === 0 ? thr * 0.45 : 0), 0, 1.05));
-    if (hardLaunch && !wasAirborne) targetRpm = Math.max(targetRpm, 0.88);
-    if (v.shiftTimer > 0) targetRpm *= 0.78;
-    v.rpm += (targetRpm - v.rpm) * Math.min(1, (targetRpm > v.rpm ? 9 : 13) * safeDt);
+    const prevBandV = v.gear === 0 ? 0 : effVmax * GEAR_FRAC[v.gear - 1] * 0.56;
+    const curGv = Math.max(prevBandV + 2.5, effVmax * GEAR_FRAC[v.gear]);
+    const bandU = reversing
+      ? clamp(Math.abs(newVLong) / 8.5, 0, 1.0)
+      : clamp((Math.max(0, newVLong) - prevBandV) / Math.max(2.2, curGv - prevBandV), 0, 1.04);
+    const baseGearRpm = v.gear === 0
+      ? (0.14 + 0.86 * Math.max(bandU, thr * 0.32))
+      : (0.34 + 0.66 * bandU);
+    let targetRpm = dead ? 0.0 : clamp(baseGearRpm, 0.14, 1.0);
+    if (hardLaunch && !wasAirborne) targetRpm = Math.max(targetRpm, 0.90);
+    if (v.downshiftBlipTimer > 0) targetRpm = Math.min(0.96, targetRpm + 0.24 * (v.downshiftBlipTimer / 0.18));
+    if (v.shiftTimer > 0.06) {
+      // Queda nítida de rotações durante a troca de mudança (ouve-se o motor a descer de tom!)
+      targetRpm = Math.max(0.28, targetRpm * 0.64);
+    }
+    const rpmRate = (v.shiftTimer > 0.06) ? 18 : (targetRpm > v.rpm ? 10 : 12);
+    v.rpm += (targetRpm - v.rpm) * Math.min(1, rpmRate * safeDt);
 
     // Leitura do relevo real nas 4 rodas (rampas, altos e baixos, lombas alternadas e saltos com gravidade!)
     const cY4 = Math.cos(v.yaw), sY4 = Math.sin(v.yaw);
@@ -2186,9 +2244,10 @@ window.CarPhysicsFX = (() => {
     const realALong = (v.airborne || (Math.abs(newVLong) < 0.05 && Math.abs(vLong) < 0.05))
       ? 0
       : clamp((newVLong - vLong) / Math.max(safeDt, 0.008), -20, 16);
-    const shiftDip = (!v.airborne && v.shiftTimer > 0.06 && newVLong > 2.0) ? 0.015 : 0;
+    const shiftDip = (!v.airborne && v.shiftTimer > 0.06 && newVLong > 2.0) ? 0.036 : 0;
+    const shiftSquat = (!v.airborne && v.shiftKickTimer > 0 && newVLong > 2.0) ? (-0.022 * (v.shiftKickTimer / 0.24)) : 0;
 
-    const targetPitch = clamp((-realALong * 0.0056) + shiftDip + curbBump * 0.06, -0.085, 0.085);
+    const targetPitch = clamp((-realALong * 0.0058) + shiftDip + shiftSquat + curbBump * 0.06, -0.095, 0.095);
     const targetHeave = clamp(-Math.abs(realALong) * 0.0012, -0.04, 0.04);
 
     const subDt = safeDt * 0.5;
