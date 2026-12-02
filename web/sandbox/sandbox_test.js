@@ -2157,12 +2157,39 @@
   // ---------- INIT & LOOP ----------
   async function init() {
     window.LoadingScreen?.mount({ totalSteps: 28, subtitle: "Álbum Experimental · Sítio de Testes" });
-    const canvas = document.getElementById("game-canvas");
+    let canvas = document.getElementById("game-canvas");
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "default" });
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "default", failIfMajorPerformanceCaveat: false });
     } catch (_) {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "low-power" });
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: false });
+      } catch (e2) {
+        const fresh = document.createElement("canvas");
+        fresh.id = "game-canvas";
+        fresh.tabIndex = 0;
+        if (canvas && canvas.parentNode) canvas.parentNode.replaceChild(fresh, canvas);
+        canvas = fresh;
+        const glOpts = { antialias: false, alpha: false, depth: true, stencil: false, failIfMajorPerformanceCaveat: false, powerPreference: "low-power" };
+        const gl = canvas.getContext("webgl2", glOpts) || canvas.getContext("webgl", glOpts) || canvas.getContext("experimental-webgl", glOpts);
+        if (!gl) {
+          window.LoadingScreen?.finish("Erro WebGL no browser.");
+          const el = document.getElementById("sb-loading");
+          if (el) { el.textContent = "WebGL indisponível — fecha outros separadores 3D e recarrega (F5)."; el.classList.remove("hidden"); }
+          console.error("Sandbox WebGL init falhou:", e2);
+          return;
+        }
+        renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: false });
+      }
     }
+    const releaseSandboxGL = () => {
+      try {
+        const gl = renderer?.getContext?.();
+        renderer?.dispose?.();
+        gl?.getExtension?.("WEBGL_lose_context")?.loseContext?.();
+      } catch (_) {}
+    };
+    window.addEventListener("pagehide", releaseSandboxGL);
+    window.addEventListener("beforeunload", releaseSandboxGL);
     canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
       const el = document.getElementById("sb-loading");

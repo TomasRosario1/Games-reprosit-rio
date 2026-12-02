@@ -199,7 +199,12 @@
   <script>
     (() => {
       const canvas = document.getElementById("c3d");
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, failIfMajorPerformanceCaveat: false });
+      const releaseLidarGL = () => {
+        try { const gl = renderer?.getContext?.(); renderer?.dispose?.(); gl?.getExtension?.("WEBGL_lose_context")?.loseContext?.(); } catch (_) {}
+      };
+      window.addEventListener("pagehide", releaseLidarGL);
+      window.addEventListener("beforeunload", releaseLidarGL);
       renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
       renderer.setSize(window.innerWidth, window.innerHeight);
 

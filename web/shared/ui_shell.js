@@ -56,8 +56,8 @@ window.UIShell = (() => {
       <div id="filter-scanlines"></div>
       <div id="filter-vignette"></div>
 
-      <!-- ECRÃ INICIAL — 4 ARTISTAS -->
-      <div id="start-screen">
+      <!-- ECRÃ INICIAL LEGADO (OCULTO POR DEFEITO — O JOGO ENTRA DIRETO NA PINK STREET) -->
+      <div id="start-screen" class="hidden" style="display:none;">
         <div class="start-topbar">
           <div class="brand-block">
             <div class="brand-title">Álbum Experimental</div>
@@ -379,6 +379,17 @@ window.UIShell = (() => {
       </div>
 
       <div id="loading-badge">A carregar modelos 3D reais (.glb) e Pink Street...</div>
+      <div id="webgl-error-panel" role="alert">
+        <div class="webgl-error-card">
+          <h3>Motor 3D (WebGL) indisponível neste separador</h3>
+          <p id="webgl-error-msg">O browser atingiu o limite de separadores 3D ou está com a aceleração gráfica desligada.</p>
+          <p style="font-size:12px; color:rgba(255,255,255,0.68);">Fecha outros separadores 3D (ex.: Sítio de Testes / LiDAR) e carrega em <strong>Tentar Novamente</strong>.</p>
+          <div class="webgl-error-actions">
+            <button class="ui-btn primary" onclick="window.location.reload()">Tentar Novamente</button>
+            <a class="ui-btn" href="../index.html?menu=1" style="text-decoration:none;">Voltar ao Menu</a>
+          </div>
+        </div>
+      </div>
     `;
 
     bindUIEvents();
@@ -1109,6 +1120,16 @@ window.UIShell = (() => {
     ctx.stroke();
   }
 
+  function showWebGLError(detail) {
+    document.getElementById("hud-layer")?.classList.remove("visible");
+    const startEl = document.getElementById("start-screen");
+    if (startEl) { startEl.classList.add("hidden"); startEl.style.display = "none"; }
+    const msgEl = document.getElementById("webgl-error-msg");
+    if (msgEl && detail) msgEl.textContent = detail;
+    document.getElementById("webgl-error-panel")?.classList.add("visible");
+    setLoading(null);
+  }
+
   return {
     mount,
     setPause,
@@ -1125,6 +1146,7 @@ window.UIShell = (() => {
     setStaminaLow,
     setFightCrosshair,
     setLoading,
+    showWebGLError,
     drawRadar,
     syncFilterUI,
     renderPlaylistUI

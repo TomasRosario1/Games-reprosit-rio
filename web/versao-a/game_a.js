@@ -3207,22 +3207,68 @@
       basePct: 18
     });
 
+    // Garantir arranque direto no jogo (nunca mostrar o antigo ecrã vermelho de seleção!)
+    const startElEarly = document.getElementById("start-screen");
+    if (startElEarly) { startElEarly.classList.add("hidden"); startElEarly.style.display = "none"; }
+
     window.FiltersSystem.loadSaved("noite_sodio_quente");
     UIShell.syncFilterUI();
 
-    const canvas = document.getElementById("game-canvas");
-    try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "default" });
-    } catch (_) {
-      try {
-        renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "low-power" });
-      } catch (e2) {
-        window.LoadingScreen?.finish("Erro WebGL no browser.");
-        UIShell.setLoading("Erro WebGL no browser — fecha outros separadores 3D e recarrega (F5).");
-        console.error("WebGL init falhou:", e2);
-        return;
+    function createResilientWebGLRenderer(initialCanvas) {
+      let curCanvas = initialCanvas;
+      const attempts = [
+        () => new THREE.WebGLRenderer({ canvas: curCanvas, antialias: true, powerPreference: "default", failIfMajorPerformanceCaveat: false }),
+        () => new THREE.WebGLRenderer({ canvas: curCanvas, antialias: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: false }),
+        () => {
+          // Substituir o <canvas> caso a primeira tentativa tenha travado o slot de contexto do elemento
+          const fresh = document.createElement("canvas");
+          fresh.id = curCanvas.id || "game-canvas";
+          fresh.tabIndex = 0;
+          if (curCanvas.parentNode) curCanvas.parentNode.replaceChild(fresh, curCanvas);
+          curCanvas = fresh;
+          const glOpts = { antialias: false, alpha: false, depth: true, stencil: false, failIfMajorPerformanceCaveat: false, powerPreference: "low-power" };
+          const gl = curCanvas.getContext("webgl2", glOpts) || curCanvas.getContext("webgl", glOpts) || curCanvas.getContext("experimental-webgl", glOpts);
+          if (!gl) throw new Error("Sem contexto WebGL disponível");
+          return new THREE.WebGLRenderer({ canvas: curCanvas, context: gl, antialias: false });
+        }
+      ];
+      let lastErr = null;
+      for (const fn of attempts) {
+        try {
+          const r = fn();
+          if (r && r.getContext()) return { renderer: r, canvas: curCanvas };
+        } catch (err) {
+          lastErr = err;
+        }
       }
+      throw lastErr || new Error("WebGL indisponível");
     }
+
+    let canvas = document.getElementById("game-canvas");
+    try {
+      const created = createResilientWebGLRenderer(canvas);
+      renderer = created.renderer;
+      canvas = created.canvas;
+    } catch (e2) {
+      window.LoadingScreen?.finish("Erro WebGL no browser.");
+      if (UIShell.showWebGLError) {
+        UIShell.showWebGLError("O browser não conseguiu abrir o motor 3D WebGL (limite de separadores 3D ou aceleração gráfica desativada).");
+      } else {
+        UIShell.setLoading("Erro WebGL no browser — fecha outros separadores 3D e recarrega (F5).");
+      }
+      console.error("WebGL init falhou:", e2);
+      return;
+    }
+    // Libertar contexto WebGL ao sair/recarregar para nunca esgotar o limite do browser entre separadores!
+    const releaseWebGL = () => {
+      try {
+        const gl = renderer?.getContext?.();
+        renderer?.dispose?.();
+        gl?.getExtension?.("WEBGL_lose_context")?.loseContext?.();
+      } catch (_) {}
+    };
+    window.addEventListener("pagehide", releaseWebGL);
+    window.addEventListener("beforeunload", releaseWebGL);
     canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
       UIShell.setLoading("A recuperar placa gráfica (WebGL)... aguarda 1s ou recarrega [F5].");
