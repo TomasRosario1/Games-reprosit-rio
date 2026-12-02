@@ -90,30 +90,10 @@ namespace AlbumExperimental.World
 
         private void CreateStreetLamp(string lName, Vector3 pos, Shader shader, bool withPointLight)
         {
-            GameObject root = new GameObject(lName);
-            root.transform.SetParent(transform, false);
-            root.transform.position = pos;
-
-            GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            pole.name = "Poste";
-            pole.transform.SetParent(root.transform, false);
-            pole.transform.localPosition = new Vector3(0f, 3.5f, 0f);
-            pole.transform.localScale = new Vector3(0.22f, 3.5f, 0.22f);
-            pole.GetComponent<MeshRenderer>().sharedMaterial = MakeMat(shader, new Color(0.14f, 0.15f, 0.17f));
-
-            GameObject bulb = new GameObject("LuminariaGlare");
-            bulb.transform.SetParent(root.transform, false);
-            bulb.transform.localPosition = new Vector3(0f, 6.72f, 0f);
-            bulb.AddComponent<StreetLampGlare>();
-
-            if (withPointLight)
-            {
-                Light pl = bulb.AddComponent<Light>();
-                pl.type = LightType.Point;
-                pl.color = new Color(1.0f, 0.71f, 0.40f);
-                pl.intensity = 18f;
-                pl.range = 32f;
-            }
+            Material poleMat = MakeMat(shader, new Color(0.14f, 0.15f, 0.17f));
+            Material bulbMat = MakeMat(shader, new Color(1.0f, 0.83f, 0.54f));
+            ProgressiveDestructiblePole.CreateModularLampPost(
+                transform, lName, pos, 7.0f, poleMat, bulbMat, withPointLight, true);
         }
 
         private void CreateBox(string bName, Vector3 pos, Vector3 size, Material mat, float yawDeg = 0f)

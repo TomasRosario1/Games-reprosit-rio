@@ -127,6 +127,28 @@ namespace AlbumExperimental.World
 
             // Cone central do Skidpad / Circulo de Viragem
             SpawnCone("Cone_Skidpad_Centro", new Vector3(-85f, 0f, -16f), coneMat);
+
+            // Postes de iluminacao destrutiveis progressivamente por partes + pilaretes derrubaveis nas bermas!
+            Material poleMat = MakeMat(lit, new Color(0.15f, 0.17f, 0.21f));
+            Material bulbMat = MakeMat(lit, new Color(1.0f, 0.84f, 0.52f));
+            float[] northX = { -34f, -10f, 14f, 38f, 62f };
+            for (int i = 0; i < northX.Length; i++)
+            {
+                ProgressiveDestructiblePole.CreateModularLampPost(
+                    transform, $"Poste_Pista_Norte_{i + 1}", new Vector3(northX[i], 0f, -50.2f), 6.2f, poleMat, bulbMat, false, false);
+            }
+            float[] bollardX = { -38f, -28f, -18f, 22f, 32f };
+            for (int i = 0; i < bollardX.Length; i++)
+            {
+                GameObject boll = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                boll.name = $"Pilarete_Pista_{i + 1}";
+                boll.transform.SetParent(transform, false);
+                boll.transform.position = new Vector3(bollardX[i], 0.42f, -51.4f);
+                boll.transform.localScale = new Vector3(0.20f, 0.42f, 0.20f);
+                boll.GetComponent<MeshRenderer>().sharedMaterial = poleMat;
+                KnockableProp kp = boll.AddComponent<KnockableProp>();
+                kp.Configure(0.24f, 2.2f);
+            }
         }
 
         private void BuildSculptedStrip(string objName, float cx, float cz, float w, float d, int segX, int segZ, Material mat)
@@ -189,6 +211,8 @@ namespace AlbumExperimental.World
             cone.transform.position = pos + new Vector3(0f, 0.36f, 0f);
             cone.transform.localScale = new Vector3(0.36f, 0.36f, 0.36f);
             cone.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            KnockableProp kp = cone.AddComponent<KnockableProp>();
+            kp.Configure(0.36f, 0.65f);
         }
 
         private static Material MakeMat(Shader shader, Color col)
