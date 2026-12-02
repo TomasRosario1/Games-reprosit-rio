@@ -1196,6 +1196,10 @@ window.CarPhysicsFX = (() => {
     v.vz = 0;
     v.angVelY = 0;
     v.steerSmoothed = 0;
+    v.rollVel = 0;
+    v.pitchVel = 0;
+    v.heave = 0;
+    v.heaveVel = 0;
     v.gear = 0;
     v.shiftTimer = 0;
     v.rpm = 0.16;
@@ -1373,12 +1377,14 @@ window.CarPhysicsFX = (() => {
   }
 
   // ============================================================================
-  // 5. FÍSICA DE CONDUÇÃO 2D (DERRAPAGEM PACEJKA, 5 VELOCIDADES, SKIDMARKS)
+  // 5. FÍSICA DE CONDUÇÃO 2D (DIREÇÃO ÁGIL, DERRAPAGEM PACEJKA, SUSPENSÃO REAL)
   // ============================================================================
   function lockOf(v, speedAbs) {
-    const wb = v.halfL * 1.28;
-    const speed2 = v.vx * v.vx + v.vz * v.vz;
-    return Math.atan(wb / (3.45 + speed2 / (0.94 * G * v.grip)));
+    const wb = Math.max(2.1, v.halfL * 1.28);
+    const spd = speedAbs !== undefined ? speedAbs : Math.hypot(v.vx, v.vz);
+    const speed2 = spd * spd;
+    // Direção leve e ágil nas ruas estreitas da Pink Street (~44° parado) com progressão estável em velocidade
+    return clamp(Math.atan(wb / (2.25 + speed2 / (1.35 * G * v.grip))), 0.14, 0.78);
   }
 
   function stepDrivenCar(v, input, dt, fx, getGroundYFn, elapsed) {
@@ -1417,21 +1423,20 @@ window.CarPhysicsFX = (() => {
     const hb = !!input.handbrake;
     const steerRaw = clamp(input.steer, -1, 1); // +1 esquerda, -1 direita
 
-    // Direção progressiva (suavizada e sensível à velocidade)
-    const steerNonLin = steerRaw * (0.55 + 0.45 * Math.abs(steerRaw));
-    const fastFactor = clamp((speed2D - 5) / 22, 0, 1);
-    const steerRate = Math.abs(steerRaw) < 0.05 ? (12 - 3 * fastFactor) : (16 - 7 * fastFactor);
+    // Direção ágil e responsiva (sem sensação presa em nenhuma velocidade!)
+    const steerNonLin = steerRaw * (0.72 + 0.28 * Math.abs(steerRaw));
+    const fastFactor = clamp((speed2D - 6) / 24, 0, 1);
+    const steerRate = Math.abs(steerRaw) < 0.05 ? (15 - 3 * fastFactor) : (19 - 6 * fastFactor);
     v.steerSmoothed += (steerNonLin - v.steerSmoothed) * Math.min(1, steerRate * safeDt);
 
     // Aplica leve desvio de direção quando o eixo está empenado pelo dano!
     const effSteer = clamp(v.steerSmoothed + (speed2D > 1.5 ? v.damageSteerBias : 0), -1, 1);
     const slide = clamp((Math.abs(vLat) / Math.max(speed2D, 3.0) - 0.08) * 3.0, 0, 1);
     let delta = effSteer * lockOf(v, Math.abs(vLong));
-    // Contra-brecagem subtil automática para drifts controláveis e cinematográficos!
-    if (vLong > 3.0 && !hb) {
+    // Auto-estabilização suave APENAS quando o jogador solta o volante numa derrapagem (nunca trava o virar!)
+    if (vLong > 5.0 && !hb && Math.abs(effSteer) < 0.22 && slide > 0.18) {
       const beta = Math.atan2(vLat, vLong);
-      delta += clamp(-beta * (0.38 + 0.10 * slide), -0.20, 0.20);
-      delta = clamp(delta, -0.58, 0.58);
+      delta = clamp(delta + clamp(beta * 0.24 * slide, -0.14, 0.14), -0.78, 0.78);
     }
 
     // Força do motor e travagem (caixa de 5 mudanças!)
@@ -1441,36 +1446,41 @@ window.CarPhysicsFX = (() => {
     let aLong = 0;
     if (reversing) {
       const revScale = clamp(1 - (vLong * vLong) / 85, 0, 1);
-      aLong = -0.44 * v.accel * brk * revScale * powerMul;
+      aLong = -0.46 * v.accel * brk * revScale * powerMul;
     } else if (thr > 0.05 && vLong > -0.6 && v.shiftTimer <= 0.08) {
       const topScale = clamp(1 - (vLong * vLong) / Math.max(25, effVmax * effVmax), 0, 1);
       const gearBoost = 1 + 0.34 * (1 - v.gear / 4);
       aLong = v.accel * thr * topScale * gearBoost * powerMul;
-      const cornerLoad = Math.abs(effSteer) * clamp((speed2D - 4) / 9, 0, 1);
-      aLong *= (1 - 0.26 * cornerLoad - 0.14 * slide);
+      const cornerLoad = Math.abs(effSteer) * clamp((speed2D - 5) / 12, 0, 1);
+      aLong *= (1 - 0.18 * cornerLoad - 0.12 * slide);
     } else if (brakingNow) {
       aLong = -(vLong >= 0 ? 1 : -1) * Math.max(brk, thr) * 18.5;
     }
 
-    // Forças por eixo (dianteiro com direção + traseiro com tração & travão de mão!)
+    // Forças laterais por eixo (dianteiro com ângulo de direção + traseiro com tração & travão de mão!)
     const wheelHalfL = v.halfL * 0.64;
+    const wheelBase = Math.max(2.1, wheelHalfL * 2);
     const vLatFront = vLat + v.angVelY * wheelHalfL;
     const vLatRear = vLat - v.angVelY * wheelHalfL;
 
-    // Ângulo de deriva dianteiro e traseiro (Pacejka `gripCurve`!)
-    const muF = v.grip * 1.12 * G;
-    const muR = (hb ? v.grip * 0.34 : v.grip * 1.04) * G;
+    // Velocidade lateral relativa ao plano real de cada pneu (corrige bloqueio de direção em linha reta!)
+    const vTireLatF = vLatFront - Math.tan(delta) * vLong;
+    const vTireLatR = vLatRear;
 
-    const slipF = (vLatFront - Math.tan(delta) * vLong) / Math.max(Math.abs(vLong), 2.4);
-    const slipR = vLatRear / Math.max(Math.abs(vLong), 2.4);
-    const xsF = Math.abs(slipF) / 0.18;
-    const xsR = Math.abs(slipR) / (hb ? 0.12 : 0.21);
+    const muF = v.grip * 1.32 * G;
+    const muR = (hb ? v.grip * 0.30 : v.grip * 1.18) * G;
 
-    let latForceF = -Math.sign(slipF) * muF * 0.56 * gripCurve(xsF);
-    let latForceR = -Math.sign(slipR) * muR * 0.56 * gripCurve(xsR);
-    // Clamping para nunca oscilar a baixa velocidade
-    const maxStopF = Math.abs(vLatFront) / Math.max(safeDt, 0.01) * 0.55;
-    const maxStopR = Math.abs(vLatRear) / Math.max(safeDt, 0.01) * 0.55;
+    const denomV = Math.max(Math.abs(vLong), 2.2);
+    const slipF = vTireLatF / denomV;
+    const slipR = vTireLatR / denomV;
+    const xsF = Math.abs(slipF) / 0.15;
+    const xsR = Math.abs(slipR) / (hb ? 0.12 : 0.19);
+
+    let latForceF = -Math.sign(slipF) * muF * 0.62 * gripCurve(xsF);
+    let latForceR = -Math.sign(slipR) * muR * 0.62 * gripCurve(xsR);
+    // Clamping anti-oscilação baseado na velocidade lateral DO PNEU (nunca anula o virar a partir de linha reta!)
+    const maxStopF = Math.abs(vTireLatF) / Math.max(safeDt, 0.012) * 0.72;
+    const maxStopR = Math.abs(vTireLatR) / Math.max(safeDt, 0.012) * 0.72;
     latForceF = clamp(latForceF, -maxStopF, maxStopF);
     latForceR = clamp(latForceR, -maxStopR, maxStopR);
 
@@ -1482,29 +1492,49 @@ window.CarPhysicsFX = (() => {
 
     // Resistência aerodinâmica + rolamento + travão motor
     const drag = 0.00038 * speed2D * speed2D + (thr < 0.05 && !reversing ? 0.85 : 0.28);
-    let newVLong = vLong + aLong * safeDt;
-    let newVLat = vLat + (latForceF + latForceR) * safeDt;
-    const dragStep = Math.min(Math.abs(newVLong), drag * safeDt);
-    newVLong -= Math.sign(newVLong) * dragStep;
-    if (Math.abs(newVLong) < 0.06 && thr < 0.05 && !reversing) newVLong = 0;
+    let stepVLong = vLong + aLong * safeDt;
+    const dragStep = Math.min(Math.abs(stepVLong), drag * safeDt);
+    stepVLong -= Math.sign(stepVLong) * dragStep;
+    if (Math.abs(stepVLong) < 0.06 && thr < 0.05 && !reversing) stepVLong = 0;
 
-    // Momento de guinada (yaw torque dos pneus + controlo de drift no travão de mão!)
-    const yawAcc = ((latForceF - latForceR) * wheelHalfL) / (v.halfL * 1.15);
-    const steerYawBoost = (hb && speed2D > 3.5) ? (effSteer * 3.1 * Math.sign(vLong || 1)) : 0;
+    // Velocidade no mundo antes de rodar o yaw (preserva aceleração centrífuga real em curva!)
+    const aLatTotal = latForceF + latForceR;
+    const worldVx = fwdX * stepVLong + leftX * (vLat + aLatTotal * safeDt);
+    const worldVz = fwdZ * stepVLong + leftZ * (vLat + aLatTotal * safeDt);
+
+    // Momento de guinada (yaw torque dos pneus + assistência Ackermann natural dentro do limite de aderência!)
+    const yawInertia = Math.max(1.2, v.halfL * 0.85);
+    const yawAcc = ((latForceF - latForceR) * wheelHalfL) / yawInertia;
+    const steerYawBoost = (hb && speed2D > 3.0) ? (effSteer * 3.4 * Math.sign(vLong || 1)) : 0;
     v.angVelY += (yawAcc + steerYawBoost) * safeDt;
-    const yawDamp = hb ? 1.85 : (3.6 + 3.2 * slide);
+    const yawDamp = hb ? 1.65 : (3.2 + 2.4 * slide);
     v.angVelY *= Math.exp(-yawDamp * safeDt);
-    // Direção direta fiável a baixa velocidade (estacionamento/manobras suaves!)
-    if (speed2D < 4.5 && Math.abs(vLong) > 0.15) {
-      const ackermann = (vLong / Math.max(2.2, v.halfL * 1.35)) * Math.tan(delta);
-      v.angVelY += (ackermann - v.angVelY) * Math.min(1, safeDt * 9);
+
+    if (!hb && Math.abs(vLong) > 0.12) {
+      const maxGripYaw = (v.grip * 1.28 * G) / Math.max(Math.abs(vLong), 3.2);
+      const idealYaw = clamp((vLong / wheelBase) * Math.tan(delta), -maxGripYaw, maxGripYaw);
+      const assistRate = speed2D < 6.0 ? 11.0 : 5.2;
+      v.angVelY += (idealYaw - v.angVelY) * Math.min(1, safeDt * assistRate);
+    } else if (Math.abs(vLong) <= 0.12 && speed2D < 0.25) {
+      v.angVelY *= Math.exp(-16 * safeDt);
     }
     v.angVelY = clamp(v.angVelY, -3.4, 3.4);
 
-    // Integrar orientação e posição no mundo
+    // Integrar orientação e projetar velocidade no novo referencial do carro
     v.yaw += v.angVelY * safeDt;
     const nFwdX = Math.sin(v.yaw), nFwdZ = Math.cos(v.yaw);
     const nLeftX = Math.cos(v.yaw), nLeftZ = -Math.sin(v.yaw);
+    let newVLong = worldVx * nFwdX + worldVz * nFwdZ;
+    let newVLat = worldVx * nLeftX + worldVz * nLeftZ;
+
+    // Aderência lateral dos pneus (firme em curva normal, progressiva em drift com travão de mão!)
+    const latDamp = hb ? 1.85 : (speed2D < 5.5 ? 14.0 : 7.8);
+    newVLat *= Math.exp(-latDamp * safeDt);
+    if (Math.abs(newVLong) < 0.06 && thr < 0.05 && !reversing) {
+      newVLong = 0;
+      newVLat = 0;
+    }
+
     v.vx = nFwdX * newVLong + nLeftX * newVLat;
     v.vz = nFwdZ * newVLong + nLeftZ * newVLat;
     v.speed = newVLong;
@@ -1538,22 +1568,43 @@ window.CarPhysicsFX = (() => {
     const rawSkid = clamp((Math.max(slipFrontVal, slipRearVal) - 0.95) / 0.75, 0, 1);
     v.skid += (rawSkid - v.skid) * Math.min(1, 14 * safeDt);
 
-    // Suspensão dinâmica (pitch em aceleração/travagem, roll centrífugo em curvas, trepidação ao passar em passeios!)
+    // Suspensão real mola-amortecedor:
+    //  - Pitch (rotation.x): aceleração agacha a traseira / levanta o nariz (<0), travagem mergulha o nariz (>0)
+    //  - Roll centrífugo (rotation.z): virar à ESQUERDA (angVelY>0, vLong>0) inclina a carroçaria PARA FORA à direita (>0)!
+    //    Parado (vLong=0) nunca inclina ao rodar o volante!
     const targetGy = getGroundYFn ? getGroundYFn(v.pos.x, v.pos.z) : 0.06;
     const prevGy = v.lastGroundY !== undefined ? v.lastGroundY : targetGy;
     const curbBump = (targetGy - prevGy) * 4.5;
     v.lastGroundY = targetGy;
     v.pos.y += (targetGy - v.pos.y) * Math.min(1, safeDt * 14);
 
-    const targetRoll = clamp((-newVLat * 0.020 - effSteer * clamp(speed2D / 18, 0, 1) * 0.065) + (v.damageBodyRoll || 0), -0.14, 0.14);
-    const targetPitch = clamp((-aLong * 0.0052) + curbBump * 0.08, -0.09, 0.09);
-    v.roll += (targetRoll - v.roll) * Math.min(1, safeDt * 8.5);
-    v.pitch += (targetPitch - v.pitch) * Math.min(1, safeDt * 8.5);
+    const realALong = (Math.abs(newVLong) < 0.05 && Math.abs(vLong) < 0.05)
+      ? 0
+      : clamp((newVLong - vLong) / Math.max(safeDt, 0.008), -20, 16);
+    const shiftDip = (v.shiftTimer > 0.06 && newVLong > 2.0) ? 0.016 : 0;
+    const latG = clamp((newVLong * v.angVelY) / G, -1.5, 1.5);
+
+    const targetRoll = clamp(latG * 0.062 + (v.damageBodyRoll || 0), -0.095, 0.095);
+    const targetPitch = clamp((-realALong * 0.0058) + shiftDip + curbBump * 0.09, -0.095, 0.095);
+    const targetHeave = clamp(curbBump * 0.045 - Math.abs(realALong) * 0.0012, -0.06, 0.06);
+
+    const subDt = safeDt * 0.5;
+    for (let s = 0; s < 2; s++) {
+      v.rollVel = (v.rollVel || 0) + ((targetRoll - v.roll) * 82 - (v.rollVel || 0) * 13.0) * subDt;
+      v.roll = clamp(v.roll + v.rollVel * subDt, -0.12, 0.12);
+      v.pitchVel = (v.pitchVel || 0) + ((targetPitch - v.pitch) * 92 - (v.pitchVel || 0) * 13.5) * subDt;
+      v.pitch = clamp(v.pitch + v.pitchVel * subDt, -0.11, 0.11);
+      v.heaveVel = (v.heaveVel || 0) + ((targetHeave - (v.heave || 0)) * 115 - (v.heaveVel || 0) * 15.0) * subDt;
+      v.heave = clamp((v.heave || 0) + v.heaveVel * subDt, -0.07, 0.07);
+    }
     v.bodyHolder.rotation.z = v.roll;
     v.bodyHolder.rotation.x = v.pitch;
+    v.bodyHolder.position.y = v.heave;
 
-    // Animação real das 4 rodas (viragem nas dianteiras, rotação com velocidade/travão/burnout, compressão!)
+    // Animação real das 4 rodas (viragem nas dianteiras, rotação com velocidade/travão/burnout, compressão da suspensão!)
     const wr = v.wheelRadius || 0.33;
+    const trackArm = v.halfW ? v.halfW * 0.82 : 0.76;
+    const axleArm = v.halfL ? v.halfL * 0.62 : 1.25;
     for (let w = 0; w < 4; w++) {
       const isFront = w < 2;
       const locked = (hb && !isFront) || (brakingNow && speed2D > 8.5);
@@ -1561,8 +1612,13 @@ window.CarPhysicsFX = (() => {
       v.wheelSpin[w] = (v.wheelSpin[w] + spinRate * safeDt) % (Math.PI * 2);
 
       const isLeft = (w % 2 === 0);
-      const compTarget = clamp((isLeft ? -v.roll : v.roll) * 0.55 + (isFront ? v.pitch : -v.pitch) * 0.45, -0.06, 0.06);
-      v.wheelComp[w] += (compTarget - v.wheelComp[w]) * Math.min(1, safeDt * 18);
+      const compTarget = clamp(
+        (isLeft ? -v.roll : v.roll) * trackArm
+        + (isFront ? v.pitch : -v.pitch) * axleArm
+        - (v.heave || 0) * 0.85,
+        -0.08, 0.08
+      );
+      v.wheelComp[w] += (compTarget - v.wheelComp[w]) * Math.min(1, safeDt * 22);
 
       if (v.wheelRigs && v.wheelRigs[w]) {
         const rig = v.wheelRigs[w];

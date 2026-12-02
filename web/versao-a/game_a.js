@@ -2635,11 +2635,12 @@
 
         if (vm.phase !== "driving") {
           v.bodyHolder.rotation.z = (v.roll || 0) + (vm.phase === "approach" ? 0 : mountPose.mountRoll);
+          v.bodyHolder.position.y *= Math.max(0, 1 - dt * 10);
         }
         v.group.rotation.y = v.yaw;
 
         if (vm.phase !== "approach") {
-          const wPos = window.PlayerLocomotion.vehicleLocalToWorld(v, mountPose.localX, mountPose.localY, mountPose.localZ);
+          const wPos = window.PlayerLocomotion.vehicleLocalToWorld(v, mountPose.localX, mountPose.localY + (v.heave || 0) * 0.5, mountPose.localZ);
           player.pos.set(wPos.x, wPos.y, wPos.z);
           if (player.group) {
             player.group.visible = true;
@@ -2648,7 +2649,12 @@
           }
           if (player.model) {
             player.model.position.set(0, 0, 0);
-            player.model.rotation.set(0, 0, mountPose.leanRoll * 0.30);
+            // Condutor sentado acompanha a suspensão real do carro (aceleração/travagem e roll centrífugo), nunca inclinação manual!
+            if (vm.phase === "driving") {
+              player.model.rotation.set((v.pitch || 0) * 0.45, 0, (v.roll || 0) * 0.65);
+            } else {
+              player.model.rotation.set(0, 0, 0);
+            }
             player.model.scale.set(1, 1, 1);
           }
           if (player.walkAction) player.walkAction.timeScale = 0;

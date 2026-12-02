@@ -1064,10 +1064,13 @@ window.PlayerLocomotion = (() => {
     const yBlend = Math.max(moveP, duckPre * 0.78);
     const localY = spec.doorY + (spec.seatY - spec.doorY) * yBlend;
     const localYaw = -Math.PI * 0.5 * side * (1 - smoothstep01((u - 0.22) / 0.54));
-    const mountRoll = (isEntering || isExiting) ? Math.sin(clamp(u, 0, 1) * Math.PI) * spec.mountTilt * side : 0;
+    // Ao entrar pela porta esquerda (+1), o peso faz a suspensão esquerda ceder ligeiramente (<0 em rotation.z)
+    const mountRoll = (isEntering || isExiting) ? -Math.sin(clamp(u, 0, 1) * Math.PI) * spec.mountTilt * side : 0;
     const seatedAmt = seatP;
     const insideWeight = Math.max(moveP, seatP);
-    const leanRoll = (vState.phase === "driving") ? (-steer * Math.min(1, Math.abs(speed) / 14) * spec.leanMult) : 0;
+    // Dentro do carro o condutor acompanha apenas a suspensão real da carroçaria (nunca inclinação de mota!)
+    const carRoll = (vState.vehicle && typeof vState.vehicle.roll === "number") ? vState.vehicle.roll : 0;
+    const leanRoll = (vState.phase === "driving") ? clamp(carRoll * 0.40, -0.045, 0.045) : 0;
 
     return {
       spec, kind: "car", side, u, grabP, moveP, seatedAmt, insideWeight, legSwing, doorDuck,

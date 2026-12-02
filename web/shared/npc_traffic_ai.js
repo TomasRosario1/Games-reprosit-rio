@@ -337,7 +337,11 @@ window.NPCTrafficAI = (() => {
       npc.group.visible = true;
       if (npc.model) {
         npc.model.position.set(0, 0, 0);
-        npc.model.rotation.set(0, 0, mp.leanRoll * 0.25);
+        if (phase === "driving") {
+          npc.model.rotation.set((car.pitch || 0) * 0.40, 0, (car.roll || 0) * 0.55);
+        } else {
+          npc.model.rotation.set(0, 0, 0);
+        }
         npc.model.scale.set(1, 1, 1);
       }
       if (npc.rig && npc.rig.hasBones) {
@@ -592,8 +596,10 @@ window.NPCTrafficAI = (() => {
       if (dist < 4.0) targetSpd = Math.min(targetSpd, Math.max(1.8, dist * 1.35));
 
       const signedTarget = reversing ? -targetSpd : targetSpd;
-      const accelRate = Math.abs(signedTarget) < Math.abs(car.speed) ? 7.5 : 3.8;
-      car.speed += (signedTarget - car.speed) * Math.min(1, dt * accelRate);
+      const prevSpd = car.speed || 0;
+      const accelRate = Math.abs(signedTarget) < Math.abs(prevSpd) ? 7.5 : 3.8;
+      car.speed = prevSpd + (signedTarget - prevSpd) * Math.min(1, dt * accelRate);
+      const aiALong = clamp((car.speed - prevSpd) / Math.max(dt, 0.016), -14, 12);
 
       if (Math.abs(car.speed) < 0.25 && desiredSpd > 0.5) {
         agent.waitBlockedTimer += dt;
@@ -614,7 +620,8 @@ window.NPCTrafficAI = (() => {
 
       const turnSpeed = clamp(Math.abs(car.speed) / 2.2, 0.15, 1.0) * (reversing ? 2.4 : 3.2);
       const maxYawStep = turnSpeed * dt;
-      car.yaw = wrapAngle(car.yaw + clamp(yawErr, -maxYawStep, maxYawStep));
+      const yawDelta = clamp(yawErr, -maxYawStep, maxYawStep);
+      car.yaw = wrapAngle(car.yaw + yawDelta);
 
       car.vx = Math.sin(car.yaw) * car.speed;
       car.vz = Math.cos(car.yaw) * car.speed;
@@ -624,10 +631,17 @@ window.NPCTrafficAI = (() => {
       car.pos.y += (gy - car.pos.y) * Math.min(1, dt * 12);
       car.group.rotation.y = car.yaw;
 
-      // Suspensão ligeira e animação real das 4 rodas (viram nas curvas e giram!)
-      const targetRoll = clamp(-agent.steerSmoothed * (Math.abs(car.speed) / 14) * 0.08, -0.07, 0.07);
-      car.roll = (car.roll || 0) + (targetRoll - (car.roll || 0)) * Math.min(1, dt * 7);
-      if (car.bodyHolder) car.bodyHolder.rotation.z = car.roll;
+      // Suspensão real (roll centrífugo PARA FORA da curva + pitch em aceleração/travagem!)
+      const aiYawRate = yawDelta / Math.max(dt, 0.016);
+      const aiLatG = clamp((car.speed * aiYawRate) / 9.81, -1.2, 1.2);
+      const targetRoll = clamp(aiLatG * 0.055, -0.075, 0.075);
+      const targetPitch = clamp(-aiALong * 0.0048, -0.065, 0.065);
+      car.roll = (car.roll || 0) + (targetRoll - (car.roll || 0)) * Math.min(1, dt * 8);
+      car.pitch = (car.pitch || 0) + (targetPitch - (car.pitch || 0)) * Math.min(1, dt * 8);
+      if (car.bodyHolder) {
+        car.bodyHolder.rotation.z = car.roll;
+        car.bodyHolder.rotation.x = car.pitch;
+      }
 
       if (car.wheelRigs) {
         const wr = car.wheelRadius || 0.33;
