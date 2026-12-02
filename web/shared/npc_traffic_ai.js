@@ -642,11 +642,16 @@ window.NPCTrafficAI = (() => {
 
       if (car.wheelRigs) {
         const wr = car.wheelRadius || 0.33;
+        const updateWheelLOD = window.CarPhysicsFX && window.CarPhysicsFX.updateWheelSpinVisual;
         for (let w = 0; w < 4; w++) {
           const rig = car.wheelRigs[w];
           if (!rig) continue;
-          car.wheelSpin[w] = ((car.wheelSpin[w] || 0) + (car.speed / wr) * dt) % (Math.PI * 2);
-          rig.spinGroup.rotation.x = car.wheelSpin[w];
+          if (updateWheelLOD) {
+            updateWheelLOD(car, w, car.speed || 0, false, dt);
+          } else {
+            car.wheelSpin[w] = ((car.wheelSpin[w] || 0) + (car.speed / wr) * dt) % (Math.PI * 2);
+            rig.spinGroup.rotation.x = car.wheelSpin[w];
+          }
           if (w < 2) rig.steerGroup.rotation.y = reversing ? -agent.steerSmoothed * 0.75 : agent.steerSmoothed * 0.85;
         }
       }

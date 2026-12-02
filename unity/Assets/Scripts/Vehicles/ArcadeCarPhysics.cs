@@ -33,6 +33,10 @@ namespace AlbumExperimental.Vehicles
         [SerializeField] private Transform[] wheelSteerPivots = new Transform[4];
         [SerializeField] private Transform[] wheelSpinMeshes = new Transform[4];
 
+        [Header("LOD Leve das Rodas (>= 10 km/h -> Disco Motion-Blur)")]
+        [SerializeField] private float blurSwitchOnKmh = 10f;
+        [SerializeField] private float blurSwitchOffKmh = 8.8f;
+
         [Header("Estado de Controlo")]
         [SerializeField] private bool playerDriven = true;
 
@@ -57,6 +61,17 @@ namespace AlbumExperimental.Vehicles
         private float[] _wheelBaseY;
         private float[] _wheelSpinDeg = new float[4];
         private float[] _wheelComp = new float[4];
+        private float[] _wheelRadii = { 0.33f, 0.33f, 0.33f, 0.33f };
+        private float[] _wheelWidths = { 0.22f, 0.22f, 0.22f, 0.22f };
+        private Transform[] _wheelBlurPivots = new Transform[4];
+        private bool[] _wheelUsingBlur = new bool[4];
+        private float[] _wheelBlurSpinDeg = new float[4];
+
+        private static Texture2D _sharedWheelBlurTex;
+        private static Material _sharedWheelBlurMat;
+        private static Material _sharedWheelTreadMat;
+        private static Mesh _sharedDiscMesh;
+        private static Mesh _sharedTreadMesh;
 
         public float SpeedMetersPerSec => Vector3.Dot(_velocity, transform.forward);
         public float SpeedKmh => Mathf.Abs(SpeedMetersPerSec) * 3.6f;
@@ -70,6 +85,7 @@ namespace AlbumExperimental.Vehicles
         {
             _prevGroundY = transform.position.y;
             AutoSetupWheelRigs();
+            EnsureWheelBlurLODs();
             _wheelBaseY = new float[4];
             for (int i = 0; i < 4; i++)
             {
@@ -156,8 +172,238 @@ namespace AlbumExperimental.Vehicles
 
                 wheelSteerPivots[q] = steerGo.transform;
                 wheelSpinMeshes[q] = spinGo.transform;
-                wheelRadius = Mathf.Clamp(Mathf.Max(qb.size.y, qb.size.z) * 0.5f, 0.24f, 0.44f);
+                float qRad = Mathf.Clamp(Mathf.Max(qb.size.y, qb.size.z) * 0.5f, 0.24f, 0.44f);
+                float qWidth = Mathf.Clamp(qb.size.x, 0.16f, 0.34f);
+                _wheelRadii[q] = qRad;
+                _wheelWidths[q] = qWidth;
+                wheelRadius = qRad;
             }
+        }
+
+        /// <summary>
+        /// Cria um disco leve partilhado de motion-blur radial para cada roda,
+        /// ativado automaticamente a >= 10 km/h para reduzir drasticamente triângulos e draw calls.
+        /// </summary>
+        private void EnsureWheelBlurLODs()
+        {
+            if (wheelSteerPivots == null || wheelSpinMeshes == null) return;
+            EnsureSharedWheelBlurAssets();
+
+            string[] names = { "Wheel_FL_BlurDisc", "Wheel_FR_BlurDisc", "Wheel_RL_BlurDisc", "Wheel_RR_BlurDisc" };
+            for (int w = 0; w < 4; w++)
+            {
+                if (w >= wheelSteerPivots.Length || wheelSteerPivots[w] == null) continue;
+                if (_wheelBlurPivots[w] != null) continue;
+
+                // Medir raio/largura real da roda caso os pivots já estivessem ligados no Inspector
+                float rad = _wheelRadii[w] > 0.1f ? _wheelRadii[w] : wheelRadius;
+                float wid = _wheelWidths[w] > 0.1f ? _wheelWidths[w] : 0.22f;
+                if (w < wheelSpinMeshes.Length && wheelSpinMeshes[w] != null)
+                {
+                    MeshRenderer[] mrs = wheelSpinMeshes[w].GetComponentsInChildren<MeshRenderer>(true);
+                    if (mrs.Length > 0)
+                    {
+                        Bounds wb = mrs[0].bounds;
+                        for (int i = 1; i < mrs.Length; i++) wb.Encapsulate(mrs[i].bounds);
+                        rad = Mathf.Clamp(Mathf.Max(wb.size.y, wb.size.z) * 0.5f, 0.22f, 0.46f);
+                        wid = Mathf.Clamp(wb.size.x, 0.16f, 0.34f);
+                        _wheelRadii[w] = rad;
+                        _wheelWidths[w] = wid;
+                    }
+                }
+
+                GameObject blurRoot = new GameObject(names[w]);
+                blurRoot.transform.SetParent(wheelSteerPivots[w], false);
+                blurRoot.transform.localPosition = Vector3.zero;
+                blurRoot.transform.localRotation = Quaternion.identity;
+
+                // Banda exterior leve do piso do pneu (cilindro aberto 14 segs, sem sombras extra)
+                GameObject treadGo = new GameObject("TreadBand");
+                treadGo.transform.SetParent(blurRoot.transform, false);
+                treadGo.transform.localScale = new Vector3(wid, rad, rad);
+                MeshFilter treadMf = treadGo.AddComponent<MeshFilter>();
+                treadMf.sharedMesh = _sharedTreadMesh;
+                MeshRenderer treadMr = treadGo.AddComponent<MeshRenderer>();
+                treadMr.sharedMaterial = _sharedWheelTreadMat;
+                treadMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+                // Dois discos circulares leves com textura procedural de motion-blur radial (+X e -X)
+                float halfW = wid * 0.5f + 0.002f;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    GameObject discGo = new GameObject(side > 0 ? "DiscRight" : "DiscLeft");
+                    discGo.transform.SetParent(blurRoot.transform, false);
+                    discGo.transform.localPosition = new Vector3(side * halfW, 0f, 0f);
+                    discGo.transform.localRotation = Quaternion.Euler(0f, side > 0 ? 90f : -90f, 0f);
+                    discGo.transform.localScale = new Vector3(rad * 0.996f, rad * 0.996f, 1f);
+                    MeshFilter dMf = discGo.AddComponent<MeshFilter>();
+                    dMf.sharedMesh = _sharedDiscMesh;
+                    MeshRenderer dMr = discGo.AddComponent<MeshRenderer>();
+                    dMr.sharedMaterial = _sharedWheelBlurMat;
+                    dMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+
+                blurRoot.SetActive(false);
+                _wheelBlurPivots[w] = blurRoot.transform;
+                _wheelUsingBlur[w] = false;
+            }
+        }
+
+        private static void EnsureSharedWheelBlurAssets()
+        {
+            if (_sharedWheelBlurMat != null && _sharedDiscMesh != null && _sharedTreadMesh != null) return;
+
+            const int size = 256;
+            _sharedWheelBlurTex = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            _sharedWheelBlurTex.name = "WheelMotionBlurDisc_256";
+            _sharedWheelBlurTex.wrapMode = TextureWrapMode.Clamp;
+            _sharedWheelBlurTex.filterMode = FilterMode.Bilinear;
+
+            Color32[] pixels = new Color32[size * size];
+            float half = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x + 0.5f - half) / half;
+                    float dy = (y + 0.5f - half) / half;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ang = Mathf.Atan2(dy, dx);
+
+                    Color col;
+                    if (r >= 0.64f)
+                    {
+                        // Flanco do pneu escuro com ligeiras estrias concêntricas de movimento
+                        float t = Mathf.InverseLerp(0.64f, 1.0f, r);
+                        float shade = Mathf.Lerp(0.09f, 0.13f, Mathf.Sin(t * Mathf.PI)) + 0.015f * Mathf.Sin(r * 65f + ang * 2f);
+                        col = new Color(shade * 0.92f, shade * 0.96f, shade * 1.06f, 1f);
+                    }
+                    else if (r >= 0.575f)
+                    {
+                        // Aro metálico exterior da jante com brilho direcional para rodar bem
+                        float shimmer = 0.78f + 0.16f * Mathf.Cos(ang - 0.5f);
+                        col = new Color(shimmer * 0.92f, shimmer * 0.95f, shimmer, 1f);
+                    }
+                    else if (r >= 0.175f)
+                    {
+                        // Raios esbatidos em motion-blur radial contínuo + anéis metálicos concêntricos
+                        float spokeBlur = Mathf.Pow(Mathf.Abs(Mathf.Cos(ang * 3f)), 1.8f);
+                        float asym = 0.85f + 0.15f * Mathf.Cos(ang * 2f);
+                        float rings = 0.5f + 0.5f * Mathf.Sin(r * 105f + ang);
+                        float v = (0.16f + 0.42f * spokeBlur + 0.14f * rings) * asym;
+                        col = new Color(v * 0.90f, v * 0.94f, v * 1.02f, 1f);
+                    }
+                    else if (r >= 0.105f)
+                    {
+                        // Anel esbatido das porcas do cubo
+                        col = new Color(0.68f, 0.72f, 0.78f, 1f);
+                    }
+                    else
+                    {
+                        // Centro do cubo escuro
+                        col = new Color(0.11f, 0.12f, 0.15f, 1f);
+                    }
+                    pixels[y * size + x] = col;
+                }
+            }
+            _sharedWheelBlurTex.SetPixels32(pixels);
+            _sharedWheelBlurTex.Apply(true, true);
+
+            Shader litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            _sharedWheelBlurMat = new Material(litShader) { name = "Mat_WheelMotionBlurDisc" };
+            _sharedWheelBlurMat.mainTexture = _sharedWheelBlurTex;
+            if (_sharedWheelBlurMat.HasProperty("_BaseMap")) _sharedWheelBlurMat.SetTexture("_BaseMap", _sharedWheelBlurTex);
+            if (_sharedWheelBlurMat.HasProperty("_BaseColor")) _sharedWheelBlurMat.SetColor("_BaseColor", Color.white);
+            if (_sharedWheelBlurMat.HasProperty("_Metallic")) _sharedWheelBlurMat.SetFloat("_Metallic", 0.48f);
+            if (_sharedWheelBlurMat.HasProperty("_Smoothness")) _sharedWheelBlurMat.SetFloat("_Smoothness", 0.56f);
+
+            _sharedWheelTreadMat = new Material(litShader) { name = "Mat_WheelBlurTread" };
+            Color treadCol = new Color(0.09f, 0.10f, 0.12f, 1f);
+            _sharedWheelTreadMat.color = treadCol;
+            if (_sharedWheelTreadMat.HasProperty("_BaseColor")) _sharedWheelTreadMat.SetColor("_BaseColor", treadCol);
+            if (_sharedWheelTreadMat.HasProperty("_Smoothness")) _sharedWheelTreadMat.SetFloat("_Smoothness", 0.12f);
+
+            _sharedDiscMesh = BuildUnitDiscMesh(18);
+            _sharedTreadMesh = BuildUnitOpenCylinderXMesh(14);
+        }
+
+        private static Mesh BuildUnitDiscMesh(int segments)
+        {
+            Mesh mesh = new Mesh { name = "WheelBlurDisc_18" };
+            Vector3[] verts = new Vector3[segments + 1];
+            Vector3[] norms = new Vector3[segments + 1];
+            Vector2[] uvs = new Vector2[segments + 1];
+            int[] tris = new int[segments * 3];
+
+            verts[0] = Vector3.zero;
+            norms[0] = Vector3.forward;
+            uvs[0] = new Vector2(0.5f, 0.5f);
+
+            for (int i = 0; i < segments; i++)
+            {
+                float a = (i / (float)segments) * Mathf.PI * 2f;
+                float ca = Mathf.Cos(a);
+                float sa = Mathf.Sin(a);
+                verts[i + 1] = new Vector3(ca, sa, 0f);
+                norms[i + 1] = Vector3.forward;
+                uvs[i + 1] = new Vector2(0.5f + ca * 0.5f, 0.5f + sa * 0.5f);
+
+                int next = (i + 1) % segments + 1;
+                // Winding horario em Unity (sistema mao esquerda) -> normal aponta para +Z (face exterior)
+                tris[i * 3] = 0;
+                tris[i * 3 + 1] = i + 1;
+                tris[i * 3 + 2] = next;
+            }
+            mesh.vertices = verts;
+            mesh.normals = norms;
+            mesh.uv = uvs;
+            mesh.triangles = tris;
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh BuildUnitOpenCylinderXMesh(int segments)
+        {
+            Mesh mesh = new Mesh { name = "WheelBlurTread_14" };
+            int vCount = (segments + 1) * 2;
+            Vector3[] verts = new Vector3[vCount];
+            Vector3[] norms = new Vector3[vCount];
+            Vector2[] uvs = new Vector2[vCount];
+            int[] tris = new int[segments * 6];
+
+            for (int i = 0; i <= segments; i++)
+            {
+                float u = i / (float)segments;
+                float a = u * Mathf.PI * 2f;
+                float cy = Mathf.Cos(a);
+                float sz = Mathf.Sin(a);
+                Vector3 n = new Vector3(0f, cy, sz);
+
+                verts[i * 2] = new Vector3(-0.5f, cy, sz);
+                norms[i * 2] = n;
+                uvs[i * 2] = new Vector2(u, 0f);
+
+                verts[i * 2 + 1] = new Vector3(0.5f, cy, sz);
+                norms[i * 2 + 1] = n;
+                uvs[i * 2 + 1] = new Vector2(u, 1f);
+            }
+            for (int i = 0; i < segments; i++)
+            {
+                int i0 = i * 2;
+                int i1 = i0 + 1;
+                int i2 = i0 + 2;
+                int i3 = i0 + 3;
+                int t = i * 6;
+                // Winding horario em Unity (sistema mao esquerda) -> normais exteriores radiais
+                tris[t] = i0;     tris[t + 1] = i2; tris[t + 2] = i1;
+                tris[t + 3] = i2; tris[t + 4] = i3; tris[t + 5] = i1;
+            }
+            mesh.vertices = verts;
+            mesh.normals = norms;
+            mesh.uv = uvs;
+            mesh.triangles = tris;
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private void FixedUpdate()
@@ -395,17 +641,14 @@ namespace AlbumExperimental.Vehicles
                 driverSeatPivot.localRotation = Quaternion.Euler(_pitchRad * Mathf.Rad2Deg * 0.35f, 0f, 0f);
             }
 
-            float wr = Mathf.Max(0.18f, wheelRadius);
             float axleArm = halfLength * 0.62f;
             for (int w = 0; w < 4; w++)
             {
                 bool isFront = w < 2;
                 bool locked = !_airborne && handbrake && !isFront;
-                if (!locked)
-                {
-                    float spinSpeed = (hardLaunch && !_airborne && !isFront) ? (newVLong + 12f) : newVLong;
-                    _wheelSpinDeg[w] = (_wheelSpinDeg[w] + (spinSpeed / wr) * Mathf.Rad2Deg * safeDt) % 360f;
-                }
+                float wr = Mathf.Max(0.18f, _wheelRadii[w] > 0.1f ? _wheelRadii[w] : wheelRadius);
+                float spinSpeed = locked ? 0f : ((hardLaunch && !_airborne && !isFront) ? (newVLong + 12f) : newVLong);
+                float wheelKmh = Mathf.Abs(spinSpeed) * 3.6f;
 
                 float compTarget = _airborne
                     ? -0.095f
@@ -425,9 +668,34 @@ namespace AlbumExperimental.Vehicles
                     pivot.localPosition = new Vector3(wp.x, _wheelBaseY[w] + _wheelComp[w], wp.z);
                 }
 
-                if (wheelSpinMeshes != null && w < wheelSpinMeshes.Length && wheelSpinMeshes[w] != null)
+                // Troca automática LOD aos 10 km/h (< 10 km/h roda 3D fiel <-> >= 10 km/h disco motion-blur leve)
+                bool hasBlur = _wheelBlurPivots[w] != null;
+                bool useBlur = !locked && hasBlur && (_wheelUsingBlur[w] ? wheelKmh >= blurSwitchOffKmh : wheelKmh >= blurSwitchOnKmh);
+                if (hasBlur && _wheelUsingBlur[w] != useBlur)
                 {
-                    wheelSpinMeshes[w].localRotation = Quaternion.Euler(_wheelSpinDeg[w], 0f, 0f);
+                    _wheelUsingBlur[w] = useBlur;
+                    if (wheelSpinMeshes != null && w < wheelSpinMeshes.Length && wheelSpinMeshes[w] != null)
+                    {
+                        wheelSpinMeshes[w].gameObject.SetActive(!useBlur);
+                    }
+                    _wheelBlurPivots[w].gameObject.SetActive(useBlur);
+                }
+
+                if (useBlur)
+                {
+                    float dir = spinSpeed >= 0f ? 1f : -1f;
+                    float optRadSec = dir * Mathf.Clamp((Mathf.Abs(spinSpeed) / wr) * 0.55f, 7f, 19f);
+                    _wheelBlurSpinDeg[w] = (_wheelBlurSpinDeg[w] + optRadSec * Mathf.Rad2Deg * safeDt) % 360f;
+                    _wheelBlurPivots[w].localRotation = Quaternion.Euler(_wheelBlurSpinDeg[w], 0f, 0f);
+                    _wheelSpinDeg[w] = (_wheelSpinDeg[w] + optRadSec * Mathf.Rad2Deg * safeDt) % 360f;
+                }
+                else if (!locked)
+                {
+                    _wheelSpinDeg[w] = (_wheelSpinDeg[w] + (spinSpeed / wr) * Mathf.Rad2Deg * safeDt) % 360f;
+                    if (wheelSpinMeshes != null && w < wheelSpinMeshes.Length && wheelSpinMeshes[w] != null)
+                    {
+                        wheelSpinMeshes[w].localRotation = Quaternion.Euler(_wheelSpinDeg[w], 0f, 0f);
+                    }
                 }
             }
         }

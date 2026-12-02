@@ -70,6 +70,220 @@ window.CarPhysicsFX = (() => {
     }
   };
 
+  // ============================================================================
+  // 1B. LOD LEVE DE RODAS AOS 10 KM/H (3D FIEL < 10 KM/H -> DISCO MOTION-BLUR >= 10 KM/H)
+  //     Partilha 1 única textura 256x256 e 2 geometrias unitárias por TODOS os carros:
+  //     corta centenas de triângulos por roda em andamento e elimina flicker de raios!
+  // ============================================================================
+  const WHEEL_BLUR_ON_MS = 10.0 / 3.6;  // >= 10.0 km/h -> troca para disco leve a rodar
+  const WHEEL_BLUR_OFF_MS = 8.8 / 3.6;  // <  8.8 km/h  -> volta à roda 3D completa (histerese sem piscar)
+  let _wheelBlurShared = null;
+
+  function getWheelBlurResources(THREE) {
+    if (_wheelBlurShared) return _wheelBlurShared;
+
+    const size = 256;
+    const cx = size * 0.5, cy = size * 0.5, R = size * 0.5;
+    const cv = document.createElement("canvas");
+    cv.width = size;
+    cv.height = size;
+    const ctx = cv.getContext("2d");
+
+    // 1. Pneu exterior em borracha escura com ligeiro gradiente de flanco
+    const tireGrad = ctx.createRadialGradient(cx, cy, R * 0.60, cx, cy, R);
+    tireGrad.addColorStop(0.00, "#111318");
+    tireGrad.addColorStop(0.32, "#1c1f27");
+    tireGrad.addColorStop(0.76, "#232730");
+    tireGrad.addColorStop(0.94, "#15181e");
+    tireGrad.addColorStop(1.00, "#0d0f13");
+    ctx.fillStyle = tireGrad;
+    ctx.fillRect(0, 0, size, size);
+
+    // Linhas concêntricas subtis de movimento no flanco do pneu
+    for (let i = 0; i < 10; i++) {
+      const rr = R * (0.67 + i * 0.03);
+      const a0 = i * 0.85;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rr, a0, a0 + Math.PI * 1.15);
+      ctx.strokeStyle = (i % 2 === 0) ? "rgba(255,255,255,0.045)" : "rgba(0,0,0,0.22)";
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    }
+
+    // 2. Fundo interior metálico escuro da jante + ligeiro reflexo do disco de travão
+    const innerGrad = ctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, R * 0.62);
+    innerGrad.addColorStop(0.00, "#262b35");
+    innerGrad.addColorStop(0.45, "#3a404d");
+    innerGrad.addColorStop(0.78, "#1f232c");
+    innerGrad.addColorStop(1.00, "#15181f");
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.62, 0, Math.PI * 2);
+    ctx.fillStyle = innerGrad;
+    ctx.fill();
+
+    // 3. Arrasto radial dos raios da jante (motion blur contínuo com leve variação luminosa para se notar a rotação!)
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.60, 0, Math.PI * 2);
+    ctx.clip();
+
+    const spokeClusters = 6;
+    for (let s = 0; s < spokeClusters; s++) {
+      const baseA = (s * Math.PI * 2) / spokeClusters;
+      const brightBoost = (s % 3 === 0) ? 1.28 : 0.92;
+      for (let step = -7; step <= 7; step++) {
+        const falloff = 1 - Math.abs(step) / 8.0;
+        const alpha = 0.055 * falloff * falloff * brightBoost;
+        const aMid = baseA + step * 0.058;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, R * 0.60, aMid - 0.09, aMid + 0.09);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(224, 231, 242, ${alpha.toFixed(3)})`;
+        ctx.fill();
+      }
+    }
+
+    // Anéis concêntricos de arrasto metálico (efeito clássico de disco de roda a alta rotação)
+    for (let k = 0; k < 22; k++) {
+      const rr = R * (0.19 + (k / 22) * 0.40);
+      const startA = k * 0.72;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rr, startA, startA + Math.PI * 1.45);
+      ctx.strokeStyle = (k % 3 === 0) ? "rgba(236, 241, 248, 0.24)" : "rgba(182, 192, 206, 0.14)";
+      ctx.lineWidth = (k % 4 === 0) ? 2.6 : 1.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, rr, startA + Math.PI * 1.45, startA + Math.PI * 2.0);
+      ctx.strokeStyle = "rgba(18, 22, 28, 0.28)";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 4. Aro metálico exterior brilhante da jante (com ligeiro brilho direcional para rodar bem)
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.615, 0, Math.PI * 2);
+    ctx.strokeStyle = "#cfd6e2";
+    ctx.lineWidth = R * 0.068;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.635, -0.4, 1.3);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+    ctx.lineWidth = R * 0.028;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.575, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(30, 34, 42, 0.65)";
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
+
+    // 5. Cubo central e anel esbatido das porcas
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.18, 0, Math.PI * 2);
+    ctx.fillStyle = "#323742";
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.135, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(216, 224, 236, 0.52)";
+    ctx.lineWidth = R * 0.035;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.085, 0, Math.PI * 2);
+    ctx.fillStyle = "#171a22";
+    ctx.fill();
+
+    const blurTex = new THREE.CanvasTexture(cv);
+    blurTex.anisotropy = 2;
+    blurTex.needsUpdate = true;
+
+    _wheelBlurShared = {
+      discGeo: new THREE.CircleGeometry(1, 18),
+      treadGeo: new THREE.CylinderGeometry(1, 1, 1, 14, 1, true),
+      discMat: new THREE.MeshStandardMaterial({
+        map: blurTex,
+        roughness: 0.42,
+        metalness: 0.48
+      }),
+      treadMat: new THREE.MeshStandardMaterial({
+        color: 0x16181e,
+        roughness: 0.88,
+        metalness: 0.06
+      })
+    };
+    return _wheelBlurShared;
+  }
+
+  function makeBlurWheelLOD(THREE, radius, width) {
+    const res = getWheelBlurResources(THREE);
+    const blurGroup = new THREE.Group();
+    blurGroup.name = "wheel_blur_disc_lod";
+    blurGroup.visible = false;
+
+    const r = clamp(radius || 0.33, 0.20, 0.48);
+    const w = clamp(width || 0.22, 0.15, 0.36);
+
+    // Banda leve do piso do pneu (cilindro aberto de 14 segmentos, sem tampas nem sombra extra)
+    const tread = new THREE.Mesh(res.treadGeo, res.treadMat);
+    tread.rotation.z = Math.PI / 2;
+    tread.scale.set(r, w, r);
+    tread.castShadow = false;
+    blurGroup.add(tread);
+
+    // Dois discos circulares leves com textura de motion-blur radial (face exterior e interior)
+    const halfW = w * 0.5 + 0.002;
+    const discL = new THREE.Mesh(res.discGeo, res.discMat);
+    discL.position.x = halfW;
+    discL.rotation.y = Math.PI / 2;
+    discL.scale.set(r * 0.996, r * 0.996, 1);
+    discL.castShadow = false;
+    blurGroup.add(discL);
+
+    const discR = new THREE.Mesh(res.discGeo, res.discMat);
+    discR.position.x = -halfW;
+    discR.rotation.y = -Math.PI / 2;
+    discR.scale.set(r * 0.996, r * 0.996, 1);
+    discR.castShadow = false;
+    blurGroup.add(discR);
+
+    return blurGroup;
+  }
+
+  // Atualiza rotação e troca automática (<10 km/h roda 3D fiel <-> >=10 km/h disco motion-blur leve)
+  function updateWheelSpinVisual(v, w, wheelLinearMs, locked, dt) {
+    const rig = v.wheelRigs && v.wheelRigs[w];
+    if (!rig) return;
+    if (!v.wheelSpin) v.wheelSpin = [0, 0, 0, 0];
+
+    const wr = rig.radius || v.wheelRadius || 0.33;
+    const absSpd = locked ? 0 : Math.abs(wheelLinearMs || 0);
+    const useBlur = !locked && !!rig.blurGroup && (rig.usingBlur ? (absSpd >= WHEEL_BLUR_OFF_MS) : (absSpd >= WHEEL_BLUR_ON_MS));
+
+    if (rig.blurGroup && rig.usingBlur !== useBlur) {
+      rig.usingBlur = useBlur;
+      rig.spinGroup.visible = !useBlur;
+      rig.blurGroup.visible = useBlur;
+    }
+
+    if (useBlur) {
+      // Velocidade ótica suave no disco de blur (sem efeito estroboscópico / "roda a andar para trás" a 60 FPS!)
+      const dir = (wheelLinearMs || 0) >= 0 ? 1 : -1;
+      const optSpin = dir * clamp((absSpd / wr) * 0.55, 7.0, 19.0);
+      rig.blurSpin = ((rig.blurSpin || 0) + optSpin * dt) % (Math.PI * 2);
+      rig.blurGroup.rotation.x = rig.blurSpin;
+      v.wheelSpin[w] = ((v.wheelSpin[w] || 0) + optSpin * dt) % (Math.PI * 2);
+    } else if (!locked && absSpd > 0.0005) {
+      // Abaixo de 10 km/h: rotação 3D 100% fiel ao deslocamento linear do pneu
+      v.wheelSpin[w] = ((v.wheelSpin[w] || 0) + (wheelLinearMs / wr) * dt) % (Math.PI * 2);
+      rig.spinGroup.rotation.x = v.wheelSpin[w];
+    }
+  }
+
   function makeWheelAssembly(THREE, radius, width) {
     const steerGroup = new THREE.Group();
     const spinGroup = new THREE.Group();
@@ -98,7 +312,11 @@ window.CarPhysicsFX = (() => {
     hub.rotation.z = Math.PI / 2;
     spinGroup.add(hub);
 
-    return { steerGroup, spinGroup, baseY: radius };
+    // Disco leve de motion-blur (>= 10 km/h) irmão do spinGroup sob o mesmo steerGroup
+    const blurGroup = makeBlurWheelLOD(THREE, radius, width);
+    steerGroup.add(blurGroup);
+
+    return { steerGroup, spinGroup, blurGroup, blurSpin: 0, usingBlur: false, baseY: radius };
   }
 
   function buildSculptedCarModel(THREE, kind, paintHex) {
@@ -757,9 +975,14 @@ window.CarPhysicsFX = (() => {
           spinGroup.add(spoke);
         }
 
+        // Disco leve de motion-blur (>= 10 km/h) partilhado -> substitui toda a malha 3D pesada em andamento!
+        const blurGroup = makeBlurWheelLOD(THREE, rad, halfThick * 2);
+        steerGroup.add(blurGroup);
+
         v.bodyHolder.add(steerGroup);
         wheelRigs.push({
-          steerGroup, spinGroup,
+          steerGroup, spinGroup, blurGroup,
+          blurSpin: 0, usingBlur: false,
           baseY: center.y,
           x: center.x, z: center.z,
           front: isFront, left: isLeft,
@@ -1980,14 +2203,12 @@ window.CarPhysicsFX = (() => {
     v.bodyHolder.rotation.x = v.groundPitch + v.pitch;
     v.bodyHolder.position.y = v.heave;
 
-    // Animação real das 4 rodas (viragem nas dianteiras, rotação e curso independente de suspensão / droop no ar!)
-    const wr = v.wheelRadius || 0.33;
+    // Animação real das 4 rodas (viragem nas dianteiras, curso independente de suspensão + LOD <10 km/h 3D fiel / >=10 km/h disco motion-blur!)
     const axleArm = v.halfL ? v.halfL * 0.62 : 1.25;
     for (let w = 0; w < 4; w++) {
       const isFront = w < 2;
       const locked = !v.airborne && hb && !isFront;
-      const spinRate = locked ? 0 : (hardLaunch && !v.airborne && !isFront ? (newVLong + 12) / wr : newVLong / wr);
-      v.wheelSpin[w] = (v.wheelSpin[w] + spinRate * safeDt) % (Math.PI * 2);
+      const wheelLinearMs = locked ? 0 : (hardLaunch && !v.airborne && !isFront ? (newVLong + 12) : newVLong);
 
       const compTarget = v.airborne
         ? -0.095
@@ -2003,7 +2224,7 @@ window.CarPhysicsFX = (() => {
         const rig = v.wheelRigs[w];
         rig.steerGroup.rotation.y = isFront ? delta : 0;
         rig.steerGroup.position.y = rig.baseY + v.wheelComp[w];
-        rig.spinGroup.rotation.x = v.wheelSpin[w];
+        updateWheelSpinVisual(v, w, wheelLinearMs, locked, safeDt);
       }
     }
 
@@ -2065,12 +2286,18 @@ window.CarPhysicsFX = (() => {
       }
     }
 
-    // Rodas a rodar nos carros AI simples sem agente de condução próprio
-    if (v.ai && !v.aiAgent && v.wheelRigs && Math.abs(v.speed) > 0.1) {
-      const wr = v.wheelRadius || 0.33;
-      for (let w = 0; w < 4; w++) {
-        v.wheelSpin[w] = (v.wheelSpin[w] + (v.speed / wr) * dt) % (Math.PI * 2);
-        v.wheelRigs[w].spinGroup.rotation.x = v.wheelSpin[w];
+    // Rodas com LOD automático (<10 km/h 3D fiel / >=10 km/h disco leve) nos carros AI simples e carros parados
+    if (v.wheelRigs) {
+      if (v.ai && !v.aiAgent) {
+        const aiSpd = v.speed || 0;
+        for (let w = 0; w < 4; w++) {
+          updateWheelSpinVisual(v, w, aiSpd, false, dt);
+        }
+      } else if (!v.ai && Math.hypot(v.vx || 0, v.vz || 0) < 0.35) {
+        // Garante regresso imediato à roda 3D nítida se o jogador sair ou imobilizar o carro
+        for (let w = 0; w < 4; w++) {
+          if (v.wheelRigs[w]?.usingBlur) updateWheelSpinVisual(v, w, 0, false, dt);
+        }
       }
     }
   }
@@ -2338,6 +2565,7 @@ window.CarPhysicsFX = (() => {
     initCarDynamicState,
     createWorldFX,
     stepDrivenCar,
+    updateWheelSpinVisual,
     updateCarVisualEffects,
     resolveCarWorldCollisions,
     resolveCarVsCarCollisions,
