@@ -3,3 +3,37 @@ exports/
 *.tmp
 *.blend[0-9]
 __pycache__/
+
+# Unity — pastas de cache/build geradas localmente (NUNCA versionar no GitHub!)
+unity/Library/
+unity/Temp/
+unity/Obj/
+unity/Build/
+unity/Builds/
+unity/Logs/
+unity/MemoryCaptures/
+unity/Recordings/
+unity/UserSettings/
+unity/.vs/
+unity/.vscode/
+unity/.idea/
+unity/*.csproj
+unity/*.sln
+unity/*.userprefs
+unity/*.pidb
+unity/*.booproj
+unity/*.svd
+unity/*.pdb
+unity/*.mdb
+unity/*.opendb
+unity/*.VC.db
+unity/sysinfo.txt
+unity/*.apk
+unity/*.aab
+unity/*.unitypackage
+
+# Espelho local de assets da pasta web/ (regenerado em 1 clique por unity/sincronizar_assets_web.bat)
+unity/Assets/ImportedWebAssets/
+unity/Assets/ImportedWebAssets.meta
+unity/Assets/StreamingAssets/web_sync/
+unity/Assets/StreamingAssets/web_sync.meta
