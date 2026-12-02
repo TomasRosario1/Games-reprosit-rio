@@ -3233,20 +3233,30 @@
 
     function createResilientWebGLRenderer(initialCanvas) {
       let curCanvas = initialCanvas;
+      const replaceCanvas = () => {
+        const fresh = document.createElement("canvas");
+        fresh.id = curCanvas?.id || "game-canvas";
+        fresh.tabIndex = 0;
+        if (curCanvas && curCanvas.parentNode) curCanvas.parentNode.replaceChild(fresh, curCanvas);
+        curCanvas = fresh;
+        return curCanvas;
+      };
       const attempts = [
         () => new THREE.WebGLRenderer({ canvas: curCanvas, antialias: true, powerPreference: "default", failIfMajorPerformanceCaveat: false }),
-        () => new THREE.WebGLRenderer({ canvas: curCanvas, antialias: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: false }),
+        () => new THREE.WebGLRenderer({ canvas: replaceCanvas(), antialias: false, powerPreference: "default", failIfMajorPerformanceCaveat: false }),
         () => {
-          // Substituir o <canvas> caso a primeira tentativa tenha travado o slot de contexto do elemento
-          const fresh = document.createElement("canvas");
-          fresh.id = curCanvas.id || "game-canvas";
-          fresh.tabIndex = 0;
-          if (curCanvas.parentNode) curCanvas.parentNode.replaceChild(fresh, curCanvas);
-          curCanvas = fresh;
-          const glOpts = { antialias: false, alpha: false, depth: true, stencil: false, failIfMajorPerformanceCaveat: false, powerPreference: "low-power" };
-          const gl = curCanvas.getContext("webgl2", glOpts) || curCanvas.getContext("webgl", glOpts) || curCanvas.getContext("experimental-webgl", glOpts);
-          if (!gl) throw new Error("Sem contexto WebGL disponível");
-          return new THREE.WebGLRenderer({ canvas: curCanvas, context: gl, antialias: false });
+          const c = replaceCanvas();
+          const glOpts = { antialias: false, alpha: false, depth: true, stencil: false, failIfMajorPerformanceCaveat: false };
+          const gl = c.getContext("webgl2", glOpts) || c.getContext("webgl", glOpts) || c.getContext("experimental-webgl", glOpts);
+          if (!gl) throw new Error("Sem contexto WebGL (opções reduzidas)");
+          return new THREE.WebGLRenderer({ canvas: c, context: gl, antialias: false });
+        },
+        () => {
+          // Tentativa ultra-permissiva sem quaisquer flags extra (alguns drivers/browsers rejeitam powerPreference/alpha)
+          const c = replaceCanvas();
+          const gl = c.getContext("webgl") || c.getContext("experimental-webgl") || c.getContext("webgl2");
+          if (!gl) throw new Error("Browser devolveu contexto WebGL nulo (aceleração gráfica desligada ou GPU bloqueada)");
+          return new THREE.WebGLRenderer({ canvas: c, context: gl });
         }
       ];
       let lastErr = null;
@@ -3258,7 +3268,14 @@
           lastErr = err;
         }
       }
-      throw lastErr || new Error("WebGL indisponível");
+      const probe = document.createElement("canvas");
+      const hasGL2 = !!probe.getContext("webgl2");
+      const hasGL1 = !!(probe.getContext("webgl") || probe.getContext("experimental-webgl"));
+      const diag = `WebGL2: ${hasGL2 ? "OK" : "Indisponível"} · WebGL1: ${hasGL1 ? "OK" : "Indisponível"}`
+        + (lastErr?.message ? ` · ${lastErr.message}` : "");
+      const outErr = new Error(diag);
+      outErr.diagnostic = diag;
+      throw outErr;
     }
 
     let canvas = document.getElementById("game-canvas");
@@ -3268,10 +3285,12 @@
       canvas = created.canvas;
     } catch (e2) {
       window.LoadingScreen?.finish("Erro WebGL no browser.");
+      const detailMsg = "O teu browser bloqueou o WebGL 3D. Ativa «Usar aceleração gráfica quando disponível» nas Definições → Sistema do browser (Opera/Chrome/Edge) e reinicia o browser."
+        + (e2?.diagnostic ? ` (${e2.diagnostic})` : "");
       if (UIShell.showWebGLError) {
-        UIShell.showWebGLError("O browser não conseguiu abrir o motor 3D WebGL (limite de separadores 3D ou aceleração gráfica desativada).");
+        UIShell.showWebGLError(detailMsg);
       } else {
-        UIShell.setLoading("Erro WebGL no browser — fecha outros separadores 3D e recarrega (F5).");
+        UIShell.setLoading(detailMsg);
       }
       console.error("WebGL init falhou:", e2);
       return;

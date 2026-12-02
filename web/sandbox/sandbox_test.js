@@ -2177,12 +2177,16 @@
         fresh.tabIndex = 0;
         if (canvas && canvas.parentNode) canvas.parentNode.replaceChild(fresh, canvas);
         canvas = fresh;
-        const glOpts = { antialias: false, alpha: false, depth: true, stencil: false, failIfMajorPerformanceCaveat: false, powerPreference: "low-power" };
-        const gl = canvas.getContext("webgl2", glOpts) || canvas.getContext("webgl", glOpts) || canvas.getContext("experimental-webgl", glOpts);
+        const glOpts = { antialias: false, alpha: false, depth: true, stencil: false, failIfMajorPerformanceCaveat: false };
+        const gl = canvas.getContext("webgl2", glOpts)
+          || canvas.getContext("webgl", glOpts)
+          || canvas.getContext("experimental-webgl", glOpts)
+          || canvas.getContext("webgl")
+          || canvas.getContext("experimental-webgl");
         if (!gl) {
           window.LoadingScreen?.finish("Erro WebGL no browser.");
           const el = document.getElementById("sb-loading");
-          if (el) { el.textContent = "WebGL indisponível — fecha outros separadores 3D e recarrega (F5)."; el.classList.remove("hidden"); }
+          if (el) { el.textContent = "WebGL bloqueado no browser — ativa «Aceleração Gráfica» em Definições → Sistema e reinicia o browser."; el.classList.remove("hidden"); }
           console.error("Sandbox WebGL init falhou:", e2);
           return;
         }

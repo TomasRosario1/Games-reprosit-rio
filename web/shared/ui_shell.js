@@ -381,9 +381,14 @@ window.UIShell = (() => {
       <div id="loading-badge">A carregar modelos 3D reais (.glb) e Pink Street...</div>
       <div id="webgl-error-panel" role="alert">
         <div class="webgl-error-card">
-          <h3>Motor 3D (WebGL) indisponível neste separador</h3>
-          <p id="webgl-error-msg">O browser atingiu o limite de separadores 3D ou está com a aceleração gráfica desligada.</p>
-          <p style="font-size:12px; color:rgba(255,255,255,0.68);">Fecha outros separadores 3D (ex.: Sítio de Testes / LiDAR) e carrega em <strong>Tentar Novamente</strong>.</p>
+          <h3>Motor 3D (WebGL) desativado ou ocupado no browser</h3>
+          <p id="webgl-error-msg">O teu browser bloqueou o motor 3D WebGL (aceleração gráfica desligada ou limite de separadores 3D).</p>
+          <p style="font-size:12px; color:rgba(255,255,255,0.74); line-height:1.5;">
+            <strong>Como resolver em 10 segundos (Opera / Chrome / Edge):</strong><br>
+            1. Abre <strong>Definições → Sistema</strong> (<code>opera://settings/system</code> ou <code>chrome://settings/system</code>)<br>
+            2. Ativa <strong>«Usar aceleração gráfica quando disponível»</strong> e reinicia o browser.<br>
+            3. Fecha separadores 3D extra (Sítio de Testes / LiDAR) e carrega em <strong>Tentar Novamente</strong>.
+          </p>
           <div class="webgl-error-actions">
             <button class="ui-btn primary" onclick="window.location.reload()">Tentar Novamente</button>
             <a class="ui-btn" href="../index.html?menu=1" style="text-decoration:none;">Voltar ao Menu</a>
