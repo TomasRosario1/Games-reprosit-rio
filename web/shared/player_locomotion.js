@@ -1132,13 +1132,13 @@ window.PlayerLocomotion = (() => {
     if (b.forearmL) mulFn(b.forearmL.node, -(elbowCar * Math.max(grabL * 0.55, s)), 0, 0, apiObj);
     if (b.forearmR) mulFn(b.forearmR.node, -(elbowCar * Math.max(grabR * 0.55, s)), 0, 0, apiObj);
 
-    // Pernas dobradas sob o tablier
+    // Pernas bem recolhidas sob o tablier (nunca passam abaixo do chassis de carros baixos!)
     const swingL = side < 0 ? m.legSwing : 0;
     const swingR = side > 0 ? m.legSwing : 0;
-    const thighL = 1.40 * s + swingL * 0.46 + swingR * 0.20;
-    const thighR = 1.40 * s + swingR * 0.46 + swingL * 0.20;
-    const shinL = 1.36 * s;
-    const shinR = 1.32 * s;
+    const thighL = 1.62 * s + swingL * 0.42 + swingR * 0.18;
+    const thighR = 1.62 * s + swingR * 0.42 + swingL * 0.18;
+    const shinL = 1.56 * s;
+    const shinR = 1.52 * s;
     if (b.thighL) mulFn(b.thighL.node, -thighL * fs, 0, 0.08 * s, apiObj);
     if (b.thighR) mulFn(b.thighR.node, -thighR * fs, 0, -0.08 * s, apiObj);
     if (b.shinL) mulFn(b.shinL.node, shinL * fs, 0, 0, apiObj);

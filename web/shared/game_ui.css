@@ -778,7 +778,7 @@ kbd.keycap {
 
 #npc-chatter {
   position: absolute;
-  bottom: 36px;
+  bottom: 86px;
   left: 50%;
   transform: translateX(-50%) scaleX(0.90);
   max-width: 84%;
