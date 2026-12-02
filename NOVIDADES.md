@@ -5,6 +5,20 @@
 
 ---
 
+## 🗓️ 2 de Dezembro de 2026 — Edição Unity 6 LTS Paralela (`unity/`) + Lista Enxuta de 6 Vídeos de Animação
+
+### 🎮 O que mudou dentro do jogo
+- **Nova Edição Unity em Paralelo com a Edição Web (`unity/`):** O jogo passa a existir oficialmente em **duas versões mantidas em simultâneo** — a **Edição Web (`web/`)** jogável instantaneamente no browser 24/7 e a nova **Edição Unity 6 LTS (URP)** em [unity/](unity/README.md), preparada para o sistema **Humanoid Animator** (animações prontas da Unity Asset Store / Mixamo + os teus 6 vídeos gravados), iluminação URP e executável Desktop.
+- **Paridade Completa de Base na Unity:** Os scripts C# em `unity/Assets/Scripts/` já espelham a zona **100% Pink Street**, o **HUD compacto de `128px`** em `4:3` (adaptado a telemóvel e com FPS opcional), os **candeeiros com halo radial + difração nas pestanas**, os **6 grupos urbanos de NPCs com falas PT-PT e reações diferenciadas**, a **música sob pedido** e as **3 missões da Pink Street**.
+- **Lista Enxuta de Gravações (`6` vídeos · ~45 s):** [docs/LISTA_GRAVACOES_ANIMACAO.md](docs/LISTA_GRAVACOES_ANIMACAO.md) simplificada para apenas os 6 vídeos de assinatura (*Nero Dancho*, Piano, Palco Elecuente, Dança de Pista, Conversa de Cutscenes e Reações Chunga/Beto), deixando a locomoção, condução e combate base para Unity/Mixamo.
+
+### 💻 O que mudou no código e nas ferramentas
+- **Projeto Unity 6 LTS + `glTFast` ([unity/](unity/)):** Criados `Packages/manifest.json` (URP + `com.unity.cloud.gltfast` + Input System + Timeline), `ProjectSettings/` (Force Text para Git sem conflitos entre os 2 PCs), scripts C# modulares (`Core`, `World`, `Lighting`, `Player`, `NPC`, `UI`, `Audio`, `Missions`) e gerador de cena em 2 cliques (`Editor/AlbumExperimentalSetup.cs`).
+- **Fonte Única de Assets & `.gitignore` Blindado:** Adicionado espelhamento local instantâneo [unity/sincronizar_assets_web.bat](unity/sincronizar_assets_web.bat) (`web/assets/` + `web/musicas/` → `unity/Assets/ImportedWebAssets/` + `StreamingAssets/web_sync/`) e `.gitignore` atualizado para nunca enviar pastas pesadas da Unity (`Library/`, `Temp/`, `Builds/`) para o GitHub.
+- **Regra Permanente Dual-Edition em [AGENTS.md](AGENTS.md):** Qualquer atualização futura no jogo ou no código mantém `web/` e `unity/` atualizadas em conjunto.
+
+---
+
 ## 🗓️ 1 de Dezembro de 2026 — Visão Definitiva 100% Pink Street / Cais do Sodré, 20 Modelos Humanos Reais, Máximo Detalhe Urbano e Documentação Unificada
 
 ### 🎮 O que mudou dentro do jogo

@@ -1,17 +1,19 @@
 # Álbum Experimental — Bíblia Criativa, Artística e Técnica
-### Banda «Ódio Puro no Meu Peito» · 100% Pink Street / Cais do Sodré, Lisboa · Edição Web 3D (Three.js · Sandbox 3D · LiDAR HD)
+### Banda «Ódio Puro no Meu Peito» · 100% Pink Street / Cais do Sodré, Lisboa · Edição Web 3D (`web/`) & Edição Unity 6 LTS (`unity/`)
 
-| [🆕 Últimas Alterações](#ultimas-alteracoes) | [📜 Diário Completo (`NOVIDADES.md`)](NOVIDADES.md) | [🎮 Jogar Online 24/7](https://tomasrosario1.github.io/Games-reprosit-rio/) | [🛰️ Mapa LiDAR HD](https://tomasrosario1.github.io/Games-reprosit-rio/web/mapa-lidar/) | [📖 Bíblia do Projeto](#1-identidade-visão-criativa-e-filosofia-de-produção) |
-| :---: | :---: | :---: | :---: | :---: |
+| [🆕 Últimas Alterações](#ultimas-alteracoes) | [📜 Diário (`NOVIDADES.md`)](NOVIDADES.md) | [🎮 Jogar Online 24/7](https://tomasrosario1.github.io/Games-reprosit-rio/) | [🧩 Edição Unity (`unity/`)](unity/README.md) | [🛰️ Mapa LiDAR HD](https://tomasrosario1.github.io/Games-reprosit-rio/web/mapa-lidar/) | [📖 Bíblia](#1-identidade-visão-criativa-e-filosofia-de-produção) |
+| :---: | :---: | :---: | :---: | :---: | :---: |
 
 ---
 
 <a id="ultimas-alteracoes"></a>
 ## 🆕 Últimas Alterações — O Que Mudou no Jogo e no Código
 
-> **Resumo da fase atual (1 de Dezembro de 2026):** **Visão Definitiva 100% Pink Street / Cais do Sodré!** Todo o jogo, toda a história, todas as missões, todas as personagens, todos os bares e todos os veículos acontecem **exclusivamente na zona da Pink Street (Rua Nova do Carvalho) e Cais do Sodré, Lisboa**, com máximo detalhe nas ruas, na arquitetura lisboeta e nos **20 modelos humanos lisboetas 3D reais (`person_00..19.glb`)**.
+> **Resumo da fase atual (2 de Dezembro de 2026):** **Duas Edições Oficiais em Paralelo (`web/` + `unity/`) · 100% Pink Street / Cais do Sodré!** A Edição Web continua jogável 24/7 no browser (com física automóvel avançada, parque de estacionamento e IA completa de condutores), e arrancou em simultâneo a **Edição Unity 6 LTS (URP + `glTFast`)** em [unity/](unity/README.md) com partilha direta dos mesmos modelos `.glb`, texturas PBR, mapa OSM e músicas, preparada para o sistema **Humanoid Animator** e para os **6 vídeos essenciais de gravação** ([docs/LISTA_GRAVACOES_ANIMACAO.md](docs/LISTA_GRAVACOES_ANIMACAO.md)).
 
 ### 🎮 O que aconteceu dentro do jogo
+- **Nova Edição Unity 6 LTS em Paralelo com a Edição Web ([unity/](unity/README.md)):** Projeto Unity pronto a abrir nos 2 PCs com paridade base da **Pink Street**, **HUD compacto `128px`** (`4:3` no PC / ecrã inteiro em telemóvel / FPS opcional `F3`), **candeeiros com halo radial + difração nas pestanas**, **6 grupos urbanos de NPCs** (com reações e falas PT-PT próprias), **música sob pedido**, **3 missões da Pink Street** e **Humanoid Animator** pronto para animações Unity/Mixamo + os 6 vídeos gravados.
+- **Lista Enxuta de Gravações (`6` vídeos · ~45 s):** [docs/LISTA_GRAVACOES_ANIMACAO.md](docs/LISTA_GRAVACOES_ANIMACAO.md) simplificada para apenas os 6 movimentos de identidade (*Nero Dancho*, Piano, Palco Elecuente, Dança de Pista, Conversa de Cutscenes e Reações Chunga/Beto).
 - **Mapa 100% Dedicado à Pink Street & Cais do Sodré:** O jogo concentra-se integralmente na zona real da **Pink Street** (Rua Nova do Carvalho, Rua do Alecrim, Rua de São Paulo, Travessa do Corpo Santo, Praça do Duque da Terceira, Avenida 24 de Julho e frente ribeirinha do Rio Tejo com o Cacilheiro e o horizonte da Ponte 25 de Abril + Cristo Rei).
 - **Todos os Espaços e Missões da História na Pink Street:**
   - **Prédio da Pink Street (`1.º Direito` T7, arranque de Nero Dancho):** Átrio em mármore, elevador central (`E`), escada em caracol de 26 degraus, sala com tapete persa, sofá verde, mesa de vidro, louceiro, candeeiro carmim, bandeira *Ódio Puro*, cortinas, janela panorâmica sobre a rua, **Piano Vertical (`E` — 5 pistas)**, cozinha com ventoinha rotativa, WC em azulejo azul e 7 quartos com regra estrita de escuridão.
@@ -29,6 +31,7 @@
 - **Capa Pintada Semi-Realista, Editor Visual de Menus (`F9`), Stencil Cinzento Escuro (`3 s`), Luzes com Difração nas Pestanas & HUD Compacto (`128px`):** Protagonista único **Nero Dancho**, ecrã de carregamento em cartão cinzento escuro com spray branco *«Ódio Puro no Meu Peito»* (**3 segundos** após retirar o cartão), candeeiros com **halo radial progressivo + encandeamento horizontal por difração palpebral** (`light_glare.js`), ambiente dinâmico por **local e hora** (`filters_20.js`), **6 grupos urbanos de NPCs** com comportamento e falas próprias (`npc_variants.js` + `frases_feitas.js`), HUD compacto de `128px` com punho transparente e FPS opcional, música sob pedido e **Visualizador 3D LiDAR HD da Pink Street** ([web/mapa-lidar/](web/mapa-lidar/index.html)).
 
 ### 💻 O que aconteceu no código e nas ferramentas
+- **Edição Unity 6 LTS + Fonte Única de Assets ([unity/](unity/README.md) + [unity/sincronizar_assets_web.bat](unity/sincronizar_assets_web.bat)):** Estrutura Unity completa (`Packages/manifest.json` com URP + `glTFast`, `ProjectSettings/` em Force Text, `.gitignore` blindado contra `Library/`/`Temp/`, scripts C# em `unity/Assets/Scripts/` e menu `Álbum Experimental` no Unity Editor para sincronizar assets de `web/` e gerar a cena Pink Street em 2 cliques) + regra permanente de atualização simultânea em [AGENTS.md](AGENTS.md).
 - **Motor Principal Exclusivo Pink Street ([web/versao-a/game_a.js](web/versao-a/game_a.js) + [web/versao-a/pink_street_details.js](web/versao-a/pink_street_details.js)):** Mapa centrado em `(0, 0)` a partir dos dados OSM reais da Pink Street ([web/assets/maps/pink_street_osm.json](web/assets/maps/pink_street_osm.json)), carregamento progressivo dos 20 `.glb` humanos com `SkeletonUtils.clone` e transições `fadeIn/fadeOut` nas 11 animações, patrulha diagonal por waypoints na curva da rua rosa, grelha espacial de colisões (`colliderGrid`) e setores fundidos com *distance culling*.
 - **Luzes com Difração Palpebral, Atmosfera Dinâmica & Personalidade dos 6 Grupos ([web/shared/](web/shared/)):** Novo módulo [light_glare.js](web/shared/light_glare.js) (halo circular que se dissolve do centro para as pontas + traços horizontais de difração nas pestanas quando a câmara olha para a luz), filtro dinâmico por local/hora em [filters_20.js](web/shared/filters_20.js), perfis e diálogos PT-PT dos 6 grupos urbanos em [npc_variants.js](web/shared/npc_variants.js) e [frases_feitas.js](web/shared/frases_feitas.js), e pausa pós-stencil ajustada para **3 segundos** em [loading_screen.js](web/shared/loading_screen.js).
 - **Regra Anti-Sobreposição ([web/shared/surface_layers.js](web/shared/surface_layers.js)):** Hierarquia vertical rigorosa, zonas reservadas para os 6 edifícios heróis + vias e garantia de winding CCW `+Y` nas malhas planas OSM (`pinkTris` e `asphaltTris`).
@@ -40,15 +43,22 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **01/12/2026 19:02** (branch `main`)_
+_Atualizado em: **02/12/2026 15:14** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
-| 01/12 18:59 | `86c1ba9` | Jogo + Código | Acabamento visual final 100% Pink Street (`pink_street_details.js?v=2`, `game_a.js?v=41`) — 0 erros, 6 melhorias visuais validadas no browser |
-| 01/12 18:49 | `3d82e9f` | Jogo + Código | Reconstrução total 100% Pink Street / Cais do Sodré com 20 personagens lisboetas reais (`person_00..19.glb`) e documentação unificada |
-| 01/12 18:34 | `2ef2d16` | Jogo + Código | Módulo de arquitetura 3D, bares, esplanadas e frente ribeirinha da Pink Street (`web/versao-a/pink_street_details.js`) |
-| 01/12 18:29 | `6dabed4` | Jogo + Código | Atualização de todos os módulos partilhados (`missions_data.js`, `ui_shell.js`, `audio_engine.js`, `ai_editor_core.js`) para Pink Street |
-| 01/12 18:24 | `f20eeea` | Jogo + Código | Novo dataset OSM centrado na Pink Street (`web/assets/maps/pink_street_osm.json` — 98 edifícios, pavimento rosa e bares reais) |
+| 02/12 15:11 | `20d22e7` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 15:11) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Lighting/StreetLampGlare.cs, unity/Assets/Scripts/NPC/UrbanDialogueBank.cs (+3)` |
+| 02/12 15:06 | `d76ecce` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 15:06) — `.gitignore, unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Lighting/StreetLampGlare.cs (+4)` |
+| 02/12 14:40 | `e54e3e8` | Código / Docs | Simplificar lista de gravacoes para apenas os 6 videos essenciais de identidade (restante pronto via Unity/Mixamo) |
+| 02/12 13:14 | `ba57eb8` | Código / Docs | Pecas destacadas em colisao passam a ser pecas reais da propria malha 3D de cada carro |
+| 02/12 13:09 | `4676969` | Código / Docs | Sync automatico (DESKTOP-PD7LLOA - 2026-12-02 13:09) — `web/shared/car_physics_fx.js` |
+| 02/12 13:04 | `8405026` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-02 13:04) — `web/sandbox/index.html, web/shared/car_physics_fx.js, web/versao-a/index.html` |
+| 02/12 12:15 | `e529abb` | Jogo / Visual | Parque de Estacionamento Cais do Sodre e IA completa de condutores NPC (passeio, estacionamento e peoes) |
+| 02/12 12:14 | `7adf8fc` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-02 12:14) — `web/sandbox/index.html, web/shared/game_ui.css, web/shared/player_locomotion.js (+1)` |
+| 02/12 12:09 | `5f0f57d` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-02 12:09) — `NOVIDADES.md, README.md, docs/GDD.md (+4)` |
+| 02/12 12:04 | `22acd79` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-02 12:04) — `web/shared/ai_editor_core.js, web/shared/car_physics_fx.js, web/shared/missions_data.js (+3)` |
+| 02/12 00:14 | `e029709` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-02 00:14) — `web/sandbox/index.html, web/sandbox/sandbox_test.js, web/shared/car_physics_fx.js (+1)` |
+| 01/12 23:49 | `28a1104` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 23:49) — `NOVIDADES.md, README.md, Ter como referencia (+11)` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
