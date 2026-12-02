@@ -60,6 +60,7 @@ namespace AlbumExperimental.Vehicles
         private void Awake()
         {
             _prevGroundY = transform.position.y;
+            AutoSetupWheelRigs();
             _wheelBaseY = new float[4];
             for (int i = 0; i < 4; i++)
             {
@@ -67,6 +68,86 @@ namespace AlbumExperimental.Vehicles
                 {
                     _wheelBaseY[i] = wheelSteerPivots[i].localPosition.y;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Deteta automaticamente malhas de rodas nos 4 cantos (FL, FR, RL, RR) e cria
+        /// pivots centrados de direcao (SteerPivot) e rotacao (SpinPivot) para que TODAS
+        /// as 4 rodas rolem e as 2 dianteiras virem para a esquerda e direita!
+        /// </summary>
+        [ContextMenu("Auto-Detetar & Rigar 4 Rodas (Rolar + Virar)")]
+        public void AutoSetupWheelRigs()
+        {
+            if (wheelSteerPivots != null && wheelSteerPivots.Length == 4
+                && wheelSpinMeshes != null && wheelSpinMeshes.Length == 4
+                && wheelSteerPivots[0] != null && wheelSteerPivots[1] != null
+                && wheelSteerPivots[2] != null && wheelSteerPivots[3] != null)
+            {
+                return;
+            }
+
+            wheelSteerPivots = new Transform[4];
+            wheelSpinMeshes = new Transform[4];
+
+            MeshRenderer[] renderers = GetComponentsInChildren<MeshRenderer>(true);
+            var buckets = new System.Collections.Generic.List<MeshRenderer>[4];
+            for (int q = 0; q < 4; q++) buckets[q] = new System.Collections.Generic.List<MeshRenderer>();
+
+            Bounds carBounds = new Bounds(transform.position, Vector3.zero);
+            bool hasBounds = false;
+            foreach (MeshRenderer mr in renderers)
+            {
+                if (!hasBounds) { carBounds = mr.bounds; hasBounds = true; }
+                else carBounds.Encapsulate(mr.bounds);
+            }
+            if (!hasBounds) return;
+
+            Vector3 carSize = carBounds.size;
+            foreach (MeshRenderer mr in renderers)
+            {
+                string nm = mr.name.ToLowerInvariant();
+                if (nm.Contains("glass") || nm.Contains("window") || nm.Contains("door") || nm.Contains("porta")) continue;
+                Bounds mb = mr.bounds;
+                Vector3 lc = transform.InverseTransformPoint(mb.center);
+                bool nameHint = nm.Contains("wheel") || nm.Contains("tire") || nm.Contains("roda") || nm.Contains("pneu");
+                bool geoHint = mb.size.y <= carSize.y * 0.56f && mb.size.z <= carSize.z * 0.34f
+                    && mb.min.y <= carBounds.min.y + carSize.y * 0.25f
+                    && Mathf.Abs(lc.x) >= carSize.x * 0.26f && Mathf.Abs(lc.z) >= carSize.z * 0.16f;
+                if (nameHint || geoHint)
+                {
+                    // Em Unity (+X = direita, -X = esquerda, +Z = frente): 0=FL, 1=FR, 2=RL, 3=RR
+                    int q = (lc.z >= 0f ? 0 : 2) + (lc.x <= 0f ? 0 : 1);
+                    buckets[q].Add(mr);
+                }
+            }
+
+            Transform parentRoot = bodyVisual != null ? bodyVisual : transform;
+            string[] names = { "Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR" };
+            for (int q = 0; q < 4; q++)
+            {
+                if (buckets[q].Count == 0) continue;
+                Bounds qb = buckets[q][0].bounds;
+                for (int i = 1; i < buckets[q].Count; i++) qb.Encapsulate(buckets[q][i].bounds);
+
+                GameObject steerGo = new GameObject(names[q] + "_Steer");
+                steerGo.transform.SetParent(parentRoot, false);
+                steerGo.transform.position = qb.center;
+                steerGo.transform.rotation = transform.rotation;
+
+                GameObject spinGo = new GameObject(names[q] + "_Spin");
+                spinGo.transform.SetParent(steerGo.transform, false);
+                spinGo.transform.localPosition = Vector3.zero;
+                spinGo.transform.localRotation = Quaternion.identity;
+
+                foreach (MeshRenderer mr in buckets[q])
+                {
+                    mr.transform.SetParent(spinGo.transform, true);
+                }
+
+                wheelSteerPivots[q] = steerGo.transform;
+                wheelSpinMeshes[q] = spinGo.transform;
+                wheelRadius = Mathf.Clamp(Mathf.Max(qb.size.y, qb.size.z) * 0.5f, 0.24f, 0.44f);
             }
         }
 

@@ -43,10 +43,12 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **02/12/2026 18:35** (branch `main`)_
+_Atualizado em: **02/12/2026 18:45** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 02/12 18:36 | `8450973` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:36) — `unity/ProjectSettings/ShaderGraphSettings.asset` |
+| 02/12 18:35 | `1973e36` | Jogo + Código | Direcao automovel agil, carro plano sem inclinacao lateral e drift so com travao de mao ou arranque rapido |
 | 02/12 18:31 | `cb7a790` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:31) — `unity/Assets/Scenes.meta, unity/ProjectSettings/GraphicsSettings.asset, unity/ProjectSettings/SceneTemplateSettings.json` |
 | 02/12 18:29 | `abd7f96` | Jogo / Visual | Gerar cena PinkStreet_Main na Unity 6 e corrigir RGBA dos car.gltf para glTFast |
 | 02/12 18:21 | `ced5556` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:21) — `unity/Assets/DefaultVolumeProfile.asset, unity/Assets/DefaultVolumeProfile.asset.meta, unity/Assets/UniversalRenderPipelineGlobalSettings.asset (+1)` |
@@ -57,8 +59,6 @@ _Atualizado em: **02/12/2026 18:35** (branch `main`)_
 | 02/12 17:05 | `7262497` | Código / Docs | Ligar Unity CLI e com.unity.pipeline 1.0.1 no projeto Unity 6000.6.11f1 |
 | 02/12 16:56 | `d178a92` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 16:56) — `unity/ProjectSettings/ProjectVersion.txt` |
 | 02/12 16:35 | `6dd3e13` | Jogo + Código | Reforcar fallback WebGL sem powerPreference e diagnostico GPU no painel de erro |
-| 02/12 16:31 | `b1ff7dc` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 16:31) — `NOVIDADES.md, README.md, docs/LISTA_GRAVACOES_ANIMACAO.md (+10)` |
-| 02/12 16:10 | `4d50036` | Código / Docs | Corrigir direcao automovel presa, roll centrifugo e suspensao real (Web e Unity) |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

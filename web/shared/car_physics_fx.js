@@ -455,6 +455,352 @@ window.CarPhysicsFX = (() => {
   }
 
   // ============================================================================
+  // 2A. EXTRAÇÃO E RIGGING AUTOMÁTICO DAS 4 RODAS EM MODELOS .GLB / .GLTF
+  //     Separa pneus + jantes reais (FL, FR, RL, RR) para pivots centrados no
+  //     eixo exato de cada roda -> todas as 4 rodas rolam e as 2 dianteiras viram!
+  // ============================================================================
+  function rigWheelsForModelCar(THREE, v, vBox, vSize) {
+    if (!v.modelRoot || !v.bodyHolder) return;
+    if (v.wheelRigs && v.wheelRigs.length === 4) return;
+
+    const savedPos = v.group.position.clone();
+    const savedRot = v.group.rotation.clone();
+    v.group.position.set(0, 0, 0);
+    v.group.rotation.set(0, 0, 0);
+    v.group.updateMatrixWorld(true);
+
+    const minX = vBox.min.x, maxX = vBox.max.x;
+    const minY = vBox.min.y, maxY = vBox.max.y;
+    const minZ = vBox.min.z, maxZ = vBox.max.z;
+    const sx = vSize.x || 1.8, sy = vSize.y || 1.4, sz = vSize.z || 4.2;
+
+    const meshes = [];
+    v.modelRoot.traverse(ch => {
+      if (ch.isMesh && ch.visible && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.position) {
+        meshes.push(ch);
+      }
+    });
+
+    const getMeta = (mesh) => {
+      const matObj = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+      const matName = (matObj?.name || "").toLowerCase();
+      let anc = (mesh.name || "").toLowerCase();
+      let p = mesh.parent;
+      while (p && p !== v.bodyHolder) { anc += " " + (p.name || "").toLowerCase(); p = p.parent; }
+      const isDoor = anc.includes("porta") || anc.includes("door");
+      const isGlass = matName.includes("glass") || matName.includes("window") || matName.includes("vidro")
+        || (matObj?.transparent && matObj?.opacity < 0.72);
+      const isLight = matName.includes("farol") || matName.includes("light") || matName.includes("orange")
+        || matName.includes("lamp") || matName.includes("red");
+      const isBodyPaint = matName === "body" || matName === "base" || matName.includes("paint") || matName === "materiais";
+      const isPureTire = matName === "tires" || matName === "tire" || matName.includes("pneu") || anc.includes("wheel") || anc.includes("roda");
+      return { matObj, matName, anc, isDoor, isGlass, isLight, isBodyPaint, isPureTire };
+    };
+
+    // Estruturas dos 4 quadrantes: 0=FL (+X,+Z), 1=FR (-X,+Z), 2=RL (+X,-Z), 3=RR (-X,-Z)
+    const wheelBuckets = [0, 1, 2, 3].map(() => ({
+      subMeshes: new Map(),
+      bbox: new THREE.Box3(),
+      triCount: 0
+    }));
+
+    const va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3();
+    const na = new THREE.Vector3();
+    const normMat = new THREE.Matrix3();
+
+    const addTriToWheel = (q, matObj, posAttr, normAttr, uvAttr, i0, i1, i2, mW, nMat) => {
+      const bk = wheelBuckets[q];
+      let sub = bk.subMeshes.get(matObj);
+      if (!sub) { sub = { pos: [], norm: [], uv: [] }; bk.subMeshes.set(matObj, sub); }
+      const hasNorm = !!normAttr;
+      const hasUv = !!uvAttr;
+      [i0, i1, i2].forEach(idx => {
+        va.fromBufferAttribute(posAttr, idx).applyMatrix4(mW);
+        sub.pos.push(va.x, va.y, va.z);
+        bk.bbox.expandByPoint(va);
+        if (hasNorm) {
+          na.fromBufferAttribute(normAttr, idx).applyMatrix3(nMat).normalize();
+          sub.norm.push(na.x, na.y, na.z);
+        }
+        if (hasUv) sub.uv.push(uvAttr.getX(idx), uvAttr.getY(idx));
+      });
+      bk.triCount++;
+    };
+
+    // PASSO 1: Detetar sub-malhas individuais de rodas/jantes nos 4 cantos (ex.: car_blender.glb!)
+    const standaloneByQ = [[], [], [], []];
+    const standaloneSet = new Set();
+    for (const mesh of meshes) {
+      const meta = getMeta(mesh);
+      if (meta.isDoor || meta.isGlass || meta.isLight || meta.isBodyPaint) continue;
+      const mb = new THREE.Box3().setFromObject(mesh);
+      const ms = mb.getSize(new THREE.Vector3());
+      const mc = mb.getCenter(new THREE.Vector3());
+      if (ms.x <= sx * 0.36 && ms.y <= sy * 0.56 && ms.z <= sz * 0.32
+        && ms.y >= sy * 0.12 && ms.z >= sz * 0.06
+        && mb.min.y <= minY + sy * 0.25 && mc.y <= minY + sy * 0.42
+        && Math.abs(mc.x) >= sx * 0.28 && Math.abs(mc.z) >= sz * 0.16 && Math.abs(mc.z) <= sz * 0.45) {
+        const q = (mc.z >= 0 ? 0 : 2) + (mc.x >= 0 ? 0 : 1);
+        standaloneByQ[q].push({ mesh, meta });
+        standaloneSet.add(mesh);
+      }
+    }
+
+    const all4Standalone = standaloneByQ.every(arr => arr.length > 0);
+    if (all4Standalone) {
+      for (let q = 0; q < 4; q++) {
+        for (const item of standaloneByQ[q]) {
+          const geo = item.mesh.geometry;
+          const posAttr = geo.attributes.position;
+          const normAttr = geo.attributes.normal;
+          const uvAttr = geo.attributes.uv;
+          const indexAttr = geo.index;
+          const triCount = indexAttr ? Math.floor(indexAttr.count / 3) : Math.floor(posAttr.count / 3);
+          const mW = item.mesh.matrixWorld;
+          normMat.getNormalMatrix(mW);
+          for (let t = 0; t < triCount; t++) {
+            const i0 = indexAttr ? indexAttr.getX(t * 3)     : t * 3;
+            const i1 = indexAttr ? indexAttr.getX(t * 3 + 1) : t * 3 + 1;
+            const i2 = indexAttr ? indexAttr.getX(t * 3 + 2) : t * 3 + 2;
+            addTriToWheel(q, item.meta.matObj, posAttr, normAttr, uvAttr, i0, i1, i2, mW, normMat);
+          }
+          item.mesh.visible = false;
+        }
+      }
+    } else {
+      // PASSO 2: Modelos com malhas fundidas (car.gltf, car_hatchback.gltf, monza_sle_84_low_poly.glb)
+      // 2.1 Encontrar o centro (cx, cy, cz) e raio exato de cada uma das 4 rodas pelo contacto no solo / pneus!
+      const pureBoxes = [0, 1, 2, 3].map(() => new THREE.Box3());
+      const groundBoxes = [0, 1, 2, 3].map(() => new THREE.Box3());
+
+      for (const mesh of meshes) {
+        const meta = getMeta(mesh);
+        if (meta.isDoor || meta.isGlass || meta.isLight || meta.isBodyPaint) continue;
+        const posAttr = mesh.geometry.attributes.position;
+        const mW = mesh.matrixWorld;
+        for (let i = 0; i < posAttr.count; i++) {
+          va.fromBufferAttribute(posAttr, i).applyMatrix4(mW);
+          if (meta.isPureTire) {
+            const q = (va.z >= 0 ? 0 : 2) + (va.x >= 0 ? 0 : 1);
+            pureBoxes[q].expandByPoint(va);
+          } else if (va.y <= minY + sy * 0.16 && Math.abs(va.x) >= sx * 0.26
+            && Math.abs(va.z) >= sz * 0.15 && Math.abs(va.z) <= sz * 0.44) {
+            const q = (va.z >= 0 ? 0 : 2) + (va.x >= 0 ? 0 : 1);
+            groundBoxes[q].expandByPoint(va);
+          }
+        }
+      }
+
+      const qCenters = [];
+      const qRadii = [];
+      const qHalfW = [];
+      for (let q = 0; q < 4; q++) {
+        const isFront = q < 2;
+        const isLeft = (q % 2 === 0);
+        if (!pureBoxes[q].isEmpty()) {
+          const b = pureBoxes[q];
+          const c = b.getCenter(new THREE.Vector3());
+          const s = b.getSize(new THREE.Vector3());
+          qCenters[q] = c;
+          qRadii[q] = clamp(Math.max(s.y, s.z) * 0.5, 0.24, 0.44);
+          qHalfW[q] = clamp(s.x * 0.55, 0.12, 0.28);
+        } else if (!groundBoxes[q].isEmpty()) {
+          const b = groundBoxes[q];
+          const c = b.getCenter(new THREE.Vector3());
+          const s = b.getSize(new THREE.Vector3());
+          const estR = clamp(sy * 0.235, 0.26, 0.38);
+          qCenters[q] = new THREE.Vector3(c.x, minY + estR, c.z);
+          qRadii[q] = estR;
+          qHalfW[q] = clamp(Math.max(s.x * 0.60, sx * 0.15), 0.14, 0.27);
+        } else {
+          const estR = clamp(sy * 0.235, 0.26, 0.36);
+          qCenters[q] = new THREE.Vector3(
+            (isLeft ? 1 : -1) * (sx * 0.42),
+            minY + estR,
+            (isFront ? 1 : -1) * (sz * 0.31)
+          );
+          qRadii[q] = estR;
+          qHalfW[q] = clamp(sx * 0.15, 0.14, 0.25);
+        }
+      }
+
+      // 2.2 Extrair triângulos reais de pneus e jantes dentro dos 4 cilindros de roda!
+      for (const mesh of meshes) {
+        const meta = getMeta(mesh);
+        if (meta.isDoor || meta.isGlass || meta.isLight || meta.isBodyPaint) continue;
+        const geo = mesh.geometry;
+        const posAttr = geo.attributes.position;
+        const normAttr = geo.attributes.normal;
+        const uvAttr = geo.attributes.uv;
+        const indexAttr = geo.index;
+        const triCount = indexAttr ? Math.floor(indexAttr.count / 3) : Math.floor(posAttr.count / 3);
+        if (triCount <= 0) continue;
+
+        const mW = mesh.matrixWorld;
+        normMat.getNormalMatrix(mW);
+        const triQ = new Int8Array(triCount);
+        triQ.fill(-1);
+        let extractedAny = false;
+
+        for (let t = 0; t < triCount; t++) {
+          const i0 = indexAttr ? indexAttr.getX(t * 3)     : t * 3;
+          const i1 = indexAttr ? indexAttr.getX(t * 3 + 1) : t * 3 + 1;
+          const i2 = indexAttr ? indexAttr.getX(t * 3 + 2) : t * 3 + 2;
+          va.fromBufferAttribute(posAttr, i0).applyMatrix4(mW);
+          vb.fromBufferAttribute(posAttr, i1).applyMatrix4(mW);
+          vc.fromBufferAttribute(posAttr, i2).applyMatrix4(mW);
+          const tx = (va.x + vb.x + vc.x) / 3;
+          const ty = (va.y + vb.y + vc.y) / 3;
+          const tz = (va.z + vb.z + vc.z) / 3;
+
+          if (meta.isPureTire) {
+            triQ[t] = (tz >= 0 ? 0 : 2) + (tx >= 0 ? 0 : 1);
+            extractedAny = true;
+          } else {
+            const q = (tz >= 0 ? 0 : 2) + (tx >= 0 ? 0 : 1);
+            const qc = qCenters[q];
+            const qr = qRadii[q];
+            const qhw = qHalfW[q];
+            if (Math.hypot(tz - qc.z, ty - qc.y) <= qr * 1.12
+              && Math.abs(tx - qc.x) <= qhw * 1.24
+              && ty <= minY + qr * 2.15) {
+              triQ[t] = q;
+              extractedAny = true;
+            }
+          }
+        }
+
+        if (!extractedAny) continue;
+
+        const keepPos = [], keepNorm = [], keepUv = [];
+        const hasNorm = !!normAttr;
+        const hasUv = !!uvAttr;
+        for (let t = 0; t < triCount; t++) {
+          const i0 = indexAttr ? indexAttr.getX(t * 3)     : t * 3;
+          const i1 = indexAttr ? indexAttr.getX(t * 3 + 1) : t * 3 + 1;
+          const i2 = indexAttr ? indexAttr.getX(t * 3 + 2) : t * 3 + 2;
+          const q = triQ[t];
+          if (q >= 0) {
+            addTriToWheel(q, meta.matObj, posAttr, normAttr, uvAttr, i0, i1, i2, mW, normMat);
+          } else {
+            [i0, i1, i2].forEach(idx => {
+              keepPos.push(posAttr.getX(idx), posAttr.getY(idx), posAttr.getZ(idx));
+              if (hasNorm) keepNorm.push(normAttr.getX(idx), normAttr.getY(idx), normAttr.getZ(idx));
+              if (hasUv) keepUv.push(uvAttr.getX(idx), uvAttr.getY(idx));
+            });
+          }
+        }
+
+        if (keepPos.length === 0) {
+          mesh.visible = false;
+        } else {
+          const newGeo = new THREE.BufferGeometry();
+          newGeo.setAttribute("position", new THREE.Float32BufferAttribute(keepPos, 3));
+          if (hasNorm) newGeo.setAttribute("normal", new THREE.Float32BufferAttribute(keepNorm, 3));
+          else newGeo.computeVertexNormals();
+          if (hasUv) newGeo.setAttribute("uv", new THREE.Float32BufferAttribute(keepUv, 2));
+          mesh.geometry = newGeo;
+        }
+      }
+    }
+
+    // PASSO 3: Construir os 4 pivots independentes (steerGroup -> spinGroup) no centro exato de cada roda!
+    const wheelRigs = [];
+    const offsets = [];
+    let radSum = 0, radCount = 0;
+    const lugMat = new THREE.MeshStandardMaterial({ color: 0xd0d6e0, roughness: 0.30, metalness: 0.78 });
+
+    for (let q = 0; q < 4; q++) {
+      const isFront = q < 2;
+      const isLeft = (q % 2 === 0);
+      const bk = wheelBuckets[q];
+
+      if (bk.triCount >= 6 && !bk.bbox.isEmpty()) {
+        const bb = bk.bbox;
+        const center = bb.getCenter(new THREE.Vector3());
+        const size = bb.getSize(new THREE.Vector3());
+        const rad = clamp(Math.max(size.y, size.z) * 0.5, 0.24, 0.44);
+        const halfThick = clamp(size.x * 0.5, 0.08, 0.22);
+
+        const steerGroup = new THREE.Group();
+        steerGroup.name = `wheel_rig_${q}`;
+        steerGroup.userData.isWheelRig = true;
+        steerGroup.position.copy(center);
+
+        const spinGroup = new THREE.Group();
+        steerGroup.add(spinGroup);
+
+        bk.subMeshes.forEach((sub, srcMat) => {
+          for (let i = 0; i < sub.pos.length; i += 3) {
+            sub.pos[i]     -= center.x;
+            sub.pos[i + 1] -= center.y;
+            sub.pos[i + 2] -= center.z;
+          }
+          const wGeo = new THREE.BufferGeometry();
+          wGeo.setAttribute("position", new THREE.Float32BufferAttribute(sub.pos, 3));
+          if (sub.norm.length === sub.pos.length) wGeo.setAttribute("normal", new THREE.Float32BufferAttribute(sub.norm, 3));
+          else wGeo.computeVertexNormals();
+          if (sub.uv.length === (sub.pos.length / 3) * 2) wGeo.setAttribute("uv", new THREE.Float32BufferAttribute(sub.uv, 2));
+          const wMat = srcMat ? srcMat.clone() : new THREE.MeshStandardMaterial({ color: 0x1a1c22, roughness: 0.85 });
+          wMat.side = THREE.DoubleSide;
+          const wm = new THREE.Mesh(wGeo, wMat);
+          wm.castShadow = true;
+          spinGroup.add(wm);
+        });
+
+        // Pequenos raios/porcas metálicas na face exterior da jante para o rolar da roda ser bem nítido!
+        const outX = (isLeft ? 1 : -1) * (halfThick + 0.006);
+        for (let sp = 0; sp < 3; sp++) {
+          const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.014, rad * 0.82, 0.028), lugMat);
+          spoke.position.x = outX;
+          spoke.rotation.x = (sp * Math.PI) / 3;
+          spinGroup.add(spoke);
+        }
+
+        v.bodyHolder.add(steerGroup);
+        wheelRigs.push({
+          steerGroup, spinGroup,
+          baseY: center.y,
+          x: center.x, z: center.z,
+          front: isFront, left: isLeft,
+          radius: rad
+        });
+        offsets.push({ x: center.x, z: center.z });
+        radSum += rad;
+        radCount++;
+      } else {
+        // Fallback seguro com roda 3D completa caso algum modelo venha sem malha de roda neste quadrante
+        const estR = clamp(sy * 0.235, 0.28, 0.36);
+        const wa = makeWheelAssembly(THREE, estR, 0.22);
+        const cx = (isLeft ? 1 : -1) * (sx * 0.44);
+        const cz = (isFront ? 1 : -1) * (sz * 0.31);
+        wa.steerGroup.name = `wheel_rig_${q}`;
+        wa.steerGroup.userData.isWheelRig = true;
+        wa.steerGroup.position.set(cx, minY + estR, cz);
+        v.bodyHolder.add(wa.steerGroup);
+        wheelRigs.push({
+          ...wa,
+          baseY: minY + estR,
+          x: cx, z: cz,
+          front: isFront, left: isLeft,
+          radius: estR
+        });
+        offsets.push({ x: cx, z: cz });
+        radSum += estR;
+        radCount++;
+      }
+    }
+
+    v.wheelRigs = wheelRigs;
+    v.wheelOffsets = offsets;
+    if (radCount > 0) v.wheelRadius = radSum / radCount;
+
+    v.group.position.copy(savedPos);
+    v.group.rotation.copy(savedRot);
+    v.group.updateMatrixWorld(true);
+  }
+
+  // ============================================================================
   // 2. EXTRAÇÃO REAL DE PEÇAS DA PRÓPRIA MALHA 3D (.GLB / .GLTF) — ZERO CAIXAS FALSAS!
   //    Remove os triângulos reais do capô, para-choques, portas, mala, óticas e
   //    retrovisores diretamente da geometria do carro e coloca-os em pivots reais!
@@ -1254,6 +1600,10 @@ window.CarPhysicsFX = (() => {
       leanMult: 0.055,
       mountTilt: 0.025
     };
+    // Extrair e animar automaticamente as 4 rodas reais nos modelos .GLB/.GLTF (rolar + virar à esquerda/direita!)
+    if (!v.wheelRigs || v.wheelRigs.length < 4) {
+      rigWheelsForModelCar(THREE, v, vBox, vSize);
+    }
     attachBreakableParts(THREE, v, vBox, vSize, paintHex);
   }
 
