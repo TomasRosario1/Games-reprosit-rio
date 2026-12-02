@@ -1,11 +1,12 @@
+using System.IO;
 using UnityEngine;
 
 namespace AlbumExperimental.UI
 {
     /// <summary>
-    /// Painel autonomo de Opcoes / Definicoes Gerais para o Menu Inicial da Edicao Unity:
-    /// - Abre instantaneamente sem carregar a cena 3D (PinkStreet_Main);
-    /// - Guarda todas as definicoes em PlayerPrefs (espelho 1-a-1 do painel Opcoes em web/index.html);
+    /// Painel autonomo de Opcoes & Musicas para o Menu Inicial da Edicao Unity:
+    /// - Abre instantaneamente (Opcoes, Musicas, Voltar, Sair) SEM carregar a cena 3D (PinkStreet_Main);
+    /// - Guarda todas as definicoes em PlayerPrefs (espelho 1-a-1 dos paineis de web/index.html);
     /// - Aplicado automaticamente pelo AlbumHudController assim que o jogador carrega em Jogar.
     /// </summary>
     public class MainMenuOptionsOverlay : MonoBehaviour
@@ -22,7 +23,8 @@ namespace AlbumExperimental.UI
         [SerializeField] private bool startOpen;
 
         private bool _isOpen;
-        private int _activeTab; // 0 = Graficos & Audio, 1 = Controlos
+        private int _activeTab; // 0 = Graficos & Audio, 1 = Musicas, 2 = Controlos
+        private string[] _trackNames = new string[0];
         private string _preset = "med";
         private float _resScale = 1.0f;
         private float _lodDist = 185f;
@@ -47,7 +49,38 @@ namespace AlbumExperimental.UI
         public void OpenOptions()
         {
             LoadPrefs();
+            _activeTab = 0;
             _isOpen = true;
+        }
+
+        public void OpenMusic()
+        {
+            LoadPrefs();
+            RefreshTrackList();
+            _activeTab = 1;
+            _isOpen = true;
+        }
+
+        private void RefreshTrackList()
+        {
+            string dir = Path.Combine(Application.streamingAssetsPath, "web_sync", "musicas");
+            if (!Directory.Exists(dir))
+            {
+                _trackNames = new[] { "01_federais_na_porta.mp3 (sincroniza web_sync para listar todas)" };
+                return;
+            }
+            string[] files = Directory.GetFiles(dir);
+            var list = new System.Collections.Generic.List<string>();
+            foreach (string f in files)
+            {
+                string ext = Path.GetExtension(f).ToLowerInvariant();
+                if (ext == ".mp3" || ext == ".ogg" || ext == ".wav" || ext == ".m4a")
+                {
+                    list.Add(Path.GetFileNameWithoutExtension(f));
+                }
+            }
+            list.Sort();
+            _trackNames = list.ToArray();
         }
 
         public void CloseOptions()
@@ -151,7 +184,8 @@ namespace AlbumExperimental.UI
             GUILayout.Space(6f);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(_activeTab == 0 ? "[Graficos & Audio]" : "Graficos & Audio", GUILayout.Height(28f))) _activeTab = 0;
-            if (GUILayout.Button(_activeTab == 1 ? "[Controlos]" : "Controlos", GUILayout.Height(28f))) _activeTab = 1;
+            if (GUILayout.Button(_activeTab == 1 ? "[Musicas]" : "Musicas", GUILayout.Height(28f))) { RefreshTrackList(); _activeTab = 1; }
+            if (GUILayout.Button(_activeTab == 2 ? "[Controlos]" : "Controlos", GUILayout.Height(28f))) _activeTab = 2;
             GUILayout.EndHorizontal();
             GUILayout.Space(10f);
 
@@ -199,6 +233,17 @@ namespace AlbumExperimental.UI
                     _shadows = nShad;
                     _showFps = nFps;
                     SavePrefs();
+                }
+            }
+            else if (_activeTab == 1)
+            {
+                int unlocked = Mathf.Max(1, PlayerPrefs.GetInt("album_unlocked_tracks_v1", 1));
+                GUILayout.Label($"Playlist do Album (sem carregar cena 3D) · Desbloqueadas: {unlocked}");
+                GUILayout.Space(6f);
+                for (int i = 0; i < _trackNames.Length; i++)
+                {
+                    bool ok = i < unlocked;
+                    GUILayout.Label($"{(ok ? "" : "[Bloqueada] ")}{i + 1}. {_trackNames[i]}");
                 }
             }
             else

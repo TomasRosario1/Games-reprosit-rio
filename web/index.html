@@ -598,8 +598,9 @@
     .exit-btn.confirm { border-color: var(--menu-accent); background: var(--menu-accent); color: #000000; }
     .exit-btn.confirm:hover { filter: brightness(1.1); }
 
-    /* PAINEL INSTANTÂNEO DE OPÇÕES / DEFINIÇÕES GERAIS (SEM CARREGAR O JOGO 3D) */
-    #options-overlay {
+    /* PAINEL INSTANTÂNEO DE OPÇÕES / MÚSICAS (SEM CARREGAR O JOGO 3D) */
+    #options-overlay,
+    #music-overlay {
       position: absolute;
       inset: 0;
       background: rgba(4, 5, 9, 0.86);
@@ -611,7 +612,66 @@
       padding: 16px;
     }
 
-    #options-overlay.show { display: flex; }
+    #options-overlay.show,
+    #music-overlay.show { display: flex; }
+
+    .mus-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 210px;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-bottom: 10px;
+    }
+
+    .mus-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 12px;
+    }
+
+    .mus-row.playing {
+      background: rgba(242, 183, 5, 0.14);
+      border-color: var(--menu-accent);
+    }
+
+    .mus-row.locked {
+      opacity: 0.52;
+    }
+
+    .mus-row-meta {
+      min-width: 0;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mus-row-meta small {
+      color: var(--menu-accent);
+      margin-left: 6px;
+      font-size: 10px;
+    }
+
+    .mus-row.locked .mus-row-meta small {
+      color: #f87171;
+    }
+
+    .mus-upload-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.68);
+    }
 
     .opt-box {
       width: min(94%, 660px);
@@ -877,7 +937,7 @@
         <nav class="bottom-nav" aria-label="Navegação Principal">
           <a class="nav-item active" href="./versao-a/index.html?autostart=1" data-nav="0">Jogar</a>
           <a class="nav-item" href="#opcoes" id="nav-options" data-nav="1">Opções</a>
-          <a class="nav-item" href="./versao-a/index.html?autostart=1&tab=musicas" data-nav="2">Músicas</a>
+          <a class="nav-item" href="#musicas" id="nav-musicas" data-nav="2">Músicas</a>
           <a class="nav-item" href="#editar-menu" id="nav-edit-menu" data-nav="3">Editar Menu</a>
           <a class="nav-item" href="#voltar" id="nav-back" data-nav="4">Voltar</a>
           <a class="nav-item" href="#sair" id="nav-exit" data-nav="5">Sair</a>
@@ -1120,6 +1180,46 @@
       </div>
     </div>
 
+    <!-- PAINEL INSTANTÂNEO DE MÚSICAS / PLAYLIST DO ÁLBUM (SEM CARREGAR O MOTOR 3D) -->
+    <div id="music-overlay" role="dialog" aria-modal="true" aria-label="Músicas — Playlist do Álbum">
+      <div class="opt-box">
+        <div class="opt-header">
+          <div>
+            <div class="opt-title">Músicas · Álbum Experimental</div>
+            <div class="opt-sub">Ouve faixas desbloqueadas ou adiciona MP3 locais sem carregar o jogo 3D</div>
+          </div>
+          <button class="me-close" id="mus-close-x" title="Fechar Músicas [ESC]">✕</button>
+        </div>
+
+        <div class="opt-body">
+          <div class="opt-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+              <h3 style="margin:0;">Playlist Real (/musicas + MP3 Locais)</h3>
+              <button class="me-btn" id="mus-stop-btn" disabled style="flex:0 0 auto; padding:5px 10px;">Parar Música</button>
+            </div>
+            <p style="font-size:11px; color:rgba(255,255,255,0.68); margin-bottom:10px; line-height:1.45;">
+              Completa cada faixa nos concertos (Piano ou Elecuente) para desbloquear a seguinte. Também podes carregar ficheiros <code>.mp3</code> / <code>.ogg</code> / <code>.wav</code> próprios — ficam guardados automaticamente para usares no jogo!
+            </p>
+            <div id="mus-playlist-list" class="mus-list"></div>
+            <div class="mus-upload-row">
+              <label class="me-btn" style="flex:0 0 auto; padding:6px 12px; cursor:pointer;">
+                + Carregar MP3 / Áudio Local
+                <input id="mus-upload-input" type="file" accept="audio/*" multiple style="display:none;">
+              </label>
+              <span id="mus-unlock-summary">Faixas guardadas em IndexedDB.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="opt-footer">
+          <span id="mus-status" style="font-size:11px; color:#86efac;">Pronto — clica em Tocar numa faixa desbloqueada.</span>
+          <div class="opt-footer-actions">
+            <button class="me-btn primary" id="mus-close-btn">Voltar ao Menu [ESC]</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div id="exit-overlay" role="dialog" aria-modal="true" aria-label="Sair do jogo">
       <div class="exit-box" id="exit-box">
         <div class="exit-title" id="exit-title">Sair do jogo?</div>
@@ -1202,18 +1302,21 @@
       const toastEl = document.getElementById("me-toast");
       const exitOverlay = document.getElementById("exit-overlay");
       const optionsOverlay = document.getElementById("options-overlay");
+      const musicOverlay = document.getElementById("music-overlay");
       const optStatusEl = document.getElementById("opt-status");
+      const musStatusEl = document.getElementById("mus-status");
       const exitTitle = document.getElementById("exit-title");
       const exitSub = document.getElementById("exit-sub");
       const exitActions = document.getElementById("exit-actions");
       const navItems = Array.from(document.querySelectorAll(".nav-item"));
       const params = new URLSearchParams(window.location.search);
-      const skipIntro = params.get("menu") === "1" || params.get("opcoes") === "1" || theme.introSeconds <= 0;
+      const skipIntro = params.get("menu") === "1" || params.get("opcoes") === "1" || params.get("musicas") === "1" || theme.introSeconds <= 0;
 
       let activeIdx = 0;
       let transitioned = false;
       let editorOpen = false;
       let optionsOpen = false;
+      let musicOpen = false;
       let autoTimer = null;
 
       // ---------- GESTÃO DE OPÇÕES / DEFINIÇÕES GERAIS (SEM CARREGAR O JOGO 3D) ----------
@@ -1385,12 +1488,196 @@
       function toggleOptions(force) {
         optionsOpen = typeof force === "boolean" ? force : !optionsOpen;
         if (optionsOpen) {
+          toggleMusic(false);
           toggleEditor(false);
           closeExitDialog();
           showMenu(true);
           syncOptionsUI();
         }
         optionsOverlay?.classList.toggle("show", optionsOpen);
+      }
+
+      // ---------- GESTÃO INSTANTÂNEA DE MÚSICAS NO MENU INICIAL (SEM CARREGAR O JOGO 3D) ----------
+      const MUSIC_DB_NAME = "AlbumExperimentalAudioDB";
+      const MUSIC_STORE = "tracks";
+      const UNLOCK_KEY = "album_unlocked_tracks_v1";
+      const menuAudio = new Audio();
+      menuAudio.preload = "none";
+      let menuPlaylist = [];
+      let menuPlayingIdx = -1;
+      let menuPlaylistLoaded = false;
+
+      function getUnlockedCount() {
+        try {
+          const n = parseInt(localStorage.getItem(UNLOCK_KEY) || "1", 10);
+          return (!Number.isNaN(n) && n >= 1) ? n : 1;
+        } catch (_) { return 1; }
+      }
+
+      function openMusicDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(MUSIC_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(MUSIC_STORE)) {
+              req.result.createObjectStore(MUSIC_STORE, { keyPath: "id", autoIncrement: true });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function loadMenuPlaylist(forceReload = false) {
+        if (menuPlaylistLoaded && !forceReload) return menuPlaylist;
+        menuPlaylist = [];
+        try {
+          const res = await fetch("./musicas/playlist.json");
+          if (res.ok) {
+            const items = await res.json();
+            items.forEach(item => {
+              menuPlaylist.push({
+                title: item.title,
+                url: "./musicas/" + item.file,
+                source: "Pasta /musicas"
+              });
+            });
+          }
+        } catch (_) {}
+
+        try {
+          const db = await openMusicDB();
+          const saved = await new Promise((resolve) => {
+            const tx = db.transaction(MUSIC_STORE, "readonly");
+            const req = tx.objectStore(MUSIC_STORE).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => resolve([]);
+          });
+          saved.forEach(row => {
+            if (row && row.blob) {
+              menuPlaylist.push({
+                title: row.name,
+                url: URL.createObjectURL(row.blob),
+                source: "MP3 Local"
+              });
+            }
+          });
+        } catch (_) {}
+
+        menuPlaylistLoaded = true;
+        return menuPlaylist;
+      }
+
+      function stopMenuMusic(silent = false) {
+        try { menuAudio.pause(); menuAudio.currentTime = 0; } catch (_) {}
+        menuPlayingIdx = -1;
+        renderMenuPlaylist();
+        if (!silent && musStatusEl) musStatusEl.textContent = "Música parada.";
+      }
+
+      function renderMenuPlaylist() {
+        const listEl = document.getElementById("mus-playlist-list");
+        const stopBtn = document.getElementById("mus-stop-btn");
+        const sumEl = document.getElementById("mus-unlock-summary");
+        const unlockedCount = getUnlockedCount();
+        const isPlaying = menuPlayingIdx >= 0 && !menuAudio.paused;
+        if (stopBtn) stopBtn.disabled = !isPlaying;
+
+        const albumTotal = menuPlaylist.filter(t => t.source !== "MP3 Local").length;
+        if (sumEl) {
+          sumEl.textContent = `Desbloqueadas: ${Math.min(unlockedCount, albumTotal)}/${albumTotal} do álbum`;
+        }
+        if (!listEl) return;
+
+        if (!menuPlaylist.length) {
+          listEl.innerHTML = '<div class="mus-row"><span>A carregar faixas...</span></div>';
+          return;
+        }
+
+        listEl.innerHTML = menuPlaylist.map((t, i) => {
+          const unlocked = (t.source === "MP3 Local") || (i < unlockedCount);
+          const active = unlocked && isPlaying && i === menuPlayingIdx;
+          return `
+            <div class="mus-row ${active ? "playing" : ""} ${unlocked ? "" : "locked"}">
+              <div class="mus-row-meta">
+                ${unlocked ? "" : "🔒 "}${i + 1}. ${t.title}
+                <small>(${unlocked ? t.source : "Completa a música anterior"})</small>
+              </div>
+              <button class="me-btn ${active ? "primary" : ""}" data-menu-play="${i}" ${unlocked ? "" : "disabled"} style="flex:0 0 auto; padding:4px 10px;">
+                ${unlocked ? (active ? "Parar" : "Tocar") : "Bloqueada"}
+              </button>
+            </div>
+          `;
+        }).join("");
+
+        listEl.querySelectorAll("[data-menu-play]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.dataset.menuPlay);
+            const t = menuPlaylist[idx];
+            if (!t) return;
+            if (menuPlayingIdx === idx && !menuAudio.paused) {
+              stopMenuMusic();
+              return;
+            }
+            menuAudio.volume = Math.max(0, Math.min(1, Number(gameSettings.vol ?? 0.72)));
+            menuAudio.src = t.url;
+            menuPlayingIdx = idx;
+            menuAudio.play().then(() => {
+              if (musStatusEl) musStatusEl.textContent = `A tocar: ${t.title}`;
+              renderMenuPlaylist();
+            }).catch(() => {
+              if (musStatusEl) musStatusEl.textContent = "Não foi possível reproduzir esta faixa.";
+            });
+            renderMenuPlaylist();
+          });
+        });
+      }
+
+      menuAudio.addEventListener("ended", () => stopMenuMusic(true));
+
+      function initMusicModal() {
+        document.getElementById("mus-stop-btn")?.addEventListener("click", () => stopMenuMusic());
+        document.getElementById("mus-close-x")?.addEventListener("click", () => toggleMusic(false));
+        document.getElementById("mus-close-btn")?.addEventListener("click", () => toggleMusic(false));
+        musicOverlay?.addEventListener("click", (e) => {
+          if (e.target === musicOverlay) toggleMusic(false);
+        });
+        document.getElementById("mus-upload-input")?.addEventListener("change", async (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          try {
+            const db = await openMusicDB();
+            for (const f of files) {
+              const title = f.name.replace(/\.[^/.]+$/, "");
+              await new Promise((resolve, reject) => {
+                const tx = db.transaction(MUSIC_STORE, "readwrite");
+                tx.objectStore(MUSIC_STORE).add({ name: title, blob: f, bpm: 112 });
+                tx.oncomplete = resolve;
+                tx.onerror = () => reject(tx.error);
+              });
+            }
+            await loadMenuPlaylist(true);
+            renderMenuPlaylist();
+            if (musStatusEl) musStatusEl.textContent = `${files.length} faixa(s) adicionada(s) e guardada(s)!`;
+          } catch (_) {
+            if (musStatusEl) musStatusEl.textContent = "Erro ao guardar faixa local.";
+          }
+          e.target.value = "";
+        });
+      }
+
+      function toggleMusic(force) {
+        musicOpen = typeof force === "boolean" ? force : !musicOpen;
+        if (musicOpen) {
+          toggleOptions(false);
+          toggleEditor(false);
+          closeExitDialog();
+          showMenu(true);
+          renderMenuPlaylist();
+          loadMenuPlaylist().then(() => renderMenuPlaylist());
+        } else {
+          stopMenuMusic(true);
+        }
+        musicOverlay?.classList.toggle("show", musicOpen);
       }
 
       function showToast(msg) {
@@ -1479,6 +1766,7 @@
       function toggleEditor(force) {
         editorOpen = typeof force === "boolean" ? force : !editorOpen;
         if (editorOpen && optionsOpen) toggleOptions(false);
+        if (editorOpen && musicOpen) toggleMusic(false);
         editorPanel.classList.toggle("show", editorOpen);
         stage.classList.toggle("editing", editorOpen);
         if (editorOpen) {
@@ -1671,17 +1959,22 @@
         const href = el.getAttribute("href");
         if (href === "#opcoes") {
           toggleOptions();
+        } else if (href === "#musicas") {
+          toggleMusic();
         } else if (href === "#editar-menu") {
           toggleEditor();
         } else if (href === "#voltar") {
           toggleOptions(false);
+          toggleMusic(false);
           toggleEditor(false);
           replayIntro();
         } else if (href === "#sair") {
           toggleOptions(false);
+          toggleMusic(false);
           toggleEditor(false);
           openExitDialog();
         } else if (href) {
+          stopMenuMusic(true);
           window.location.href = href;
         }
       }
@@ -1708,10 +2001,12 @@
       applyTheme();
       syncEditorControls();
       initOptionsModal();
+      initMusicModal();
 
       if (skipIntro) {
         showMenu(true);
         if (params.get("opcoes") === "1") toggleOptions(true);
+        else if (params.get("musicas") === "1") toggleMusic(true);
       } else {
         requestAnimationFrame(() => intro.classList.add("show"));
         autoTimer = setTimeout(() => showMenu(false), Math.round((theme.introSeconds || 8.2) * 1000));
@@ -1722,6 +2017,7 @@
           if (e.code === "Escape") {
             document.activeElement.blur();
             if (optionsOpen) toggleOptions(false);
+            if (musicOpen) toggleMusic(false);
             if (editorOpen) toggleEditor(false);
           }
           return;
@@ -1737,6 +2033,10 @@
         }
         if (optionsOpen) {
           if (e.code === "Escape") { e.preventDefault(); toggleOptions(false); }
+          return;
+        }
+        if (musicOpen) {
+          if (e.code === "Escape") { e.preventDefault(); toggleMusic(false); }
           return;
         }
         if (editorOpen) {

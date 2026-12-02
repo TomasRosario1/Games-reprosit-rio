@@ -43,10 +43,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **02/12/2026 19:54** (branch `main`)_
+_Atualizado em: **02/12/2026 20:01** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 02/12 19:55 | `0e8d471` | Jogo + Código | Definir estetica visual oficial como jogo 3D classico de baixa resolucao (genero GTA III) e renomear monza_sle_84.glb |
 | 02/12 19:50 | `f4648cb` | Jogo + Código | Adicionar sensacao real de troca de mudancas (som, corte de embraiagem e reacao fisica) na Web e Unity |
 | 02/12 19:46 | `6d768ac` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 19:46) — `web/shared/car_physics_fx.js` |
 | 02/12 19:42 | `1419737` | Código / Docs | Documentar fisica de cones derrubaveis e postes destrutiveis progressivamente por partes |
@@ -58,7 +59,6 @@ _Atualizado em: **02/12/2026 19:54** (branch `main`)_
 | 02/12 19:11 | `c685cfd` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 19:11) — `unity/Assets/Scripts/Vehicles/ArcadeCarPhysics.cs, web/sandbox/index.html, web/shared/car_physics_fx.js (+2)` |
 | 02/12 18:58 | `8d7b499` | Jogo + Código | Construir pista completa de testes automovel (Slalom, Altos e Baixos, Costela de Vaca, Rampas e Saltos) na Web e Unity |
 | 02/12 18:56 | `920844a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:56) — `web/sandbox/index.html, web/sandbox/sandbox_test.js, web/shared/car_physics_fx.js (+1)` |
-| 02/12 18:46 | `53ad56d` | Jogo + Código | Extrair e animar as 4 rodas (rolar e virar esquerda/direita) em todos os carros GLB/GLTF na Web e Unity |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
