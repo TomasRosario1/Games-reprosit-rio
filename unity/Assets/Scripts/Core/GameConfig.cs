@@ -11,6 +11,8 @@ namespace AlbumExperimental.Core
         public const string GameTitle = "Album Experimental";
         public const string BandName = "Odio Puro no Meu Peito";
         public const float StencilPostHoldSeconds = 3.0f;
+        public const bool StencilCardSymmetricalCentered = true;
+        public const float StencilCardMinVerticalPaddingPx = 42f;
 
         // Regra obrigatoria anti-sobreposicao de superficies (Zero Z-Fighting)
         public static class SurfaceY

@@ -9,19 +9,22 @@
       grafiti branco limpo + respingos diretamente na parede preta por 6s.
    ============================================================================ */
 window.LoadingScreen = (() => {
-  const W = 460;
-  const H = 434;
+  const W = 480;
+  const H = 480;
   const DPR = 2;
 
-  // Retângulo da folha de papel/cartolina do stencil dentro do canvas
-  const SHEET = { x: 26, y: 12, w: W - 52, h: H - 24 };
+  // Folha quadrada de cartão do stencil perfeitamente centrada no canvas (margem igual em cima, em baixo, esquerda e direita)
+  const SHEET_MARGIN = 22;
+  const SHEET = { x: SHEET_MARGIN, y: SHEET_MARGIN, w: W - SHEET_MARGIN * 2, h: H - SHEET_MARGIN * 2 };
+  const MIN_INNER_PAD_Y = 42; // Altura mínima garantida de cartão igual acima de "Ódio" e abaixo de "Peito"
 
-  const WORDS = [
-    { text: "Ódio",  x: 216, y: 88,  size: 94, stroke: 17, start: 0,  end: 21 },
-    { text: "Puro",  x: 244, y: 168, size: 94, stroke: 17, start: 21, end: 44 },
-    { text: "no",    x: 226, y: 232, size: 72, stroke: 15, start: 44, end: 56 },
-    { text: "Meu",   x: 240, y: 312, size: 94, stroke: 17, start: 56, end: 78 },
-    { text: "Peito", x: 228, y: 394, size: 98, stroke: 17, start: 78, end: 100 }
+  // Definição base das 5 linhas — centradas automaticamente ao pixel em rebuildTextBuffers()
+  const BASE_WORDS = [
+    { text: "Ódio",  dy: 0,   size: 84, stroke: 15, start: 0,  end: 21 },
+    { text: "Puro",  dy: 72,  size: 84, stroke: 15, start: 21, end: 44 },
+    { text: "no",    dy: 130, size: 64, stroke: 13, start: 44, end: 56 },
+    { text: "Meu",   dy: 202, size: 84, stroke: 15, start: 56, end: 78 },
+    { text: "Peito", dy: 274, size: 88, stroke: 15, start: 78, end: 100 }
   ];
 
   // Quebra ligaduras automáticas da fonte (remove traços por baixo de letras como ro/no/me)
@@ -113,8 +116,8 @@ window.LoadingScreen = (() => {
     sg.fillStyle = grad;
     sg.shadowColor = "rgba(0, 0, 0, 0.78)";
     sg.shadowBlur = 14;
-    sg.shadowOffsetX = 4;
-    sg.shadowOffsetY = 6;
+    sg.shadowOffsetX = 0;
+    sg.shadowOffsetY = 0;
     sg.fillRect(SHEET.x, SHEET.y, SHEET.w, SHEET.h);
     sg.shadowColor = "transparent";
 
@@ -133,12 +136,12 @@ window.LoadingScreen = (() => {
       sg.fillRect(fx, fy, fl, 1);
     }
 
-    // Dobra/vinco muito ligeiro na folha de cartão
+    // Dobra/vinco muito ligeiro centrado exatamente a meio da folha de cartão
     sg.strokeStyle = "rgba(220, 224, 232, 0.065)";
     sg.lineWidth = 1.2;
     sg.beginPath();
-    sg.moveTo(SHEET.x + 8, SHEET.y + SHEET.h * 0.52);
-    sg.lineTo(SHEET.x + SHEET.w - 8, SHEET.y + SHEET.h * 0.49);
+    sg.moveTo(SHEET.x + 8, SHEET.y + SHEET.h * 0.50);
+    sg.lineTo(SHEET.x + SHEET.w - 8, SHEET.y + SHEET.h * 0.50);
     sg.stroke();
 
     // Borda recortada do cartão cinzento escuro
@@ -170,30 +173,96 @@ window.LoadingScreen = (() => {
     sg.restore();
   }
 
+  function scanInkBounds(offscreen) {
+    try {
+      const pw = offscreen.c.width;
+      const ph = offscreen.c.height;
+      const data = offscreen.g.getImageData(0, 0, pw, ph).data;
+      let minX = pw, maxX = -1, minY = ph, maxY = -1;
+      for (let y = 0; y < ph; y += 2) {
+        const row = y * pw * 4;
+        for (let x = 0; x < pw; x += 2) {
+          if (data[row + x * 4 + 3] > 20) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxY >= minY && maxX >= minX) {
+        return { minX: minX / DPR, maxX: maxX / DPR, minY: minY / DPR, maxY: maxY / DPR };
+      }
+    } catch (_) {}
+    return null;
+  }
+
   function rebuildTextBuffers() {
     if (!textCanvas) textCanvas = makeOffscreen();
     if (!compCanvas) compCanvas = makeOffscreen();
 
     const tg = textCanvas.g;
-    tg.clearRect(0, 0, W, H);
     tg.textAlign = "center";
     tg.textBaseline = "alphabetic";
     tg.lineJoin = "round";
     tg.lineCap = "round";
 
-    wordMetrics = WORDS.map(w => {
+    // Passo 1: Desenho provisório centrado horizontalmente para medir a caixa REAL dos píxeis (incluindo acento de "Ódio"!)
+    const layoutWords = (scale, baseY, extraX = 0) => BASE_WORDS.map(w => {
       const renderText = noLiga(w.text);
-      tg.font = fontSpec(w.size);
+      const sz = Math.round(w.size * scale);
+      tg.font = fontSpec(sz);
       const m = tg.measureText(renderText);
-      const tw = Math.max(84, m.width || w.text.length * w.size * 0.50);
-      const ascent = (m.actualBoundingBoxAscent || w.size * 0.78);
-      const descent = (m.actualBoundingBoxDescent || w.size * 0.14);
-      const x0 = w.x - tw * 0.56;
-      const x1 = w.x + tw * 0.56;
-      const yTop = w.y - ascent - 2;
-      const yBot = w.y + descent + 2;
-      return { ...w, renderText, x0, x1, yTop, yBot, bandTop: yTop - 6, bandBot: yBot + 6, cy: (yTop + yBot) * 0.5, ch: yBot - yTop };
+      const tw = Math.max(76, m.width || w.text.length * sz * 0.50);
+      // Corrige eventual assimetria ótica de glifos com acento para centrar visualmente cada linha
+      const leftB = typeof m.actualBoundingBoxLeft === "number" ? m.actualBoundingBoxLeft : tw * 0.5;
+      const rightB = typeof m.actualBoundingBoxRight === "number" ? m.actualBoundingBoxRight : tw * 0.5;
+      const x = W * 0.5 + (leftB - rightB) * 0.5 + extraX;
+      const y = baseY + w.dy * scale;
+      const ascent = (m.actualBoundingBoxAscent || sz * 0.78);
+      const descent = (m.actualBoundingBoxDescent || sz * 0.14);
+      const x0 = x - tw * 0.56;
+      const x1 = x + tw * 0.56;
+      const yTop = y - ascent - 2;
+      const yBot = y + descent + 2;
+      return { ...w, size: sz, x, y, renderText, x0, x1, yTop, yBot, bandTop: yTop - 6, bandBot: yBot + 6, cy: (yTop + yBot) * 0.5, ch: yBot - yTop };
     });
+
+    const drawSolid = (list) => {
+      tg.clearRect(0, 0, W, H);
+      list.forEach(w => {
+        tg.font = fontSpec(w.size);
+        tg.fillStyle = "#ffffff";
+        tg.fillText(w.renderText, w.x, w.y);
+      });
+    };
+
+    let scale = 1.0;
+    let baseY = 128;
+    let probe = layoutWords(scale, baseY, 0);
+    drawSolid(probe);
+
+    const bounds = scanInkBounds(textCanvas);
+    if (bounds) {
+      const inkH = Math.max(10, bounds.maxY - bounds.minY);
+      const maxInnerH = SHEET.h - MIN_INNER_PAD_Y * 2;
+      if (inkH > maxInnerH) {
+        scale = maxInnerH / inkH;
+        probe = layoutWords(scale, baseY, 0);
+        drawSolid(probe);
+      }
+      const b2 = scanInkBounds(textCanvas) || bounds;
+      const inkMidY = (b2.minY + b2.maxY) * 0.5;
+      const inkMidX = (b2.minX + b2.maxX) * 0.5;
+      const shiftY = (SHEET.y + SHEET.h * 0.5) - inkMidY;
+      const shiftX = (SHEET.x + SHEET.w * 0.5) - inkMidX;
+      wordMetrics = layoutWords(scale, baseY + shiftY, shiftX);
+    } else {
+      const firstTop = probe[0].yTop;
+      const lastBot = probe[probe.length - 1].yBot;
+      const shiftY = (SHEET.y + SHEET.h * 0.5) - (firstTop + lastBot) * 0.5;
+      wordMetrics = layoutWords(scale, baseY + shiftY, 0);
+    }
 
     // Faixas verticais sem sobreposição entre linhas
     for (let i = 0; i < wordMetrics.length; i++) {
@@ -201,12 +270,8 @@ window.LoadingScreen = (() => {
       wordMetrics[i].bandBot = i === wordMetrics.length - 1 ? H : (wordMetrics[i].yBot + wordMetrics[i + 1].yTop) * 0.5;
     }
 
-    // Preenchimento branco puro 100% sólido de todas as letras do grafiti (ZERO manchas pretas!)
-    wordMetrics.forEach(w => {
-      tg.font = fontSpec(w.size);
-      tg.fillStyle = "#ffffff";
-      tg.fillText(w.renderText, w.x, w.y);
-    });
+    // Preenchimento branco puro 100% sólido de todas as letras do grafiti (centradas ao pixel no cartão!)
+    drawSolid(wordMetrics);
 
     buildStencilSheet();
   }
