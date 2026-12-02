@@ -1,59 +1,45 @@
-# Lista Enxuta de Gravações — Animações («Álbum Experimental»)
+# Mapa de Animações — 4 Packs Unity Asset Store + Gravações Opcionais («Álbum Experimental»)
 
-> **Regra prática:** grava **apenas** os movimentos que dão identidade única ao jogo (*Nero Dancho*, banda *«Ódio Puro no Meu Peito»* e noite na Pink Street). Toda a locomoção base, condução e combate base vêm prontos e limpos da **Unity Asset Store / Mixamo** (sem perder horas a corrigir pés a deslizar ou loops partidos).
-
----
-
-## Preparação Rápida (5 Regras)
-
-- [ ] **Telemóvel fixo** (apoiado ou em tripé — sem mexer a câmara).
-- [ ] **Corpo inteiro visível** da cabeça aos pés durante todo o vídeo.
-- [ ] **Boa luz e fundo limpo** (sem janela/sol forte atrás de ti).
-- [ ] **Roupa que marque bem os braços e pernas** (evitar casaco demasiado largo que esconda os cotovelos/joelhos).
-- [ ] **2 segundos parado no início e no fim** de cada clipe (facilita o corte e o *retarget* para Humanoid na Unity).
+> **Regra prática:** a base quase completa do jogo vem diretamente dos teus **4 packs já ligados na conta Unity (`My Assets`)**, configurados automaticamente pelo menu **`Álbum Experimental → 3. Auto-Detetar & Ligar os 4 Packs de Animação`** e espelhados na Edição Web (`web/shared/npc_variants.js`).
 
 ---
 
-## Os 6 Vídeos a Gravar *(~45 segundos no total)*
+## Os 4 Packs Oficiais da Tua Conta Unity (`My Assets`)
 
-### 1. Postura & Atitude do Nero Dancho (*Idle / Ginga*) — `6–8 s`
-- [ ] `01_nero_postura_frente34.mp4` (**3/4 Frente**)
-- **O que fazer:** ficar de pé relaxado como na rua à noite, mudar o peso de uma perna para a outra, ajeitar ligeiramente o punho/casaco (como na capa) e olhar uma vez de lado.
+| Pack da Unity Asset Store | Onde é Usado no Jogo | Peso / Regra |
+| :--- | :--- | :--- |
+| **Human Basic Motions FREE** *(Kevin Iglesias)* | Movimentos base do protagonista **Nero Dancho** e de todos os **NPCs** (`Idle`, `Walk`, `Run`, `Sprint`, `Jump`, `Turn`, `Sit`) | **100%** da locomoção base |
+| **dance: Shy Dancing 1 (132bpm)** *(MocapDancer)* | Dança principal do público em festa na **Discoteca «Elecuente»** e noite da Pink Street | **90%** dos NPCs na festa |
+| **MC Sample - Believable 3D Animations** *(Mocap Central)* | Extração seletiva de clipes realistas: **Piano** (`1.º Direito`), **comportamento natural / conversas**, **andar normalmente** (variedade de peões) e **dança natural** | **9%** dos NPCs na festa + Piano + Comportamento + Andar natural |
+| **Human Dance Animations FREE** *(Kevin Iglesias)* | Dança expressiva/rara de destaque na pista | **1%** dos NPCs na festa |
 
-### 2. Tocar Piano Vertical (*1.º Direito*) — `6–8 s`
-- [ ] `02_piano_34.mp4` (**3/4 Lado/Costas**)
-- **O que fazer:** sentado junto a uma mesa à altura de um teclado, mexer mãos/braços a tocar acordes e balançar suavemente a cabeça e o tronco ao ritmo.
-
-### 3. Atuação no Palco / Mesa DJ (*Discoteca «Elecuente» · Missão 2*) — `8 s`
-- [ ] `03_palco_elecuente_frente.mp4` (**Frente**)
-- **O que fazer:** energia real de atuação da banda — uma mão a mexer na mesa/auscultador ou microfone e a outra a puxar pelo público ao beat.
-
-### 4. Dança de Pista Lisboeta (*Público da Elecuente*) — `8–10 s`
-- [ ] `04_danca_pista_frente34.mp4` (**3/4 Frente**)
-- **O que fazer:** dança natural e relaxada de clube noturno (hip-hop / eletrónica), sem movimentos exagerados, para aplicar em loop aos dançarinos da pista.
-
-### 5. Conversa de Rua / Cutscenes (*Music Box, Promotor & Realizador*) — `6–8 s`
-- [ ] `05_conversa_cutscene_34.mp4` (**3/4 Frente**)
-- **O que fazer:** falar de pé com gestos naturais das mãos, ombros e cabeça, como numa conversa normal à porta de um bar na Pink Street.
-
-### 6. Reações Típicas dos Grupos Urbanos (*Chunga + Beto*) — `6 s`
-- [ ] `06_reacoes_grupos_frente34.mp4` (**3/4 Frente**)
-- **O que fazer:** gravar duas reações curtas separadas por 1 segundo parado: (1) postura firme de confronto (*Chunga* a encarar); (2) passo atrás com gesto de indignação (*Beto*).
+> **Distribuição total na pista de festa:** `90% Shy Dancing 1` + `9% MC Sample (dança natural)` + `1% Human Dance Animations` = **`100%`**.
 
 ---
 
-## O Que NÃO Precisas de Gravar *(Vai Buscar Pronto na Unity / Mixamo)*
+## Como Ativar os 4 Packs na Unity (3 Cliques)
 
-| Categoria | Animações (Prontas / Limpas) |
+1. Abre o projeto `unity/` no **Unity 6 LTS**.
+2. Vai a **Window → Package Manager → My Assets** e clica em **Download → Import** nos 4 packs acima.
+3. No menu superior da Unity, clica em:
+   - **`Álbum Experimental → 3. Auto-Detetar & Ligar os 4 Packs de Animação`**
+   - Isto cria e preenche automaticamente `Assets/Resources/AlbumExperimentalAnimationLibrary.asset`, `Nero_Humanoid.controller` e `UrbanNPC_Humanoid.controller`.
+
+---
+
+## Gravações Pessoais Opcionais *(Apenas se Quiseres Toque Único da Banda)*
+
+Com o **MC Sample** a cobrir **Piano**, **comportamento natural**, **andar normal** e **dança**, e o **Shy Dancing 1** + **Human Dance** a cobrir a pista toda, já não precisas de gravar piano, dança de pista nem conversas base. Se um dia quiseres adicionar gestos exclusivos teus, bastam estes **3 clipes curtos** (~20 s no total):
+
+1. **Postura & Atitude do Nero Dancho (`6–8 s`, 3/4 Frente):** ficar de pé relaxado como na capa e ajeitar o casaco/punho.
+2. **Atuação no Palco / Mesa DJ da «Elecuente» (`8 s`, Frente):** mão na mesa/microfone e outra a puxar pelo público ao ritmo.
+3. **Reações Chunga & Beto (`6 s`, 3/4 Frente):** postura firme de confronto (*Chunga*) e passo atrás indignado (*Beto*).
+
+### O Que NÃO Precisas de Gravar
+
+| Categoria | Origem |
 | :--- | :--- |
-| **Locomoção Base** | Andar normal, correr (*jog*), sprint, arranque/travagem, viragem 180°, saltar/aterrar, agachar e andar furtivo, cansaço pós-sprint |
-| **Veículos** | Entrar/sair de carro, conduzir (carro, mota, bicicleta, trotinete) |
-| **Combate Base** | Guarda, combo de 4 socos, reação de impacto (*flinch* / empurrão) |
-
----
-
-## Como Usar os 6 Vídeos na Unity (ou Web)
-
-1. Converte os 6 `.mp4` em `.fbx` via **Rokoko Video** ou **Move One**.
-2. Na **Unity**, importa os `.fbx` com Rig definido como **Humanoid** — ficam logo compatíveis via *retargeting* automático com **Nero Dancho** e com os **20 modelos humanos lisboetas (`person_00..19`)**.
-3. Para a versão Web atual (`Three.js`), também podem ser exportados como clipes `.glb` no Blender.
+| **Locomoção Base** | *Human Basic Motions FREE* + andar natural do *MC Sample* |
+| **Festa / Pista Elecuente** | *dance: Shy Dancing 1* (`90%`) + *MC Sample* (`9%`) + *Human Dance Animations* (`1%`) |
+| **Piano & Comportamento Natural** | *MC Sample - Believable 3D Animations* |
+| **Condução de Carros & Combate Base** | Sistema de cabine/volante do projeto + packs Humanoid |

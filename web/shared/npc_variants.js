@@ -180,13 +180,66 @@ window.NPCVariants = (() => {
     };
   });
 
+  // Distribuição oficial de animações de festa (espelhada 1-a-1 com AnimationPackLibrary.cs na Unity):
+  //  - 90% -> dance: Shy Dancing 1 (132 BPM, ginga discreta de pista)
+  //  -  9% -> MC Sample - Believable 3D Animations (dança natural)
+  //  -  1% -> Human Dance Animations FREE (dançarino raro em destaque)
+  const PARTY_DANCE_PROFILES = {
+    shy_dancing_1: {
+      id: "shy_dancing_1",
+      pack: "dance: Shy Dancing 1",
+      weight: 0.90,
+      bpm: 132,
+      animSpeedMin: 0.72,
+      animSpeedMax: 0.84,
+      swayAmp: 0.036,
+      bounceAmp: 0.014,
+      yawAmp: 0.07
+    },
+    mc_natural_dance: {
+      id: "mc_natural_dance",
+      pack: "MC Sample - Believable 3D Animations",
+      weight: 0.09,
+      bpm: 124,
+      animSpeedMin: 0.96,
+      animSpeedMax: 1.08,
+      swayAmp: 0.075,
+      bounceAmp: 0.028,
+      yawAmp: 0.14
+    },
+    human_dance_rare: {
+      id: "human_dance_rare",
+      pack: "Human Dance Animations FREE",
+      weight: 0.01,
+      bpm: 136,
+      animSpeedMin: 1.24,
+      animSpeedMax: 1.36,
+      swayAmp: 0.135,
+      bounceAmp: 0.048,
+      yawAmp: 0.28
+    }
+  };
+
+  function pickPartyDanceProfile(roll01) {
+    const r = (typeof roll01 === "number" && isFinite(roll01))
+      ? Math.max(0, Math.min(1, roll01))
+      : Math.random();
+    const prof = (r < 0.01)
+      ? PARTY_DANCE_PROFILES.human_dance_rare
+      : (r < 0.10 ? PARTY_DANCE_PROFILES.mc_natural_dance : PARTY_DANCE_PROFILES.shy_dancing_1);
+    const animSpeed = prof.animSpeedMin + Math.random() * (prof.animSpeedMax - prof.animSpeedMin);
+    return { ...prof, animSpeed };
+  }
+
   return {
     GROUPS,
     COLORS,
     VOLUMES,
     MISSION_PROFILES,
     SHOWCASE_PEDS,
+    PARTY_DANCE_PROFILES,
     getGroup,
-    getVariant
+    getVariant,
+    pickPartyDanceProfile
   };
 })();

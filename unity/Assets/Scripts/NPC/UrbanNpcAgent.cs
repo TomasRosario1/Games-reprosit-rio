@@ -1,10 +1,13 @@
 using UnityEngine;
+using AlbumExperimental.Animation;
 
 namespace AlbumExperimental.NPC
 {
     /// <summary>
-    /// Agente NPC urbano dos 6 grupos de Lisboa com patrulha, dialogo [E]
+    /// Agente NPC urbano dos 6 grupos de Lisboa com patrulha, dialogo [E], festa na Elecuente
     /// e reacoes diferenciadas ao combate (Chunga encara; Beto e Emo fogem a correr).
+    /// Animacoes ligadas aos 4 packs: Human Basic Motions FREE, Shy Dancing 1 (90%),
+    /// MC Sample (comportamento, andar natural e 9% danca) e Human Dance Animations (1%).
     /// </summary>
     public class UrbanNpcAgent : MonoBehaviour
     {
@@ -13,8 +16,11 @@ namespace AlbumExperimental.NPC
         public Vector3 pointA;
         public Vector3 pointB;
         public bool stationaryTalk;
+        public bool isPartyDancer;
+        public PartyDanceStyle assignedDanceStyle = PartyDanceStyle.ShyDancing;
         public float baseWalkSpeed = 1.45f;
         public Animator animator;
+        public AnimationPackLibrary animationLibrary;
 
         private float _t;
         private int _dir = 1;
@@ -27,10 +33,27 @@ namespace AlbumExperimental.NPC
         private static readonly int AnimSpeed = Animator.StringToHash("Speed");
         private static readonly int AnimTalk = Animator.StringToHash("Talk");
         private static readonly int AnimFlinch = Animator.StringToHash("Flinch");
+        private static readonly int AnimDancing = Animator.StringToHash("IsDancing");
 
         private void Start()
         {
             if (animator == null) animator = GetComponentInChildren<Animator>();
+            if (animationLibrary == null) animationLibrary = AnimationPackLibrary.LoadDefault();
+            if (animationLibrary != null)
+            {
+                if (animator != null)
+                {
+                    assignedDanceStyle = animationLibrary.BindNpcAnimator(
+                        animator,
+                        isPartyDancer,
+                        preferNaturalMcWalk: group == UrbanGroup.Normal || group == UrbanGroup.Indie
+                    );
+                }
+                else if (isPartyDancer)
+                {
+                    assignedDanceStyle = animationLibrary.RollPartyDanceStyle();
+                }
+            }
             if (pointA == Vector3.zero && pointB == Vector3.zero)
             {
                 pointA = transform.position;
@@ -86,7 +109,7 @@ namespace AlbumExperimental.NPC
             {
                 _talkTimer -= dt;
             }
-            else if (!stationaryTalk && Vector3.Distance(pointA, pointB) > 0.5f)
+            else if (!isPartyDancer && !stationaryTalk && Vector3.Distance(pointA, pointB) > 0.5f)
             {
                 float mult = UrbanDialogueBank.GetGroupSpeedMultiplier(group) * (_fleeTimer > 0f ? 1.85f : 1.0f);
                 if (_fleeTimer > 0f) _fleeTimer -= dt;
@@ -107,8 +130,10 @@ namespace AlbumExperimental.NPC
 
             if (animator != null)
             {
+                bool dancingNow = isPartyDancer && _flinchTimer <= 0f && _talkTimer <= 0f && _confrontTimer <= 0f && _fleeTimer <= 0f;
                 animator.SetFloat(AnimSpeed, speedOut);
-                animator.SetBool(AnimTalk, _talkTimer > 0f || stationaryTalk || _confrontTimer > 0f);
+                animator.SetBool(AnimTalk, !dancingNow && (_talkTimer > 0f || stationaryTalk || _confrontTimer > 0f));
+                animator.SetBool(AnimDancing, dancingNow);
             }
         }
 

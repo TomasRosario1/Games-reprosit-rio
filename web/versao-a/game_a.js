@@ -1766,7 +1766,7 @@
     addStreetNPC({ name: "Barman · Music Box",     modelId: 0, x: 34.4,  z: 7.0,   yaw: -Math.PI/2,    mode: "idle", y: 0.20 });
     addStreetNPC({ name: "Segurança · Pink Street",modelId: 2, x: 14.2,  z: 10.2,  yaw: -Math.PI*0.75, mode: "idle", y: 0.12 });
 
-    // 5. 14 Dançarinos dinâmicos da Discoteca «Elecuente» (entram pela porta física e dançam com animação `dance`!)
+    // 5. 14 Dançarinos dinâmicos da Discoteca «Elecuente» (90% Shy Dancing 1 · 9% MC Sample natural · 1% Human Dance!)
     for (let d = 0; d < 14; d++) {
       const g = new THREE.Group();
       const spotX = -39.5 - (d % 4) * 2.4;
@@ -1776,13 +1776,16 @@
       g.visible = activeInit;
       scene.add(g);
       const modelId = (d * 3 + 1) % 20;
+      const danceProfile = window.NpcVariants?.pickPartyDanceProfile
+        ? window.NpcVariants.pickPartyDanceProfile()
+        : { id: "shy_dancing_1", bpm: 132, animSpeed: 0.78, swayAmp: 0.036, bounceAmp: 0.014, yawAmp: 0.07 };
       const inst = createHumanInstance(modelId);
-      inst.setAnim("dance", 0.95 + (d % 3) * 0.12);
+      inst.setAnim("dance", danceProfile.animSpeed);
       g.add(inst.root);
       clubDancers.push({
         modelId, group: g, model: inst.root, homeX: spotX, homeZ: spotZ,
         mixer: inst.mixer, actions: inst.actions, setAnim: inst.setAnim, isExact: inst.isExact,
-        animSpeed: 0.95 + (d % 3) * 0.12, phase: d * 0.8
+        danceProfile, animSpeed: danceProfile.animSpeed, phase: d * 0.8
       });
     }
   }
@@ -2878,7 +2881,8 @@
       if (npc.mixer) npc.mixer.update(dt);
     }
 
-    // Público dinâmico da Discoteca «Elecuente» (caminha pela porta física em -34.5, -43 e dança com animação nativa `dance`!)
+    // Público dinâmico da Discoteca «Elecuente» (90% Shy Dancing 1 · 9% MC Sample · 1% Human Dance)
+    const nowSec = performance.now() * 0.001;
     clubDancers.forEach((d, idx) => {
       const want = idx < state.elecuenteCrowdTarget;
       const tx = want ? d.homeX : -34.5, tz = want ? d.homeZ : -43.0;
@@ -2889,11 +2893,18 @@
         d.group.position.x += (dx / dist) * 2.1 * dt;
         d.group.position.z += (dz / dist) * 2.1 * dt;
         d.group.rotation.y = Math.atan2(dx, dz);
+        if (d.model) { d.model.position.y = 0; d.model.rotation.z = 0; }
         if (d.setAnim) d.setAnim("walk", 1.15);
       } else {
         d.group.visible = want;
         if (want) {
-          d.group.rotation.y = -Math.PI * 0.5;
+          const dp = d.danceProfile || { bpm: 132, swayAmp: 0.036, bounceAmp: 0.014, yawAmp: 0.07 };
+          const beatPh = nowSec * ((dp.bpm || 132) / 60) * Math.PI + d.phase;
+          d.group.rotation.y = -Math.PI * 0.5 + Math.sin(beatPh * 0.5) * (dp.yawAmp || 0.07);
+          if (d.model) {
+            d.model.rotation.z = Math.sin(beatPh * 0.5) * (dp.swayAmp || 0.036);
+            d.model.position.y = Math.abs(Math.sin(beatPh)) * (dp.bounceAmp || 0.014);
+          }
           if (d.setAnim) d.setAnim("dance", d.animSpeed);
         }
       }

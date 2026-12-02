@@ -43,10 +43,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **02/12/2026 16:10** (branch `main`)_
+_Atualizado em: **02/12/2026 16:31** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 02/12 16:10 | `4d50036` | Código / Docs | Corrigir direcao automovel presa, roll centrifugo e suspensao real (Web e Unity) |
 | 02/12 16:06 | `a1d14a6` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 16:06) — `unity/Assets/Scripts/Vehicles/ArcadeCarPhysics.cs, web/sandbox/index.html, web/sandbox/sandbox_test.js (+5)` |
 | 02/12 15:41 | `dae6feb` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 15:41) — `unity/Assets/Scripts/Audio/OnDemandMusicManager.cs, web/sandbox/index.html, web/shared/rhythm_5lane.js (+2)` |
 | 02/12 15:36 | `9c109c1` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 15:36) — `web/shared/audio_engine.js, web/shared/rhythm_5lane.js` |
@@ -58,7 +59,6 @@ _Atualizado em: **02/12/2026 16:10** (branch `main`)_
 | 02/12 15:06 | `d76ecce` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 15:06) — `.gitignore, unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Lighting/StreetLampGlare.cs (+4)` |
 | 02/12 14:40 | `e54e3e8` | Código / Docs | Simplificar lista de gravacoes para apenas os 6 videos essenciais de identidade (restante pronto via Unity/Mixamo) |
 | 02/12 13:14 | `ba57eb8` | Código / Docs | Pecas destacadas em colisao passam a ser pecas reais da propria malha 3D de cada carro |
-| 02/12 13:09 | `4676969` | Código / Docs | Sync automatico (DESKTOP-PD7LLOA - 2026-12-02 13:09) — `web/shared/car_physics_fx.js` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

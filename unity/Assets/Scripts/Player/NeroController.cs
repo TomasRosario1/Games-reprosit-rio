@@ -1,11 +1,12 @@
 using System;
 using UnityEngine;
+using AlbumExperimental.Animation;
 
 namespace AlbumExperimental.Player
 {
     /// <summary>
     /// Controlador de 3.a pessoa de Nero Dancho preparado para Unity Humanoid Animator.
-    /// Aceita diretamente animacoes prontas (Unity Asset Store / Mixamo) e os 6 videos gravados.
+    /// Liga automaticamente "Human Basic Motions FREE" para locomocao base e "MC Sample" para Piano.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public class NeroController : MonoBehaviour
@@ -26,6 +27,7 @@ namespace AlbumExperimental.Player
         [Header("Referencias")]
         public Transform cameraPivot;
         public Animator animator;
+        public AnimationPackLibrary animationLibrary;
 
         public event Action OnInteractPressed;
         public event Action<Vector3, Vector3, int> OnPunchThrown;
@@ -33,6 +35,7 @@ namespace AlbumExperimental.Player
         private CharacterController _cc;
         private Vector3 _velocity;
         private bool _isCrouching;
+        private bool _isPlayingPiano;
         private float _punchCooldown;
         private int _punchStep;
         private float _currentSpeed;
@@ -41,11 +44,24 @@ namespace AlbumExperimental.Player
         private static readonly int AnimCrouch = Animator.StringToHash("IsCrouching");
         private static readonly int AnimGrounded = Animator.StringToHash("IsGrounded");
         private static readonly int AnimPunch = Animator.StringToHash("PunchStep");
+        private static readonly int AnimPiano = Animator.StringToHash("IsPlayingPiano");
 
         private void Awake()
         {
             _cc = GetComponent<CharacterController>();
             if (animator == null) animator = GetComponentInChildren<Animator>();
+            if (animationLibrary == null) animationLibrary = AnimationPackLibrary.LoadDefault();
+            if (animationLibrary != null && animator != null)
+            {
+                animationLibrary.BindNeroAnimator(animator);
+            }
+        }
+
+        public void SetPlayingPiano(bool playing)
+        {
+            _isPlayingPiano = playing;
+            if (playing) _currentSpeed = 0f;
+            if (animator != null) animator.SetBool(AnimPiano, playing);
         }
 
         private void Update()
@@ -63,7 +79,7 @@ namespace AlbumExperimental.Player
                 OnPunchThrown?.Invoke(transform.position, transform.forward, _punchStep);
             }
 
-            HandleMovement();
+            if (!_isPlayingPiano) HandleMovement();
             UpdateAnimator();
         }
 
@@ -122,6 +138,7 @@ namespace AlbumExperimental.Player
             animator.SetFloat(AnimSpeed, _currentSpeed, 0.1f, Time.deltaTime);
             animator.SetBool(AnimCrouch, _isCrouching);
             animator.SetBool(AnimGrounded, _cc.isGrounded);
+            animator.SetBool(AnimPiano, _isPlayingPiano);
             if (_punchCooldown <= 0.02f) animator.SetInteger(AnimPunch, 0);
         }
     }
