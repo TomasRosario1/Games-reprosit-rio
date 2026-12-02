@@ -12,6 +12,7 @@ using AlbumExperimental.Missions;
 using AlbumExperimental.NPC;
 using AlbumExperimental.Player;
 using AlbumExperimental.UI;
+using AlbumExperimental.Vehicles;
 using AlbumExperimental.World;
 
 namespace AlbumExperimental.EditorTools
@@ -135,6 +136,78 @@ namespace AlbumExperimental.EditorTools
             EditorSceneManager.SaveScene(scene, scenePath);
             AssetDatabase.Refresh();
             UnityEngine.Debug.Log("[Album Experimental] Cena criada e guardada em " + scenePath + " — carrega em Play!");
+        }
+
+        [MenuItem("Álbum Experimental/4. Criar Cena Pista de Testes Automóvel")]
+        public static void BuildCarTestTrackScene()
+        {
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            GameObject sunGo = new GameObject("Sol_PistaTestes");
+            Light sun = sunGo.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = new Color(1.0f, 0.96f, 0.88f);
+            sun.intensity = 1.35f;
+            sun.shadows = LightShadows.Soft;
+            sunGo.transform.rotation = Quaternion.Euler(46f, -32f, 0f);
+
+            GameObject trackGo = new GameObject("CarTestTrack_ProvingGround");
+            CarTestTrackBuilder track = trackGo.AddComponent<CarTestTrackBuilder>();
+            track.BuildProvingGround();
+
+            // Carro de teste posicionado a entrada do Slalom (virado para +X) com ArcadeCarPhysics + 4 rodas!
+            GameObject carGo = new GameObject("TestCar_Monza");
+            carGo.transform.position = new Vector3(-76f, 0.05f, -57f);
+            carGo.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+
+            GameObject bodyVis = new GameObject("BodyVisual");
+            bodyVis.transform.SetParent(carGo.transform, false);
+            GameObject chassis = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            chassis.name = "Chassis";
+            chassis.transform.SetParent(bodyVis.transform, false);
+            chassis.transform.localPosition = new Vector3(0f, 0.68f, 0f);
+            chassis.transform.localScale = new Vector3(1.78f, 0.85f, 4.20f);
+            Object.DestroyImmediate(chassis.GetComponent<BoxCollider>());
+
+            // 4 Rodas 3D reais para virar e rolar
+            Vector3[] wPos =
+            {
+                new Vector3(-0.82f, 0.33f,  1.32f), // FL
+                new Vector3( 0.82f, 0.33f,  1.32f), // FR
+                new Vector3(-0.82f, 0.33f, -1.32f), // RL
+                new Vector3( 0.82f, 0.33f, -1.32f)  // RR
+            };
+            string[] wNames = { "Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR" };
+            for (int i = 0; i < 4; i++)
+            {
+                GameObject wObj = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                wObj.name = wNames[i];
+                wObj.transform.SetParent(bodyVis.transform, false);
+                wObj.transform.localPosition = wPos[i];
+                wObj.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                wObj.transform.localScale = new Vector3(0.66f, 0.14f, 0.66f);
+                Object.DestroyImmediate(wObj.GetComponent<CapsuleCollider>());
+            }
+
+            ArcadeCarPhysics carPhys = carGo.AddComponent<ArcadeCarPhysics>();
+            carPhys.SetBodyVisual(bodyVis.transform);
+            carPhys.AutoSetupWheelRigs();
+
+            GameObject camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            camGo.AddComponent<Camera>();
+            camGo.AddComponent<AudioListener>();
+            ThirdPersonCameraShield camShield = camGo.AddComponent<ThirdPersonCameraShield>();
+            camShield.target = carGo.transform;
+            camShield.desiredDistance = 6.5f;
+            camShield.focusOffset = new Vector3(0f, 1.35f, 0f);
+
+            string scenesDir = Path.Combine(Application.dataPath, "Scenes");
+            Directory.CreateDirectory(scenesDir);
+            string scenePath = "Assets/Scenes/CarTestTrack_ProvingGround.unity";
+            EditorSceneManager.SaveScene(scene, scenePath);
+            AssetDatabase.Refresh();
+            UnityEngine.Debug.Log("[Album Experimental] Pista de Testes Automovel criada em " + scenePath + " — carrega em Play!");
         }
     }
 }

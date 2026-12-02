@@ -43,10 +43,12 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **02/12/2026 18:45** (branch `main`)_
+_Atualizado em: **02/12/2026 18:58** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 02/12 18:56 | `920844a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:56) — `web/sandbox/index.html, web/sandbox/sandbox_test.js, web/shared/car_physics_fx.js (+1)` |
+| 02/12 18:46 | `53ad56d` | Jogo + Código | Extrair e animar as 4 rodas (rolar e virar esquerda/direita) em todos os carros GLB/GLTF na Web e Unity |
 | 02/12 18:36 | `8450973` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:36) — `unity/ProjectSettings/ShaderGraphSettings.asset` |
 | 02/12 18:35 | `1973e36` | Jogo + Código | Direcao automovel agil, carro plano sem inclinacao lateral e drift so com travao de mao ou arranque rapido |
 | 02/12 18:31 | `cb7a790` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:31) — `unity/Assets/Scenes.meta, unity/ProjectSettings/GraphicsSettings.asset, unity/ProjectSettings/SceneTemplateSettings.json` |
@@ -57,8 +59,6 @@ _Atualizado em: **02/12/2026 18:45** (branch `main`)_
 | 02/12 17:56 | `bf7f936` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 17:56) — `unity/Assets/Animations.meta, unity/Assets/Animations/Base.meta, unity/Assets/Animations/Custom.meta (+16)` |
 | 02/12 17:51 | `4664b0b` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 17:51) — `unity/Assets/Animations.meta, unity/Assets/Animations/Base.meta, unity/Assets/Animations/Custom.meta (+47)` |
 | 02/12 17:05 | `7262497` | Código / Docs | Ligar Unity CLI e com.unity.pipeline 1.0.1 no projeto Unity 6000.6.11f1 |
-| 02/12 16:56 | `d178a92` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 16:56) — `unity/ProjectSettings/ProjectVersion.txt` |
-| 02/12 16:35 | `6dd3e13` | Jogo + Código | Reforcar fallback WebGL sem powerPreference e diagnostico GPU no painel de erro |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

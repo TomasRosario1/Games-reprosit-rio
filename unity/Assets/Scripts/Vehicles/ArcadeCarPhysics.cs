@@ -36,11 +36,19 @@ namespace AlbumExperimental.Vehicles
         [Header("Estado de Controlo")]
         [SerializeField] private bool playerDriven = true;
 
+        [Header("Relevo, Rampas & Saltos")]
+        [SerializeField] private LayerMask groundMask = ~0;
+        [SerializeField] private float jumpGravity = 18.5f;
+
         private Vector3 _velocity;
         private float _yawRateRad;
         private float _steerSmoothed;
         private float _launchSpinTimer;
         private float _skidIntensity;
+        private float _verticalVel;
+        private bool _airborne;
+        private float _groundPitchRad;
+        private float _groundRollRad;
         private float _pitchRad;
         private float _pitchVel;
         private float _heave;
@@ -52,10 +60,11 @@ namespace AlbumExperimental.Vehicles
 
         public float SpeedMetersPerSec => Vector3.Dot(_velocity, transform.forward);
         public float SpeedKmh => Mathf.Abs(SpeedMetersPerSec) * 3.6f;
-        public float CurrentRollRad => 0f;
-        public float CurrentPitchRad => _pitchRad;
+        public float CurrentRollRad => _groundRollRad;
+        public float CurrentPitchRad => _groundPitchRad + _pitchRad;
         public float SkidIntensity => _skidIntensity;
         public bool IsDriftingOrSpinning => _skidIntensity > 0.15f;
+        public bool IsAirborne => _airborne;
 
         private void Awake()
         {
@@ -162,6 +171,11 @@ namespace AlbumExperimental.Vehicles
         public void SetPlayerDriven(bool active)
         {
             playerDriven = active;
+        }
+
+        public void SetBodyVisual(Transform visual)
+        {
+            bodyVisual = visual;
         }
 
         private static float ComputeWheelSteerAngleRad(float speedAbs)
@@ -288,37 +302,90 @@ namespace AlbumExperimental.Vehicles
             }
 
             _velocity = nFwd * newVLong + nRight * newVLatRight;
-            transform.position += _velocity * safeDt;
+            Vector3 nextPos = transform.position + _velocity * safeDt;
 
-            // Derrapagem APENAS com travao de mao ou arranque muito rapido!
-            float targetSkid = (hbDrift || hardLaunch) ? 1f : 0f;
+            // Leitura do relevo nas 4 rodas por Raycast (rampas, altos & baixos, costela de vaca e saltos!)
+            float halfTrack = 0.78f;
+            float axleHalf = halfLength * 0.62f;
+            float yFL = SampleGroundY(nextPos - nRight * halfTrack + nFwd * axleHalf, nextPos.y);
+            float yFR = SampleGroundY(nextPos + nRight * halfTrack + nFwd * axleHalf, nextPos.y);
+            float yRL = SampleGroundY(nextPos - nRight * halfTrack - nFwd * axleHalf, nextPos.y);
+            float yRR = SampleGroundY(nextPos + nRight * halfTrack - nFwd * axleHalf, nextPos.y);
+            float yCen = SampleGroundY(nextPos, nextPos.y);
+            float[] wheelYs = { yFL, yFR, yRL, yRR };
+            float groundY = Mathf.Max(yCen, (yFL + yFR + yRL + yRR) * 0.25f);
+
+            float slopeVy = Mathf.Clamp((groundY - _prevGroundY) / Mathf.Max(safeDt, 0.008f), -14f, 14f);
+            float curbBump = Mathf.Clamp((groundY - _prevGroundY) * 4.5f, -0.6f, 0.6f);
+            _prevGroundY = groundY;
+
+            _verticalVel -= jumpGravity * safeDt;
+            nextPos.y += _verticalVel * safeDt;
+            if (nextPos.y <= groundY + 0.03f)
+            {
+                float impactVy = _verticalVel - slopeVy;
+                if (_airborne && impactVy < -2.0f)
+                {
+                    _heaveVel += Mathf.Clamp(impactVy * 0.11f, -0.65f, 0f);
+                    _pitchVel += Mathf.Clamp(-impactVy * 0.045f, 0f, 0.32f);
+                }
+                nextPos.y = groundY;
+                _verticalVel = Mathf.Max(0f, slopeVy * 0.94f);
+                _airborne = false;
+            }
+            else
+            {
+                _airborne = (nextPos.y - groundY) > 0.12f;
+            }
+            transform.position = nextPos;
+
+            float yFront = (yFL + yFR) * 0.5f;
+            float yRear = (yRL + yRR) * 0.5f;
+            float yLeft = (yFL + yRL) * 0.5f;
+            float yRight = (yFR + yRR) * 0.5f;
+            float rawSlopePitch = _airborne
+                ? Mathf.Clamp(_groundPitchRad * 0.96f + Mathf.Clamp(-_verticalVel * 0.025f, -0.22f, 0.22f) * 0.08f, -0.46f, 0.46f)
+                : Mathf.Clamp(-Mathf.Atan2(yFront - yRear, axleHalf * 2f), -0.48f, 0.48f);
+            // Em Unity (+Z roll inclina para esquerda -X, -Z inclina para direita +X):
+            // quando lado esquerdo e mais alto (yLeft > yRight), direita desce -> roll negativo! Em plano = 0!
+            float rawTerrainRoll = _airborne
+                ? _groundRollRad * 0.96f
+                : Mathf.Clamp(-Mathf.Atan2(yLeft - yRight, halfTrack * 2f), -0.32f, 0.32f);
+            _groundPitchRad += (rawSlopePitch - _groundPitchRad) * Mathf.Min(1f, safeDt * (_airborne ? 4.5f : 18f));
+            _groundRollRad += (rawTerrainRoll - _groundRollRad) * Mathf.Min(1f, safeDt * (_airborne ? 4.5f : 18f));
+            if (Mathf.Abs(_groundPitchRad) < 0.0006f) _groundPitchRad = 0f;
+            if (Mathf.Abs(_groundRollRad) < 0.0006f) _groundRollRad = 0f;
+
+            // Derrapagem APENAS no chao com travao de mao ou arranque muito rapido!
+            float targetSkid = (!_airborne && (hbDrift || hardLaunch)) ? 1f : 0f;
             _skidIntensity += (targetSkid - _skidIntensity) * Mathf.Min(1f, (targetSkid > 0f ? 16f : 22f) * safeDt);
 
-            // Suspensao longitudinal (aceleracao/travagem + passeios) — ZERO inclinacao lateral ao virar!
-            float curbBump = (transform.position.y - _prevGroundY) * 4.5f;
-            _prevGroundY = transform.position.y;
-
-            float realALong = (Mathf.Abs(newVLong) < 0.05f && Mathf.Abs(vLong) < 0.05f)
+            // Suspensao longitudinal (aceleracao/travagem + aterragem) — ZERO inclinacao lateral em curvas planas!
+            float realALong = (_airborne || (Mathf.Abs(newVLong) < 0.05f && Mathf.Abs(vLong) < 0.05f))
                 ? 0f
                 : Mathf.Clamp((newVLong - vLong) / Mathf.Max(safeDt, 0.008f), -20f, 16f);
 
             float maxPitchRad = maxAccelPitchDeg * Mathf.Deg2Rad;
-            float targetPitch = Mathf.Clamp((-realALong * 0.0056f) + curbBump * 0.085f, -maxPitchRad, maxPitchRad);
-            float targetHeave = Mathf.Clamp(curbBump * 0.045f - Mathf.Abs(realALong) * 0.0012f, -0.055f, 0.055f);
+            float targetPitch = Mathf.Clamp((-realALong * 0.0056f) + curbBump * 0.06f, -maxPitchRad, maxPitchRad);
+            float targetHeave = Mathf.Clamp(-Mathf.Abs(realALong) * 0.0012f, -0.04f, 0.04f);
 
             float subDt = safeDt * 0.5f;
             for (int s = 0; s < 2; s++)
             {
                 _pitchVel += ((targetPitch - _pitchRad) * pitchSpringK - _pitchVel * pitchDamperC) * subDt;
-                _pitchRad = Mathf.Clamp(_pitchRad + _pitchVel * subDt, -0.10f, 0.10f);
+                _pitchRad = Mathf.Clamp(_pitchRad + _pitchVel * subDt, -0.11f, 0.11f);
 
-                _heaveVel += ((targetHeave - _heave) * 115f - _heaveVel * 15.0f) * subDt;
-                _heave = Mathf.Clamp(_heave + _heaveVel * subDt, -0.06f, 0.06f);
+                _heaveVel += ((targetHeave - _heave) * 96f - _heaveVel * 12.5f) * subDt;
+                _heave = Mathf.Clamp(_heave + _heaveVel * subDt, -0.16f, 0.10f);
             }
 
             if (bodyVisual != null)
             {
-                bodyVisual.localRotation = Quaternion.Euler(_pitchRad * Mathf.Rad2Deg, 0f, 0f);
+                bodyVisual.localRotation = Quaternion.Euler(
+                    (_groundPitchRad + _pitchRad) * Mathf.Rad2Deg,
+                    0f,
+                    _groundRollRad * Mathf.Rad2Deg
+                );
                 Vector3 lp = bodyVisual.localPosition;
                 bodyVisual.localPosition = new Vector3(lp.x, _heave, lp.z);
             }
@@ -333,17 +400,21 @@ namespace AlbumExperimental.Vehicles
             for (int w = 0; w < 4; w++)
             {
                 bool isFront = w < 2;
-                bool locked = handbrake && !isFront;
+                bool locked = !_airborne && handbrake && !isFront;
                 if (!locked)
                 {
-                    float spinSpeed = (hardLaunch && !isFront) ? (newVLong + 12f) : newVLong;
+                    float spinSpeed = (hardLaunch && !_airborne && !isFront) ? (newVLong + 12f) : newVLong;
                     _wheelSpinDeg[w] = (_wheelSpinDeg[w] + (spinSpeed / wr) * Mathf.Rad2Deg * safeDt) % 360f;
                 }
 
-                float compTarget = Mathf.Clamp(
-                    (isFront ? _pitchRad : -_pitchRad) * axleArm - _heave * 0.85f,
-                    -0.08f, 0.08f
-                );
+                float compTarget = _airborne
+                    ? -0.095f
+                    : Mathf.Clamp(
+                        (wheelYs[w] - groundY) * 0.45f
+                        + (isFront ? _pitchRad : -_pitchRad) * axleArm
+                        - _heave * 0.85f,
+                        -0.12f, 0.14f
+                    );
                 _wheelComp[w] += (compTarget - _wheelComp[w]) * Mathf.Min(1f, safeDt * 22f);
 
                 if (wheelSteerPivots != null && w < wheelSteerPivots.Length && wheelSteerPivots[w] != null)
@@ -359,6 +430,16 @@ namespace AlbumExperimental.Vehicles
                     wheelSpinMeshes[w].localRotation = Quaternion.Euler(_wheelSpinDeg[w], 0f, 0f);
                 }
             }
+        }
+
+        private float SampleGroundY(Vector3 worldXZ, float refY)
+        {
+            Vector3 origin = new Vector3(worldXZ.x, refY + 4.0f, worldXZ.z);
+            if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 12.0f, groundMask, QueryTriggerInteraction.Ignore))
+            {
+                if (!hit.transform.IsChildOf(transform)) return hit.point.y;
+            }
+            return 0f;
         }
 
         private static void ReadInput(out float throttle, out float brake, out float steerRight, out bool handbrake)

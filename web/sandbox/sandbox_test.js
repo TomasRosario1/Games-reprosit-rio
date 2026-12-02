@@ -2079,7 +2079,7 @@
 
       if (vm.phase === "exiting" && vm.t >= 1) {
         const exitPt = window.PlayerLocomotion.vehicleLocalToWorld(v, (spec.doorX + 0.28) * side, 0, spec.doorZ);
-        player.pos.set(exitPt.x, 0.05, exitPt.z);
+        player.pos.set(exitPt.x, getSandboxGroundY(exitPt.x, exitPt.z), exitPt.z);
         resolveCollisions(player.pos, 0.44);
         player.yaw = v.yaw - Math.PI * 0.5 * side;
         player.loco.yaw = player.yaw;
