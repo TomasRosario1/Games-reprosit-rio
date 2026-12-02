@@ -322,28 +322,6 @@
       transform: translateY(1px);
     }
 
-    .bottom-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 11px;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      border-radius: 4px;
-      font-size: 11px;
-      letter-spacing: 1.6px;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.56);
-      white-space: nowrap;
-    }
-
-    .bottom-badge-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--menu-accent);
-      opacity: 0.9;
-    }
-
     /* EDITOR VISUAL DE MENUS (PAINEL LATERAL AO VIVO) */
     #menu-editor-panel {
       position: absolute;
@@ -889,7 +867,6 @@
       .bottom-bar { padding: 0 12px; }
       .bottom-nav { gap: 12px; }
       .nav-item { font-size: 13px; }
-      .bottom-badge { display: none; }
       .opt-presets, .opt-checks, .opt-grid-2, .opt-controls-list { grid-template-columns: 1fr; }
     }
   </style>
@@ -942,10 +919,6 @@
           <a class="nav-item" href="#voltar" id="nav-back" data-nav="4">Voltar</a>
           <a class="nav-item" href="#sair" id="nav-exit" data-nav="5">Sair</a>
         </nav>
-        <div class="bottom-badge" id="bottom-badge">
-          <span class="bottom-badge-dot"></span>
-          <span id="bottom-badge-text">Pink Street · Lisboa</span>
-        </div>
       </footer>
     </section>
 
@@ -992,11 +965,7 @@
           </div>
           <div class="me-row-2">
             <div class="me-field"><label>Emblema</label><input id="me-emblem-text" type="text" value="OP" maxlength="4"></div>
-            <div class="me-field"><label>Selo Inferior</label><input id="me-badge-text" type="text" value="Pink Street · Lisboa"></div>
-          </div>
-          <div class="me-row-2">
-            <label class="me-check"><input id="me-show-emblem" type="checkbox" checked> Mostrar OP</label>
-            <label class="me-check"><input id="me-show-badge" type="checkbox" checked> Mostrar Selo</label>
+            <label class="me-check" style="margin-top:14px;"><input id="me-show-emblem" type="checkbox" checked> Mostrar OP</label>
           </div>
         </div>
 
@@ -1265,8 +1234,6 @@
         emblemLeftPct: 92.8,
         emblemTopPct: 2.6,
         showEmblem: true,
-        badgeText: "Pink Street · Lisboa",
-        showBadge: true,
         bgDataUrl: "",
         bgPosX: 0,
         bgPosY: 50,
@@ -1296,8 +1263,6 @@
       const albumEl = document.getElementById("hero-logo-album");
       const emblemEl = document.getElementById("corner-emblem");
       const emblemTextEl = document.getElementById("corner-emblem-text");
-      const badgeEl = document.getElementById("bottom-badge");
-      const badgeTextEl = document.getElementById("bottom-badge-text");
       const editorPanel = document.getElementById("menu-editor-panel");
       const toastEl = document.getElementById("me-toast");
       const exitOverlay = document.getElementById("exit-overlay");
@@ -1718,9 +1683,6 @@
         emblemEl.style.right = "auto";
         emblemTextEl.textContent = theme.emblemText || "OP";
 
-        badgeEl.style.display = theme.showBadge ? "inline-flex" : "none";
-        badgeTextEl.textContent = theme.badgeText || "";
-
         heroArt.src = theme.bgDataUrl || DEFAULT_BG;
         heroArt.style.objectPosition = `${theme.bgPosX}% ${theme.bgPosY}%`;
         heroArt.style.transform = `scale(${(theme.bgZoom / 100).toFixed(2)})`;
@@ -1747,9 +1709,7 @@
         set("me-stroke-col", theme.strokeColor);
         set("me-album-col", theme.albumColor);
         set("me-emblem-text", theme.emblemText);
-        set("me-badge-text", theme.badgeText);
         set("me-show-emblem", theme.showEmblem);
-        set("me-show-badge", theme.showBadge);
         set("me-bg-x", theme.bgPosX, "me-bg-x-val", "%");
         set("me-bg-y", theme.bgPosY, "me-bg-y-val", "%");
         set("me-bg-zoom", theme.bgZoom, "me-bg-zoom-val", "%");
@@ -1799,9 +1759,7 @@
       bindLive("me-stroke-col", "strokeColor");
       bindLive("me-album-col", "albumColor");
       bindLive("me-emblem-text", "emblemText");
-      bindLive("me-badge-text", "badgeText");
       bindLive("me-show-emblem", "showEmblem");
-      bindLive("me-show-badge", "showBadge");
       bindLive("me-bg-x", "bgPosX", { num: true, lbl: "me-bg-x-val", suffix: "%" });
       bindLive("me-bg-y", "bgPosY", { num: true, lbl: "me-bg-y-val", suffix: "%" });
       bindLive("me-bg-zoom", "bgZoom", { num: true, lbl: "me-bg-zoom-val", suffix: "%" });
