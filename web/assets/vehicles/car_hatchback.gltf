@@ -32,43 +32,43 @@
 		{
 			"name":"body",
 			"pbrMetallicRoughness" : {
-			    "baseColorFactor" : [1.0, 0, 1.0]
+			    "baseColorFactor" : [1.0, 0, 1.0, 1.0]
 			}
 		},
 		{
 			"name":"windows",
             "pbrMetallicRoughness" : {
-                "baseColorFactor" : [0.2794, 0.564, 0.8]
+                "baseColorFactor" : [0.2794, 0.564, 0.8, 1.0]
             }
 		},
 		{
 			"name":"lights",
             "pbrMetallicRoughness" : {
-                "baseColorFactor" : [1, 0.9, 1]
+                "baseColorFactor" : [1, 0.9, 1, 1.0]
             }
 		},
 		{
 			"name":"metal",
             "pbrMetallicRoughness" : {
-              "baseColorFactor" : [0.448, 0.448, 0.448]
+              "baseColorFactor" : [0.448, 0.448, 0.448, 1.0]
             }
 		},
 		{
 			"name":"tires",
             "pbrMetallicRoughness" : {
-              "baseColorFactor" : [0.025, 0.025, 0.025]
+              "baseColorFactor" : [0.025, 0.025, 0.025, 1.0]
             }
 		},
 		{
 			"name":"lights.red",
             "pbrMetallicRoughness" : {
-             "baseColorFactor" : [1, 0.007, 0.011]
+             "baseColorFactor" : [1, 0.007, 0.011, 1.0]
             }
 		},
 		{
 			"name":"lights.orange",
 			"pbrMetallicRoughness" : {
-                "baseColorFactor" : [1, 0.263, 0]
+                "baseColorFactor" : [1, 0.263, 0, 1.0]
             }
 		}
 	],
