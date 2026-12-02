@@ -361,21 +361,39 @@ window.PinkStreetDetails = (() => {
       [17.2, 2.0], [17.2, 12.2],
       [-21, 18], [-19, 18], [-17, 18]
     ];
+    const brassCapMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.25 });
     bollardPts.forEach(([bx, bz]) => {
+      const bg = new THREE.Group();
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.82, 8), ironMat);
-      b.position.set(bx, 0.44, bz); scene.add(b);
-      const top = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.25 }));
-      top.position.set(bx, 0.86, bz); scene.add(top);
+      b.position.y = 0.41; bg.add(b);
+      const top = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), brassCapMat);
+      top.position.y = 0.84; bg.add(top);
+      bg.position.set(bx, 0.03, bz);
+      scene.add(bg);
+      if (ctx.propsFX) {
+        ctx.propsFX.registerKnockable(bg, {
+          kind: "bollard", radius: 0.20, height: 0.88, mass: 1.4, restOffsetY: 0.11, sparkOnHit: true
+        });
+      }
     });
 
-    // Floreiras de terracota com arbustos + caixotes do lixo urbanos + tampas de esgoto na calçada
+    // Floreiras de terracota com arbustos + caixotes do lixo urbanos (derrubáveis!) + tampas de esgoto na calçada
     [[-38, -14], [-14, -9], [4, -4], [20.6, 15.2], [-20, 32], [-4, 62]].forEach(([fx, fz]) => {
       const pot = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.52, 0.85), potMat); pot.position.set(fx, 0.30, fz); scene.add(pot);
       const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.54, 0), bushMat); bush.position.set(fx, 0.78, fz); scene.add(bush);
     });
+    const binMat = new THREE.MeshStandardMaterial({ color: 0x1e3a2f, roughness: 0.6 });
     [[-24, 14], [14, -14], [-14, 72], [32, 78]].forEach(([tx, tz]) => {
-      const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.88, 8), new THREE.MeshStandardMaterial({ color: 0x1e3a2f, roughness: 0.6 }));
-      bin.position.set(tx, 0.48, tz); scene.add(bin);
+      const bg = new THREE.Group();
+      const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.88, 8), binMat);
+      bin.position.y = 0.44; bg.add(bin);
+      bg.position.set(tx, 0.04, tz);
+      scene.add(bg);
+      if (ctx.propsFX) {
+        ctx.propsFX.registerKnockable(bg, {
+          kind: "bin", radius: 0.28, height: 0.88, mass: 0.80, restOffsetY: 0.24
+        });
+      }
     });
     const manholeMat = new THREE.MeshStandardMaterial({ color: 0x2a2d34, metalness: 0.75, roughness: 0.55 });
     [[-30, -8], [-8, 1], [12, 8], [32, 0], [12, 42], [-20, 88], [30, 88]].forEach(([mx, mz]) => {
@@ -578,16 +596,23 @@ window.PinkStreetDetails = (() => {
     const ambOff = new THREE.MeshBasicMaterial({ color: 0x4d380c });
     const grnOn = new THREE.MeshBasicMaterial({ color: 0x22c55e }), grnOff = new THREE.MeshBasicMaterial({ color: 0x0e3b1f });
     [[-16, 80.5], [24, 80.5], [-16, 106.5], [24, 106.5]].forEach(([tx, tz], idx) => {
-      const tg = new THREE.Group();
-      tg.position.set(tx, 0.18, tz);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 4.8, 6), ironMat); pole.position.y = 2.4; tg.add(pole);
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.96, 0.28), ironMat); box.position.set(0, 4.35, 0); tg.add(box);
-      const lR = new THREE.Mesh(new THREE.CircleGeometry(0.10, 10), idx % 2 === 0 ? redOn : redOff);
-      const lA = new THREE.Mesh(new THREE.CircleGeometry(0.10, 10), ambOff);
-      const lG = new THREE.Mesh(new THREE.CircleGeometry(0.10, 10), idx % 2 === 0 ? grnOff : grnOn);
-      [lR, lA, lG].forEach((lm, li) => { lm.position.set(0, 4.62 - li * 0.27, 0.15); tg.add(lm); });
-      scene.add(tg);
-      trafficLightGroups.push({ lR, lG, phase: idx % 2, redOn, redOff, grnOn, grnOff });
+      if (ctx.propsFX) {
+        const tl = ctx.propsFX.createModularTrafficLight({
+          x: tx, y: 0.18, z: tz, ironMat, redOff, redOn, ambOff, grnOn, grnOff, phase: idx % 2
+        });
+        trafficLightGroups.push({ lR: tl.lR, lG: tl.lG, pole: tl.pole, phase: idx % 2, redOn, redOff, grnOn, grnOff });
+      } else {
+        const tg = new THREE.Group();
+        tg.position.set(tx, 0.18, tz);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 4.8, 6), ironMat); pole.position.y = 2.4; tg.add(pole);
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.96, 0.28), ironMat); box.position.set(0, 4.35, 0); tg.add(box);
+        const lR = new THREE.Mesh(new THREE.CircleGeometry(0.10, 10), idx % 2 === 0 ? redOn : redOff);
+        const lA = new THREE.Mesh(new THREE.CircleGeometry(0.10, 10), ambOff);
+        const lG = new THREE.Mesh(new THREE.CircleGeometry(0.10, 10), idx % 2 === 0 ? grnOff : grnOn);
+        [lR, lA, lG].forEach((lm, li) => { lm.position.set(0, 4.62 - li * 0.27, 0.15); tg.add(lm); });
+        scene.add(tg);
+        trafficLightGroups.push({ lR, lG, phase: idx % 2, redOn, redOff, grnOn, grnOff });
+      }
     });
 
     // Bancos ribeirinhos, cabeços de amarração em ferro e escadaria de pedra junto ao Tejo (z = 122..132)
@@ -809,29 +834,35 @@ window.PinkStreetDetails = (() => {
     const pBox = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.80, 0.18), pMat);
     pBox.position.set(-31.6, 4.35, 79.6); scene.add(pBox);
 
-    // 6. 4 Postes de iluminação quente do Parque de Estacionamento
+    // 6. 4 Postes de iluminação quente do Parque de Estacionamento (destrutíveis progressivamente por partes!)
     const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffdf9e });
     const haloTex = getDiffuseHaloTex();
+    const parkHaloMat = new THREE.SpriteMaterial({ map: haloTex, color: 0xffc675, transparent: true, opacity: 0.36, depthWrite: false, blending: THREE.AdditiveBlending });
     [[-53.0, 54.8], [-23.0, 54.8], [-53.0, 78.6], [-23.0, 78.6]].forEach(([lx, lz], i) => {
-      const pg = new THREE.Group();
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 6.2, 8), ironMat);
-      pole.position.y = 3.1; pg.add(pole);
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.32), bulbMat);
-      lamp.position.set(0, 6.22, 0); pg.add(lamp);
-      if (window.LightGlare) {
-        window.LightGlare.attachLampGlare(THREE, pg, { x: 0, y: 6.18, z: 0 }, {
-          color: 0xffc675, haloScale: 3.2, streakWidth: 5.8, streakHeight: 1.35
+      if (ctx.propsFX) {
+        ctx.propsFX.createModularLampPost({
+          x: lx, y: 0.05, z: lz,
+          height: 6.2,
+          armDirX: 0,
+          poleMat: ironMat,
+          bulbMat,
+          haloMat: parkHaloMat,
+          withPointLight: (i === 0 || i === 3),
+          lightColor: 0xffbe6b,
+          lightIntensity: 1.75,
+          glareColor: 0xffc675,
+          haloScale: 3.2,
+          streakWidth: 5.8,
+          streakHeight: 1.35
         });
       } else {
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: 0xffc675, transparent: true, opacity: 0.36, depthWrite: false, blending: THREE.AdditiveBlending }));
-        sp.position.set(0, 6.18, 0); sp.scale.set(2.5, 2.5, 1); pg.add(sp);
-      }
-      pg.position.set(lx, 0.05, lz);
-      scene.add(pg);
-      if (i === 0 || i === 3) {
-        const pl = new THREE.PointLight(0xffbe6b, 1.75, 38, 1.45);
-        pl.position.set(lx + (lx < -38 ? 8 : -8), 6.5, lz + (lz < 66 ? 6 : -6));
-        scene.add(pl);
+        const pg = new THREE.Group();
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 6.2, 8), ironMat);
+        pole.position.y = 3.1; pg.add(pole);
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.32), bulbMat);
+        lamp.position.set(0, 6.22, 0); pg.add(lamp);
+        pg.position.set(lx, 0.05, lz);
+        scene.add(pg);
       }
     });
   }
@@ -852,6 +883,7 @@ window.PinkStreetDetails = (() => {
     const phaseNow = Math.floor(elapsed / 14) % 2;
     for (let i = 0; i < trafficLightGroups.length; i++) {
       const t = trafficLightGroups[i];
+      if (t.pole && t.pole.headDetached) continue;
       const green = (t.phase === phaseNow);
       t.lG.material = green ? t.grnOn : t.grnOff;
       t.lR.material = green ? t.redOff : t.redOn;

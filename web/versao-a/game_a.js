@@ -124,6 +124,7 @@
     carHatch: null
   };
   let carFX = null;
+  let propsFX = null;
   let trafficAI = null;
   const humanTemplates = new Array(20).fill(null);
 
@@ -887,34 +888,38 @@
         if (lx >= -18.5 && lx <= -1.5 && lz >= -26.5 && lz <= -11.5) return;
         if (lx >= -72.5 && lx <= -55.5 && lz >= 57.5 && lz <= 72.5) return;
         if (lx >= -54.5 && lx <= -21.5 && lz >= 53.5 && lz <= 81.5) return;
-        const g = new THREE.Group();
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 7.0, 8), poleMat);
-        pole.position.y = 3.5; g.add(pole);
-        const bx = armDirX * 1.4;
-        if (armDirX !== 0) {
-          const arm = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.1, 0.1), poleMat);
-          arm.position.set(armDirX * 0.75, 6.85, 0); g.add(arm);
-        }
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.20, 8, 8), bulbMat);
-        bulb.position.set(bx, 6.72, 0); g.add(bulb);
-        if (window.LightGlare) {
-          window.LightGlare.attachLampGlare(THREE, g, { x: bx, y: 6.70, z: 0 }, {
-            color: 0xffc070, haloScale: 3.6, streakWidth: 6.8, streakHeight: 1.55
+        let g = null;
+        if (propsFX) {
+          const built = propsFX.createModularLampPost({
+            x: lx, y: 0.0, z: lz,
+            height: 7.0,
+            armDirX,
+            poleMat,
+            bulbMat,
+            haloMat: lampHaloMat,
+            beamMat,
+            poolMat: lampPoolMat,
+            withPointLight,
+            glareColor: 0xffc070,
+            haloScale: 3.6,
+            streakWidth: 6.8,
+            streakHeight: 1.55
           });
+          g = built.root;
         } else {
-          const halo = new THREE.Sprite(lampHaloMat);
-          halo.position.set(bx, 6.70, 0); halo.scale.set(2.8, 2.8, 1); g.add(halo);
+          g = new THREE.Group();
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 7.0, 8), poleMat);
+          pole.position.y = 3.5; g.add(pole);
+          const bx = armDirX * 1.4;
+          if (armDirX !== 0) {
+            const arm = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.1, 0.1), poleMat);
+            arm.position.set(armDirX * 0.75, 6.85, 0); g.add(arm);
+          }
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.20, 8, 8), bulbMat);
+          bulb.position.set(bx, 6.72, 0); g.add(bulb);
+          g.position.set(lx, 0.0, lz);
+          scene.add(g);
         }
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(3.8, 6.6, 16, 1, true), beamMat);
-        cone.position.set(bx, 3.40, 0); g.add(cone);
-        const pool = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 8.2), lampPoolMat);
-        pool.rotation.x = -Math.PI / 2; pool.position.set(bx, 0.19, 0); g.add(pool);
-        if (withPointLight) {
-          const pl = new THREE.PointLight(0xffb566, 1.45, 42, 1.55);
-          pl.position.set(bx, 6.3, 0); g.add(pl);
-        }
-        g.position.set(lx, 0.0, lz);
-        scene.add(g);
         if (idx < 14) registerEditable(g, `Candeeiro Sódio ${idx + 1}`, "luz", "#ffa445");
         else osmBuildingMeshes.push(g);
         idx++;
@@ -2824,6 +2829,7 @@
     if (trafficAI) trafficAI.update(dt, elapsed);
 
     if (carFX) carFX.update(dt);
+    if (propsFX) propsFX.step(dt, vehicles, state.drivingVehicle ? null : player, elapsed);
   }
 
   function updateNPCs(dt, elapsed) {
@@ -3175,7 +3181,7 @@
       THREE, scene, makePBR, loadImgTex, makeBox, addCollider,
       getTerrainHeight, getTerrainBaseNoBridge, getDiffuseHaloTex, getDiffuseBeamTex,
       registerEditable, osmBuildingMeshes, osmSectorGroups, clubSpotlights,
-      createRedObjectArrow, createSignifierRing, TEX_BASE, PBR_BASE
+      createRedObjectArrow, createSignifierRing, propsFX, TEX_BASE, PBR_BASE
     };
   }
 
@@ -3347,6 +3353,9 @@
     // Construção síncrona imediata antes de qualquer await (Regra 6)
     if (window.CarPhysicsFX?.createWorldFX) {
       carFX = window.CarPhysicsFX.createWorldFX(THREE, scene, getCarGroundY);
+    }
+    if (window.DestructibleProps?.createSystem) {
+      propsFX = window.DestructibleProps.createSystem(THREE, scene, getCarGroundY, carFX);
     }
     buildSkyAndPinkStreetBase();
     buildPredioPinkStreet();

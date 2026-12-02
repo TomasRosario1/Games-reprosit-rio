@@ -98,6 +98,7 @@
   let blueCylinderMarker = null;
   let redArrowMesh = null;
   let sbCarFX = null;
+  let sbPropsFX = null;
   let sbDamageNotice = "";
   let sbDamageNoticeTimer = 0;
 
@@ -416,6 +417,56 @@
       band.position.y = 0.46 * scale; cg.add(band);
       cg.position.set(cx, gy, cz);
       scene.add(cg);
+      if (sbPropsFX) {
+        sbPropsFX.registerKnockable(cg, {
+          kind: "cone",
+          radius: 0.32 * scale,
+          height: 0.74 * scale,
+          mass: 0.30 * scale,
+          restOffsetY: 0.24 * scale
+        });
+      }
+      return cg;
+    };
+
+    const ironBollardMat = new THREE.MeshStandardMaterial({ color: 0x1d2129, roughness: 0.42, metalness: 0.78 });
+    const brassTopMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.28, metalness: 0.85 });
+    const placeBollard = (bx, bz) => {
+      const bg = new THREE.Group();
+      const gy = getSandboxGroundY(bx, bz);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.84, 8), ironBollardMat);
+      shaft.position.y = 0.42; bg.add(shaft);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 6), brassTopMat);
+      cap.position.y = 0.86; bg.add(cap);
+      bg.position.set(bx, gy, bz);
+      scene.add(bg);
+      if (sbPropsFX) {
+        sbPropsFX.registerKnockable(bg, {
+          kind: "bollard",
+          radius: 0.22,
+          height: 0.90,
+          mass: 1.35,
+          restOffsetY: 0.12,
+          sparkOnHit: true
+        });
+      }
+      return bg;
+    };
+
+    const trackPoleMat = new THREE.MeshStandardMaterial({ color: 0x262b34, roughness: 0.44, metalness: 0.74 });
+    const trackBulbMat = new THREE.MeshBasicMaterial({ color: 0xffd584 });
+    const placeDestructibleLamp = (lx, lz, armDirX = 0) => {
+      if (!sbPropsFX) return;
+      sbPropsFX.createModularLampPost({
+        x: lx, z: lz,
+        y: getSandboxGroundY(lx, lz),
+        height: 6.2,
+        armDirX,
+        poleMat: trackPoleMat,
+        bulbMat: trackBulbMat,
+        castShadow: true,
+        attachGlare: false
+      });
     };
 
     const placeCurbStrip = (x0, z0, count, stepX, stepZ, w, d) => {
@@ -479,8 +530,19 @@
       placeCone(sx, sz + (i % 2 === 0 ? -1.4 : 1.4), 0.85);
       placeCurbStrip(sx - 1.6, i % 2 === 0 ? -50.6 : -63.4, 3, 1.6, 0, 1.5, 0.75);
     }
-    placePlaque(-48, -64.2, 0, "1. SLALOM DE VIRAGEM", "Testa direção rápida Esq/Dir (sem derrapar!)", "#ff5a1f", 2.35);
-    exhibits.push({ x: -58, z: -57, tag: "ZONA 5 · PISTA DE TESTES", name: "Partida · Slalom de Viragem", meta: "Entra num dos carros prontos à partida [F] e segue a pista no sentido horário!" });
+    placePlaque(-48, -64.2, 0, "1. SLALOM DE VIRAGEM", "Cones derrubáveis + postes destrutíveis por partes!", "#ff5a1f", 2.35);
+    exhibits.push({ x: -58, z: -57, tag: "ZONA 5 · PISTA DE TESTES", name: "Partida · Slalom & Objetos Destrutíveis", meta: "Entra num carro [F]: derruba cones/pilaretes e testa a destruição progressiva dos postes!" });
+
+    // Postes de iluminação destrutíveis por partes + pilaretes de ferro nas bermas da Pista Automóvel!
+    [-34, -10, 14, 38, 62].forEach(lx => placeDestructibleLamp(lx, -50.2, 0));
+    [-22, 2, 26, 50].forEach(lx => placeDestructibleLamp(lx, -63.6, 0));
+    [-38, -28, -18, 22, 32].forEach(bx => placeBollard(bx, -51.4));
+    [77.8, 92.2].forEach(lx => {
+      [-28, 8, 44].forEach(lz => placeDestructibleLamp(lx, lz, lx < 85 ? 1 : -1));
+    });
+    [-77.8, -92.2].forEach(lx => {
+      [56, 20, -24].forEach(lz => placeDestructibleLamp(lx, lz, lx > -85 ? -1 : 1));
+    });
 
     // Corretores nas 4 curvas largas do circuito
     placeCurbStrip(78, -63.4, 7, 1.8, 0, 1.7, 0.8);
@@ -2435,6 +2497,10 @@
 
     if (window.FiltersSystem) window.FiltersSystem.selectPreset("clean_raw", false);
     if (window.CarPhysicsFX) sbCarFX = window.CarPhysicsFX.createWorldFX(THREE, scene, getSandboxGroundY);
+    if (window.DestructibleProps) {
+      sbPropsFX = window.DestructibleProps.createSystem(THREE, scene, getSandboxGroundY, sbCarFX);
+      window.__SANDBOX_PROPS_STATS__ = () => sbPropsFX.getStats();
+    }
 
     buildArenaAndTestTrack();
     buildAllObjectsZone();
@@ -2584,6 +2650,7 @@
 
     // Atualizar efeitos mundiais de carros (skidmarks, fumo, fogo, faíscas, peças 3D no chão) + carros empurrados
     if (sbCarFX) sbCarFX.update(dt);
+    if (sbPropsFX) sbPropsFX.step(dt, vehicles, state.drivingVehicle ? null : player, elapsed);
     for (let i = 0; i < vehicles.length; i++) {
       const v = vehicles[i];
       if (v !== state.drivingVehicle && v.knockVelTimer > 0) {
