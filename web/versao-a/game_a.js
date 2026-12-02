@@ -2724,7 +2724,12 @@
         const se = document.getElementById("speedo-val");
         if (se) se.textContent = `${Math.round(kmh)} km/h`;
         const ge = document.getElementById("speedo-gear");
-        if (ge) ge.textContent = !engineAlive ? "X" : (physRes.reversing ? "R" : String((v.gear || 0) + 1));
+        if (ge) {
+          ge.textContent = !engineAlive ? "X" : (physRes.reversing ? "R" : String((v.gear || 0) + 1));
+          const shiftFlash = engineAlive && !physRes.reversing && (v.shiftTimer || 0) > 0.04;
+          ge.style.background = shiftFlash ? "#ffffff" : "";
+          ge.style.transform = shiftFlash ? "scale(1.18)" : "";
+        }
         const df = document.getElementById("speedo-dmg-fill");
         const dtEl = document.getElementById("speedo-dmg-txt");
         const hpInt = Math.round(Math.max(0, v.health));
@@ -3679,7 +3684,16 @@
         window.AudioEngine.updateSpatial(
           player.pos,
           dv ? dv.speed : null,
-          dv ? { rpm: dv.rpm, skid: dv.skid, health: dv.health, sputter: dv.sputterActive } : null
+          dv ? {
+            rpm: dv.rpm,
+            skid: dv.skid,
+            health: dv.health,
+            sputter: dv.sputterActive,
+            gear: dv.gear,
+            shifting: !!dv.shifting,
+            throttle: dv.throttle || 0,
+            downshiftBlip: (dv.downshiftBlipTimer || 0) > 0
+          } : null
         );
       }
       // O minimapa acompanha SEMPRE a orientação do corpo do personagem/veículo (NÃO a câmara!)

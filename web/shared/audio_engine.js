@@ -328,7 +328,53 @@ window.AudioEngine = (() => {
     return added;
   }
 
-  function updateVehicleSound(drivingSpeed, carTelemetry = null) {
+  function playGearShift(dir = 1, gearNum = 2, throttle = 1) {
+    if (!initialized || !ctx || !sfxGain) return;
+    const now = ctx.currentTime;
+    const load = Math.max(0.25, Math.min(1, Number(throttle) || 0.7));
+
+    // 1. Clique/engate mecânico seco da caixa de velocidades
+    const clunk = ctx.createOscillator();
+    const clunkG = ctx.createGain();
+    clunk.type = "triangle";
+    if (dir > 0) {
+      clunk.frequency.setValueAtTime(160 + gearNum * 8, now);
+      clunk.frequency.exponentialRampToValueAtTime(64, now + 0.065);
+    } else {
+      clunk.frequency.setValueAtTime(115, now);
+      clunk.frequency.exponentialRampToValueAtTime(165, now + 0.045);
+      clunk.frequency.exponentialRampToValueAtTime(82, now + 0.11);
+    }
+    clunkG.gain.setValueAtTime(0.0001, now);
+    clunkG.gain.linearRampToValueAtTime(0.11 * load, now + 0.008);
+    clunkG.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+    clunk.connect(clunkG);
+    clunkG.connect(sfxGain);
+    clunk.start(now);
+    clunk.stop(now + 0.10);
+
+    // 2. Alívio de admissão / escape suave ao trocar de mudança sob aceleração ("pff/burble")
+    if (noiseBufShared && (dir > 0 ? load > 0.35 : true)) {
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBufShared;
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.Q.value = dir > 0 ? 2.6 : 3.4;
+      bp.frequency.setValueAtTime(dir > 0 ? 520 : 280, now);
+      bp.frequency.exponentialRampToValueAtTime(dir > 0 ? 175 : 140, now + 0.12);
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.0001, now);
+      ng.gain.linearRampToValueAtTime((dir > 0 ? 0.085 : 0.055) * load, now + 0.015);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+      src.connect(bp);
+      bp.connect(ng);
+      ng.connect(sfxGain);
+      src.start(now);
+      src.stop(now + 0.16);
+    }
+  }
+
+  function updateVehicleSound(drivingSpeed, carTelemetry = null, extraTelemetry = null) {
     if (!initialized || !ctx) return;
     const now = ctx.currentTime;
     const isDriving = (drivingSpeed !== null && drivingSpeed !== undefined);
@@ -340,31 +386,46 @@ window.AudioEngine = (() => {
       return;
     }
 
-    const sp = Math.abs(drivingSpeed);
-    const rpm = (carTelemetry && typeof carTelemetry === "object" && carTelemetry.rpm !== undefined)
-      ? Math.max(0.1, Math.min(1.0, carTelemetry.rpm))
-      : Math.min(1.0, 0.16 + sp * 0.036);
-    const skid = (carTelemetry && typeof carTelemetry === "object" && carTelemetry.skid !== undefined)
-      ? Math.max(0, Math.min(1, carTelemetry.skid))
-      : 0;
-    const healthPct = (carTelemetry && typeof carTelemetry === "object" && carTelemetry.health !== undefined)
-      ? Math.max(0, Math.min(100, carTelemetry.health))
-      : 100;
-    const sputter = !!(carTelemetry && typeof carTelemetry === "object" && carTelemetry.sputter);
+    // Compatível com ambos os formatos: (speed, telemetryObj) OU (speed, kindStr, telemetryObj)
+    const telem = (carTelemetry && typeof carTelemetry === "object")
+      ? carTelemetry
+      : ((extraTelemetry && typeof extraTelemetry === "object") ? extraTelemetry : null);
 
-    // Motor automóvel com falhas progressivas consoante o dano (e motor morto a 0%!)
+    const sp = Math.abs(drivingSpeed);
+    const rpm = (telem && telem.rpm !== undefined)
+      ? Math.max(0.10, Math.min(1.0, telem.rpm))
+      : Math.min(1.0, 0.16 + sp * 0.036);
+    const skid = (telem && telem.skid !== undefined)
+      ? Math.max(0, Math.min(1, telem.skid))
+      : 0;
+    const healthPct = (telem && telem.health !== undefined)
+      ? Math.max(0, Math.min(100, telem.health))
+      : 100;
+    const sputter = !!(telem && telem.sputter);
+    const shifting = !!(telem && telem.shifting);
+    const throttle = (telem && telem.throttle !== undefined) ? Math.max(0, Math.min(1, telem.throttle)) : (sp > 0.5 ? 0.5 : 0);
+    const downshiftBlip = !!(telem && telem.downshiftBlip);
+
+    // Motor automóvel expressivo por RPM real, carga do acelerador e corte de embraiagem na troca de mudança!
     if (engineOsc && engineOsc2 && engineFilter && engineGain) {
       if (healthPct <= 0.5) {
         engineGain.gain.setTargetAtTime(0.0001, now, 0.08);
       } else {
         const dmgRough = healthPct < 60 ? ((60 - healthPct) / 60) : 0;
         const rattle = dmgRough > 0 ? Math.sin(now * (26 + dmgRough * 22)) * (6 + dmgRough * 12) : 0;
-        const baseFreq = 38 + rpm * 98 + rattle;
-        engineOsc.frequency.setTargetAtTime(Math.max(24, baseFreq), now, 0.05);
-        engineOsc2.frequency.setTargetAtTime(Math.max(48, baseFreq * 1.98), now, 0.05);
-        engineFilter.frequency.setTargetAtTime(210 + rpm * 460 + dmgRough * 180, now, 0.06);
-        const targetG = sputter ? 0.018 : (0.065 + rpm * 0.11);
-        engineGain.gain.setTargetAtTime(targetG, now, 0.04);
+        const baseFreq = 34 + Math.pow(rpm, 1.18) * 144 + rattle;
+        const freqTc = shifting ? 0.035 : 0.045;
+        engineOsc.frequency.setTargetAtTime(Math.max(24, baseFreq), now, freqTc);
+        engineOsc2.frequency.setTargetAtTime(Math.max(48, baseFreq * 1.99), now, freqTc);
+
+        // Filtro abre com o pedal de acelerador e fecha bruscamente no corte da mudança!
+        const loadOpen = shifting ? 0.12 : (downshiftBlip ? 0.85 : (0.28 + throttle * 0.72));
+        const targetCutoff = 190 + rpm * (420 + loadOpen * 640) + dmgRough * 160;
+        engineFilter.frequency.setTargetAtTime(targetCutoff, now, shifting ? 0.025 : 0.05);
+
+        const baseGain = 0.055 + rpm * (0.085 + loadOpen * 0.055);
+        const targetG = sputter ? 0.018 : (shifting ? baseGain * 0.56 : baseGain);
+        engineGain.gain.setTargetAtTime(targetG, now, shifting ? 0.022 : 0.04);
       }
     }
 
@@ -572,6 +633,7 @@ window.AudioEngine = (() => {
     setVolume,
     playPunch,
     playHorn,
+    playGearShift,
     playCrash,
     playPartBreak,
     playBodyThud,

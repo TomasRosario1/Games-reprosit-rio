@@ -1956,9 +1956,15 @@
     if (sv) sv.textContent = `${kmh} km/h`;
     const sg = document.getElementById("sb-speedo-gear");
     if (sg) {
-      if (v.health <= 0.5) { sg.textContent = "X"; sg.style.background = "#ef4444"; sg.style.color = "#fff"; }
-      else if (v.speed < -0.5) { sg.textContent = "R"; sg.style.background = "#f97316"; sg.style.color = "#06070b"; }
-      else { sg.textContent = String((v.gear || 0) + 1); sg.style.background = "#f2b705"; sg.style.color = "#06070b"; }
+      if (v.health <= 0.5) { sg.textContent = "X"; sg.style.background = "#ef4444"; sg.style.color = "#fff"; sg.style.transform = "scale(1)"; }
+      else if (v.speed < -0.5) { sg.textContent = "R"; sg.style.background = "#f97316"; sg.style.color = "#06070b"; sg.style.transform = "scale(1)"; }
+      else {
+        sg.textContent = String((v.gear || 0) + 1);
+        const shiftFlash = (v.shiftTimer || 0) > 0.04;
+        sg.style.background = shiftFlash ? "#ffffff" : "#f2b705";
+        sg.style.color = "#06070b";
+        sg.style.transform = shiftFlash ? "scale(1.18)" : "scale(1)";
+      }
     }
     const hp = Math.round(v.health !== undefined ? v.health : 100);
     const fill = document.getElementById("sb-speedo-dmg-fill");
@@ -2051,7 +2057,7 @@
         if (player.group) { player.group.visible = true; player.group.position.copy(player.pos); player.group.rotation.y = player.yaw; }
       }
       updateVehicleLights(v, false);
-      if (window.AudioEngine) window.AudioEngine.updateVehicleSound(0, null);
+      if (window.AudioEngine) window.AudioEngine.updateVehicleSound(null, null);
     } else {
       if (vm.phase === "entering") {
         vm.t = Math.min(1, vm.t + dt / spec.enterDur);
@@ -2128,14 +2134,18 @@
       updateVehicleLights(v, vm.phase === "driving" || (vm.phase === "entering" && vm.t > 0.65));
       if (window.AudioEngine) {
         if (vm.phase === "driving") {
-          window.AudioEngine.updateVehicleSound(v.speed, v.kind, {
+          window.AudioEngine.updateVehicleSound(v.speed, {
             rpm: v.rpm,
             skid: v.skid,
             health: v.health,
-            sputter: v.sputterActive
+            sputter: v.sputterActive,
+            gear: v.gear,
+            shifting: !!v.shifting,
+            throttle: v.throttle || 0,
+            downshiftBlip: (v.downshiftBlipTimer || 0) > 0
           });
         } else {
-          window.AudioEngine.updateVehicleSound(0, null);
+          window.AudioEngine.updateVehicleSound(null, null);
         }
       }
 
@@ -2234,7 +2244,7 @@
       state.vehicleMount = null;
       if (carHeadlight) carHeadlight.intensity = 0;
       if (player.group) player.group.visible = true;
-      if (window.AudioEngine) window.AudioEngine.updateVehicleSound(0, null);
+      if (window.AudioEngine) window.AudioEngine.updateVehicleSound(null, null);
       camera.fov = 60; camera.updateProjectionMatrix();
       document.getElementById("sb-speedo")?.classList.remove("visible");
     }
@@ -2645,7 +2655,7 @@
       updateDriving(dt, elapsed);
     } else {
       updatePlayerOnFoot(dt, elapsed);
-      if (window.AudioEngine) window.AudioEngine.updateVehicleSound(0, null);
+      if (window.AudioEngine) window.AudioEngine.updateVehicleSound(null, null);
     }
 
     // Atualizar efeitos mundiais de carros (skidmarks, fumo, fogo, faíscas, peças 3D no chão) + carros empurrados

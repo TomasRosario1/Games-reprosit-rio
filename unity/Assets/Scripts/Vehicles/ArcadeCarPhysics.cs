@@ -44,11 +44,21 @@ namespace AlbumExperimental.Vehicles
         [SerializeField] private LayerMask groundMask = ~0;
         [SerializeField] private float jumpGravity = 18.5f;
 
+        private static readonly float[] GearFractions = { 0.22f, 0.40f, 0.58f, 0.78f, 1.04f };
+        private static readonly float[] GearTorques = { 1.34f, 1.18f, 1.04f, 0.92f, 0.82f };
+
         private Vector3 _velocity;
         private float _yawRateRad;
         private float _steerSmoothed;
         private float _launchSpinTimer;
         private float _skidIntensity;
+        private int _gear;
+        private float _rpm = 0.16f;
+        private float _shiftTimer;
+        private float _shiftKickTimer;
+        private float _downshiftBlipTimer;
+        private AudioSource _engineAudio;
+        private static AudioClip _sharedEngineClip;
         private float _verticalVel;
         private bool _airborne;
         private float _groundPitchRad;
@@ -75,6 +85,9 @@ namespace AlbumExperimental.Vehicles
 
         public float SpeedMetersPerSec => Vector3.Dot(_velocity, transform.forward);
         public float SpeedKmh => Mathf.Abs(SpeedMetersPerSec) * 3.6f;
+        public int CurrentGear => _gear + 1;
+        public float NormalizedRpm => _rpm;
+        public bool IsShifting => _shiftTimer > 0.06f;
         public float CurrentRollRad => _groundRollRad;
         public float CurrentPitchRad => _groundPitchRad + _pitchRad;
         public float SkidIntensity => _skidIntensity;
@@ -86,6 +99,7 @@ namespace AlbumExperimental.Vehicles
             _prevGroundY = transform.position.y;
             AutoSetupWheelRigs();
             EnsureWheelBlurLODs();
+            EnsureProceduralEngineAudio();
             _wheelBaseY = new float[4];
             for (int i = 0; i < 4; i++)
             {
@@ -461,6 +475,22 @@ namespace AlbumExperimental.Vehicles
             bool reversing = (brk > 0.05f && thr < 0.05f && vLong < 0.6f && !handbrake);
             bool brakingNow = (brk > 0.05f && vLong >= 0.6f) || (thr > 0.05f && vLong <= -0.6f);
 
+            // Caixa automatica de 5 mudancas: corte breve de embraiagem + golpe de engate na carrocaria!
+            if (_shiftTimer > 0f)
+            {
+                float prevShift = _shiftTimer;
+                _shiftTimer = Mathf.Max(0f, _shiftTimer - safeDt);
+                if (prevShift > 0.06f && _shiftTimer <= 0.06f && thr > 0.15f && !_airborne)
+                {
+                    _shiftKickTimer = 0.24f;
+                    _pitchVel -= 0.26f;
+                    _heaveVel -= 0.045f;
+                }
+            }
+            if (_shiftKickTimer > 0f) _shiftKickTimer = Mathf.Max(0f, _shiftKickTimer - safeDt);
+            if (_downshiftBlipTimer > 0f) _downshiftBlipTimer = Mathf.Max(0f, _downshiftBlipTimer - safeDt);
+            bool clutchCut = _shiftTimer > 0.06f && !reversing;
+
             // Detetar arranque muito rapido de parado (unico caso de derrapagem sem travao de mao!)
             if (thr > 0.85f && !handbrake && vLong >= -0.2f && vLong < 1.6f)
             {
@@ -484,8 +514,17 @@ namespace AlbumExperimental.Vehicles
             }
             else if (thr > 0.05f && vLong > -0.6f)
             {
-                float topScale = Mathf.Clamp01(1f - (vLong * vLong) / Mathf.Max(25f, maxSpeed * maxSpeed));
-                aLong = acceleration * thr * topScale * 1.18f;
+                if (clutchCut)
+                {
+                    aLong = -0.65f;
+                }
+                else
+                {
+                    float topScale = Mathf.Clamp01(1f - (vLong * vLong) / Mathf.Max(25f, maxSpeed * maxSpeed));
+                    float gearTorque = GearTorques[Mathf.Clamp(_gear, 0, GearTorques.Length - 1)];
+                    float kickBoost = _shiftKickTimer > 0f ? (1f + 0.22f * (_shiftKickTimer / 0.24f)) : 1f;
+                    aLong = acceleration * thr * topScale * gearTorque * kickBoost;
+                }
             }
             else if (brakingNow)
             {
@@ -550,6 +589,40 @@ namespace AlbumExperimental.Vehicles
             _velocity = nFwd * newVLong + nRight * newVLatRight;
             Vector3 nextPos = transform.position + _velocity * safeDt;
 
+            // Troca automatica de mudancas (1..5) + curva real de RPM + som do motor
+            float gv = maxSpeed * GearFractions[_gear];
+            if (_shiftTimer <= 0f && !reversing)
+            {
+                float vPos = Mathf.Max(0f, newVLong);
+                if (_gear < 4 && vPos > gv * 0.91f && thr > 0.12f)
+                {
+                    _gear++;
+                    _shiftTimer = 0.24f;
+                    if (!_airborne) { _pitchVel += 0.30f; _heaveVel += 0.035f; }
+                }
+                else if (_gear > 0 && vPos < maxSpeed * GearFractions[_gear - 1] * 0.76f)
+                {
+                    _gear--;
+                    _downshiftBlipTimer = 0.18f;
+                    if (!_airborne) _pitchVel += 0.14f;
+                }
+            }
+            float prevBandV = _gear == 0 ? 0f : maxSpeed * GearFractions[_gear - 1] * 0.56f;
+            float curGv = Mathf.Max(prevBandV + 2.5f, maxSpeed * GearFractions[_gear]);
+            float bandU = reversing
+                ? Mathf.Clamp01(Mathf.Abs(newVLong) / 8.5f)
+                : Mathf.Clamp((Mathf.Max(0f, newVLong) - prevBandV) / Mathf.Max(2.2f, curGv - prevBandV), 0f, 1.04f);
+            float baseGearRpm = _gear == 0
+                ? (0.14f + 0.86f * Mathf.Max(bandU, thr * 0.32f))
+                : (0.34f + 0.66f * bandU);
+            float targetRpm = Mathf.Clamp(baseGearRpm, 0.14f, 1.0f);
+            if (hardLaunch && !_airborne) targetRpm = Mathf.Max(targetRpm, 0.90f);
+            if (_downshiftBlipTimer > 0f) targetRpm = Mathf.Min(0.96f, targetRpm + 0.24f * (_downshiftBlipTimer / 0.18f));
+            if (_shiftTimer > 0.06f) targetRpm = Mathf.Max(0.28f, targetRpm * 0.64f);
+            float rpmRate = _shiftTimer > 0.06f ? 18f : (targetRpm > _rpm ? 10f : 12f);
+            _rpm += (targetRpm - _rpm) * Mathf.Min(1f, rpmRate * safeDt);
+            UpdateEngineAudio(thr, clutchCut);
+
             // Leitura do relevo nas 4 rodas por Raycast (rampas, altos & baixos, costela de vaca e saltos!)
             float halfTrack = 0.78f;
             float axleHalf = halfLength * 0.62f;
@@ -612,7 +685,9 @@ namespace AlbumExperimental.Vehicles
                 : Mathf.Clamp((newVLong - vLong) / Mathf.Max(safeDt, 0.008f), -20f, 16f);
 
             float maxPitchRad = maxAccelPitchDeg * Mathf.Deg2Rad;
-            float targetPitch = Mathf.Clamp((-realALong * 0.0056f) + curbBump * 0.06f, -maxPitchRad, maxPitchRad);
+            float shiftDip = (!_airborne && _shiftTimer > 0.06f && newVLong > 2.0f) ? 0.036f : 0f;
+            float shiftSquat = (!_airborne && _shiftKickTimer > 0f && newVLong > 2.0f) ? (-0.022f * (_shiftKickTimer / 0.24f)) : 0f;
+            float targetPitch = Mathf.Clamp((-realALong * 0.0058f) + shiftDip + shiftSquat + curbBump * 0.06f, -maxPitchRad, maxPitchRad);
             float targetHeave = Mathf.Clamp(-Mathf.Abs(realALong) * 0.0012f, -0.04f, 0.04f);
 
             float subDt = safeDt * 0.5f;
@@ -698,6 +773,53 @@ namespace AlbumExperimental.Vehicles
                     }
                 }
             }
+        }
+
+        private void EnsureProceduralEngineAudio()
+        {
+            if (_sharedEngineClip == null)
+            {
+                const int sr = 22050;
+                const int len = sr;
+                float[] samples = new float[len];
+                for (int i = 0; i < len; i++)
+                {
+                    float t = i / (float)sr;
+                    float f = 56f;
+                    // Onda rica com 1.a, 2.a e 3.a harmonica de motor 4 cilindros
+                    float s = 0.55f * Mathf.Sin(2f * Mathf.PI * f * t)
+                            + 0.30f * Mathf.Sin(2f * Mathf.PI * f * 2f * t)
+                            + 0.15f * Mathf.Sin(2f * Mathf.PI * f * 3f * t);
+                    samples[i] = Mathf.Clamp(s * 0.85f, -0.95f, 0.95f);
+                }
+                _sharedEngineClip = AudioClip.Create("ProceduralEngineLoop", len, 1, sr, false);
+                _sharedEngineClip.SetData(samples, 0);
+            }
+
+            _engineAudio = GetComponent<AudioSource>();
+            if (_engineAudio == null) _engineAudio = gameObject.AddComponent<AudioSource>();
+            _engineAudio.clip = _sharedEngineClip;
+            _engineAudio.loop = true;
+            _engineAudio.spatialBlend = 0.65f;
+            _engineAudio.volume = 0f;
+            _engineAudio.pitch = 0.72f;
+            if (playerDriven && !_engineAudio.isPlaying) _engineAudio.Play();
+        }
+
+        private void UpdateEngineAudio(float throttle, bool clutchCut)
+        {
+            if (_engineAudio == null) return;
+            if (!playerDriven)
+            {
+                _engineAudio.volume = Mathf.Lerp(_engineAudio.volume, 0f, 0.2f);
+                return;
+            }
+            if (!_engineAudio.isPlaying) _engineAudio.Play();
+            float targetPitch = 0.62f + Mathf.Pow(Mathf.Clamp01(_rpm), 1.18f) * 2.15f;
+            float load = clutchCut ? 0.25f : (0.35f + throttle * 0.65f);
+            float targetVol = clutchCut ? (0.09f + _rpm * 0.08f) : (0.12f + _rpm * 0.16f * load);
+            _engineAudio.pitch = Mathf.Lerp(_engineAudio.pitch, targetPitch, 0.24f);
+            _engineAudio.volume = Mathf.Lerp(_engineAudio.volume, targetVol, 0.26f);
         }
 
         private float SampleGroundY(Vector3 worldXZ, float refY)
