@@ -2015,8 +2015,19 @@
 
   // ---------- FÍSICA JOGADOR & VEÍCULOS ----------
   function resolveCollisions(pos, radius) {
-    pos.x = Math.max(-92, Math.min(92, pos.x));
-    pos.z = Math.max(-64, Math.min(98, pos.z));
+    if (pos.x <= 130) {
+      pos.x = Math.max(-92, Math.min(92, pos.x));
+      pos.z = Math.max(-64, Math.min(98, pos.z));
+    } else {
+      const zSpine = Math.max(OVAL.cz - OVAL.halfS, Math.min(OVAL.cz + OVAL.halfS, pos.z));
+      const dx = pos.x - OVAL.cx, dz = pos.z - zSpine;
+      const dist = Math.hypot(dx, dz) || 1;
+      const maxR = OVAL.rad + OVAL.halfW - 0.55;
+      if (dist > maxR) {
+        pos.x = OVAL.cx + (dx / dist) * maxR;
+        pos.z = zSpine + (dz / dist) * maxR;
+      }
+    }
     for (const c of colliders) {
       if (pos.y + 1.6 < c.minY || pos.y > c.maxY) continue;
       const nearX = Math.max(c.minX, Math.min(pos.x, c.maxX));
@@ -2321,7 +2332,13 @@
 
   function isHumanSpotClear(x, z, ignoreVeh = null) {
     const radius = 0.44;
-    if (x < -91 || x > 91 || z < -63 || z > 97) return false;
+    if (x <= 130) {
+      if (x < -91 || x > 91 || z < -63 || z > 97) return false;
+    } else {
+      const zSpine = Math.max(OVAL.cz - OVAL.halfS, Math.min(OVAL.cz + OVAL.halfS, z));
+      const dist = Math.hypot(x - OVAL.cx, z - zSpine);
+      if (dist > OVAL.rad + OVAL.halfW - 0.5) return false;
+    }
     for (const c of colliders) {
       if (c.maxY <= 0.35 || c.minY > 1.85) continue;
       if (x + radius > c.minX && x - radius < c.maxX && z + radius > c.minZ && z - radius < c.maxZ) return false;
@@ -2385,7 +2402,7 @@
           const pushed = window.PlayerLocomotion.vehicleLocalToWorld(v, side * hw, 0, lz);
           player.pos.x = pushed.x; player.pos.z = pushed.z;
         }
-        player.pos.y = 0.05;
+        player.pos.y = getSandboxGroundY(player.pos.x, player.pos.z);
         player.yaw = Math.atan2(dx, dz);
         if (player.rig) window.PlayerLocomotion.resetRigThree(player.rig);
         if (player.mixer) {
