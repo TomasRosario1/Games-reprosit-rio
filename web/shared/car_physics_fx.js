@@ -390,6 +390,7 @@ window.CarPhysicsFX = (() => {
 
   function makeWheelAssembly(THREE, radius, width) {
     const steerGroup = new THREE.Group();
+    steerGroup.userData.isWheelRig = true;
     const spinGroup = new THREE.Group();
     steerGroup.add(spinGroup);
 
@@ -495,19 +496,21 @@ window.CarPhysicsFX = (() => {
       root.add(sill);
     });
 
-    // Guarda-lamas dianteiros (esquerda e direita a enquadrar o cofre do motor aberto por cima!)
+    // Guarda-lamas dianteiros REAIS (peças próprias: amolgam e podem saltar, revelando o cofre do motor!)
     const frontLen = Math.max(0.55, (maxZ - 0.08) - prof.cabinZ1);
     const frontMidZ = prof.cabinZ1 + frontLen * 0.5;
+    const pendingFenders = [];
     [-1, 1].forEach(side => {
-      const fender = new THREE.Mesh(new THREE.BoxGeometry(0.24, bodyH, frontLen), paintMat);
-      fender.position.set(side * (hw - 0.12), prof.rideY + bodyH * 0.5, frontMidZ);
+      const fGrp = new THREE.Group();
+      const fender = new THREE.Mesh(new THREE.BoxGeometry(0.24, bodyH, frontLen, 1, 4, 6), paintMat);
       fender.castShadow = true;
-      root.add(fender);
+      fGrp.add(fender);
       if (policeBlueMat) {
         const fs = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.20, frontLen - 0.08), policeBlueMat);
-        fs.position.set(side * (hw + 0.004), prof.rideY + bodyH * 0.52, frontMidZ);
-        root.add(fs);
+        fs.position.set(side * 0.124, bodyH * 0.02, 0);
+        fGrp.add(fs);
       }
+      pendingFenders.push({ side, fGrp });
     });
     // Painel frontal inferior estrutural + parede corta-fogo (expostos quando para-choques / grelha caem!)
     const frontFrame = new THREE.Mesh(new THREE.BoxGeometry(prof.w - 0.44, bodyH * 0.72, 0.12), bayDarkMat);
@@ -535,7 +538,7 @@ window.CarPhysicsFX = (() => {
     const rearLen = Math.max(0.45, prof.cabinZ0 - (minZ + 0.08));
     const rearMidZ = (minZ + 0.08) + rearLen * 0.5;
     [-1, 1].forEach(side => {
-      const qPanel = new THREE.Mesh(new THREE.BoxGeometry(0.24, bodyH, rearLen), paintMat);
+      const qPanel = new THREE.Mesh(new THREE.BoxGeometry(0.24, bodyH, rearLen, 1, 4, 5), paintMat);
       qPanel.position.set(side * (hw - 0.12), prof.rideY + bodyH * 0.5, rearMidZ);
       qPanel.castShadow = true;
       root.add(qPanel);
@@ -560,7 +563,7 @@ window.CarPhysicsFX = (() => {
 
     // ---------- 2. CABINE SUPERIOR, PILARES, VIDROS & INTERIOR ----------
     const roofLen = Math.max(0.75, cabLen - 0.42);
-    const roofMesh = new THREE.Mesh(new THREE.BoxGeometry(cabW - 0.10, 0.085, roofLen), paintMat);
+    const roofMesh = new THREE.Mesh(new THREE.BoxGeometry(cabW - 0.10, 0.085, roofLen, 5, 1, 5), paintMat);
     roofMesh.position.set(0, prof.roofH - 0.045, cabMidZ - 0.04);
     roofMesh.castShadow = true;
     root.add(roofMesh);
@@ -615,7 +618,7 @@ window.CarPhysicsFX = (() => {
     // ---------- 3. PEÇAS EXTERIORES REAIS DO CARRO (SOLTAM-SE E FALTAM NA CARROÇARIA AO BATER!) ----------
     // A. Capô REAL (única cobertura do cofre do motor — pivotado junto ao pára-brisas!)
     const hoodGrp = new THREE.Group();
-    const hoodTop = new THREE.Mesh(new THREE.BoxGeometry(prof.w - 0.44, 0.055, frontLen + 0.04), paintMat);
+    const hoodTop = new THREE.Mesh(new THREE.BoxGeometry(prof.w - 0.44, 0.055, frontLen + 0.04, 6, 1, 6), paintMat);
     hoodTop.position.set(0, 0, (frontLen + 0.04) * 0.5);
     hoodTop.castShadow = true;
     hoodGrp.add(hoodTop);
@@ -626,12 +629,20 @@ window.CarPhysicsFX = (() => {
       zone: "front", looseAt: 62, detachAt: 36, isHood: true, label: "Capô"
     });
 
+    // A2. Guarda-lamas dianteiros como peças próprias (esquerdo / direito)
+    pendingFenders.forEach(({ side, fGrp }) => {
+      addRealPart(side > 0 ? "fenderL" : "fenderR", fGrp, side * (hw - 0.12), prof.rideY + bodyH * 0.5, frontMidZ, {
+        zone: side > 0 ? "left" : "right", looseAt: 50, detachAt: 22, isFender: true, side,
+        label: side > 0 ? "Guarda-lamas esquerdo" : "Guarda-lamas direito"
+      });
+    });
+
     // B. Portas laterais REAIS (únicas paredes laterais da cabine — quando caem vê-se o interior e o condutor!)
     const doorLen = Math.max(0.75, cabLen - 0.04);
     const doorH = Math.max(0.36, bodyH - 0.14);
     [-1, 1].forEach(side => {
       const doorGrp = new THREE.Group();
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.09, doorH, doorLen), paintMat);
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.09, doorH, doorLen, 1, 4, 6), paintMat);
       panel.position.set(0, 0, -doorLen * 0.5);
       panel.castShadow = true;
       doorGrp.add(panel);
@@ -658,10 +669,10 @@ window.CarPhysicsFX = (() => {
         zone: "rear", looseAt: 54, detachAt: 28, isTrunk: true, label: "Porta traseira da caixa"
       });
     } else {
-      const tTop = new THREE.Mesh(new THREE.BoxGeometry(prof.w - 0.44, 0.055, rearLen + 0.02), paintMat);
+      const tTop = new THREE.Mesh(new THREE.BoxGeometry(prof.w - 0.44, 0.055, rearLen + 0.02, 6, 1, 4), paintMat);
       tTop.position.set(0, 0, -rearLen * 0.5);
       trunkGrp.add(tTop);
-      const tBack = new THREE.Mesh(new THREE.BoxGeometry(prof.w - 0.44, bodyH * 0.68, 0.06), paintMat);
+      const tBack = new THREE.Mesh(new THREE.BoxGeometry(prof.w - 0.44, bodyH * 0.68, 0.06, 6, 3, 1), paintMat);
       tBack.position.set(0, -bodyH * 0.34, -rearLen);
       trunkGrp.add(tBack);
       addRealPart("trunk", trunkGrp, 0, lowerBeltY - 0.025, prof.cabinZ0, {
@@ -671,7 +682,7 @@ window.CarPhysicsFX = (() => {
 
     // D. Para-choques dianteiro REAL (+ pushbar na Polícia!)
     const fbGrp = new THREE.Group();
-    const fbMain = new THREE.Mesh(new THREE.BoxGeometry(prof.w + 0.04, 0.17, 0.14), trimMat);
+    const fbMain = new THREE.Mesh(new THREE.BoxGeometry(prof.w + 0.04, 0.17, 0.14, 8, 2, 1), trimMat);
     fbGrp.add(fbMain);
     const fbPlate = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.095, 0.022), plateMat);
     fbPlate.position.set(0, 0, 0.075);
@@ -687,7 +698,7 @@ window.CarPhysicsFX = (() => {
 
     // E. Para-choques traseiro REAL
     const rbGrp = new THREE.Group();
-    const rbMain = new THREE.Mesh(new THREE.BoxGeometry(prof.w + 0.04, 0.17, 0.14), trimMat);
+    const rbMain = new THREE.Mesh(new THREE.BoxGeometry(prof.w + 0.04, 0.17, 0.14, 8, 2, 1), trimMat);
     rbGrp.add(rbMain);
     const rbPlate = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.095, 0.022), plateMat);
     rbPlate.position.set(0, 0, -0.075);
@@ -1215,6 +1226,8 @@ window.CarPhysicsFX = (() => {
       hood:       { zone: "front", looseAt: 62, detachAt: 36, minTris: 4,  isHood: true, label: "Capô" },
       doorL:      { zone: "left",  looseAt: 56, detachAt: 30, minTris: 4,  isDoor: true, side: 1,  label: "Porta esquerda" },
       doorR:      { zone: "right", looseAt: 56, detachAt: 30, minTris: 4,  isDoor: true, side: -1, label: "Porta direita" },
+      fenderL:    { zone: "left",  looseAt: 50, detachAt: 22, minTris: 6,  isFender: true, side: 1,  label: "Guarda-lamas esquerdo" },
+      fenderR:    { zone: "right", looseAt: 50, detachAt: 22, minTris: 6,  isFender: true, side: -1, label: "Guarda-lamas direito" },
       trunk:      { zone: "rear",  looseAt: 52, detachAt: 28, minTris: 4,  isTrunk: true, label: "Bagageira" }
     };
 
@@ -1321,6 +1334,8 @@ window.CarPhysicsFX = (() => {
           bKey = "trunk";
         } else if (Math.abs(fn.x) > 0.40 && Math.abs(cx) > sx * 0.35 && cz > minZ + sz * 0.28 && cz < maxZ - sz * 0.33 && cy > minY + sy * 0.18 && cy < minY + sy * 0.64) {
           bKey = cx >= 0 ? "doorL" : "doorR";
+        } else if (Math.abs(fn.x) > 0.40 && Math.abs(cx) > sx * 0.35 && cz >= maxZ - sz * 0.33 && cz < maxZ - 0.30 && cy > minY + sy * 0.18 && cy < minY + sy * 0.62) {
+          bKey = cx >= 0 ? "fenderL" : "fenderR";
         }
 
         triAssign[t] = bKey;
