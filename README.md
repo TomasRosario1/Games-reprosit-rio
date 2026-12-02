@@ -43,10 +43,13 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **02/12/2026 15:14** (branch `main`)_
+_Atualizado em: **02/12/2026 15:26** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 02/12 15:26 | `3e3392b` | Jogo / Visual | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 15:26) — `web/sandbox/index.html` |
+| 02/12 15:21 | `8f382cb` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 15:21) — `web/mapa-lidar/index.html, web/sandbox/sandbox_test.js, web/shared/game_ui.css (+3)` |
+| 02/12 15:14 | `307d861` | Código / Docs | Criar Edicao Unity 6 LTS paralela (unity/) com scripts C#, gerador Pink Street, sincronizador de assets e regra de atualizacao simultanea com web/ |
 | 02/12 15:11 | `20d22e7` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 15:11) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Lighting/StreetLampGlare.cs, unity/Assets/Scripts/NPC/UrbanDialogueBank.cs (+3)` |
 | 02/12 15:06 | `d76ecce` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 15:06) — `.gitignore, unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Lighting/StreetLampGlare.cs (+4)` |
 | 02/12 14:40 | `e54e3e8` | Código / Docs | Simplificar lista de gravacoes para apenas os 6 videos essenciais de identidade (restante pronto via Unity/Mixamo) |
@@ -56,9 +59,6 @@ _Atualizado em: **02/12/2026 15:14** (branch `main`)_
 | 02/12 12:15 | `e529abb` | Jogo / Visual | Parque de Estacionamento Cais do Sodre e IA completa de condutores NPC (passeio, estacionamento e peoes) |
 | 02/12 12:14 | `7adf8fc` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-02 12:14) — `web/sandbox/index.html, web/shared/game_ui.css, web/shared/player_locomotion.js (+1)` |
 | 02/12 12:09 | `5f0f57d` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-02 12:09) — `NOVIDADES.md, README.md, docs/GDD.md (+4)` |
-| 02/12 12:04 | `22acd79` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-02 12:04) — `web/shared/ai_editor_core.js, web/shared/car_physics_fx.js, web/shared/missions_data.js (+3)` |
-| 02/12 00:14 | `e029709` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-02 00:14) — `web/sandbox/index.html, web/sandbox/sandbox_test.js, web/shared/car_physics_fx.js (+1)` |
-| 01/12 23:49 | `28a1104` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-01 23:49) — `NOVIDADES.md, README.md, Ter como referencia (+11)` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
