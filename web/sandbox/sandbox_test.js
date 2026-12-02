@@ -1062,18 +1062,22 @@
       }
       if (modelRoot) bodyHolder.add(modelRoot);
 
+      // Medir bounding box exata em espaço local (ANTES de mover g para (x, y, z)!)
+      // Garante faróis, farolins e peças destacáveis 100% colados à carroçaria!
+      g.position.set(0, 0, 0);
+      g.rotation.set(0, 0, 0);
+      g.updateMatrixWorld(true);
+      const vBox = new THREE.Box3().setFromObject(bodyHolder);
+      const vSize = vBox.getSize(new THREE.Vector3());
+      if (vSize.x < 0.5 || !isFinite(vSize.x)) {
+        vBox.min.set(-0.90, 0.0, -2.10);
+        vBox.max.set(0.90, 1.42, 2.10);
+        vSize.set(1.80, 1.42, 4.20);
+      }
+
       g.position.set(x, 0.045, z);
       g.rotation.y = 0; // Frente virada para o visitante (+Z)
       scene.add(g);
-
-      // Medir bounding box exata do modelo para faróis/farolins rentes à carroçaria (ZERO no ar!)
-      bodyHolder.updateMatrixWorld(true);
-      const vBox = new THREE.Box3().setFromObject(bodyHolder);
-      // Converter para espaço local do bodyHolder
-      vBox.min.sub(g.position);
-      vBox.max.sub(g.position);
-      const vSize = vBox.getSize(new THREE.Vector3());
-      if (vSize.x < 0.5) vSize.set(1.80, 1.42, 4.20);
 
       const fz = vBox.max.z - 0.02;
       const rz = vBox.min.z + 0.02;

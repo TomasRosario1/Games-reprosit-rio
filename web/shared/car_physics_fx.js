@@ -286,9 +286,36 @@ window.CarPhysicsFX = (() => {
   // ============================================================================
   // 2. PEÇAS DESTACÁVEIS EM COLISÃO PROGRESSIVA (COLADAS À MALHA 3D DO CARRO!)
   // ============================================================================
+  function sampleDominantBodyColor(modelRoot, fallbackHex, THREE) {
+    if (modelRoot && modelRoot.traverse) {
+      let bestColor = null, bestScore = -1;
+      modelRoot.traverse(ch => {
+        if (!ch.isMesh || !ch.material) return;
+        const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+        for (let i = 0; i < mats.length; i++) {
+          const m = mats[i];
+          if (!m || !m.color || m.transparent) continue;
+          const nm = ((ch.name || "") + " " + (m.name || "")).toLowerCase();
+          if (nm.includes("wheel") || nm.includes("tire") || nm.includes("glass") || nm.includes("window") || nm.includes("light") || nm.includes("interior")) continue;
+          const lum = m.color.r * 0.299 + m.color.g * 0.587 + m.color.b * 0.114;
+          const sat = Math.max(m.color.r, m.color.g, m.color.b) - Math.min(m.color.r, m.color.g, m.color.b);
+          const score = (nm.includes("body") || nm.includes("paint") ? 3 : 0) + sat * 2 + (lum > 0.08 && lum < 0.95 ? 1 : 0);
+          if (score > bestScore) { bestScore = score; bestColor = m.color.getHex(); }
+        }
+      });
+      if (bestColor !== null) return bestColor;
+    }
+    return new THREE.Color(fallbackHex || "#383c46").getHex();
+  }
+
   function attachBreakableParts(THREE, v, vBox, vSize, paintHex) {
     const parts = {};
-    const paintCol = v.kind === "police" ? 0xf2f4f8 : (v.kind === "taxi" ? 0x161920 : new THREE.Color(paintHex || "#383c46").getHex());
+    const tn = getTune(v.kind);
+    const isSculpted = !!tn.isSculpted;
+    const prof = isSculpted ? (SCULPT_PROFILES[v.kind] || SCULPT_PROFILES.compact) : null;
+    const paintCol = v.kind === "police"
+      ? 0xf2f4f8
+      : (v.kind === "taxi" ? 0x161920 : sampleDominantBodyColor(v.modelRoot, paintHex, THREE));
     const trimMat = new THREE.MeshStandardMaterial({ color: 0x1a1d24, roughness: 0.72, metalness: 0.25 });
     const panelMat = new THREE.MeshStandardMaterial({ color: paintCol, roughness: 0.36, metalness: 0.24 });
     const plateMat = new THREE.MeshBasicMaterial({ color: 0xeef2f6 });
@@ -297,6 +324,9 @@ window.CarPhysicsFX = (() => {
       const holder = new THREE.Group();
       holder.position.set(x, y, z);
       holder.add(mesh);
+      // Em modelos GLB/GLTF reais, painéis de capô/portas/bagageira só aparecem quando
+      // empenam ("loose") ou voam ("detached") para nunca tapar a carroçaria original!
+      if (meta.revealOnDamage) holder.visible = false;
       v.bodyHolder.add(holder);
       parts[key] = {
         key,
@@ -309,75 +339,80 @@ window.CarPhysicsFX = (() => {
       };
     };
 
-    // Para-choques dianteiro (encostado à frente)
+    // Para-choques dianteiro (encostado rente à frente)
     const fbGrp = new THREE.Group();
-    const fbBar = new THREE.Mesh(new THREE.BoxGeometry(vSize.x * 0.90, 0.16, 0.11), trimMat);
+    const fbBar = new THREE.Mesh(new THREE.BoxGeometry(vSize.x * 0.86, 0.14, 0.09), trimMat);
     fbGrp.add(fbBar);
-    const fbPlate = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.10, 0.02), plateMat);
-    fbPlate.position.set(0, 0, 0.06);
+    const fbPlate = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.09, 0.02), plateMat);
+    fbPlate.position.set(0, 0, 0.05);
     fbGrp.add(fbPlate);
-    addPart("frontBumper", fbGrp, 0, vBox.min.y + 0.28, vBox.max.z + 0.015, {
+    addPart("frontBumper", fbGrp, 0, vBox.min.y + 0.26, vBox.max.z + 0.005, {
       zone: "front", looseAt: 84, detachAt: 70, label: "Para-choques dianteiro"
     });
 
-    // Para-choques traseiro (encostado atrás)
+    // Para-choques traseiro (encostado rente atrás)
     const rbGrp = new THREE.Group();
-    const rbBar = new THREE.Mesh(new THREE.BoxGeometry(vSize.x * 0.90, 0.16, 0.11), trimMat);
+    const rbBar = new THREE.Mesh(new THREE.BoxGeometry(vSize.x * 0.86, 0.14, 0.09), trimMat);
     rbGrp.add(rbBar);
-    const rbPlate = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.10, 0.02), plateMat);
-    rbPlate.position.set(0, 0, -0.06);
+    const rbPlate = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.09, 0.02), plateMat);
+    rbPlate.position.set(0, 0, -0.05);
     rbGrp.add(rbPlate);
-    addPart("rearBumper", rbGrp, 0, vBox.min.y + 0.29, vBox.min.z - 0.015, {
+    addPart("rearBumper", rbGrp, 0, vBox.min.y + 0.27, vBox.min.z - 0.005, {
       zone: "rear", looseAt: 80, detachAt: 64, label: "Para-choques traseiro"
     });
 
-    // Espelhos retrovisores laterais (saltam logo em raspões!)
-    const mirY = vBox.min.y + vSize.y * 0.56;
-    const mirZ = vSize.z * 0.12;
+    // Espelhos retrovisores laterais (cor exata da carroçaria — saltam logo em raspões!)
+    const mirY = prof ? (prof.rideY + (prof.roofH - prof.rideY) * 0.54) : (vBox.min.y + vSize.y * 0.56);
+    const mirZ = prof ? (prof.cabinZ1 - 0.22) : (vSize.z * 0.10);
     [-1, 1].forEach(side => {
       const mg = new THREE.Group();
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.04, 0.05), trimMat);
-      arm.position.set(side * 0.04, 0, 0);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.09, 0.07), panelMat);
-      cap.position.set(side * 0.11, 0.01, -0.02);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.035, 0.045), trimMat);
+      arm.position.set(side * 0.035, 0, 0);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.065), panelMat);
+      cap.position.set(side * 0.095, 0.01, -0.015);
       mg.add(arm); mg.add(cap);
-      addPart(side > 0 ? "mirrorL" : "mirrorR", mg, side * (vSize.x * 0.48), mirY, mirZ, {
+      addPart(side > 0 ? "mirrorL" : "mirrorR", mg, side * (vSize.x * 0.46), mirY, mirZ, {
         zone: side > 0 ? "left" : "right", looseAt: 92, detachAt: 84, label: "Espelho retrovisor"
       });
     });
 
-    // Painel do Capô (levanta/treme em danos médios e voa em impactos fortes!)
-    const hoodW = vSize.x * 0.74;
-    const hoodL = vSize.z * 0.25;
+    // Painel do Capô (rente nos esculpidos; aparece ao empenar/voar nos GLB reais!)
+    const hoodW = vSize.x * 0.72;
+    const hoodL = vSize.z * 0.24;
+    const hoodY = prof ? (prof.rideY + (prof.roofH - prof.rideY) * 0.51) : (vBox.min.y + vSize.y * 0.52);
     const hoodPivot = new THREE.Group();
-    const hoodPlate = new THREE.Mesh(new THREE.BoxGeometry(hoodW, 0.04, hoodL), panelMat);
+    const hoodPlate = new THREE.Mesh(new THREE.BoxGeometry(hoodW, 0.032, hoodL), panelMat);
     hoodPlate.position.set(0, 0, hoodL * 0.5);
     hoodPivot.add(hoodPlate);
-    addPart("hood", hoodPivot, 0, vBox.min.y + vSize.y * 0.55, vBox.max.z - hoodL - 0.06, {
-      zone: "front", looseAt: 58, detachAt: 34, isHood: true, label: "Capô"
+    addPart("hood", hoodPivot, 0, hoodY, vBox.max.z - hoodL - 0.08, {
+      zone: "front", looseAt: 58, detachAt: 34, isHood: true, revealOnDamage: !isSculpted, label: "Capô"
     });
 
-    // Painéis laterais / portas que podem abrir tortas ou cair em choques fortes
+    // Painéis laterais / portas (só visíveis enquanto intactas se forem puxadores rentes nos esculpidos;
+    // nos GLB reais ficam ocultos até empenarem ou voarem em colisão forte!)
     [-1, 1].forEach(side => {
       const doorP = new THREE.Group();
-      const dMesh = new THREE.Mesh(new THREE.BoxGeometry(0.055, vSize.y * 0.34, vSize.z * 0.27), panelMat);
-      dMesh.position.set(0, 0, -vSize.z * 0.13);
-      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.035, 0.12), trimMat);
-      handle.position.set(side * 0.035, 0.08, -vSize.z * 0.20);
+      const dMesh = new THREE.Mesh(new THREE.BoxGeometry(0.024, vSize.y * 0.30, vSize.z * 0.25), panelMat);
+      dMesh.position.set(0, 0, -vSize.z * 0.125);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.032, 0.11), trimMat);
+      handle.position.set(side * 0.018, 0.07, -vSize.z * 0.19);
       doorP.add(dMesh); doorP.add(handle);
-      addPart(side > 0 ? "doorL" : "doorR", doorP, side * (vSize.x * 0.495), vBox.min.y + vSize.y * 0.38, vSize.z * 0.14, {
-        zone: side > 0 ? "left" : "right", looseAt: 48, detachAt: 26, isDoor: true, side, label: "Porta lateral"
+      const doorX = side * (vSize.x * 0.492);
+      const doorY = prof ? (prof.rideY + (prof.roofH - prof.rideY) * 0.28) : (vBox.min.y + vSize.y * 0.36);
+      addPart(side > 0 ? "doorL" : "doorR", doorP, doorX, doorY, vSize.z * 0.14, {
+        zone: side > 0 ? "left" : "right", looseAt: 48, detachAt: 26, isDoor: true, side, revealOnDamage: !isSculpted, label: "Porta lateral"
       });
     });
 
     // Tampa de bagageira / porta traseira
-    const trunkL = vSize.z * 0.16;
+    const trunkL = vSize.z * 0.15;
+    const trunkY = prof ? (prof.rideY + (prof.roofH - prof.rideY) * 0.51) : (vBox.min.y + vSize.y * 0.54);
     const trunkPivot = new THREE.Group();
-    const trunkMesh = new THREE.Mesh(new THREE.BoxGeometry(vSize.x * 0.74, 0.045, trunkL), panelMat);
+    const trunkMesh = new THREE.Mesh(new THREE.BoxGeometry(vSize.x * 0.72, 0.035, trunkL), panelMat);
     trunkMesh.position.set(0, 0, -trunkL * 0.5);
     trunkPivot.add(trunkMesh);
-    addPart("trunk", trunkPivot, 0, vBox.min.y + vSize.y * 0.56, vBox.min.z + trunkL + 0.05, {
-      zone: "rear", looseAt: 46, detachAt: 24, isTrunk: true, label: "Bagageira"
+    addPart("trunk", trunkPivot, 0, trunkY, vBox.min.z + trunkL + 0.06, {
+      zone: "rear", looseAt: 46, detachAt: 24, isTrunk: true, revealOnDamage: !isSculpted || !!prof?.isPickup, label: "Bagageira"
     });
 
     // Barra de luzes Polícia (com strobes animados) ou placa TÁXI destacável no tejadilho!
@@ -457,11 +492,11 @@ window.CarPhysicsFX = (() => {
       color: 0x0d0e12,
       vertexColors: true,
       transparent: true,
-      opacity: 0.62,
+      opacity: 0.78,
       depthWrite: false,
       side: THREE.DoubleSide,
       polygonOffset: true,
-      polygonOffsetFactor: -3
+      polygonOffsetFactor: -4
     });
     const skidMesh = new THREE.Mesh(skidGeo, skidMat);
     skidMesh.frustumCulled = false;
@@ -478,7 +513,7 @@ window.CarPhysicsFX = (() => {
         if (tr) tr.on = false;
         return;
       }
-      const py = wy + 0.024;
+      const py = wy + 0.032;
       if (tr && tr.on) {
         const dx = wx - tr.x, dz = wz - tr.z;
         const dist2 = dx * dx + dz * dz;
@@ -923,12 +958,14 @@ window.CarPhysicsFX = (() => {
         const effHealth = zoneMatch ? (v.health - 10) : v.health;
 
         if (effHealth <= pt.detachAt && (impactSpeed > 4.2 || v.health <= pt.detachAt - 6)) {
+          pt.holder.visible = true;
           if (fx) fx.spawnDetachedPart(pt, v.vx, v.vz, nx, nz, impactSpeed);
           if (window.AudioEngine?.playPartBreak) window.AudioEngine.playPartBreak();
           detachedLabel = pt.label;
           break; // Máximo 1 peça grande destacada por embate para progressão realista!
         } else if (pt.state === "intact" && effHealth <= pt.looseAt) {
           pt.state = "loose";
+          pt.holder.visible = true;
           if (pt.isHood) {
             pt.holder.rotation.x = -0.17;
           } else if (pt.isTrunk) {
@@ -1168,10 +1205,14 @@ window.CarPhysicsFX = (() => {
         const wx = v.pos.x + cY * off.x + sY * off.z;
         const wz = v.pos.z - sY * off.x + cY * off.z;
         const wy = getGroundYFn ? getGroundYFn(wx, wz) : v.pos.y;
-        const skidding = v.wheelSlip[w] > 1.02 && (speed2D > 2.2 || burnout);
-        fx.addSkid(`${v.id}_w${w}`, wx, wy, wz, 0.24, skidding);
-        if (skidding && v.skid > 0.35 && Math.random() < (0.38 + v.skid * 0.42)) {
-          fx.burstTireSmoke(wx, wy, wz, -v.vx, -v.vz, 1);
+        const isRear = w >= 2;
+        const skidding = (v.wheelSlip[w] > 0.74 && speed2D > 1.8)
+          || (hb && isRear && speed2D > 1.6)
+          || (brakingNow && speed2D > 5.0)
+          || (burnout && isRear);
+        fx.addSkid(`${v.id}_w${w}`, wx, wy, wz, 0.27, skidding);
+        if (skidding && (v.skid > 0.20 || (hb && isRear && speed2D > 2.2) || burnout) && Math.random() < (0.52 + v.skid * 0.42)) {
+          fx.burstTireSmoke(wx, wy, wz, -v.vx, -v.vz, burnout || hb ? 2 : 1);
         }
       }
     }
@@ -1200,19 +1241,19 @@ window.CarPhysicsFX = (() => {
       v.policeStrobe.blueMat.color.setHex(bOn ? 0x2299ff : 0x0b2544);
     }
 
-    // Fumo progressivo do motor consoante o dano (<65% vapor claro -> <40% fumo cinza/preto -> <18% fumo preto + faíscas/fogo!)
-    if (fx && v.health < 65) {
+    // Fumo progressivo do motor consoante o dano (<75% vapor claro -> <45% fumo cinza/preto -> <20% fumo preto + chamas!)
+    if (fx && v.health < 75) {
       v.smokeTimer = (v.smokeTimer || 0) - dt;
-      const interval = v.health < 18 ? 0.07 : (v.health < 40 ? 0.11 : 0.20);
+      const interval = v.health < 20 ? 0.065 : (v.health < 45 ? 0.10 : 0.17);
       if (v.smokeTimer <= 0) {
         v.smokeTimer = interval;
         const fwdX = Math.sin(v.yaw), fwdZ = Math.cos(v.yaw);
         const hx = v.pos.x + fwdX * (v.halfL * 0.65);
         const hy = v.pos.y + (v.vSize ? v.vSize.y * 0.62 : 0.85);
         const hz = v.pos.z + fwdZ * (v.halfL * 0.65);
-        const darkLevel = clamp((65 - v.health) / 65, 0.08, 1.0);
+        const darkLevel = clamp((75 - v.health) / 75, 0.08, 1.0);
         fx.burstHoodSmoke(hx, hy, hz, darkLevel);
-        if (v.health < 18 && v.health > 0 && Math.random() < 0.55) {
+        if (v.health < 20 && v.health > 0 && Math.random() < 0.6) {
           fx.burstHoodFire(hx, hy, hz);
         }
       }
