@@ -124,6 +124,7 @@
     carHatch: null
   };
   let carFX = null;
+  let trafficAI = null;
   const humanTemplates = new Array(20).fill(null);
 
   const player = {
@@ -454,6 +455,7 @@
       SL.addReservedFootprint(45.0,  67.0,  53.0, 82.0, "Garagem Videoclip + Acesso");
       SL.addReservedFootprint(-19.0, -1.0,  -27.0, -10.0, "Bar Pensao Amor");
       SL.addReservedFootprint(-73.0, -55.0, 57.0, 82.0, "Tasca do Cais");
+      SL.addReservedFootprint(-54.8, -21.2, 53.5, 82.0, "Parque de Estacionamento Cais do Sodre");
       // Praça do Duque da Terceira
       SL.addReservedCircle(12, 70, 15.8, "Praca Duque da Terceira");
       // Artérias principais e frente ribeirinha
@@ -650,13 +652,18 @@
     const kerbS = new THREE.Mesh(new THREE.BoxGeometry(314, 0.19, 0.24), kerbMat);
     kerbS.position.set(0, SY.KERB_TOP - 0.095, 106.1); scene.add(kerbS);
 
-    // Passeio Norte da Av. 24 de Julho (z = 74..82) segmentado dentro da península (-157..+157)
+    // Passeio Norte da Av. 24 de Julho (z = 74..82) com acesso direto de 11m para o Parque de Estacionamento (-43.5..-32.5)!
     [
-      { x0: -156.5, x1: -16.5 }, { x0: -8.5, x1: -1.5 }, { x0: 25.5, x1: 51.5 }, { x0: 60.5, x1: 156.5 }
+      { x0: -156.5, x1: -54.0, zC: 78.2, d: 7.6 },
+      { x0: -54.0,  x1: -43.5, zC: 80.7, d: 2.6 },
+      { x0: -32.5,  x1: -16.5, zC: 80.7, d: 2.6 },
+      { x0: -8.5,   x1: -1.5,  zC: 78.2, d: 7.6 },
+      { x0: 25.5,   x1: 51.5,  zC: 78.2, d: 7.6 },
+      { x0: 60.5,   x1: 156.5, zC: 78.2, d: 7.6 }
     ].forEach(seg => {
       const w = seg.x1 - seg.x0, cx = (seg.x0 + seg.x1) * 0.5;
-      const sw = new THREE.Mesh(new THREE.BoxGeometry(w, 0.17, 7.6), makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", Math.max(2, Math.round(w / 4)), 2, { roughness: 0.88 }));
-      sw.position.set(cx, SY.SIDEWALK_TOP - 0.085, 78.2); sw.receiveShadow = true; scene.add(sw);
+      const sw = new THREE.Mesh(new THREE.BoxGeometry(w, 0.17, seg.d), makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", Math.max(2, Math.round(w / 4)), Math.max(1, Math.round(seg.d / 3.8)), { roughness: 0.88 }));
+      sw.position.set(cx, SY.SIDEWALK_TOP - 0.085, seg.zC); sw.receiveShadow = true; scene.add(sw);
       const kb = new THREE.Mesh(new THREE.BoxGeometry(w, 0.19, 0.24), kerbMat);
       kb.position.set(cx, SY.KERB_TOP - 0.095, 81.9); scene.add(kb);
     });
@@ -683,7 +690,7 @@
       scene.add(tg);
       addCollider(tx - 0.35, tx + 0.35, tz - 0.35, tz + 0.35, 0, 4.2);
     };
-    [-125, -92, -46, -24, 34, 78, 114].forEach(ax => placeTree(ax, 78.2));
+    [-125, -92, -76, -55, 34, 78, 114].forEach(ax => placeTree(ax, 78.2));
     [-118, -78, -48, -2, 42, 74, 114].forEach(ax => placeTree(ax, 113.5));
     [6.5, 17.5].forEach(px => [64.5, 75.5].forEach(pz => placeTree(px, pz)));
   }
@@ -879,6 +886,7 @@
         if (lx >= 45.5 && lx <= 66.5 && lz >= 53.5 && lz <= 74.5) return;
         if (lx >= -18.5 && lx <= -1.5 && lz >= -26.5 && lz <= -11.5) return;
         if (lx >= -72.5 && lx <= -55.5 && lz >= 57.5 && lz <= 72.5) return;
+        if (lx >= -54.5 && lx <= -21.5 && lz >= 53.5 && lz <= 81.5) return;
         const g = new THREE.Group();
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 7.0, 8), poleMat);
         pole.position.y = 3.5; g.add(pole);
@@ -1467,6 +1475,7 @@
     const poseGroup = new THREE.Group();
     poseGroup.add(wrap);
 
+    const rig = window.PlayerLocomotion ? window.PlayerLocomotion.captureRigThree(cloned, Math.PI, false) : null;
     const actions = {};
     let mixer = null;
     if (src.clips.length > 0) {
@@ -1482,6 +1491,7 @@
 
     const ctrl = {
       root: poseGroup,
+      rig,
       mixer,
       actions,
       currentAnim: null,
@@ -1505,12 +1515,13 @@
     const inst = createHumanInstance(ent.modelId);
     if (ent.model && ent.group) ent.group.remove(ent.model);
     ent.model = inst.root;
+    ent.rig = inst.rig;
     ent.mixer = inst.mixer;
     ent.actions = inst.actions;
     ent.setAnim = inst.setAnim;
     ent.isExact = true;
     ent.group.add(inst.root);
-    ent.setAnim(defaultAnim, ent.animSpeed || 1.0);
+    if (!ent.inCar) ent.setAnim(defaultAnim, ent.animSpeed || 1.0);
   }
 
   async function loadRemainingHumansInBackground() {
@@ -1631,6 +1642,7 @@
 
   // Cota exata do solo para pés de NPCs nunca flutuarem acima do asfalto ou calçada!
   function getNPCGroundY(x, z) {
+    if (x >= -54.5 && x <= -21.5 && z >= 53.5 && z <= 82.0) return 0.06; // Parque de Estacionamento Cais do Sodré
     if (x >= 22.1 && x <= 37.9 && z >= -1.9 && z <= 15.9) return 0.20;
     if (x >= -17.8 && x <= -2.2 && z >= -25.9 && z <= -12.1) return 0.20;
     if (x >= -71.8 && x <= -56.2 && z >= 58.1 && z <= 71.9) return 0.20;
@@ -1801,6 +1813,7 @@
   }
 
   function getCarGroundY(x, z) {
+    if (x >= -54.5 && x <= -21.5 && z >= 53.5 && z <= 82.0) return 0.06; // Parque de Estacionamento Cais do Sodré
     return (z >= 106.2 || (z >= 74.2 && z <= 81.8 && Math.abs(x - 12) > 13.5 && Math.abs(x - 56) > 4.5 && Math.abs(x + 12.5) > 3.8)) ? 0.18 : 0.06;
   }
 
@@ -1957,54 +1970,108 @@
   }
 
   function populateVehicles() {
-    // 1. Frota 100% CARROS Estacionados Conduzíveis ([F]) na zona da Pink Street & Cais do Sodré!
+    // 1. 7 Carros Livres Estacionados Conduzíveis ([F]) junto aos pontos-chave da Pink Street & Cais do Sodré!
     [
       { kind: "monza",   name: "Monza SL/E 84 (Clássico)",       x: -14.0, z: 36.0,  yaw: 0,              colorHex: null },
       { kind: "taxi",    name: "Táxi de Lisboa (Preto & Verde)", x: 26.5,  z: 76.5,  yaw: Math.PI * 0.5,  colorHex: "#14161b" },
       { kind: "police",  name: "Polícia Municipal PSP Lisboa",   x: -4.5,  z: 76.5,  yaw: Math.PI * 0.5,  colorHex: "#f2f4f8" },
-      { kind: "monza",   name: "Monza Azul Cais do Sodré",       x: -36.0, z: 77.5,  yaw: Math.PI * 0.5,  colorHex: "#294f7a" },
-      { kind: "hatch",   name: "Hatchback Vermelho Videoclip",   x: 38.0,  z: 77.5,  yaw: -Math.PI * 0.5, colorHex: "#b92b27" },
-      { kind: "compact", name: "Compacto Citadino Amarelo",      x: -15.2, z: 18.5,  yaw: 0.12,           colorHex: "#d4a020" },
+      { kind: "hatch",   name: "Hatchback Vermelho Videoclip",   x: 42.0,  z: 77.5,  yaw: -Math.PI * 0.5, colorHex: "#b92b27" },
+      { kind: "compact", name: "Compacto Citadino Amarelo",      x: -14.5, z: 18.5,  yaw: 0.08,           colorHex: "#d4a020" },
       { kind: "wagon",   name: "Carrinha Familiar Prata",        x: 19.4,  z: -14.5, yaw: Math.PI,        colorHex: "#9aa4b2" },
-      { kind: "suv",     name: "SUV Urbano Preto",               x: -31.2, z: -30.5, yaw: 0.08,           colorHex: "#1f242d" },
-      { kind: "pickup",  name: "Pickup de Carga Bordeaux",       x: -48.5, z: 76.5,  yaw: Math.PI * 0.5,  colorHex: "#7c1f28" },
-      { kind: "sedan",   name: "Sedan Clássico Azul Noite",      x: -16.8, z: 50.0,  yaw: 0,              colorHex: "#2c4c7e" },
-      { kind: "compact", name: "Compacto Cais Verde",            x: -25.0, z: 112.0, yaw: Math.PI * 0.5,  colorHex: "#286b4a" },
-      { kind: "suv",     name: "SUV Ribeirinho Cinza",           x: 24.0,  z: 112.0, yaw: -Math.PI * 0.5, colorHex: "#555c68" }
+      { kind: "compact", name: "Compacto Cais Verde",            x: -25.0, z: 112.0, yaw: Math.PI * 0.5,  colorHex: "#286b4a" }
     ].forEach(e => createVehicleEntity({ ...e, ai: false }));
 
-    // 2. Tráfego Contínuo em 4 Faixas na Avenida 24 de Julho (8 carros variados!)
-    const av24Lanes = [
-      { z: 85.2,  dirX: 1,  yaw: Math.PI * 0.5 },
-      { z: 90.4,  dirX: 1,  yaw: Math.PI * 0.5 },
-      { z: 96.8,  dirX: -1, yaw: -Math.PI * 0.5 },
-      { z: 102.0, dirX: -1, yaw: -Math.PI * 0.5 }
-    ];
-    const palette = [
-      { kind: "taxi",    name: "Táxi 24 de Julho",     color: "#121418" },
-      { kind: "monza",   name: "Monza Ribeirinho",     color: null },
-      { kind: "compact", name: "Compacto Cais",        color: "#c83834" },
-      { kind: "wagon",   name: "Carrinha Tejo",        color: "#8a94a2" },
-      { kind: "suv",     name: "SUV Marginal",         color: "#223452" },
-      { kind: "hatch",   name: "Hatchback Ouro",       color: "#d49a1a" },
-      { kind: "pickup",  name: "Pickup 24 de Julho",   color: "#3d5a45" },
-      { kind: "police",  name: "Patrulha PSP Lisboa",  color: "#f2f4f8" }
-    ];
-    for (let i = 0; i < 8; i++) {
-      const ln = av24Lanes[i % 4], sp = palette[i % palette.length];
-      createVehicleEntity({
-        kind: sp.kind, name: sp.name, colorHex: sp.color,
-        x: -140 + i * 38, z: ln.z, yaw: ln.yaw,
-        ai: true, aiAxis: "x", dirX: ln.dirX, minLoop: -156, maxLoop: 156,
-        cruiseSpeed: 9.8 + (i % 3) * 2.1
-      });
-    }
+    // 2. SISTEMA DE IA DE CONDUTORES NPC (PASSEIAM, ESTACIONAM NO PARQUE/RUA, SAEM DO CARRO E PASSEIAM A PÉ!)
+    if (!window.NPCTrafficAI) return;
+    trafficAI = window.NPCTrafficAI.createManager({
+      THREE,
+      vehicles,
+      npcs,
+      player,
+      getCarGroundY,
+      getNPCGroundY,
+      isHumanSpotClear,
+      resolveCollisions,
+      getTrafficLightPhase: (el) => window.PinkStreetDetails?.getTrafficLightPhase ? window.PinkStreetDetails.getTrafficLightPhase(el) : 0,
+      showNpcChatter: (who, line) => UIShell.showNpcChatter(who, line)
+    });
 
-    // 3. Tráfego urbano na Rua do Alecrim e Rua de São Paulo (4 carros adicionais)
-    createVehicleEntity({ kind: "taxi",    name: "Táxi Alecrim",       colorHex: "#121418", x: 9.2,  z: -62,   yaw: 0,              ai: true, aiAxis: "z", dirZ: 1,  minLoop: -98, maxLoop: 52,  cruiseSpeed: 8.5 });
-    createVehicleEntity({ kind: "wagon",   name: "Carrinha Alecrim",   colorHex: "#8d97a6", x: 14.8, z: 18,    yaw: Math.PI,        ai: true, aiAxis: "z", dirZ: -1, minLoop: -98, maxLoop: 52,  cruiseSpeed: 8.8 });
-    createVehicleEntity({ kind: "compact", name: "Compacto São Paulo", colorHex: "#294f7a", x: 35,   z: -45.2, yaw: -Math.PI * 0.5, ai: true, aiAxis: "x", dirX: -1, minLoop: -26, maxLoop: 155, cruiseSpeed: 8.6 });
-    createVehicleEntity({ kind: "taxi",    name: "Táxi São Paulo",     colorHex: "#121418", x: 92,   z: -40.8, yaw: Math.PI * 0.5,  ai: true, aiAxis: "x", dirX: 1,  minLoop: -26, maxLoop: 155, cruiseSpeed: 9.0 });
+    const createDriverNPC = (modelId) => {
+      const meta = HUMAN_CATALOG[modelId % 20];
+      const grp = window.NPCVariants?.getGroup ? window.NPCVariants.getGroup(meta.style) : { id: "normal", label: meta.style, speedMult: 1.0, reactMode: "startled" };
+      const g = new THREE.Group();
+      scene.add(g);
+      const inst = createHumanInstance(modelId);
+      const spd = (1.42 + (modelId % 4) * 0.12) * (grp.speedMult || 1.0);
+      g.add(inst.root);
+      const npc = {
+        name: `Condutor · ${meta.label}`,
+        groupId: grp.id,
+        groupLabel: grp.label,
+        behavior: grp,
+        modelId,
+        mode: "driver_ai",
+        inCar: true,
+        group: g, model: inst.root, rig: inst.rig, pos: g.position,
+        ax: 0, az: 0, bx: 0, bz: 0, t: 0, dir: 1,
+        speed: spd, animSpeed: spd / 1.52, baseYaw: 0,
+        mixer: inst.mixer, actions: inst.actions, setAnim: inst.setAnim, isExact: inst.isExact,
+        flinchTimer: 0, fleeTimer: 0, confrontTimer: 0, talkPauseTimer: 0, activeAI: true
+      };
+      npcs.push(npc);
+      return npc;
+    };
+
+    // 14 Carros vivos com condutores reais:
+    // • 2 já a entrar no Parque de Estacionamento do Cais (ação imediata!)
+    // • 3 já estacionados no Parque com os seus condutores a passear na Pink Street / a regressar ao carro!
+    // • 9 a circular pela rede de ruas (Av. 24 de Julho, Rua do Alecrim, Praça Duque da Terceira, Rua de São Paulo)
+    //   com temporizadores escalonados para irem estacionando sobretudo no Parque (~78%) e alguns na rua (~22%)!
+    const driverSpecs = [
+      // A entrar agora mesmo no Parque de Estacionamento!
+      { kind: "monza",   name: "Monza Azul Cais",        color: "#294f7a", modelId: 1,  startMode: "parking_in",       parkBayId: "park_n_3", startX: -46.0, startZ: 85.4 },
+      { kind: "suv",     name: "SUV Urbano Preto",       color: "#232934", modelId: 11, startMode: "parking_in",       parkBayId: "park_s_3", startX: -62.0, startZ: 85.4 },
+
+      // Já estacionados no Parque — condutores a passear pela Pink Street e a voltar ao carro!
+      { kind: "pickup",  name: "Pickup Carga Bordeaux",  color: "#7c1f28", modelId: 4,  startMode: "returning_to_car", parkBayId: "park_n_1" },
+      { kind: "sedan",   name: "Sedan Clássico Noite",   color: "#2c4c7e", modelId: 14, startMode: "walking_city",     parkBayId: "park_n_6", walkStayTime: 22 },
+      { kind: "hatch",   name: "Hatchback Ouro Cais",    color: "#d49a1a", modelId: 10, startMode: "walking_city",     parkBayId: "park_s_1", walkStayTime: 34 },
+
+      // A passear pela cidade (Av. 24 de Julho, Praça Duque da Terceira, Rua do Alecrim, Rua de São Paulo)!
+      { kind: "taxi",    name: "Táxi 24 de Julho",       color: "#121418", modelId: 0,  startMode: "cruising", startNode: "av_e_w1",    x: -118, z: 85.4,  yaw: Math.PI * 0.5,  wantParkDelay: 6  },
+      { kind: "compact", name: "Compacto Vermelho",      color: "#c83834", modelId: 12, startMode: "cruising", startNode: "av_e_praca", x: -4,   z: 85.4,  yaw: Math.PI * 0.5,  wantParkDelay: 18 },
+      { kind: "wagon",   name: "Carrinha Tejo",          color: "#8a94a2", modelId: 6,  startMode: "cruising", startNode: "av_e_e1",    x: 84,   z: 85.4,  yaw: Math.PI * 0.5,  wantParkDelay: 28 },
+      { kind: "suv",     name: "SUV Marginal",           color: "#223452", modelId: 15, startMode: "cruising", startNode: "av_w_gar",   x: 108,  z: 96.8,  yaw: -Math.PI * 0.5, wantParkDelay: 14 },
+      { kind: "monza",   name: "Monza Ribeirinho",       color: null,      modelId: 3,  startMode: "cruising", startNode: "av_w_park",  x: 4,    z: 96.8,  yaw: -Math.PI * 0.5, wantParkDelay: 8  },
+      { kind: "police",  name: "Patrulha PSP Lisboa",    color: "#f2f4f8", modelId: 2,  startMode: "cruising", startNode: "av2_e_pr",   x: -74,  z: 90.4,  yaw: Math.PI * 0.5,  wantParkDelay: 48 },
+      { kind: "taxi",    name: "Táxi Rua do Alecrim",    color: "#121418", modelId: 8,  startMode: "cruising", startNode: "alec_s_ps",  x: 9.0,  z: -24.0, yaw: 0,              wantParkDelay: 12 },
+      { kind: "compact", name: "Compacto São Paulo",     color: "#2d7d4f", modelId: 16, startMode: "cruising", startNode: "alec_n_sp",  x: 15.0, z: 22.0,  yaw: Math.PI,        wantParkDelay: 24 },
+      { kind: "pickup",  name: "Pickup São Paulo",       color: "#3d5a45", modelId: 7,  startMode: "cruising", startNode: "sp_w_1",     x: 108,  z: -45.2, yaw: -Math.PI * 0.5, wantParkDelay: 32 }
+    ];
+
+    driverSpecs.forEach(sp => {
+      const car = createVehicleEntity({
+        kind: sp.kind,
+        name: sp.name,
+        colorHex: sp.color,
+        x: sp.x !== undefined ? sp.x : (sp.startX !== undefined ? sp.startX : -38.0),
+        z: sp.z !== undefined ? sp.z : (sp.startZ !== undefined ? sp.startZ : 66.8),
+        yaw: sp.yaw !== undefined ? sp.yaw : 0,
+        ai: true
+      });
+      const driverNpc = createDriverNPC(sp.modelId);
+      trafficAI.registerDriverCar({
+        car,
+        npc: driverNpc,
+        startMode: sp.startMode,
+        startNode: sp.startNode,
+        parkBayId: sp.parkBayId,
+        startX: sp.startX,
+        startZ: sp.startZ,
+        wantParkDelay: sp.wantParkDelay !== undefined ? sp.wantParkDelay : 25,
+        walkStayTime: sp.walkStayTime !== undefined ? sp.walkStayTime : 24
+      });
+    });
   }
 
   // ---------- CUTSCENES, MISSÕES & INTERAÇÃO ----------
@@ -2138,7 +2205,7 @@
     // Conversação direta com NPC próximo [E] (animação nativa `talk` + FrasesFeitas!)
     let nearestNpc = null, bestNpcD = 3.0;
     for (const npc of npcs) {
-      if (!npc.group.visible) continue;
+      if (!npc.group.visible || npc.inCar) continue;
       const d = Math.hypot(npc.pos.x - p.x, npc.pos.z - p.z);
       if (d < bestNpcD && Math.abs(p.y - npc.pos.y) < 1.8) { bestNpcD = d; nearestNpc = npc; }
     }
@@ -2204,7 +2271,8 @@
         UIShell.showFeedback("As portas deste carro estão bloqueadas por obstáculos.", "warn", false);
         return;
       }
-      if (nearest.ai) {
+      if (nearest.ai || nearest.aiAgent) {
+        if (trafficAI && nearest.aiAgent) trafficAI.onPlayerTakeCar(nearest);
         nearest.ai = false;
         nearest.vx = Math.sin(nearest.yaw) * (nearest.speed || 0);
         nearest.vz = Math.cos(nearest.yaw) * (nearest.speed || 0);
@@ -2238,6 +2306,7 @@
 
     const fwdX = Math.sin(player.yaw), fwdZ = Math.cos(player.yaw);
     for (const npc of npcs) {
+      if (npc.inCar || !npc.group.visible) continue;
       const dx = npc.pos.x - player.pos.x, dz = npc.pos.z - player.pos.z;
       const dist = Math.hypot(dx, dz);
       if (dist < 2.4 && (dx * fwdX + dz * fwdZ) / (dist || 1) > 0.2) {
@@ -2692,7 +2761,7 @@
         if (window.CarPhysicsFX) {
           window.CarPhysicsFX.resolveCarWorldCollisions(v, queryCollidersNear, carFX, null);
         }
-      } else if (v.ai) {
+      } else if (v.ai && !v.aiAgent) {
         let blocked = false;
         const isAxisX = v.aiAxis === "x";
         const lookX = isAxisX ? v.pos.x + v.dirX * 6.5 : v.pos.x;
@@ -2742,6 +2811,9 @@
       }
     }
 
+    // Atualizar IA completa de trânsito, parque de estacionamento e condutores NPC!
+    if (trafficAI) trafficAI.update(dt, elapsed);
+
     if (carFX) carFX.update(dt);
   }
 
@@ -2753,7 +2825,11 @@
       const dist = Math.hypot(npc.pos.x - player.pos.x, npc.pos.z - player.pos.z);
       npc.activeAI = dist <= state.npcRadius;
       npc.group.visible = dist <= state.lodDistance;
-      if (!npc.activeAI && !npc.knockState) continue;
+
+      // Condutor NPC sentado ou a entrar/sair no carro: pose esquelética controlada pela IA de condução!
+      if (npc.mode === "driver_ai" && npc.inCar) continue;
+
+      if (!npc.activeAI && !npc.knockState && npc.mode !== "driver_ai") continue;
 
       // Física e animação realista de peão atropelado (voo, queda no asfalto e levantar!)
       if (window.CarPhysicsFX && window.CarPhysicsFX.stepKnockedPedestrian(npc, dt, getNPCGroundY, resolveCollisions)) {
@@ -2771,6 +2847,8 @@
       } else if (npc.talkPauseTimer > 0) {
         npc.talkPauseTimer -= dt;
         if (npc.setAnim) npc.setAnim("talk", 1.0);
+      } else if (npc.mode === "driver_ai") {
+        // Movimento pelos passeios já tratado por trafficAI.update — apenas anima o esqueleto quando perto!
       } else if (npc.mode === "walk") {
         const dx = npc.bx - npc.ax, dz = npc.bz - npc.az;
         const segLen = Math.hypot(dx, dz) || 1;
@@ -2853,6 +2931,7 @@
         : inG  ? "Garagem do Videoclip · Cais do Sodré"
         : inPA ? "Bar «Pensão Amor» · Pink Street"
         : inTC ? "Tasca do Cais · Cais do Sodré"
+        : (px >= -54.5 && px <= -21.5 && pz >= 53.8 && pz <= 81.5) ? "Parque de Estacionamento · Cais do Sodré"
         : pz >= 106 ? "Cais do Sodré · Frente Ribeirinha do Tejo"
         : pz >= 80  ? "Avenida 24 de Julho · Cais do Sodré"
         : Math.hypot(px - 12, pz - 70) < 18 ? "Praça do Duque da Terceira"
@@ -2883,7 +2962,7 @@
     }
 
     if (waterMesh) waterMesh.position.y = -2.2 + Math.sin(elapsed * 1.1) * 0.08;
-    if (window.PinkStreetDetails) window.PinkStreetDetails.update(dt, elapsed);
+    if (window.PinkStreetDetails) window.PinkStreetDetails.update(dt, elapsed, vehicles);
 
     const m = getActiveMission();
     if (blueCylinderMarker) {
@@ -3055,6 +3134,7 @@
           pensao:      { x: -10.0, y: 0.12, z: -6.5,          yaw: Math.PI, camYaw: 0.0 },
           elecuente:   { x: -33.2, y: 0.08, z: -43.0,         yaw: -1.57, camYaw: 1.57 },
           tasca:       { x: -64.0, y: 0.18, z: 77.5,          yaw: Math.PI, camYaw: 0.0 },
+          parque:      { x: -38.0, y: 0.08, z: 72.5,          yaw: Math.PI, camYaw: 0.0 },
           garagem:     { x: 56.0,  y: 0.12, z: 81.5,          yaw: Math.PI, camYaw: 0.0 },
           cais:        { x: -20.0, y: 0.18, z: 109.5,         yaw: 0.55, camYaw: -2.59 }
         };

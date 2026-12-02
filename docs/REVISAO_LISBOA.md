@@ -21,7 +21,7 @@
 
 ## 3. Personagens (Todos os 20 Modelos Reais) e Veículos
 - **55 Pessoas Vivas:** Todos os 20 modelos `person_00..19.glb` (10 homens + 10 mulheres em 6 estilos) com animações esqueléticas nativas (`walk`, `idle`, `talk`, `flinch`, `dance`), incluindo patrulhas diagonais na curva da Pink Street, 6 pares a conversar junto aos bares, barmen/seguranças, 5 personagens de missão e 14 dançarinos na Elecuente.
-- **Frota 100% Carros & Tráfego:** 12 carros de trânsito autónomo na Av. 24 de Julho, Rua do Alecrim e Rua de São Paulo + 12 carros estacionados conduzíveis (`F`: Monza SL/E 84, Táxi de Lisboa, Sedan, Hatchback, Compacto, Carrinha, SUV, Pickup e Polícia PSP) com marcas de pneu, fumo de drift, dano progressivo com queda de peças, atropelamento animado e cabeça garantidamente dentro da cabine.
+- **Frota 100% Carros, Parque de Estacionamento & IA Condutor–Peão:** **Parque de Estacionamento do Cais do Sodré** (11 lugares pintados, cancelas automáticas, sinal `P`, passagem pedonal para a Pink Street) + **14 carros conduzidos por NPCs 3D reais** (`npc_traffic_ai.js`) que circulam pela cidade, estacionam maioritariamente no parque (~78%) ou junto aos passeios (~22%), saem do carro, passeiam a pé pela Pink Street e regressam depois ao volante, somados a 7 carros livres estacionados (`F`) com marcas de pneu, fumo de drift, dano progressivo com queda de peças e cabeça garantidamente dentro da cabine.
 
 ![Pink Street e arquitetura lisboeta texturada](imagens/revisao-pink-street.png)
 
