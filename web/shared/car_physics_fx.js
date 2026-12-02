@@ -1546,6 +1546,10 @@ window.CarPhysicsFX = (() => {
     v.pitchVel = 0;
     v.heave = 0;
     v.heaveVel = 0;
+    v.vy = 0;
+    v.airborne = false;
+    v.groundPitch = 0;
+    v.groundRoll = 0;
     v.launchSpinTimer = 0;
     v.gear = 0;
     v.shiftTimer = 0;
@@ -1793,45 +1797,52 @@ window.CarPhysicsFX = (() => {
     }
     const hardLaunch = (v.launchSpinTimer || 0) > 0.02 && thr > 0.75 && vLong >= 0 && vLong < 9.5 && !dead && !hb;
 
+    const wasAirborne = !!v.airborne;
     let aLong = 0;
-    if (reversing) {
-      const revScale = clamp(1 - (vLong * vLong) / 90, 0, 1);
-      aLong = -0.50 * v.accel * brk * revScale * powerMul;
-    } else if (thr > 0.05 && vLong > -0.6 && v.shiftTimer <= 0.08) {
-      const topScale = clamp(1 - (vLong * vLong) / Math.max(25, effVmax * effVmax), 0, 1);
-      const gearBoost = 1 + 0.36 * (1 - v.gear / 4);
-      aLong = v.accel * thr * topScale * gearBoost * powerMul;
-    } else if (brakingNow) {
-      aLong = -(vLong >= 0 ? 1 : -1) * Math.max(brk, thr) * 19.5;
-    }
+    if (!wasAirborne) {
+      if (reversing) {
+        const revScale = clamp(1 - (vLong * vLong) / 90, 0, 1);
+        aLong = -0.50 * v.accel * brk * revScale * powerMul;
+      } else if (thr > 0.05 && vLong > -0.6 && v.shiftTimer <= 0.08) {
+        const topScale = clamp(1 - (vLong * vLong) / Math.max(25, effVmax * effVmax), 0, 1);
+        const gearBoost = 1 + 0.36 * (1 - v.gear / 4);
+        aLong = v.accel * thr * topScale * gearBoost * powerMul;
+      } else if (brakingNow) {
+        aLong = -(vLong >= 0 ? 1 : -1) * Math.max(brk, thr) * 19.5;
+      }
 
-    // Travão de mão abranda longitudinalmente e liberta a traseira para drift controlado!
-    if (hb) {
-      const hbDecel = Math.min(Math.abs(vLong) / Math.max(safeDt, 0.01), 7.6);
-      aLong -= Math.sign(vLong) * hbDecel;
+      // Travão de mão abranda longitudinalmente e liberta a traseira para drift controlado!
+      if (hb) {
+        const hbDecel = Math.min(Math.abs(vLong) / Math.max(safeDt, 0.01), 7.6);
+        aLong -= Math.sign(vLong) * hbDecel;
+      }
     }
 
     // Resistência aerodinâmica + rolamento + travão motor
-    const drag = 0.00038 * speed2D * speed2D + (thr < 0.05 && !reversing ? 0.85 : 0.25);
+    const drag = 0.00038 * speed2D * speed2D + (wasAirborne ? 0.08 : (thr < 0.05 && !reversing ? 0.85 : 0.25));
     let stepVLong = vLong + aLong * safeDt;
     const dragStep = Math.min(Math.abs(stepVLong), drag * safeDt);
     stepVLong -= Math.sign(stepVLong) * dragStep;
-    if (Math.abs(stepVLong) < 0.06 && thr < 0.05 && !reversing) stepVLong = 0;
+    if (!wasAirborne && Math.abs(stepVLong) < 0.06 && thr < 0.05 && !reversing) stepVLong = 0;
 
     // Viragem ágil e direta em todas as velocidades (sem derrapar em curvas normais!)
     const absLong = Math.abs(stepVLong);
-    let targetYawRate = 0;
-    if (absLong > 0.08) {
-      const dirSign = stepVLong >= 0 ? 1 : -1;
-      // Rampa suave a baixa velocidade (estacionamento) + viragem ampla e rápida em cidade
-      const lowScale = clamp(absLong / 3.4, 0, 1);
-      const cityRate = clamp(2.45 - Math.max(0, absLong - 10) * 0.042, 1.55, 2.45);
-      const hbBoost = (hb && absLong > 2.2) ? 1.28 : 1.0;
-      targetYawRate = effSteer * cityRate * lowScale * dirSign * hbBoost;
+    if (!wasAirborne) {
+      let targetYawRate = 0;
+      if (absLong > 0.08) {
+        const dirSign = stepVLong >= 0 ? 1 : -1;
+        // Rampa suave a baixa velocidade (estacionamento) + viragem ampla e rápida em cidade
+        const lowScale = clamp(absLong / 3.4, 0, 1);
+        const cityRate = clamp(2.45 - Math.max(0, absLong - 10) * 0.042, 1.55, 2.45);
+        const hbBoost = (hb && absLong > 2.2) ? 1.28 : 1.0;
+        targetYawRate = effSteer * cityRate * lowScale * dirSign * hbBoost;
+      }
+      const yawResp = (hb && absLong > 2.2) ? 8.0 : 16.0;
+      v.angVelY += (targetYawRate - v.angVelY) * Math.min(1, safeDt * yawResp);
+      if (absLong <= 0.08) v.angVelY = 0;
+    } else {
+      v.angVelY *= Math.exp(-1.2 * safeDt);
     }
-    const yawResp = (hb && absLong > 2.2) ? 8.0 : 16.0;
-    v.angVelY += (targetYawRate - v.angVelY) * Math.min(1, safeDt * yawResp);
-    if (absLong <= 0.08) v.angVelY = 0;
     v.angVelY = clamp(v.angVelY, -3.5, 3.5);
 
     // Integrar orientação do carro
@@ -1841,22 +1852,22 @@ window.CarPhysicsFX = (() => {
 
     // Aderência total em curvas normais (ZERO derrapagem sem travão de mão!);
     // só liberta velocidade lateral (drift) quando o travão de mão [Espaço] está ativo!
-    const hbDrift = hb && speed2D > 2.2;
+    const hbDrift = !wasAirborne && hb && speed2D > 2.2;
     let newVLong = stepVLong;
     let newVLat = 0;
-    if (hbDrift) {
-      // Preserva inércia no mundo ao puxar o travão de mão -> traseira desliza em drift real!
+    if (hbDrift || wasAirborne) {
+      // Preserva inércia no mundo ao puxar o travão de mão ou durante um salto no ar!
       const worldVx = fwdX * stepVLong + leftX * vLat;
       const worldVz = fwdZ * stepVLong + leftZ * vLat;
       newVLong = worldVx * nFwdX + worldVz * nFwdZ;
-      newVLat = (worldVx * nLeftX + worldVz * nLeftZ) * Math.exp(-1.75 * safeDt);
+      newVLat = (worldVx * nLeftX + worldVz * nLeftZ) * Math.exp(-(wasAirborne ? 0.35 : 1.75) * safeDt);
     } else {
       // Curva normal limpa e firme no asfalto — absorve rapidamente qualquer resto de drift anterior
       newVLat = vLat * Math.exp(-24.0 * safeDt);
       if (Math.abs(newVLat) < 0.05) newVLat = 0;
     }
 
-    if (Math.abs(newVLong) < 0.06 && thr < 0.05 && !reversing) {
+    if (!wasAirborne && Math.abs(newVLong) < 0.06 && thr < 0.05 && !reversing) {
       newVLong = 0;
       newVLat = 0;
     }
@@ -1879,65 +1890,113 @@ window.CarPhysicsFX = (() => {
     const curGv = Math.max(3, effVmax * GEAR_FRAC[v.gear]);
     const spdU = reversing ? Math.abs(newVLong) / 9.5 : Math.max(0, newVLong) / curGv;
     let targetRpm = dead ? 0.0 : (0.16 + 0.84 * clamp(Math.max(spdU, v.gear === 0 ? thr * 0.45 : 0), 0, 1.05));
-    if (hardLaunch) targetRpm = Math.max(targetRpm, 0.88);
+    if (hardLaunch && !wasAirborne) targetRpm = Math.max(targetRpm, 0.88);
     if (v.shiftTimer > 0) targetRpm *= 0.78;
     v.rpm += (targetRpm - v.rpm) * Math.min(1, (targetRpm > v.rpm ? 9 : 13) * safeDt);
 
-    // Derrapagem (marcas de pneu, fumo e chiar) EXCLUSIVAMENTE com travão de mão OU arranque muito rápido!
-    const rearSlipVal = (hbDrift ? 1.85 : 0) + (hardLaunch ? 1.65 : 0);
+    // Leitura do relevo real nas 4 rodas (rampas, altos e baixos, lombas alternadas e saltos com gravidade!)
+    const cY4 = Math.cos(v.yaw), sY4 = Math.sin(v.yaw);
+    const gAt = (ox, oz) => getGroundYFn
+      ? getGroundYFn(v.pos.x + cY4 * ox + sY4 * oz, v.pos.z - sY4 * ox + cY4 * oz)
+      : 0.06;
+    const off0 = v.wheelOffsets[0], off1 = v.wheelOffsets[1], off2 = v.wheelOffsets[2], off3 = v.wheelOffsets[3];
+    const yFL = gAt(off0.x, off0.z);
+    const yFR = gAt(off1.x, off1.z);
+    const yRL = gAt(off2.x, off2.z);
+    const yRR = gAt(off3.x, off3.z);
+    const yCenter = getGroundYFn ? getGroundYFn(v.pos.x, v.pos.z) : 0.06;
+    const wheelYs = [yFL, yFR, yRL, yRR];
+    const groundY = Math.max(yCenter, (yFL + yFR + yRL + yRR) * 0.25);
+
+    const prevGy = v.lastGroundY !== undefined ? v.lastGroundY : groundY;
+    const slopeVy = clamp((groundY - prevGy) / Math.max(safeDt, 0.008), -14, 14);
+    const curbBump = clamp((groundY - prevGy) * 4.5, -0.6, 0.6);
+    v.lastGroundY = groundY;
+
+    // Gravidade vertical real: permite saltar em rampas/cristas e comprimir a suspensão na aterragem!
+    v.vy = (v.vy || 0) - 18.5 * safeDt;
+    v.pos.y += v.vy * safeDt;
+    if (v.pos.y <= groundY + 0.03) {
+      const impactVy = v.vy - slopeVy;
+      if (v.airborne && impactVy < -2.0) {
+        v.heaveVel = (v.heaveVel || 0) + clamp(impactVy * 0.11, -0.65, 0);
+        v.pitchVel = (v.pitchVel || 0) + clamp(-impactVy * 0.045, 0, 0.32);
+      }
+      v.pos.y = groundY;
+      // Conserva impulso ascendente ao passar depressa por uma rampa ou crista!
+      v.vy = Math.max(0, slopeVy * 0.94);
+      v.airborne = false;
+    } else {
+      v.airborne = (v.pos.y - groundY) > 0.12;
+    }
+
+    // Inclinação do relevo (sobe/desce rampas e lombas; em estrada plana groundPitch=0 e groundRoll=0!)
+    const wbLen = Math.max(1.8, Math.abs(off0.z - off2.z));
+    const trkW = Math.max(1.2, Math.abs(off0.x - off1.x));
+    const yFront = (yFL + yFR) * 0.5;
+    const yRear = (yRL + yRR) * 0.5;
+    const yLeft = (yFL + yRL) * 0.5;
+    const yRight = (yFR + yRR) * 0.5;
+
+    const rawSlopePitch = v.airborne
+      ? clamp((v.groundPitch || 0) * 0.96 + clamp(-v.vy * 0.025, -0.22, 0.22) * 0.08, -0.46, 0.46)
+      : clamp(-Math.atan2(yFront - yRear, wbLen), -0.48, 0.48);
+    const rawTerrainRoll = v.airborne
+      ? (v.groundRoll || 0) * 0.96
+      : clamp(Math.atan2(yLeft - yRight, trkW), -0.32, 0.32);
+    v.groundPitch = (v.groundPitch || 0) + (rawSlopePitch - (v.groundPitch || 0)) * Math.min(1, safeDt * (v.airborne ? 4.5 : 18));
+    v.groundRoll = (v.groundRoll || 0) + (rawTerrainRoll - (v.groundRoll || 0)) * Math.min(1, safeDt * (v.airborne ? 4.5 : 18));
+    if (Math.abs(v.groundPitch) < 0.0006) v.groundPitch = 0;
+    if (Math.abs(v.groundRoll) < 0.0006) v.groundRoll = 0;
+
+    // Derrapagem (marcas de pneu, fumo e chiar) EXCLUSIVAMENTE no chão + com travão de mão OU arranque rápido!
+    const groundedSkid = !v.airborne && (hbDrift || hardLaunch);
+    const rearSlipVal = !v.airborne ? ((hbDrift ? 1.85 : 0) + (hardLaunch ? 1.65 : 0)) : 0;
     v.wheelSlip[0] = 0;
     v.wheelSlip[1] = 0;
     v.wheelSlip[2] = rearSlipVal;
     v.wheelSlip[3] = rearSlipVal;
-    const rawSkid = (hbDrift || hardLaunch) ? clamp((rearSlipVal - 0.85) / 0.85, 0.45, 1.0) : 0;
+    const rawSkid = groundedSkid ? clamp((rearSlipVal - 0.85) / 0.85, 0.45, 1.0) : 0;
     v.skid += (rawSkid - v.skid) * Math.min(1, (rawSkid > 0 ? 16 : 22) * safeDt);
 
-    // Suspensão real mola-amortecedor:
-    //  - ZERO inclinação lateral tipo mota ao virar (roll = 0, carro sempre plano nas 4 rodas!)
-    //  - Pitch (rotation.x): traseira agacha / nariz sobe ao acelerar (<0); nariz mergulha ao travar (>0)
-    //  - Heave (position.y): absorção vertical em passeios/lombas
-    const targetGy = getGroundYFn ? getGroundYFn(v.pos.x, v.pos.z) : 0.06;
-    const prevGy = v.lastGroundY !== undefined ? v.lastGroundY : targetGy;
-    const curbBump = (targetGy - prevGy) * 4.5;
-    v.lastGroundY = targetGy;
-    v.pos.y += (targetGy - v.pos.y) * Math.min(1, safeDt * 14);
-
-    const realALong = (Math.abs(newVLong) < 0.05 && Math.abs(vLong) < 0.05)
+    // Suspensão mola-amortecedor 2.ª ordem (aceleração/travagem + aterragem de saltos; zero roll ao virar no plano!)
+    const realALong = (v.airborne || (Math.abs(newVLong) < 0.05 && Math.abs(vLong) < 0.05))
       ? 0
       : clamp((newVLong - vLong) / Math.max(safeDt, 0.008), -20, 16);
-    const shiftDip = (v.shiftTimer > 0.06 && newVLong > 2.0) ? 0.015 : 0;
+    const shiftDip = (!v.airborne && v.shiftTimer > 0.06 && newVLong > 2.0) ? 0.015 : 0;
 
-    const targetRoll = 0;
-    const targetPitch = clamp((-realALong * 0.0056) + shiftDip + curbBump * 0.085, -0.085, 0.085);
-    const targetHeave = clamp(curbBump * 0.045 - Math.abs(realALong) * 0.0012, -0.055, 0.055);
+    const targetPitch = clamp((-realALong * 0.0056) + shiftDip + curbBump * 0.06, -0.085, 0.085);
+    const targetHeave = clamp(-Math.abs(realALong) * 0.0012, -0.04, 0.04);
 
     const subDt = safeDt * 0.5;
     for (let s = 0; s < 2; s++) {
-      v.rollVel = (v.rollVel || 0) + ((targetRoll - v.roll) * 100 - (v.rollVel || 0) * 18.0) * subDt;
-      v.roll = clamp(v.roll + v.rollVel * subDt, -0.04, 0.04);
       v.pitchVel = (v.pitchVel || 0) + ((targetPitch - v.pitch) * 92 - (v.pitchVel || 0) * 13.5) * subDt;
-      v.pitch = clamp(v.pitch + v.pitchVel * subDt, -0.10, 0.10);
-      v.heaveVel = (v.heaveVel || 0) + ((targetHeave - (v.heave || 0)) * 115 - (v.heaveVel || 0) * 15.0) * subDt;
-      v.heave = clamp((v.heave || 0) + v.heaveVel * subDt, -0.06, 0.06);
+      v.pitch = clamp(v.pitch + v.pitchVel * subDt, -0.11, 0.11);
+      v.heaveVel = (v.heaveVel || 0) + ((targetHeave - (v.heave || 0)) * 96 - (v.heaveVel || 0) * 12.5) * subDt;
+      v.heave = clamp((v.heave || 0) + v.heaveVel * subDt, -0.16, 0.10);
     }
-    if (Math.abs(v.roll) < 0.0005 && Math.abs(v.rollVel) < 0.001) { v.roll = 0; v.rollVel = 0; }
-    v.bodyHolder.rotation.z = 0;
-    v.bodyHolder.rotation.x = v.pitch;
+    v.roll = v.groundRoll;
+    v.bodyHolder.rotation.z = v.groundRoll;
+    v.bodyHolder.rotation.x = v.groundPitch + v.pitch;
     v.bodyHolder.position.y = v.heave;
 
-    // Animação real das 4 rodas (viragem nas dianteiras, rotação com velocidade/travão/arranque, compressão!)
+    // Animação real das 4 rodas (viragem nas dianteiras, rotação e curso independente de suspensão / droop no ar!)
     const wr = v.wheelRadius || 0.33;
     const axleArm = v.halfL ? v.halfL * 0.62 : 1.25;
     for (let w = 0; w < 4; w++) {
       const isFront = w < 2;
-      const locked = hb && !isFront;
-      const spinRate = locked ? 0 : (hardLaunch && !isFront ? (newVLong + 12) / wr : newVLong / wr);
+      const locked = !v.airborne && hb && !isFront;
+      const spinRate = locked ? 0 : (hardLaunch && !v.airborne && !isFront ? (newVLong + 12) / wr : newVLong / wr);
       v.wheelSpin[w] = (v.wheelSpin[w] + spinRate * safeDt) % (Math.PI * 2);
 
-      const compTarget = clamp(
-        (isFront ? v.pitch : -v.pitch) * axleArm - (v.heave || 0) * 0.85,
-        -0.08, 0.08
-      );
+      const compTarget = v.airborne
+        ? -0.095
+        : clamp(
+            (wheelYs[w] - groundY) * 0.45
+            + (isFront ? v.pitch : -v.pitch) * axleArm
+            - (v.heave || 0) * 0.85,
+            -0.12, 0.14
+          );
       v.wheelComp[w] += (compTarget - v.wheelComp[w]) * Math.min(1, safeDt * 22);
 
       if (v.wheelRigs && v.wheelRigs[w]) {
@@ -1948,16 +2007,15 @@ window.CarPhysicsFX = (() => {
       }
     }
 
-    // Marcas de pneu no chão + fumo APENAS com travão de mão ou arranque muito rápido!
+    // Marcas de pneu no chão + fumo APENAS no chão com travão de mão ou arranque muito rápido!
     if (fx) {
-      const cY = Math.cos(v.yaw), sY = Math.sin(v.yaw);
       for (let w = 0; w < 4; w++) {
         const off = v.wheelOffsets[w];
-        const wx = v.pos.x + cY * off.x + sY * off.z;
-        const wz = v.pos.z - sY * off.x + cY * off.z;
-        const wy = getGroundYFn ? getGroundYFn(wx, wz) : v.pos.y;
+        const wx = v.pos.x + cY4 * off.x + sY4 * off.z;
+        const wz = v.pos.z - sY4 * off.x + cY4 * off.z;
+        const wy = wheelYs[w];
         const isRear = w >= 2;
-        const skidding = isRear && (hbDrift || hardLaunch);
+        const skidding = !v.airborne && isRear && (hbDrift || hardLaunch);
         fx.addSkid(`${v.id}_w${w}`, wx, wy, wz, 0.27, skidding);
         if (skidding && Math.random() < 0.72) {
           fx.burstTireSmoke(wx, wy, wz, -v.vx, -v.vz, 2);

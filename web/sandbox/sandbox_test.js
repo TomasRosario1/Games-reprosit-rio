@@ -47,7 +47,7 @@
     characters: { x: 26,   y: 0.05, z: 7.5,  yaw: 0,           camYaw: Math.PI,       label: "Zona 2 · Personagens & Variantes (48)" },
     objects:    { x: -28,  y: 0.05, z: 7.5,  yaw: 0,           camYaw: Math.PI,       label: "Zona 3 · Objetos, Mobília & Props (29)" },
     materials:  { x: 0,    y: 0.05, z: 61.5, yaw: 0,           camYaw: Math.PI,       label: "Zona 4 · Fachadas & Materiais PBR (26)" },
-    track:      { x: 0,    y: 0.05, z: -55,  yaw: Math.PI / 2, camYaw: -Math.PI / 2,  label: "Zona 5 · Pista Oval & Lombas de Teste" }
+    track:      { x: -72,  y: 0.05, z: -57,  yaw: Math.PI / 2, camYaw: -Math.PI / 2,  label: "Zona 5 · Pista de Testes Automóvel (Viragem, Altos & Baixos)" }
   };
 
   const state = {
@@ -383,35 +383,153 @@
       scene.add(m);
     });
 
-    // Linhas tracejadas amarelas da pista de testes (4 cm acima do asfalto)
+    // Linhas tracejadas amarelas apenas nas secções planas (evita atravessar lombas/rampas 3D!)
     const yMat = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
     for (let x = -78; x <= 78; x += 8) {
-      [-57, 91].forEach(rz => {
-        const dash = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.25), yMat);
-        dash.rotation.x = -Math.PI / 2; dash.position.set(x, 0.08, rz); scene.add(dash);
-      });
+      const dashN = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.25), yMat);
+      dashN.rotation.x = -Math.PI / 2; dashN.position.set(x, 0.08, -57); scene.add(dashN);
     }
     for (let z = -48; z <= 84; z += 8) {
-      [-85, 85].forEach(rx => {
-        const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 4.2), yMat);
-        dash.rotation.x = -Math.PI / 2; dash.position.set(rx, 0.08, z); scene.add(dash);
-      });
+      const dashW = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 4.2), yMat);
+      dashW.rotation.x = -Math.PI / 2; dashW.position.set(-85, 0.08, z); scene.add(dashW);
     }
 
-    // Cones de slalom + lombas visuais na reta Norte (z = -57) para testar direção e drift!
-    const coneMat = new THREE.MeshStandardMaterial({ color: 0xff5a1f, roughness: 0.5 });
+    // =========================================================================
+    // ZONA 5 · PISTA COMPLETA DE TESTES AUTOMÓVEL (VIRAGEM, ALTOS & BAIXOS,
+    //          COSTELA DE VACA, RAMPAS DE SALTO E SKIDPAD!)
+    // =========================================================================
+    const coneMat = new THREE.MeshStandardMaterial({ color: 0xff5a1f, roughness: 0.45 });
     const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    for (let i = 0; i < 7; i++) {
-      const cx = -36 + i * 12;
-      const cz = i % 2 === 0 ? -54.5 : -59.5;
+    const curbRedMat = new THREE.MeshStandardMaterial({ color: 0xd92638, roughness: 0.65 });
+    const curbWhtMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.65 });
+    const rampTrimMat = new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.80, metalness: 0.15 });
+    const chevYellowMat = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
+
+    const placeCone = (cx, cz, scale = 1.0) => {
       const cg = new THREE.Group();
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.72, 10), coneMat);
-      cone.position.y = 0.36; cg.add(cone);
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.19, 0.14, 10), stripeMat);
-      band.position.y = 0.44; cg.add(band);
-      cg.position.set(cx, 0.02, cz);
+      const gy = getSandboxGroundY(cx, cz);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.54 * scale, 0.05, 0.54 * scale), coneMat);
+      base.position.y = 0.025; cg.add(base);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.26 * scale, 0.72 * scale, 10), coneMat);
+      cone.position.y = 0.38 * scale; cg.add(cone);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.13 * scale, 0.18 * scale, 0.14 * scale, 10), stripeMat);
+      band.position.y = 0.46 * scale; cg.add(band);
+      cg.position.set(cx, gy, cz);
       scene.add(cg);
+    };
+
+    const placeCurbStrip = (x0, z0, count, stepX, stepZ, w, d) => {
+      for (let i = 0; i < count; i++) {
+        const cx = x0 + i * stepX;
+        const cz = z0 + i * stepZ;
+        const gy = getSandboxGroundY(cx, cz);
+        const cm = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), i % 2 === 0 ? curbRedMat : curbWhtMat);
+        cm.position.set(cx, gy + 0.04, cz);
+        scene.add(cm);
+      }
+    };
+
+    // Helper para gerar malha 3D esculpida fiel ao milímetro a getSandboxGroundY(x, z)!
+    const buildSculptedRoadStrip = (cx, cz, widthX, depthZ, segX, segZ, mat, highlightChevrons = false) => {
+      const geo = new THREE.PlaneGeometry(widthX, depthZ, segX, segZ);
+      geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position;
+      const colors = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        const lx = pos.getX(i);
+        const lz = pos.getZ(i);
+        const wx = cx + lx;
+        const wz = cz + lz;
+        const h = getSandboxGroundY(wx, wz);
+        pos.setY(i, h + 0.015);
+        // Sombreado de altura subtil + faixas visuais nas cristas das lombas e rampas para leitura imediata!
+        const lift = Math.max(0, h - 0.045);
+        let r = 0.72, g = 0.75, b = 0.80;
+        if (highlightChevrons && lift > 0.18) {
+          const band = (Math.floor((wx + wz) * 0.75) & 1) === 0;
+          if (lift > 1.35) {
+            r = band ? 0.98 : 0.30; g = band ? 0.74 : 0.32; b = band ? 0.14 : 0.38;
+          } else if (lift > 0.45) {
+            r = band ? 0.90 : 0.62; g = band ? 0.78 : 0.66; b = band ? 0.45 : 0.72;
+          } else {
+            r = band ? 0.95 : 0.55; g = band ? 0.80 : 0.58; b = band ? 0.25 : 0.64;
+          }
+        }
+        colors[i * 3] = r; colors[i * 3 + 1] = g; colors[i * 3 + 2] = b;
+      }
+      geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      geo.computeVertexNormals();
+      const sMat = mat.clone();
+      sMat.vertexColors = true;
+      const mesh = new THREE.Mesh(geo, sMat);
+      mesh.position.set(cx, 0, cz);
+      mesh.receiveShadow = true;
+      mesh.castShadow = true;
+      scene.add(mesh);
+    };
+
+    // 5.1 Pórtico de Partida da Zona 5 (Reta Norte, x = -62, z = -57, virado para Este +X)
+    buildZoneArch(-62, -57, Math.PI / 2, "ZONA 5 · PISTA DE TESTES AUTOMÓVEL", "Slalom · Altos & Baixos · Costela de Vaca · Rampas · Viragem", "#ff5a1f");
+
+    // 5.2 RETA NORTE (x = -46..+50, z = -57): SLALOM DE VIRAGEM RÁPIDA + CORRETORES VERMELHO/BRANCO
+    for (let i = 0; i < 9; i++) {
+      const sx = -46 + i * 12;
+      const sz = i % 2 === 0 ? -53.8 : -60.2;
+      placeCone(sx, sz, 1.05);
+      placeCone(sx, sz + (i % 2 === 0 ? -1.4 : 1.4), 0.85);
+      placeCurbStrip(sx - 1.6, i % 2 === 0 ? -50.6 : -63.4, 3, 1.6, 0, 1.5, 0.75);
     }
+    placePlaque(-48, -64.2, 0, "1. SLALOM DE VIRAGEM", "Testa direção rápida Esq/Dir (sem derrapar!)", "#ff5a1f", 2.35);
+    exhibits.push({ x: -58, z: -57, tag: "ZONA 5 · PISTA DE TESTES", name: "Partida · Slalom de Viragem", meta: "Entra num dos carros prontos à partida [F] e segue a pista no sentido horário!" });
+
+    // Corretores nas 4 curvas largas do circuito
+    placeCurbStrip(78, -63.4, 7, 1.8, 0, 1.7, 0.8);
+    placeCurbStrip(78, 97.4,  7, 1.8, 0, 1.7, 0.8);
+    placeCurbStrip(-90, 97.4, 7, 1.8, 0, 1.7, 0.8);
+    placeCurbStrip(-90, -63.4,7, 1.8, 0, 1.7, 0.8);
+
+    // 5.3 RETA ESTE (x = +85, z = -44..+74): ALTOS E BAIXOS — LOMBAS EM SÉRIE + MONTANHA-RUSSA DE SUSPENSÃO!
+    buildSculptedRoadStrip(85, 15, 13.6, 120, 14, 170, asphaltSide, true);
+    placePlaque(76.2, -36, Math.PI / 2, "2A. LOMBAS DE SUSPENSÃO", "6 lombas sequenciais · observa as 4 rodas!", "#f2b705", 2.35);
+    placePlaque(76.2, 10,  Math.PI / 2, "2B. ALTOS & BAIXOS", "3 grandes colinas de 1.55m · acelera para saltar!", "#ff5a1f", 2.45);
+    exhibits.push({ x: 85, z: 16, tag: "ZONA 5 · SUSPENSÃO", name: "Altos & Baixos · Montanha-Russa", meta: "6 lombas rápidas + 3 grandes ondulações de 1.55m para testar curso de suspensão e saltos." });
+
+    // 5.4 RETA SUL (z = +91, x = +66..-64): COSTELA DE VACA (ESQ/DIR) + RAMPA MESA + SALTO LIVRE!
+    buildSculptedRoadStrip(1, 91, 136, 13.6, 180, 16, asphaltMat, true);
+    // Pilares de apoio sólidos sob a mesa elevada (x = -12..0, altura 2.1m) para aspeto de pista real!
+    addBox(12.2, 2.05, 11.4, rampTrimMat, -6, 1.02, 91, false, false);
+    addBox(6.0, 1.55, 11.4, rampTrimMat, -50, 0.78, 91, false, false);
+    placePlaque(46, 82.8, Math.PI, "3A. COSTELA DE VACA", "Lombas alternadas Esq/Dir · articulação independente!", "#2ed573", 2.45);
+    placePlaque(4,  82.8, Math.PI, "3B. RAMPA MESA (2.1m)", "Sobe devagar ou acelera a fundo para voar!", "#f2b705", 2.45);
+    placePlaque(-46,82.8, Math.PI, "3C. SALTO LIVRE (1.75m)", "Lançamento e aterragem com compressão de molas!", "#ff5a1f", 2.45);
+    exhibits.push({ x: -6, z: 91, tag: "ZONA 5 · RAMPAS & SALTOS", name: "Rampa Mesa + Costela de Vaca", meta: "Lombas alternadas esquerda/direita + rampa mesa de 2.1m + rampa de salto de 1.75m." });
+
+    // 5.5 RETA OESTE (x = -85, z = +70..-36): CHICANE EM «S» + CÍRCULO DE VIRAGEM / SKIDPAD!
+    // Chicane em S com 6 portões de cones + corretores
+    [
+      { z: 62, xOff: -3.2 },
+      { z: 50, xOff:  3.2 },
+      { z: 38, xOff: -3.2 },
+      { z: 26, xOff:  3.2 },
+      { z: 14, xOff: -2.8 }
+    ].forEach((ch, idx) => {
+      placeCone(-85 + ch.xOff, ch.z, 1.05);
+      placeCurbStrip(-85 + (ch.xOff > 0 ? 6.1 : -6.1), ch.z - 1.6, 3, 0, 1.6, 0.75, 1.5);
+    });
+    // Anéis concêntricos de teste de viragem e travão de mão (z = -16, x = -85)
+    [4.4, 6.2].forEach((rad, idx) => {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(rad - 0.14, rad + 0.14, 40),
+        idx === 0 ? chevYellowMat : stripeMat
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(-85, 0.085, -16);
+      scene.add(ring);
+    });
+    placeCone(-85, -16, 1.25);
+    placePlaque(-76.2, 42, -Math.PI / 2, "4A. CHICANE EM «S»", "Mudanças rápidas de direção com aderência total", "#38bdf8", 2.35);
+    placePlaque(-76.2, -16,-Math.PI / 2, "4B. CÍRCULO DE VIRAGEM", "Curvas apertadas + teste de Travão de Mão [Espaço]", "#f2b705", 2.45);
+    exhibits.push({ x: -85, z: -16, tag: "ZONA 5 · VIRAGEM & DRIFT", name: "Chicane em «S» & Círculo de Viragem", meta: "Testa curvas apertadas sem derrapar ou segura [Espaço] para fazer piões!" });
 
     // Muretes de limite exteriores (evita sair do mapa + testam anti-clipping da câmara!)
     const railMat = new THREE.MeshStandardMaterial({ color: 0x303642, roughness: 0.7, metalness: 0.35 });
@@ -1035,11 +1153,13 @@
 
     const bayLineMat = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
 
-    const spawnBayVehicle = (spec, x, z, bayW, bayD) => {
-      // Marcação de baía de estacionamento no chão
-      const lineL = new THREE.Mesh(new THREE.PlaneGeometry(0.12, bayD), bayLineMat);
-      lineL.rotation.x = -Math.PI / 2; lineL.position.set(x - bayW / 2, 0.03, z); scene.add(lineL);
-      const lineR = lineL.clone(); lineR.position.x = x + bayW / 2; scene.add(lineR);
+    const spawnBayVehicle = (spec, x, z, bayW, bayD, initYaw = 0, skipBayLines = false) => {
+      if (!skipBayLines) {
+        // Marcação de baía de estacionamento no chão
+        const lineL = new THREE.Mesh(new THREE.PlaneGeometry(0.12, bayD), bayLineMat);
+        lineL.rotation.x = -Math.PI / 2; lineL.position.set(x - bayW / 2, 0.03, z); scene.add(lineL);
+        const lineR = lineL.clone(); lineR.position.x = x + bayW / 2; scene.add(lineR);
+      }
 
       const g = new THREE.Group();
       const bodyHolder = new THREE.Group();
@@ -1144,7 +1264,7 @@
         pos: g.position,
         homeX: x,
         homeZ: z,
-        yaw: 0,
+        yaw: initYaw,
         speed: 0,
         roll: 0,
         pitch: 0,
@@ -1159,14 +1279,27 @@
         tailLensMeshes
       };
       window.CarPhysicsFX.initCarDynamicState(v, vBox, vSize, spec.colorHex || "#6b7280", THREE);
+      g.rotation.y = initYaw;
       vehicles.push(v);
 
-      placePlaque(x, z + 3.4, 0, spec.name, spec.sub, "#f2b705", 2.25);
-      exhibits.push({ x, z, tag: "ZONA 1 · CARRO CONDUZÍVEL [F]", name: spec.name, meta: `${spec.sub} — Carrega em [F] para testar drift, marcas de pneu e colisão progressiva!` });
+      if (!skipBayLines) {
+        placePlaque(x, z + 3.4, 0, spec.name, spec.sub, "#f2b705", 2.25);
+        exhibits.push({ x, z, tag: "ZONA 1 · CARRO CONDUZÍVEL [F]", name: spec.name, meta: `${spec.sub} — Carrega em [F] para testar direção, rodas 3D, drift e dano progressivo!` });
+      }
     };
 
     carRow.forEach((sp, i) => spawnBayVehicle(sp, -45 + i * 9, -16, 4.2, 6.0));
     sculptedRow.forEach((sp, i) => spawnBayVehicle(sp, -36 + i * 9, -33, 4.2, 6.0));
+
+    // 2 Carros prontos à partida da Zona 5 (Pista de Testes Automóvel) virados direto para o Slalom & Altos e Baixos!
+    spawnBayVehicle(
+      { kind: "monza", name: "Monza SL/E 84 (Pista de Testes)", sub: "Pronto na Partida · Zona 5", colorHex: "#8b1e24" },
+      -76, -54.4, 4.2, 6.0, Math.PI / 2, true
+    );
+    spawnBayVehicle(
+      { kind: "police", name: "Polícia Municipal PSP (Pista)", sub: "Pronto na Partida · Zona 5", colorHex: "#f2f4f8" },
+      -76, -59.8, 4.2, 6.0, Math.PI / 2, true
+    );
   }
 
   // ---------- ZONA 2: TODOS OS 43 PERSONAGENS & VARIANTES ----------
@@ -1582,8 +1715,9 @@
     }
     player.vel.y -= 17.5 * dt;
     player.pos.y += player.vel.y * dt;
-    if (player.pos.y <= 0.04) {
-      player.pos.y = 0.04;
+    const footGy = getSandboxGroundY(player.pos.x, player.pos.z);
+    if (player.pos.y <= footGy) {
+      player.pos.y = footGy;
       player.vel.y = 0;
       player.grounded = true;
     }
@@ -1672,12 +1806,72 @@
   }
 
   function getSandboxGroundY(x, z) {
-    // Lombas suaves na reta sul (z ~ 91) para testar a suspensão real!
-    if (Math.abs(z - 91) < 6) {
-      const md = Math.min(Math.abs(x + 25), Math.abs(x), Math.abs(x - 25));
-      if (md < 1.8) return 0.045 + Math.cos((md / 1.8) * Math.PI * 0.5) * 0.14;
+    const BASE_Y = 0.045;
+    const smooth01 = (t) => {
+      const c = t < 0 ? 0 : (t > 1 ? 1 : t);
+      return c * c * (3 - 2 * c);
+    };
+    const roadMask = (distFromCenter, halfW = 6.7, fade = 1.3) => {
+      const a = Math.abs(distFromCenter);
+      if (a >= halfW) return 0;
+      if (a <= halfW - fade) return 1;
+      return smooth01((halfW - a) / fade);
+    };
+
+    let h = 0;
+
+    // 1. RETA ESTE (x ~ 85): Altos & Baixos — 6 lombas de suspensão + 3 grandes colinas (1.55m)!
+    const mEast = roadMask(x - 85, 6.7, 1.3);
+    if (mEast > 0) {
+      if (z >= -40 && z <= -10) {
+        // 6 lombas sequenciais de 0.38m (comprimento de onda 5m)
+        const bump = 0.38 * 0.5 * (1 - Math.cos(2 * Math.PI * (z + 40) / 5.0));
+        h = Math.max(h, bump * mEast);
+      } else if (z >= -4 && z <= 68) {
+        // 3 grandes ondulações / montanha-russa de 1.55m (comprimento de onda 24m)
+        const hill = 1.55 * 0.5 * (1 - Math.cos(2 * Math.PI * (z + 4) / 24.0));
+        h = Math.max(h, hill * mEast);
+      }
     }
-    return 0.045;
+
+    // 2. RETA SUL (z ~ 91): Costela de Vaca alternada Esq/Dir + Rampa Mesa (2.1m) + Salto Livre (1.75m)!
+    const mSouth = roadMask(z - 91, 6.7, 1.3);
+    if (mSouth > 0) {
+      if (x >= 20 && x <= 64) {
+        // 3A. Costela de Vaca (lombas alternadas esquerda/direita para articulação independente da suspensão!)
+        const sideA = smooth01((91.0 - z) / 1.1) * roadMask(z - 88.2, 3.4, 0.9); // faixa norte da reta sul
+        const sideB = smooth01((z - 91.0) / 1.1) * roadMask(z - 93.8, 3.4, 0.9); // faixa sul da reta sul
+        let bumpA = 0, bumpB = 0;
+        for (let bx = 28; bx <= 60; bx += 8) {
+          const dA = Math.abs(x - bx);
+          if (dA < 2.4) bumpA = Math.max(bumpA, 0.34 * 0.5 * (1 + Math.cos(Math.PI * dA / 2.4)));
+        }
+        for (let bx = 24; bx <= 56; bx += 8) {
+          const dB = Math.abs(x - bx);
+          if (dB < 2.4) bumpB = Math.max(bumpB, 0.34 * 0.5 * (1 + Math.cos(Math.PI * dB / 2.4)));
+        }
+        h = Math.max(h, Math.max(bumpA * sideA, bumpB * sideB) * mSouth);
+      } else if (x >= -26 && x <= 12) {
+        // 3B. Rampa Mesa (2.10m) — sobe suave, mesa plana 12m, desce suave
+        let ramp = 0;
+        if (x >= 0) ramp = 2.10 * smooth01((12 - x) / 12);
+        else if (x >= -12) ramp = 2.10;
+        else ramp = 2.10 * smooth01((x + 26) / 14);
+        h = Math.max(h, ramp * mSouth);
+      } else if (x >= -58 && x <= -36) {
+        // 3C. Rampa de Salto Livre (1.75m) — rampa progressiva + queda rápida para aterragem!
+        let jump = 0;
+        if (x >= -50) {
+          const u = (-36 - x) / 14;
+          jump = 1.75 * Math.pow(Math.max(0, Math.min(1, u)), 1.35);
+        } else {
+          jump = 1.75 * smooth01((x + 58) / 8);
+        }
+        h = Math.max(h, jump * mSouth);
+      }
+    }
+
+    return BASE_Y + h;
   }
 
   function queryCollidersNear(x, z, r) {
