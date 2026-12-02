@@ -22,9 +22,9 @@
   const VEH_BASE = "../assets/vehicles/";
 
   const LIGHT_MODES = [
-    { id: "day",    label: "Dia Claro",    bg: 0x6ea0d4, fog: 0x7ba9d6, fogNear: 120, fogFar: 360, hemiSky: 0xdcecff, hemiGnd: 0x5c5852, hemiInt: 0.95, sunCol: 0xfff5e4, sunInt: 1.15, fillInt: 0.42, exposure: 1.05, nightEmissive: 0.25 },
-    { id: "studio", label: "Estúdio",      bg: 0x1e222e, fog: 0x1e222e, fogNear: 110, fogFar: 340, hemiSky: 0xeef3ff, hemiGnd: 0x454a5a, hemiInt: 0.88, sunCol: 0xffffff, sunInt: 0.92, fillInt: 0.55, exposure: 1.00, nightEmissive: 0.55 },
-    { id: "night",  label: "Noite Lisboa", bg: 0x090c16, fog: 0x101322, fogNear: 55,  fogFar: 260, hemiSky: 0x445a90, hemiGnd: 0x261a14, hemiInt: 0.32, sunCol: 0xffc888, sunInt: 0.42, fillInt: 0.14, exposure: 0.96, nightEmissive: 1.00 }
+    { id: "day",    label: "Dia Claro",    bg: 0x6ea0d4, fog: 0x7ba9d6, fogNear: 150, fogFar: 480, hemiSky: 0xdcecff, hemiGnd: 0x5c5852, hemiInt: 0.95, sunCol: 0xfff5e4, sunInt: 1.15, fillInt: 0.42, exposure: 1.05, nightEmissive: 0.25 },
+    { id: "studio", label: "Estúdio",      bg: 0x1e222e, fog: 0x1e222e, fogNear: 140, fogFar: 460, hemiSky: 0xeef3ff, hemiGnd: 0x454a5a, hemiInt: 0.88, sunCol: 0xffffff, sunInt: 0.92, fillInt: 0.55, exposure: 1.00, nightEmissive: 0.55 },
+    { id: "night",  label: "Noite Lisboa", bg: 0x090c16, fog: 0x101322, fogNear: 75,  fogFar: 320, hemiSky: 0x445a90, hemiGnd: 0x261a14, hemiInt: 0.32, sunCol: 0xffc888, sunInt: 0.42, fillInt: 0.14, exposure: 0.96, nightEmissive: 1.00 }
   ];
 
   const ANIM_MODES = [
@@ -41,13 +41,34 @@
     "santana_grn", "noir_pb", "film_35mm", "nitido_2000", "arcade_neon", "cctv_cam"
   ];
 
+  // Parâmetros canónicos do Super-Oval de Alta Velocidade (Zona 6 · Curvas Inclinadas · ~740m/volta!)
+  const OVAL = {
+    cx: 260,
+    cz: 17,
+    halfS: 78,
+    rad: 68,
+    halfW: 12.5,
+    bankH: 4.8
+  };
+
   const ZONES = {
     center:     { x: 0,    y: 0.05, z: 4,    yaw: Math.PI,     camYaw: 0.0,           label: "Praça Central do Showroom" },
     vehicles:   { x: 0,    y: 0.05, z: -9,   yaw: Math.PI,     camYaw: 0.0,           label: "Zona 1 · Carros & Variantes (20)" },
     characters: { x: 26,   y: 0.05, z: 7.5,  yaw: 0,           camYaw: Math.PI,       label: "Zona 2 · Personagens & Variantes (48)" },
     objects:    { x: -28,  y: 0.05, z: 7.5,  yaw: 0,           camYaw: Math.PI,       label: "Zona 3 · Objetos, Mobília & Props (29)" },
     materials:  { x: 0,    y: 0.05, z: 61.5, yaw: 0,           camYaw: Math.PI,       label: "Zona 4 · Fachadas & Materiais PBR (26)" },
-    track:      { x: -72,  y: 0.05, z: -57,  yaw: Math.PI / 2, camYaw: -Math.PI / 2,  label: "Zona 5 · Pista de Testes Automóvel (Viragem, Altos & Baixos)" }
+    track:      { x: -72,  y: 0.05, z: -57,  yaw: Math.PI / 2, camYaw: -Math.PI / 2,  label: "Zona 5 · Pista de Testes Automóvel (Viragem, Altos & Baixos)" },
+    oval:       { x: 192,  y: 0.05, z: 33,   yaw: Math.PI,     camYaw: 0.0,           label: "Zona 6 · Oval de Alta Velocidade (Curvas Inclinadas · 740m)" }
+  };
+
+  const ovalLapState = {
+    maxKmh: 0,
+    laps: 0,
+    lapStartTs: 0,
+    lastLapSec: 0,
+    bestLapSec: 0,
+    passedHalf: false,
+    prevZ: 33
   };
 
   const state = {
@@ -320,13 +341,13 @@
 
   // ---------- CHÃO, PISTA OVAL DE TESTES & LOMBAS DE SUSPENSÃO ----------
   function buildArenaAndTestTrack() {
-    // Base exterior de água/horizonte limpo
+    // Base exterior ampla cobrindo Arena Principal + Super-Oval de Alta Velocidade (Zona 6!)
     const outerFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(520, 520),
-      makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 40, 40, { color: 0x3b404c, roughness: 0.92 })
+      new THREE.PlaneGeometry(1100, 900),
+      makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 72, 60, { color: 0x3b404c, roughness: 0.92 })
     );
     outerFloor.rotation.x = -Math.PI / 2;
-    outerFloor.position.y = -0.05;
+    outerFloor.position.set(140, -0.05, 17);
     outerFloor.receiveShadow = true;
     scene.add(outerFloor);
 
@@ -617,6 +638,266 @@
       pl.position.set(lp.x, 12, lp.z);
       scene.add(pl);
       zoneLights.push(pl);
+    });
+
+    // =========================================================================
+    // ZONA 6 · SUPER-OVAL DE ALTA VELOCIDADE (CURVAS INCLINADAS · 740m / VOLTA!)
+    //   2 retas longas de 156m + 2 grandes curvas semicirculares inclinadas (até
+    //   4.8m de elevação no muro exterior), muro de proteção contínuo 360°,
+    //   relvado central, via das boxes com cones derrubáveis, bancada e pórtico!
+    // =========================================================================
+    buildBankedSpeedwayOval(asphaltMat, placeCone, placeDestructibleLamp);
+  }
+
+  function buildBankedSpeedwayOval(asphaltMat, placeCone, placeDestructibleLamp) {
+    const { cx, cz, halfS, rad, halfW } = OVAL;
+    const N_RING = 160;
+    const N_RAD = 10;
+    const L_S = halfS * 2;
+    const L_C = Math.PI * rad;
+    const PERIM = 2 * L_S + 2 * L_C;
+
+    // Amostragem paramétrica contínua ao longo de todo o anel (sentido horário em topo -> West -Z -> North -> East +Z -> South!)
+    const sampleSpine = (sDist) => {
+      const s = ((sDist % PERIM) + PERIM) % PERIM;
+      if (s < L_S) {
+        // Reta Oeste (Meta / Partida): z vai de cz+halfS até cz-halfS, normal exterior = (-1, 0)
+        return { sx: cx, sz: cz + halfS - s, nx: -1, nz: 0, isWest: true };
+      } else if (s < L_S + L_C) {
+        // Curva Norte (semicírculo centrado em (cx, cz - halfS), ângulo PI -> 0)
+        const ang = Math.PI - ((s - L_S) / L_C) * Math.PI;
+        return { sx: cx, sz: cz - halfS, nx: Math.cos(ang), nz: -Math.sin(ang), isWest: false };
+      } else if (s < 2 * L_S + L_C) {
+        // Reta Este (Reta Oposta): z vai de cz-halfS até cz+halfS, normal exterior = (+1, 0)
+        return { sx: cx, sz: cz - halfS + (s - L_S - L_C), nx: 1, nz: 0, isWest: false };
+      } else {
+        // Curva Sul (semicírculo centrado em (cx, cz + halfS), ângulo 0 -> PI)
+        const ang = ((s - 2 * L_S - L_C) / L_C) * Math.PI;
+        return { sx: cx, sz: cz + halfS, nx: Math.cos(ang), nz: Math.sin(ang), isWest: false };
+      }
+    };
+
+    // 1. Relvado central do estádio (cota y = 0.015, sempre abaixo da pista 0.045 -> ZERO z-fighting!)
+    const turfMat = new THREE.MeshStandardMaterial({ color: 0x2e5a32, roughness: 0.94 });
+    const turfShape = new THREE.Shape();
+    const innerR = rad - halfW + 0.6;
+    turfShape.absarc(0, halfS, innerR, 0, Math.PI, false);
+    turfShape.absarc(0, -halfS, innerR, Math.PI, Math.PI * 2, false);
+    const turfGeo = new THREE.ShapeGeometry(turfShape, 48);
+    turfGeo.rotateX(Math.PI / 2);
+    const turfMesh = new THREE.Mesh(turfGeo, turfMat);
+    turfMesh.position.set(cx, 0.015, cz);
+    turfMesh.receiveShadow = true;
+    scene.add(turfMesh);
+
+    // 2. Superfície 3D esculpida do Super-Oval (fiel ao milímetro a getSandboxGroundY!)
+    const vCols = N_RAD + 1;
+    const vCount = (N_RING + 1) * vCols;
+    const positions = new Float32Array(vCount * 3);
+    const uvs = new Float32Array(vCount * 2);
+    const colors = new Float32Array(vCount * 3);
+    const indices = [];
+
+    for (let i = 0; i <= N_RING; i++) {
+      const sp = sampleSpine((i / N_RING) * PERIM);
+      for (let j = 0; j <= N_RAD; j++) {
+        const u = j / N_RAD; // 0 = linha amarela interior, 1 = muro exterior
+        const dr = -halfW + u * (halfW * 2);
+        const rHere = rad + dr;
+        const wx = sp.sx + sp.nx * rHere;
+        const wz = sp.sz + sp.nz * rHere;
+        const wy = getSandboxGroundY(wx, wz) + 0.008;
+
+        const idx = i * vCols + j;
+        positions[idx * 3]     = wx;
+        positions[idx * 3 + 1] = wy;
+        positions[idx * 3 + 2] = wz;
+        uvs[idx * 2]     = u * 3.0;
+        uvs[idx * 2 + 1] = (i / N_RING) * 46.0;
+
+        // Pintura da pista por cor de vértice (ZERO sobreposição / zero z-fighting!)
+        let cr = 0.56, cg = 0.59, cb = 0.64;
+        // Faixa central de borracha mais escura na trajetória ideal de velocidade
+        if (u >= 0.25 && u <= 0.75) { cr = 0.44; cg = 0.47; cb = 0.52; }
+        // Linha amarela dupla interior (apron)
+        if (j === 0) { cr = 0.96; cg = 0.74; cb = 0.08; }
+        // Linha branca exterior junto ao muro
+        else if (j === N_RAD) { cr = 0.94; cg = 0.96; cb = 0.98; }
+        // Tracejado branco de divisão de faixas (centro)
+        else if (j === Math.floor(N_RAD / 2) && (i % 4 < 2)) { cr = 0.88; cg = 0.90; cb = 0.94; }
+
+        // Linha de Meta / Partida em xadrez preto & branco na reta Oeste (z ~ 17)
+        if (sp.isWest && Math.abs(wz - cz) < 2.6) {
+          const chk = ((i + j) & 1) === 0;
+          cr = chk ? 0.96 : 0.08;
+          cg = chk ? 0.96 : 0.09;
+          cb = chk ? 0.96 : 0.11;
+        }
+        colors[idx * 3] = cr; colors[idx * 3 + 1] = cg; colors[idx * 3 + 2] = cb;
+      }
+    }
+
+    for (let i = 0; i < N_RING; i++) {
+      for (let j = 0; j < N_RAD; j++) {
+        const a = i * vCols + j;
+        const b = (i + 1) * vCols + j;
+        const c = i * vCols + (j + 1);
+        const d = (i + 1) * vCols + (j + 1);
+        indices.push(a, b, c, b, d, c);
+      }
+    }
+
+    const ovalGeo = new THREE.BufferGeometry();
+    ovalGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    ovalGeo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+    ovalGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    ovalGeo.setIndex(indices);
+    ovalGeo.computeVertexNormals();
+
+    const ovalMat = asphaltMat.clone();
+    ovalMat.vertexColors = true;
+    const ovalMesh = new THREE.Mesh(ovalGeo, ovalMat);
+    ovalMesh.receiveShadow = true;
+    scene.add(ovalMesh);
+
+    // 3. Muro de retenção exterior contínuo 360° (com base sólida até ao chão y=0 + faixa vermelha/branca!)
+    const wPos = [];
+    const wCol = [];
+    const wIdx = [];
+    const wallR = rad + halfW + 0.12;
+    const wallOuterR = wallR + 0.95;
+
+    for (let i = 0; i <= N_RING; i++) {
+      const sp = sampleSpine((i / N_RING) * PERIM);
+      const ix = sp.sx + sp.nx * wallR;
+      const iz = sp.sz + sp.nz * wallR;
+      const ox = sp.sx + sp.nx * wallOuterR;
+      const oz = sp.sz + sp.nz * wallOuterR;
+      const trackTopY = getSandboxGroundY(ix, iz);
+      const wallTopY = trackTopY + 1.55;
+      const isBand = (i % 6 < 3);
+
+      // 4 vértices por anel: 0=base interna (y=0), 1=topo interno, 2=topo externo, 3=base externa (y=0)
+      wPos.push(
+        ix, 0, iz,
+        ix, wallTopY, iz,
+        ox, wallTopY, oz,
+        ox, 0, oz
+      );
+      const topR = isBand ? 0.90 : 0.92;
+      const topG = isBand ? 0.18 : 0.94;
+      const topB = isBand ? 0.22 : 0.96;
+      wCol.push(
+        0.58, 0.60, 0.64,
+        topR, topG, topB,
+        topR * 0.9, topG * 0.9, topB * 0.9,
+        0.46, 0.48, 0.52
+      );
+    }
+    for (let i = 0; i < N_RING; i++) {
+      const r0 = i * 4;
+      const r1 = (i + 1) * 4;
+      // Face interior (virada para os carros)
+      wIdx.push(r0 + 0, r1 + 0, r0 + 1, r1 + 0, r1 + 1, r0 + 1);
+      // Topo do muro
+      wIdx.push(r0 + 1, r1 + 1, r0 + 2, r1 + 1, r1 + 2, r0 + 2);
+      // Face exterior (apoio estrutural até ao chão sob as curvas inclinadas!)
+      wIdx.push(r0 + 2, r1 + 2, r0 + 3, r1 + 2, r1 + 3, r0 + 3);
+    }
+    const wallGeo = new THREE.BufferGeometry();
+    wallGeo.setAttribute("position", new THREE.Float32BufferAttribute(wPos, 3));
+    wallGeo.setAttribute("color", new THREE.Float32BufferAttribute(wCol, 3));
+    wallGeo.setIndex(wIdx);
+    wallGeo.computeVertexNormals();
+    const wallMesh = new THREE.Mesh(
+      wallGeo,
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.12, side: THREE.DoubleSide })
+    );
+    wallMesh.castShadow = true;
+    wallMesh.receiveShadow = true;
+    scene.add(wallMesh);
+
+    // 4. Pórtico de Meta / Partida sobre a reta Oeste (x = 192, z = 17, largura 26m!)
+    const gantry = new THREE.Group();
+    const metal = new THREE.MeshStandardMaterial({ color: 0x1a1e28, metalness: 0.76, roughness: 0.34 });
+    const accMat = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
+    [-13.4, 13.4].forEach(px => {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.65, 7.6, 0.65), metal);
+      col.position.set(px, 3.8, 0);
+      gantry.add(col);
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.16, 7.2, 0.72), accMat);
+      st.position.set(px, 3.8, 0);
+      gantry.add(st);
+    });
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(27.6, 0.55, 0.65), metal);
+    beam.position.set(0, 7.4, 0);
+    gantry.add(beam);
+    const signMat = new THREE.MeshBasicMaterial({
+      map: createLabelTexture("ZONA 6 · OVAL DE VELOCIDADE", "740m · Curvas Inclinadas · Acelera em 5.ª a Fundo!", "#f2b705", 1024, 180),
+      side: THREE.DoubleSide
+    });
+    const signF = new THREE.Mesh(new THREE.PlaneGeometry(18.0, 2.6), signMat);
+    signF.position.set(0, 6.2, 0.36);
+    gantry.add(signF);
+    const signB = signF.clone();
+    signB.position.z = -0.36;
+    signB.rotation.y = Math.PI;
+    gantry.add(signB);
+    gantry.position.set(cx - rad, 0, cz);
+    scene.add(gantry);
+
+    // 5. Via das Boxes interior + cones derrubáveis + postes de iluminação destrutíveis + bancada do estádio!
+    const pitMat = new THREE.MeshStandardMaterial({ color: 0x4b515d, roughness: 0.84 });
+    const pitApron = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 92), pitMat);
+    pitApron.rotation.x = -Math.PI / 2;
+    pitApron.position.set(cx - rad + halfW + 5.6, 0.032, cz);
+    pitApron.receiveShadow = true;
+    scene.add(pitApron);
+
+    for (let pz = cz - 40; pz <= cz + 40; pz += 10) {
+      placeCone(cx - rad + halfW + 1.4, pz, 1.0);
+    }
+    [cz - 44, cz - 14, cz + 14, cz + 44].forEach(lz => {
+      placeDestructibleLamp(cx - rad + halfW + 9.2, lz, -1);
+      placeDestructibleLamp(cx + rad - halfW - 4.5, lz, 1);
+    });
+
+    // Bancada Principal exterior ao lado da Reta da Meta (x = 165, z = 17)
+    const standMat = new THREE.MeshStandardMaterial({ color: 0x262c38, roughness: 0.78, metalness: 0.2 });
+    const seatRowMat = new THREE.MeshStandardMaterial({ color: 0xd92638, roughness: 0.65 });
+    for (let tier = 0; tier < 6; tier++) {
+      const stepX = cx - rad - halfW - 5.5 - tier * 1.45;
+      const stepY = 0.7 + tier * 0.85;
+      const rowMesh = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.65, 84), tier % 2 === 0 ? standMat : seatRowMat);
+      rowMesh.position.set(stepX, stepY, cz);
+      scene.add(rowMesh);
+    }
+    const roofMesh = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.35, 86), standMat);
+    roofMesh.position.set(cx - rad - halfW - 9.0, 8.2, cz);
+    roofMesh.rotation.z = -0.14;
+    scene.add(roofMesh);
+
+    // 4 Torres de holofotes do Estádio Oval
+    const towerMat = new THREE.MeshStandardMaterial({ color: 0x3b4252, metalness: 0.65, roughness: 0.4 });
+    const floodBulb = new THREE.MeshBasicMaterial({ color: 0xfff4d4 });
+    [
+      [cx - 32, cz - 62], [cx + 32, cz - 62],
+      [cx - 32, cz + 62], [cx + 32, cz + 62]
+    ].forEach(([tx, tz]) => {
+      const tMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.55, 22, 8), towerMat);
+      tMesh.position.set(tx, 11, tz);
+      scene.add(tMesh);
+      const bank = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.4, 0.6), floodBulb);
+      bank.position.set(tx, 21.8, tz);
+      bank.lookAt(cx, 6, tz < cz ? cz - 95 : cz + 95);
+      scene.add(bank);
+    });
+
+    exhibits.push({
+      x: cx - rad, z: cz + 14,
+      tag: "ZONA 6 · OVAL DE ALTA VELOCIDADE",
+      name: "Super-Oval · Curvas Inclinadas (740m)",
+      meta: "Entra num carro [F] (ou pressiona [6] já dentro de qualquer carro!) para testar velocidade máxima nas curvas inclinadas!"
     });
   }
 
@@ -1362,6 +1643,20 @@
       { kind: "police", name: "Polícia Municipal PSP (Pista)", sub: "Pronto na Partida · Zona 5", colorHex: "#f2f4f8" },
       -76, -59.8, 4.2, 6.0, Math.PI / 2, true
     );
+
+    // 3 Carros alinhados na Grelha de Partida da Zona 6 (Super-Oval de Alta Velocidade, virados a Norte para a Curva 1!)
+    spawnBayVehicle(
+      { kind: "police", name: "Polícia PSP (Oval · Top Speed)", sub: "Grelha de Partida · Zona 6", colorHex: "#f2f4f8" },
+      OVAL.cx - OVAL.rad - 3.6, OVAL.cz + 10, 4.2, 6.0, Math.PI, true
+    );
+    spawnBayVehicle(
+      { kind: "monza", name: "Monza SL/E 84 (Oval Velocidade)", sub: "Grelha de Partida · Zona 6", colorHex: "#8b1e24" },
+      OVAL.cx - OVAL.rad + 3.6, OVAL.cz + 13, 4.2, 6.0, Math.PI, true
+    );
+    spawnBayVehicle(
+      { kind: "sedan", name: "Sedan Clássico (Oval Velocidade)", sub: "Grelha de Partida · Zona 6", colorHex: "#294f7a" },
+      OVAL.cx - OVAL.rad - 3.6, OVAL.cz + 19, 4.2, 6.0, Math.PI, true
+    );
   }
 
   // ---------- ZONA 2: TODOS OS 43 PERSONAGENS & VARIANTES ----------
@@ -1933,7 +2228,52 @@
       }
     }
 
+    // 3. ZONA 6 · SUPER-OVAL DE ALTA VELOCIDADE (Curvas Inclinadas até 4.8m — 0° nas retas, ~11°–15° nas curvas!)
+    if (x > OVAL.cx - 108 && x < OVAL.cx + 108 && z > OVAL.cz - 185 && z < OVAL.cz + 185) {
+      const zSpine = Math.max(OVAL.cz - OVAL.halfS, Math.min(OVAL.cz + OVAL.halfS, z));
+      const dist = Math.hypot(x - OVAL.cx, z - zSpine);
+      const dr = dist - OVAL.rad;
+      if (dr > -OVAL.halfW && dr <= OVAL.halfW + 3.0) {
+        const absZOff = Math.abs(z - OVAL.cz);
+        const bankBlend = smooth01((absZOff - (OVAL.halfS - 18)) / 36);
+        if (bankBlend > 0) {
+          const u = Math.max(0, Math.min(1, (dr + OVAL.halfW) / (OVAL.halfW * 2)));
+          h = Math.max(h, OVAL.bankH * bankBlend * Math.pow(u, 1.28));
+        }
+      }
+    }
+
     return BASE_Y + h;
+  }
+
+  // Contenção contínua e suave no muro exterior 360° do Super-Oval (desliza com faíscas sem prender o carro!)
+  function resolveOvalWallConstraint(v) {
+    if (v.pos.x <= 130) {
+      v.pos.x = Math.max(-91.5, Math.min(91.5, v.pos.x));
+      v.pos.z = Math.max(-63.5, Math.min(97.5, v.pos.z));
+      return;
+    }
+    const zSpine = Math.max(OVAL.cz - OVAL.halfS, Math.min(OVAL.cz + OVAL.halfS, v.pos.z));
+    const dx = v.pos.x - OVAL.cx;
+    const dz = v.pos.z - zSpine;
+    const dist = Math.hypot(dx, dz) || 1;
+    const maxR = OVAL.rad + OVAL.halfW - 1.15;
+    if (dist > maxR) {
+      const nx = dx / dist;
+      const nz = dz / dist;
+      v.pos.x = OVAL.cx + nx * maxR;
+      v.pos.z = zSpine + nz * maxR;
+      const vOut = (v.vx || 0) * nx + (v.vz || 0) * nz;
+      if (vOut > 0) {
+        // Anula só a componente perpendicular ao muro e preserva 93% da velocidade tangencial de corrida!
+        v.vx = (v.vx - nx * vOut * 1.12) * 0.96;
+        v.vz = (v.vz - nz * vOut * 1.12) * 0.96;
+        v.speed = v.vx * Math.sin(v.yaw) + v.vz * Math.cos(v.yaw);
+        if (vOut > 2.2 && sbCarFX) {
+          sbCarFX.burstSparks(v.pos.x + nx * 0.9, v.pos.y + 0.65, v.pos.z + nz * 0.9, -nx, -nz, 8);
+        }
+      }
+    }
   }
 
   function queryCollidersNear(x, z, r) {
@@ -2088,9 +2428,31 @@
         v.braking = res.brakingNow || handbrake;
         window.CarPhysicsFX.resolveCarWorldCollisions(v, queryCollidersNear, sbCarFX, notifySandbox);
         window.CarPhysicsFX.resolveCarVsCarCollisions(v, vehicles, sbCarFX, notifySandbox);
-        // Manter dentro do perímetro da arena Sandbox
-        v.pos.x = Math.max(-91.5, Math.min(91.5, v.pos.x));
-        v.pos.z = Math.max(-63.5, Math.min(97.5, v.pos.z));
+        // Manter dentro do perímetro da Arena Sandbox OU do muro exterior 360° do Super-Oval!
+        resolveOvalWallConstraint(v);
+
+        // Telemetria ao vivo de Velocidade Máxima & Cronómetro de Volta no Super-Oval (Zona 6)
+        if (v.pos.x > 130) {
+          const curKmh = Math.round(Math.hypot(v.vx || 0, v.vz || 0) * 3.8);
+          if (curKmh > ovalLapState.maxKmh) ovalLapState.maxKmh = curKmh;
+          if (v.pos.x > OVAL.cx + 20) ovalLapState.passedHalf = true;
+          // Cruzamento da Meta na Reta Oeste (x < 215, sentido Norte z <= cz)
+          if (v.pos.x < OVAL.cx - 35 && ovalLapState.prevZ > OVAL.cz && v.pos.z <= OVAL.cz) {
+            const nowSec = performance.now() * 0.001;
+            if (ovalLapState.passedHalf && ovalLapState.lapStartTs > 0) {
+              const lapSec = nowSec - ovalLapState.lapStartTs;
+              if (lapSec > 8) {
+                ovalLapState.laps++;
+                ovalLapState.lastLapSec = lapSec;
+                if (!ovalLapState.bestLapSec || lapSec < ovalLapState.bestLapSec) ovalLapState.bestLapSec = lapSec;
+                notifySandbox(`🏁 Volta ${ovalLapState.laps}: ${lapSec.toFixed(1)}s · Máx ${ovalLapState.maxKmh} km/h!`);
+              }
+            }
+            ovalLapState.lapStartTs = nowSec;
+            ovalLapState.passedHalf = false;
+          }
+          ovalLapState.prevZ = v.pos.z;
+        }
       }
 
       vm.steer += (steer - vm.steer) * Math.min(1, dt * 10);
@@ -2237,6 +2599,34 @@
   function teleportZone(zoneId) {
     const z = ZONES[zoneId];
     if (!z) return;
+
+    // Se já estiveres a conduzir QUALQUER carro e carregares em [6] Oval Velocidade (ou [5] Pista),
+    // teleporta o teu próprio carro diretamente para a linha de partida para testares a sua velocidade!
+    if (state.drivingVehicle && (zoneId === "oval" || zoneId === "track")) {
+      const v = state.drivingVehicle;
+      const startX = zoneId === "oval" ? (OVAL.cx - OVAL.rad) : -72;
+      const startZ = zoneId === "oval" ? (OVAL.cz + 6) : -57;
+      const startYaw = zoneId === "oval" ? Math.PI : Math.PI / 2;
+      const gy = getSandboxGroundY(startX, startZ);
+      v.pos.set(startX, gy, startZ);
+      v.vx = 0; v.vy = 0; v.vz = 0; v.speed = 0; v.angVelY = 0;
+      v.yaw = startYaw; v.gear = 0; v.rpm = 0.16; v.airborne = false;
+      v.groundPitch = 0; v.groundRoll = 0; v.pitch = 0; v.heave = 0;
+      v.group.rotation.y = startYaw;
+      carCamYawOff = 0;
+      if (zoneId === "oval") {
+        ovalLapState.maxKmh = 0;
+        ovalLapState.lapStartTs = 0;
+        ovalLapState.passedHalf = false;
+        ovalLapState.prevZ = startZ;
+      }
+      document.querySelectorAll("[data-zone]").forEach(b => b.classList.toggle("active", b.dataset.zone === zoneId));
+      document.getElementById("sb-ins-tag").textContent = "TELEPORTE COM VEÍCULO";
+      document.getElementById("sb-ins-name").textContent = z.label;
+      document.getElementById("sb-ins-meta").textContent = `${v.name} pronto na linha de partida! Segura [W] a fundo para testar velocidade máxima!`;
+      return;
+    }
+
     if (state.drivingVehicle) {
       updateVehicleLights(state.drivingVehicle, false);
       state.drivingVehicle.speed = 0;
@@ -2247,6 +2637,12 @@
       if (window.AudioEngine) window.AudioEngine.updateVehicleSound(null, null);
       camera.fov = 60; camera.updateProjectionMatrix();
       document.getElementById("sb-speedo")?.classList.remove("visible");
+    }
+    if (zoneId === "oval") {
+      ovalLapState.maxKmh = 0;
+      ovalLapState.lapStartTs = 0;
+      ovalLapState.passedHalf = false;
+      ovalLapState.prevZ = z.z;
     }
     player.pos.set(z.x, z.y, z.z);
     player.vel.set(0, 0, 0);
@@ -2385,11 +2781,20 @@
     const p = player.pos;
     const pr = document.getElementById("sb-prompt");
     if (state.drivingVehicle) {
+      const dv = state.drivingVehicle;
+      if (dv.pos.x > 130) {
+        const curKmh = Math.round(Math.hypot(dv.vx || 0, dv.vz || 0) * 3.8);
+        const lapStr = ovalLapState.lastLapSec > 0 ? ` · Última volta: ${ovalLapState.lastLapSec.toFixed(1)}s` : "";
+        const bestStr = ovalLapState.bestLapSec > 0 ? ` · Melhor: ${ovalLapState.bestLapSec.toFixed(1)}s` : "";
+        document.getElementById("sb-ins-tag").textContent = "ZONA 6 · SUPER-OVAL DE VELOCIDADE";
+        document.getElementById("sb-ins-name").textContent = `${dv.name} · Máx ${ovalLapState.maxKmh} km/h`;
+        document.getElementById("sb-ins-meta").textContent = `Atual: ${curKmh} km/h · Mudança ${(dv.gear || 0) + 1} · Voltas: ${ovalLapState.laps}${lapStr}${bestStr}`;
+      }
       if (pr) {
         if (sbDamageNoticeTimer > 0 && sbDamageNotice) {
           pr.textContent = sbDamageNotice;
         } else {
-          pr.textContent = `[F] Sair de ${state.drivingVehicle.name} · [Espaço] Travão de Mão (Drift) · [H] Buzina`;
+          pr.textContent = `[F] Sair de ${dv.name} · [Espaço] Travão de Mão (Drift) · [H] Buzina · [6] Oval Velocidade`;
         }
         pr.classList.add("visible");
       }
@@ -2596,6 +3001,7 @@
       if (e.code === "Digit3") teleportZone("objects");
       if (e.code === "Digit4") teleportZone("materials");
       if (e.code === "Digit5") teleportZone("track");
+      if (e.code === "Digit6") teleportZone("oval");
     });
     window.addEventListener("keyup", e => { keys[e.code] = false; });
 
@@ -2667,8 +3073,9 @@
         v.knockVelTimer = Math.max(0, v.knockVelTimer - dt);
         const damp = Math.exp(-3.8 * dt);
         v.vx *= damp; v.vz *= damp; v.angVelY *= damp;
-        v.pos.x = Math.max(-91.5, Math.min(91.5, v.pos.x + v.vx * dt));
-        v.pos.z = Math.max(-63.5, Math.min(97.5, v.pos.z + v.vz * dt));
+        v.pos.x += v.vx * dt;
+        v.pos.z += v.vz * dt;
+        resolveOvalWallConstraint(v);
         v.yaw += v.angVelY * dt;
         v.group.rotation.y = v.yaw;
       }
