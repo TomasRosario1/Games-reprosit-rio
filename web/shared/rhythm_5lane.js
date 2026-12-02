@@ -15,7 +15,9 @@ window.Rhythm5Lane = (() => {
     { key: "KeyK", label: "K", color: "#1e90ff" }
   ];
 
-  // Velocidade constante fixa (lead = segundos exatos do topo até à linha de acerto!)
+  // Velocidade constante fixa + duração rigorosa: mínimo 1:00 (60s), máximo no mais difícil 2:30 (150s)!
+  const MIN_SONG_DURATION = 60;
+  const MAX_IDLE_MISSED_NOTES = 5; // Se deixar passar 5 notas seguidas sem premir nenhuma tecla (parou de tocar), o concerto para!
   const DIFFS = {
     facil: {
       name: "Fácil",
@@ -23,7 +25,9 @@ window.Rhythm5Lane = (() => {
       minGap: 0.56,
       thresholdMult: 1.52,
       chordChance: 0.0,
-      window: 0.160
+      window: 0.160,
+      minDuration: 60,
+      maxDuration: 90
     },
     medio: {
       name: "Médio",
@@ -31,7 +35,9 @@ window.Rhythm5Lane = (() => {
       minGap: 0.31,
       thresholdMult: 1.28,
       chordChance: 0.08,
-      window: 0.125
+      window: 0.125,
+      minDuration: 60,
+      maxDuration: 120
     },
     extrime: {
       name: "Extrime",
@@ -39,9 +45,19 @@ window.Rhythm5Lane = (() => {
       minGap: 0.155,
       thresholdMult: 1.08,
       chordChance: 0.28,
-      window: 0.095
+      window: 0.095,
+      minDuration: 60,
+      maxDuration: 150
     }
   };
+
+  function clampConcertDuration(rawDur, diffKey) {
+    const cfg = DIFFS[diffKey] || DIFFS.medio;
+    const minD = Math.max(MIN_SONG_DURATION, cfg.minDuration || MIN_SONG_DURATION);
+    const maxD = Math.max(minD, cfg.maxDuration || 150);
+    const safeRaw = (Number.isFinite(rawDur) && rawDur > 5) ? rawDur : minD;
+    return Math.max(minD, Math.min(maxD, safeRaw));
+  }
 
   // Cache de análise áudio por URL para arranque instantâneo em repetições
   const analysisCache = new Map();
@@ -54,7 +70,10 @@ window.Rhythm5Lane = (() => {
   let selectedTrackIdx = 0;
 
   let notes = [];
-  let songDuration = 30;
+  let songDuration = 60;
+  let rawAudioDuration = 60;
+  let needsAudioLoop = false;
+  let idleMissedStreak = 0;
   let clockTime = 0;
   let lastFrameTs = 0;
   let score = 0;

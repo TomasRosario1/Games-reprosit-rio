@@ -151,14 +151,12 @@ window.AudioEngine = (() => {
     musicEl.crossOrigin = "anonymous";
     musicEl.loop = false;
     musicEl.addEventListener("ended", () => {
-      if (musicSource === "club" && playlist.length > 0) {
-        const maxU = Math.max(1, Math.min(unlockedAlbumCount, playlist.length));
-        playTrack((currentTrackIdx + 1) % maxU, "club");
-      } else if (musicSource === "manual") {
+      if (musicSource === "manual") {
         musicEl.currentTime = 0;
         musicEl.play().catch(() => {});
       }
-      // Em modo "rhythm", deixar a música terminar naturalmente para concluir a atuação!
+      // Em modo "rhythm": se musicEl.loop estiver ativo (faixas < 60s), repete sozinho até 1:00;
+      // caso contrário, termina naturalmente para concluir a atuação e silenciar!
     });
     musicSrcNode = ctx.createMediaElementSource(musicEl);
     musicSrcNode.connect(musicGain);
@@ -287,22 +285,26 @@ window.AudioEngine = (() => {
     return t;
   }
 
+  function setMusicLoop(enabled) {
+    if (musicEl) musicEl.loop = !!enabled;
+  }
+
   function stopMusic(sourceFilter = null) {
     if (sourceFilter && musicSource !== sourceFilter) return;
-    if (!sourceFilter && clubBoost > 0.05) {
-      clubMutedUntilExit = true;
-    }
     if (clubStopTimer) {
       clearTimeout(clubStopTimer);
       clubStopTimer = null;
     }
     musicSource = "none";
     activeClubId = null;
+    clubMutedUntilExit = true;
     if (musicGain && ctx) {
-      musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
+      musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.025);
     }
     if (musicEl) {
+      musicEl.loop = false;
       musicEl.pause();
+      try { musicEl.currentTime = 0; } catch (_) {}
     }
   }
 
@@ -402,48 +404,17 @@ window.AudioEngine = (() => {
     const inEL = edgeEL === 0;
     const inPA = edgePA === 0;
     const minEdge = Math.min(edgeMB, edgeEL, edgePA);
-    // Margem suave de 4m apenas à porta/esplanada (nunca toca no 1.º Direito)
-    const clubProximity = Math.max(0, 1 - minEdge / 4.0);
-    clubBoost = clubProximity;
-
-    if (clubProximity > 0.05) {
-      if (clubStopTimer) {
-        clearTimeout(clubStopTimer);
-        clubStopTimer = null;
-      }
-      const venueId = edgeEL <= edgeMB && edgeEL <= edgePA ? "elecuente" : (edgePA < edgeMB ? "pensao" : "musicbox");
-      if (musicSource === "none" && !clubMutedUntilExit && playlist.length > 0) {
-        const maxU = Math.max(1, Math.min(unlockedAlbumCount, playlist.length));
-        const pref = venueId === "elecuente" ? 1 : (venueId === "pensao" ? 2 : 0);
-        const trackIdx = pref % maxU;
-        activeClubId = venueId;
-        playTrack(trackIdx, "club");
-      }
-      if (musicSource === "club") {
-        activeClubId = venueId;
-        const targetMusic = 0.16 + clubProximity * 0.64;
-        musicGain.gain.setTargetAtTime(targetMusic, ctx.currentTime, 0.18);
-      }
+    // A música das faixas SÓ toca quando o jogador está ativamente a tocar um concerto (ou manualmente em Músicas);
+    // nunca arranca sozinha ao passar ou entrar em bares/clubes!
+    clubBoost = 0;
+    if (musicSource === "rhythm") {
+      musicGain.gain.setTargetAtTime(0.76, ctx.currentTime, 0.08);
+    } else if (musicSource === "manual") {
+      musicGain.gain.setTargetAtTime(0.62, ctx.currentTime, 0.12);
     } else {
-      clubMutedUntilExit = false;
-      if (musicSource === "club") {
-        musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.15);
-        if (!clubStopTimer) {
-          clubStopTimer = setTimeout(() => {
-            clubStopTimer = null;
-            if (musicSource === "club") {
-              musicSource = "none";
-              activeClubId = null;
-              if (musicEl) musicEl.pause();
-            }
-          }, 420);
-        }
-      } else if (musicSource === "rhythm") {
-        musicGain.gain.setTargetAtTime(0.72, ctx.currentTime, 0.12);
-      } else if (musicSource === "manual") {
-        musicGain.gain.setTargetAtTime(0.62, ctx.currentTime, 0.15);
-      } else {
-        musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12);
+      musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06);
+      if (musicEl && !musicEl.paused) {
+        musicEl.pause();
       }
     }
 
@@ -581,6 +552,7 @@ window.AudioEngine = (() => {
     ensureInit,
     playTrack,
     stopMusic,
+    setMusicLoop,
     addLocalFiles,
     updateSpatial,
     updateVehicleSound,
