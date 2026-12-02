@@ -379,12 +379,12 @@ window.CarPhysicsFX = (() => {
     [-1, 1].forEach(side => {
       const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.13, 0.08), headOpticMat);
       addRealPart(side > 0 ? "headlightL" : "headlightR", hl, side * (prof.w * 0.34), lowerBeltY - 0.18, maxZ - 0.02, {
-        zone: "front", looseAt: 92, detachAt: 80, isHeadlight: true, lightSide: side > 0 ? 0 : 1,
+        zone: "front", looseAt: 92, detachAt: 80, isHeadlight: true, lightSide: side > 0 ? 1 : 0,
         label: side > 0 ? "Farol esquerdo" : "Farol direito"
       });
       const tl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.13, 0.08), tailOpticMat);
       addRealPart(side > 0 ? "taillightL" : "taillightR", tl, side * (prof.w * 0.34), lowerBeltY - 0.16, minZ + 0.02, {
-        zone: "rear", looseAt: 90, detachAt: 76, isTaillight: true, lightSide: side > 0 ? 0 : 1,
+        zone: "rear", looseAt: 90, detachAt: 76, isTaillight: true, lightSide: side > 0 ? 1 : 0,
         label: side > 0 ? "Farolim esquerdo" : "Farolim direito"
       });
     });
@@ -510,10 +510,10 @@ window.CarPhysicsFX = (() => {
     v.group.updateMatrixWorld(true);
 
     const BUCKET_META = {
-      headlightL: { zone: "front", looseAt: 92, detachAt: 80, minTris: 2,  isHeadlight: true, lightSide: 0, label: "Farol esquerdo" },
-      headlightR: { zone: "front", looseAt: 92, detachAt: 80, minTris: 2,  isHeadlight: true, lightSide: 1, label: "Farol direito" },
-      taillightL: { zone: "rear",  looseAt: 90, detachAt: 76, minTris: 2,  isTaillight: true, lightSide: 0, label: "Farolim esquerdo" },
-      taillightR: { zone: "rear",  looseAt: 90, detachAt: 76, minTris: 2,  isTaillight: true, lightSide: 1, label: "Farolim direito" },
+      headlightL: { zone: "front", looseAt: 92, detachAt: 80, minTris: 2,  isHeadlight: true, lightSide: 1, label: "Farol esquerdo" },
+      headlightR: { zone: "front", looseAt: 92, detachAt: 80, minTris: 2,  isHeadlight: true, lightSide: 0, label: "Farol direito" },
+      taillightL: { zone: "rear",  looseAt: 90, detachAt: 76, minTris: 2,  isTaillight: true, lightSide: 1, label: "Farolim esquerdo" },
+      taillightR: { zone: "rear",  looseAt: 90, detachAt: 76, minTris: 2,  isTaillight: true, lightSide: 0, label: "Farolim direito" },
       mirrorL:    { zone: "left",  looseAt: 94, detachAt: 84, minTris: 2,  label: "Espelho esquerdo" },
       mirrorR:    { zone: "right", looseAt: 94, detachAt: 84, minTris: 2,  label: "Espelho direito" },
       frontBumper:{ zone: "front", looseAt: 86, detachAt: 68, minTris: 4,  label: "Para-choques dianteiro" },
