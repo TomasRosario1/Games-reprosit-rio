@@ -151,11 +151,11 @@ window.UIShell = (() => {
             <p id="rhythm-unlock-info" style="font-size:11px; color:#f2b705; margin-top:4px;"></p>
           </div>
           <div class="ui-field">
-            <label>Dificuldade</label>
+            <label>Dificuldade (mín. 1:00 · máx. 2:30 em Extrime)</label>
             <select id="rhythm-diff-select">
-              <option value="facil">Fácil (Batida Principal)</option>
-              <option value="medio" selected>Médio (Ritmo &amp; Melodia)</option>
-              <option value="extrime">Extrime (Máxima Intensidade + Acordes)</option>
+              <option value="facil">Fácil (1:00 – 1:30 · Batida Principal)</option>
+              <option value="medio" selected>Médio (1:00 – 2:00 · Ritmo &amp; Melodia)</option>
+              <option value="extrime">Extrime (1:00 – 2:30 · Máxima Intensidade + Acordes)</option>
             </select>
           </div>
           <div class="ui-card" style="margin-top:10px;">
@@ -349,7 +349,7 @@ window.UIShell = (() => {
                 <h3 style="margin:0;">Playlist Real (/musicas + Carregar MP3 Local)</h3>
                 <button id="music-stop-btn" class="ui-btn">Parar Música</button>
               </div>
-              <p style="margin-bottom:8px; font-size:12px; color:rgba(255,255,255,0.72);">Músicas desbloqueáveis em sequência: começa com a 1.ª faixa e completa cada música inteira no Piano (1.º Direito) ou na Elecuente para desbloquear a próxima!</p>
+              <p style="margin-bottom:8px; font-size:12px; color:rgba(255,255,255,0.72);">A música só toca durante o concerto (mín. 1:00 · máx. 2:30 em Extrime) ou quando clicares em Tocar aqui — assim que paras o concerto, a música para logo. Completa cada faixa para desbloquear a seguinte!</p>
               <div id="music-playlist-list" style="margin-bottom:10px;"></div>
               <input id="music-upload-input" type="file" accept="audio/*" multiple style="font-size:12px; color:#fff;">
               <p style="margin-top:6px; color:rgba(255,255,255,0.65);">Os ficheiros .mp3/.ogg/.wav carregados ficam guardados automaticamente em IndexedDB.</p>

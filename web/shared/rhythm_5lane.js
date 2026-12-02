@@ -128,6 +128,7 @@ window.Rhythm5Lane = (() => {
     active = true;
     playing = false;
     loadingChart = false;
+    if (window.AudioEngine) window.AudioEngine.stopMusic();
 
     if (document.pointerLockElement && document.exitPointerLock) {
       try { document.exitPointerLock(); } catch (_) {}
@@ -154,15 +155,21 @@ window.Rhythm5Lane = (() => {
     if (stage) stage.classList.remove("active");
   }
 
-  function close(cancelled = true) {
+  function close(cancelled = true, reasonMsg = null) {
     active = false;
     playing = false;
     loadingChart = false;
     if (rafId) cancelAnimationFrame(rafId);
     rafId = null;
-    if (window.AudioEngine) window.AudioEngine.stopMusic("rhythm");
+    if (window.AudioEngine) {
+      if (window.AudioEngine.setMusicLoop) window.AudioEngine.setMusicLoop(false);
+      window.AudioEngine.stopMusic();
+    }
     const overlay = document.getElementById("rhythm-overlay");
     if (overlay) overlay.classList.remove("active");
+    if (reasonMsg && window.UIShell) {
+      window.UIShell.showFeedback(reasonMsg, "warn", true);
+    }
     if (cancelled && onFinishCallback) {
       onFinishCallback({ completed: false, cancelled: true, score, combo: maxCombo, mode });
     }
@@ -248,45 +255,50 @@ window.Rhythm5Lane = (() => {
     const beatDur = 60 / safeBpm;
 
     if (analysis && analysis.peaks && analysis.peaks.length >= 12) {
-      const dur = analysis.duration;
-      // Ordenar limiar adaptativo por força para acompanhar a dinâmica real da música
+      const rawDur = Math.max(10, analysis.duration || 60);
+      const targetDur = clampConcertDuration(rawDur, diffKey);
+      const cycles = Math.max(1, Math.ceil(targetDur / rawDur));
       let lastTime = 1.25;
       let lastLane = 2;
       let stepCounter = 0;
 
-      for (let i = 0; i < analysis.peaks.length; i++) {
-        const pk = analysis.peaks[i];
-        if (pk.time < 1.35 || pk.time > dur - 0.85) continue;
-        if (pk.strength < cfg.thresholdMult) continue;
-        if (pk.time - lastTime < cfg.minGap) continue;
+      for (let cyc = 0; cyc < cycles; cyc++) {
+        const offset = cyc * rawDur;
+        for (let i = 0; i < analysis.peaks.length; i++) {
+          const pk = analysis.peaks[i];
+          const tNote = pk.time + offset;
+          if (tNote < 1.35 || tNote > targetDur - 0.85) continue;
+          if (pk.strength < cfg.thresholdMult) continue;
+          if (tNote - lastTime < cfg.minGap) continue;
 
-        // Mapear brilho espectral real (grave -> esquerda D/F, voz/caixa -> G, melodia/agudo -> J/K)
-        const bNorm = Math.max(0, Math.min(0.999, (pk.bright - 0.025) / 0.16));
-        let lane = Math.floor(bNorm * 5);
-        // Evitar repetir infinitamente a mesma tecla em batidas seguidas mantendo fluidez natural
-        if (lane === lastLane && (stepCounter % 2 === 1)) {
-          lane = (lane + (pk.strength > 1.7 ? 2 : 1)) % 5;
-        }
-        lastLane = lane;
-        lastTime = pk.time;
-        stepCounter++;
+          // Mapear brilho espectral real (grave -> esquerda D/F, voz/caixa -> G, melodia/agudo -> J/K)
+          const bNorm = Math.max(0, Math.min(0.999, (pk.bright - 0.025) / 0.16));
+          let lane = Math.floor(bNorm * 5);
+          if (lane === lastLane && (stepCounter % 2 === 1)) {
+            lane = (lane + (pk.strength > 1.7 ? 2 : 1)) % 5;
+          }
+          lastLane = lane;
+          lastTime = tNote;
+          stepCounter++;
 
-        out.push({ time: pk.time, lane, hit: false, missed: false });
+          out.push({ time: tNote, lane, hit: false, missed: false });
 
-        // Acorde de 2 notas em picos fortes (Médio raro, Extrime frequente!)
-        if (cfg.chordChance > 0 && pk.strength >= cfg.thresholdMult * 1.32 && ((stepCounter * 7) % 100) / 100 < cfg.chordChance) {
-          const lane2 = (lane + (lane <= 2 ? 2 : -2) + 5) % 5;
-          out.push({ time: pk.time, lane: lane2, hit: false, missed: false });
+          // Acorde de 2 notas em picos fortes (Médio raro, Extrime frequente!)
+          if (cfg.chordChance > 0 && pk.strength >= cfg.thresholdMult * 1.32 && ((stepCounter * 7) % 100) / 100 < cfg.chordChance) {
+            const lane2 = (lane + (lane <= 2 ? 2 : -2) + 5) % 5;
+            out.push({ time: tNote, lane: lane2, hit: false, missed: false });
+          }
         }
       }
 
       if (out.length >= 10) {
-        return { notes: out, duration: dur };
+        return { notes: out, duration: targetDur, rawDuration: rawDur };
       }
     }
 
-    // Fallback determinístico ao BPM exato da faixa (usado só se o browser não descodificar o formato)
-    const fallbackDur = Math.max(28, (window.AudioEngine?.getMusicDuration?.() || 45));
+    // Fallback determinístico ao BPM exato da faixa (sempre entre 1:00 e maxDuration da dificuldade!)
+    const rawFallback = window.AudioEngine?.getMusicDuration?.() || 90;
+    const fallbackDur = clampConcertDuration(rawFallback, diffKey);
     const step = diffKey === "extrime" ? beatDur * 0.5 : (diffKey === "medio" ? beatDur : beatDur * 1.5);
     let t = 1.6;
     let lane = 0;
@@ -301,7 +313,7 @@ window.Rhythm5Lane = (() => {
       t += step;
       idx++;
     }
-    return { notes: out, duration: fallbackDur };
+    return { notes: out, duration: fallbackDur, rawDuration: Math.max(10, rawFallback) };
   }
 
   async function startShow() {
@@ -330,14 +342,18 @@ window.Rhythm5Lane = (() => {
     const built = buildChartFromAnalysis(analysis, trackMeta.bpm, difficulty);
     notes = built.notes;
     songDuration = built.duration;
+    rawAudioDuration = built.rawDuration || built.duration;
+    needsAudioLoop = rawAudioDuration < (songDuration - 0.5);
+    idleMissedStreak = 0;
 
-    // Arrancar sempre do início 0.00s em modo rhythm
+    // Arrancar sempre do início 0.00s em modo rhythm (com loop apenas se a faixa tiver menos de 1:00!)
     const res = window.AudioEngine ? window.AudioEngine.playTrack(selectedTrackIdx, "rhythm", true) : trackMeta;
     if (res && res.locked) {
       loadingChart = false;
       if (startBtn) { startBtn.disabled = false; startBtn.textContent = "Começar Atuação"; }
       return;
     }
+    if (window.AudioEngine?.setMusicLoop) window.AudioEngine.setMusicLoop(needsAudioLoop);
 
     score = 0;
     combo = 0;
@@ -370,6 +386,8 @@ window.Rhythm5Lane = (() => {
     const laneIdx = LANES.findIndex(l => l.key === code);
     if (laneIdx === -1) return false;
 
+    // O jogador está ativamente a tocar -> zera contador de paragem!
+    idleMissedStreak = 0;
     flashLane[laneIdx] = 1.0;
     const now = clockTime;
     const win = DIFFS[difficulty].window;
@@ -428,13 +446,17 @@ window.Rhythm5Lane = (() => {
     const frameDt = Math.min(0.05, Math.max(0.001, (ts - lastFrameTs) / 1000));
     lastFrameTs = ts;
 
-    // Relógio 100% monotónico e suavemente sincronizado com a música real (ZERO saltos ou mudanças de velocidade ao clicar!)
+    // Relógio 100% monotónico e suavemente sincronizado com a música real (respeitando [1:00 .. maxDuration]!)
     clockTime += frameDt;
     if (window.AudioEngine) {
       const audioT = window.AudioEngine.getMusicTime();
       const audioDur = window.AudioEngine.getMusicDuration();
-      if (audioDur > 5) songDuration = audioDur;
-      if (audioT > 0.05) {
+      if (audioDur > 5) {
+        rawAudioDuration = audioDur;
+        needsAudioLoop = rawAudioDuration < (songDuration - 0.5);
+        if (window.AudioEngine.setMusicLoop) window.AudioEngine.setMusicLoop(needsAudioLoop);
+      }
+      if (!needsAudioLoop && audioT > 0.05) {
         const drift = audioT - clockTime;
         if (Math.abs(drift) > 0.25) clockTime = audioT;
         else clockTime += drift * Math.min(1, frameDt * 8.0);
@@ -528,9 +550,15 @@ window.Rhythm5Lane = (() => {
         n.missed = true;
         misses++;
         combo = 0;
+        idleMissedStreak++;
         if (mode === "elecuente" && crowdCount > 1) {
           crowdCount--;
           if (onCrowdChange) onCrowdChange(crowdCount);
+        }
+        // Se o jogador parou de tocar (deixou passar 5 notas seguidas sem premir nenhuma tecla), para o concerto e a música!
+        if (idleMissedStreak >= MAX_IDLE_MISSED_NOTES) {
+          close(true, "Paraste de tocar — concerto e música parados.");
+          return;
         }
         continue;
       }
@@ -581,11 +609,14 @@ window.Rhythm5Lane = (() => {
       : `Piano · ${cfg.name}`;
     if (tmEl) tmEl.textContent = `${fmtTime(now)} / ${fmtTime(songDuration)}`;
 
-    const audioEnded = window.AudioEngine?.isMusicEnded ? window.AudioEngine.isMusicEnded() : false;
-    if (audioEnded || now >= songDuration + 0.35) {
+    const audioEnded = (!needsAudioLoop && window.AudioEngine?.isMusicEnded) ? window.AudioEngine.isMusicEnded() : false;
+    if (now >= songDuration || (audioEnded && now >= MIN_SONG_DURATION)) {
       playing = false;
       active = false;
-      if (window.AudioEngine) window.AudioEngine.stopMusic("rhythm");
+      if (window.AudioEngine) {
+        if (window.AudioEngine.setMusicLoop) window.AudioEngine.setMusicLoop(false);
+        window.AudioEngine.stopMusic();
+      }
       const overlay = document.getElementById("rhythm-overlay");
       if (overlay) overlay.classList.remove("active");
 
