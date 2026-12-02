@@ -289,19 +289,28 @@ window.CarPhysicsFX = (() => {
     }
 
     const lum = (s) => 0.299 * s.r + 0.587 * s.g + 0.114 * s.b;
+    // Converte qualquer cor para tom neutro de borracha/metal (impede tinta da carroçaria de tingir pneus de rosa/azul!)
+    const neutralHex = (lVal, coolTint = 0) => rgbToHex(
+      lVal * (1 - coolTint * 0.04),
+      lVal * (1 - coolTint * 0.01),
+      lVal * (1 + coolTint * 0.06)
+    );
     samples.sort((a, b) => lum(a) - lum(b));
     const dark = samples[0];
     const light = samples[samples.length - 1];
-    const tireHex = rgbToHex(dark.r, dark.g, dark.b);
-    const hasDistinctRim = (lum(light) - lum(dark)) > 26;
-    const rimHex = hasDistinctRim ? rgbToHex(light.r, light.g, light.b) : tireHex;
-    const rimR = hasDistinctRim ? clamp(light.maxR > 0.35 && light.maxR < 0.76 ? light.maxR : 0.60, 0.48, 0.66) : 0.56;
+    // Pneu exterior SEMPRE em borracha escura neutra fiel (#16181e .. #23262e)
+    const tireLum = clamp(lum(dark), 20, 38);
+    const tireHex = neutralHex(tireLum, 1);
+    const hasDistinctRim = (lum(light) - lum(dark)) > 26 && lum(light) > 78;
+    const rimLum = hasDistinctRim ? clamp(lum(light), 145, 206) : tireLum;
+    const rimHex = hasDistinctRim ? neutralHex(rimLum, 1) : tireHex;
+    const rimR = hasDistinctRim ? clamp(light.maxR > 0.35 && light.maxR < 0.76 ? light.maxR : 0.60, 0.48, 0.64) : 0.56;
 
     return {
       tireHex,
       rimHex,
       spokeHex: "#d0d6e0", // Mesma cor exata dos 6 raios metálicos (`lugMat`) colocados na roda parada!
-      hubHex: hasDistinctRim ? rgbToHex(light.r * 0.72, light.g * 0.72, light.b * 0.72) : "#d0d6e0",
+      hubHex: hasDistinctRim ? neutralHex(rimLum * 0.65, 1) : "#d0d6e0",
       rimR,
       spokeR: 0.42,
       hubR: hasDistinctRim ? 0.12 : 0.07,
@@ -1064,6 +1073,17 @@ window.CarPhysicsFX = (() => {
           else wGeo.computeVertexNormals();
           if (sub.uv.length === (sub.pos.length / 3) * 2) wGeo.setAttribute("uv", new THREE.Float32BufferAttribute(sub.uv, 2));
           const wMat = srcMat ? srcMat.clone() : new THREE.MeshStandardMaterial({ color: 0x1a1c22, roughness: 0.85 });
+          // Remove eventual tinta de carroçaria que tenha contaminado o material da roda (pneu nunca fica rosa/vermelho!)
+          if (wMat.color) {
+            if (wMat.map) {
+              wMat.color.setHex(0xffffff);
+            } else {
+              const gLum = 0.299 * wMat.color.r + 0.587 * wMat.color.g + 0.114 * wMat.color.b;
+              const isDarkTire = gLum < 0.45;
+              const nVal = isDarkTire ? clamp(gLum * 0.55, 0.08, 0.16) : clamp(gLum, 0.55, 0.82);
+              wMat.color.setRGB(nVal * 0.96, nVal * 0.98, nVal * 1.04);
+            }
+          }
           wMat.side = THREE.DoubleSide;
           const wm = new THREE.Mesh(wGeo, wMat);
           wm.castShadow = true;

@@ -43,10 +43,13 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **02/12/2026 20:01** (branch `main`)_
+_Atualizado em: **02/12/2026 20:10** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 02/12 20:06 | `9e7f107` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 20:06) — `unity/Assets/Scripts/Vehicles/ArcadeCarPhysics.cs, web/sandbox/index.html, web/shared/car_physics_fx.js (+1)` |
+| 02/12 20:03 | `23ae01f` | Jogo / Visual | Retirar selo Pink Street e ponto amarelo da barra inferior do Menu Inicial |
+| 02/12 20:01 | `026dacb` | Jogo + Código | Abrir Musicas diretamente no Menu Inicial sem loading nem motor 3D (Web e Unity) |
 | 02/12 19:55 | `0e8d471` | Jogo + Código | Definir estetica visual oficial como jogo 3D classico de baixa resolucao (genero GTA III) e renomear monza_sle_84.glb |
 | 02/12 19:50 | `f4648cb` | Jogo + Código | Adicionar sensacao real de troca de mudancas (som, corte de embraiagem e reacao fisica) na Web e Unity |
 | 02/12 19:46 | `6d768ac` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 19:46) — `web/shared/car_physics_fx.js` |
@@ -56,9 +59,6 @@ _Atualizado em: **02/12/2026 20:01** (branch `main`)_
 | 02/12 19:26 | `7dc412f` | Jogo + Código | Centrar totalmente o cartao do stencil com a mesma altura em cima e em baixo |
 | 02/12 19:21 | `556b462` | Jogo + Código | Abrir Opcoes diretamente no Menu Inicial sem carregar o jogo 3D (Web e Unity) |
 | 02/12 19:13 | `5dfce32` | Código / Docs | Documentar LOD de rodas aos 10 km/h (3D fiel para disco motion-blur) em NOVIDADES e README |
-| 02/12 19:11 | `c685cfd` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 19:11) — `unity/Assets/Scripts/Vehicles/ArcadeCarPhysics.cs, web/sandbox/index.html, web/shared/car_physics_fx.js (+2)` |
-| 02/12 18:58 | `8d7b499` | Jogo + Código | Construir pista completa de testes automovel (Slalom, Altos e Baixos, Costela de Vaca, Rampas e Saltos) na Web e Unity |
-| 02/12 18:56 | `920844a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:56) — `web/sandbox/index.html, web/sandbox/sandbox_test.js, web/shared/car_physics_fx.js (+1)` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
