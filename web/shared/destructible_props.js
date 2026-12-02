@@ -304,7 +304,7 @@ window.DestructibleProps = (() => {
         if (v.speed !== undefined) v.speed *= slowFactor;
       }
       if (kmh >= 22 && window.CarPhysicsFX?.applyProgressiveDamage && !v.ai) {
-        window.CarPhysicsFX.applyProgressiveDamage(v, hit.speed * 0.22, "front", fx);
+        window.CarPhysicsFX.applyProgressiveDamage(v, hit.speed * 0.42, pole.x, pole.z, -hit.nx, -hit.nz, fx);
       }
       if (window.AudioEngine?.playCollision && !v.ai) {
         window.AudioEngine.playCollision(clamp(hit.speed * 0.055, 0.25, 0.95));

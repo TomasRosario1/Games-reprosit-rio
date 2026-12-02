@@ -1981,20 +1981,209 @@ window.CarPhysicsFX = (() => {
     attachBreakableParts(THREE, v, vBox, vSize, paintHex);
   }
 
+  // ============================================================================
+  // 4B. CARROÇARIA DEFORMÁVEL POR PEÇAS — amolgadelas reais nos vértices do chassi,
+  //     tejadilho, portas, capô, bagageira, guarda-lamas e para-choques. As marcas
+  //     ficam gravadas na peça e viajam com ela quando salta do carro!
+  // ============================================================================
+  const DENT_MAX_WORLD = 0.36;
+
+  function isAttachedTo(obj, root) {
+    let p = obj;
+    while (p) { if (p === root) return true; p = p.parent; }
+    return false;
+  }
+
+  function collectDeformables(v) {
+    if (v._deformList) return v._deformList;
+    const list = [];
+    const root = v.bodyHolder;
+    if (!root) { v._deformList = list; return list; }
+    const wheelSet = new Set();
+    (v.wheelRigs || []).forEach(w => { if (w && w.steerGroup) wheelSet.add(w.steerGroup); });
+    root.traverse(o => {
+      if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+      let p = o;
+      while (p && p !== root) {
+        if (wheelSet.has(p) || (p.userData && p.userData.isWheelRig)) return;
+        p = p.parent;
+      }
+      const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (mat && mat.transparent) return; // vidros, feixes e halos de luz não amolgam
+      if (o.geometry.attributes.position.count > 80000) return;
+      list.push({ mesh: o, orig: null });
+    });
+    v._deformList = list;
+    return list;
+  }
+
+  function applyBodyDent(v, hitX, hitY, hitZ, nx, nz, impactSpeed) {
+    const T = window.THREE;
+    if (!T || !v.bodyHolder) return 0;
+    const list = collectDeformables(v);
+    if (!list.length) return 0;
+
+    const strength = clamp((impactSpeed - 2.2) * 0.026, 0.025, 0.24);
+    const radius = clamp(0.55 + impactSpeed * 0.05, 0.6, 1.45);
+    v.bodyHolder.updateMatrixWorld(true);
+
+    const inv = new T.Matrix4();
+    const hl = new T.Vector3();
+    const dl = new T.Vector3();
+    const dirW = new T.Vector3(nx, -0.10, nz).normalize();
+    const pa = new T.Vector3(), pb = new T.Vector3(), pc = new T.Vector3();
+    const e1 = new T.Vector3(), e2 = new T.Vector3(), fnv = new T.Vector3();
+    let touched = 0;
+
+    for (let li = 0; li < list.length; li++) {
+      const d = list[li];
+      const m = d.mesh;
+      if (!isAttachedTo(m, v.bodyHolder)) continue; // peça já saltou do carro
+      const sc = m.matrixWorld.getMaxScaleOnAxis() || 1;
+      inv.copy(m.matrixWorld).invert();
+      hl.set(hitX, hitY, hitZ).applyMatrix4(inv);
+      dl.copy(dirW).transformDirection(inv);
+      const rL = radius / sc, sL = strength / sc, maxL = DENT_MAX_WORLD / sc;
+
+      let g = m.geometry;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      if (g.boundingSphere && g.boundingSphere.center.distanceTo(hl) > g.boundingSphere.radius + rL) continue;
+
+      if (!d.orig) {
+        // Os modelos .glb clonados partilham buffers entre carros: cada carro ganha a sua própria cópia!
+        g = g.clone();
+        m.geometry = g;
+        d.orig = Float32Array.from(g.attributes.position.array);
+      }
+      const pos = g.attributes.position;
+      const arr = pos.array;
+      const o = d.orig;
+      const rL2 = rL * rL;
+      const moved = new Uint8Array(pos.count);
+      let any = false;
+
+      for (let i = 0, vi = 0; i < arr.length; i += 3, vi++) {
+        const px = arr[i], py = arr[i + 1], pz = arr[i + 2];
+        const ddx = px - hl.x, ddy = py - hl.y, ddz = pz - hl.z;
+        const d2 = ddx * ddx + ddy * ddy + ddz * ddz;
+        if (d2 >= rL2) continue;
+        const f = 1 - Math.sqrt(d2) / rL;
+        // Vincos de chapa amarrotada: função da posição (vértices coincidentes movem-se igual → zero rachas)
+        const crumple = 0.70 + 0.30 * Math.sin(px * 17.3 / sc + pz * 5.1 / sc) * Math.cos(py * 13.7 / sc - pz * 9.2 / sc);
+        const disp = sL * f * f * crumple;
+        let nxp = px + dl.x * disp;
+        let nyp = py + dl.y * disp;
+        let nzp = pz + dl.z * disp;
+        // Limite de amolgadela acumulada por vértice (a chapa não atravessa o habitáculo)
+        const ox = nxp - o[i], oy = nyp - o[i + 1], oz = nzp - o[i + 2];
+        const ol = Math.sqrt(ox * ox + oy * oy + oz * oz);
+        if (ol > maxL) {
+          const k = maxL / ol;
+          nxp = o[i] + ox * k; nyp = o[i + 1] + oy * k; nzp = o[i + 2] + oz * k;
+        }
+        arr[i] = nxp; arr[i + 1] = nyp; arr[i + 2] = nzp;
+        moved[vi] = 1;
+        any = true;
+      }
+      if (!any) continue;
+      touched++;
+      pos.needsUpdate = true;
+
+      // Normais facetadas só nos triângulos amolgados (o resto da pintura mantém o sombreado original)
+      const nAttr = g.attributes.normal;
+      if (nAttr) {
+        const idx = g.index;
+        const triCount = idx ? idx.count / 3 : pos.count / 3;
+        for (let t = 0; t < triCount; t++) {
+          const a = idx ? idx.getX(t * 3) : t * 3;
+          const b = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+          const c = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+          if (!moved[a] && !moved[b] && !moved[c]) continue;
+          pa.fromBufferAttribute(pos, a); pb.fromBufferAttribute(pos, b); pc.fromBufferAttribute(pos, c);
+          e1.subVectors(pb, pa); e2.subVectors(pc, pa);
+          fnv.crossVectors(e1, e2);
+          if (fnv.lengthSq() < 1e-14) continue;
+          fnv.normalize();
+          nAttr.setXYZ(a, fnv.x, fnv.y, fnv.z);
+          nAttr.setXYZ(b, fnv.x, fnv.y, fnv.z);
+          nAttr.setXYZ(c, fnv.x, fnv.y, fnv.z);
+        }
+        nAttr.needsUpdate = true;
+      }
+      g.computeBoundingSphere();
+    }
+    v.dentCount = (v.dentCount || 0) + (touched > 0 ? 1 : 0);
+    return touched;
+  }
+
+  // Centro real de cada peça no referencial do carro (para saber que peças levaram com o embate)
+  function partLocalCenter(v, pt) {
+    if (pt._lc) return pt._lc;
+    const T = window.THREE;
+    if (!T || !pt.holder) return { x: 0, z: 0 };
+    v.bodyHolder.updateMatrixWorld(true);
+    const box = new T.Box3().setFromObject(pt.holder);
+    if (box.isEmpty()) {
+      pt._lc = { x: pt.holder.position.x, y: pt.holder.position.y, z: pt.holder.position.z };
+      return pt._lc;
+    }
+    const c = box.getCenter(new T.Vector3());
+    v.bodyHolder.worldToLocal(c);
+    pt._lc = { x: c.x, y: c.y, z: c.z };
+    return pt._lc;
+  }
+
+  function getPartsSummary(v) {
+    if (!v || !v.breakableParts) return "";
+    const short = {
+      hood: "Capô", trunk: "Mala", doorL: "Porta E", doorR: "Porta D", fenderL: "G-lamas E", fenderR: "G-lamas D",
+      frontBumper: "P-choq F", rearBumper: "P-choq T", grille: "Grelha"
+    };
+    const out = [];
+    Object.keys(short).forEach(k => {
+      const pt = v.breakableParts[k];
+      if (!pt) return;
+      if (pt.state === "detached") out.push(`${short[k]} ✕`);
+      else out.push(`${short[k]} ${Math.max(0, Math.round(pt.hp !== undefined ? pt.hp : 100))}%`);
+    });
+    return out.join(" · ");
+  }
+
   function applyProgressiveDamage(v, impactSpeed, hitWorldX, hitWorldZ, nx, nz, fx, onNotify) {
     if (impactSpeed < 2.6 || v.crashCooldown > 0) return 0;
     v.crashCooldown = 0.24;
+    // Chamadas antigas sem ponto de embate: assume a frente do carro
+    if (typeof hitWorldX !== "number" || !isFinite(hitWorldX) || typeof hitWorldZ !== "number" || !isFinite(hitWorldZ)) {
+      if (typeof hitWorldX === "object" && hitWorldX && hitWorldX.burstSparks && !fx) fx = hitWorldX;
+      const fwX = Math.sin(v.yaw), fwZ = Math.cos(v.yaw);
+      hitWorldX = v.pos.x + fwX * (v.halfL || 2.1);
+      hitWorldZ = v.pos.z + fwZ * (v.halfL || 2.1);
+      nx = -fwX; nz = -fwZ;
+      if (typeof onNotify !== "function") onNotify = null;
+    }
+    if (typeof nx !== "number" || !isFinite(nx) || typeof nz !== "number" || !isFinite(nz)) {
+      const ddx = v.pos.x - hitWorldX, ddz = v.pos.z - hitWorldZ;
+      const dl = Math.hypot(ddx, ddz) || 1;
+      nx = ddx / dl; nz = ddz / dl;
+    }
 
     // Dano progressivo suave e satisfatório (vários embates degradam o carro passo a passo até 0%)
     const dmg = clamp((impactSpeed - 2.2) * (impactSpeed - 2.2) * 0.52, 4, 34);
     const prevHealth = v.health;
     v.health = Math.max(0, v.health - dmg);
 
-    // Determinar zona local do embate (frente, trás, esquerda, direita)
-    const dx = hitWorldX - v.pos.x, dz = hitWorldZ - v.pos.z;
-    const cY = Math.cos(-v.yaw), sY = Math.sin(-v.yaw);
-    const lx = dx * cY - dz * sY;
-    const lz = dx * sY + dz * cY;
+    // Determinar zona local do embate (frente, trás, esquerda, direita) no referencial real do carro
+    const cY = Math.cos(v.yaw), sY = Math.sin(v.yaw);
+    // Projetar o contacto na superfície real da carroçaria (raio do centro na direção do obstáculo)
+    const ldx = (-nx) * cY - (-nz) * sY;
+    const ldz = (-nx) * sY + (-nz) * cY;
+    const hwB = v.halfW || 0.95, hlB = v.halfL || 2.1;
+    const tB = Math.min(Math.abs(ldx) > 1e-4 ? hwB / Math.abs(ldx) : 1e6, Math.abs(ldz) > 1e-4 ? hlB / Math.abs(ldz) : 1e6);
+    const lx = ldx * tB;
+    const lz = ldz * tB;
+    const surfX = v.pos.x + cY * lx + sY * lz;
+    const surfZ = v.pos.z - sY * lx + cY * lz;
+    const surfY = v.pos.y + (v.vBox && v.vSize ? (v.vBox.min.y + v.vSize.y * 0.36) : 0.55);
     let zone = "front";
     if (Math.abs(lz) >= Math.abs(lx)) zone = lz >= 0 ? "front" : "rear";
     else zone = lx >= 0 ? "left" : "right";
@@ -2008,8 +2197,8 @@ window.CarPhysicsFX = (() => {
     // Efeitos de colisão imediatos (faíscas + vidro partido + shake + som)
     const intensity = clamp(impactSpeed / 18, 0.25, 1.0);
     if (fx) {
-      fx.burstSparks(hitWorldX, v.pos.y + 0.55, hitWorldZ, nx, nz, Math.round(6 + intensity * 18));
-      if (impactSpeed > 7.5) fx.burstGlass(hitWorldX, v.pos.y + 0.72, hitWorldZ, nx, nz, Math.round(5 + intensity * 8));
+      fx.burstSparks(surfX, v.pos.y + 0.55, surfZ, nx, nz, Math.round(6 + intensity * 18));
+      if (impactSpeed > 7.5) fx.burstGlass(surfX, v.pos.y + 0.72, surfZ, nx, nz, Math.round(5 + intensity * 8));
       fx.addShake(intensity * 0.85);
     }
     if (window.AudioEngine?.playCrash) window.AudioEngine.playCrash(intensity);
@@ -2034,26 +2223,42 @@ window.CarPhysicsFX = (() => {
       if (v.tailLensMeshes?.[1]) v.tailLensMeshes[1].visible = false;
     }
 
-    // PEÇAS REAIS DO PRÓPRIO CARRO A EMPENAR E A SOLTAR-SE PROGRESSIVAMENTE!
-    // Prioridade máxima para as peças na zona exata onde ocorreu o embate!
+    // 1) AMOLGAR A CHAPA REAL no ponto de impacto (chassi + todas as peças ainda presas)
+    applyBodyDent(v, surfX, surfY, surfZ, nx, nz, impactSpeed);
+
+    // 2) CADA PEÇA TEM A SUA PRÓPRIA RESISTÊNCIA: perde vida consoante a distância ao embate,
+    //    empena/abre-se a meio e salta do carro quando chega a 0% (várias peças num embate forte!)
     let detachedLabel = null;
+    const detachedLabels = [];
     if (v.breakableParts) {
-      const allParts = Object.values(v.breakableParts).filter(pt => pt.state !== "detached");
-      allParts.sort((a, b) => {
-        const aHit = (a.zone === zone) ? 0 : (a.zone === "any" ? 1 : 2);
-        const bHit = (b.zone === zone) ? 0 : (b.zone === "any" ? 1 : 2);
-        if (aHit !== bHit) return aHit - bHit;
-        return b.detachAt - a.detachAt; // Peças exteriores leves (farol/espelho/para-choques) primeiro!
+      const maxDetach = impactSpeed > 15 ? 3 : (impactSpeed > 9 ? 2 : 1);
+      const reach = clamp(1.5 + impactSpeed * 0.07, 1.6, 2.8);
+      const candidates = [];
+      Object.values(v.breakableParts).forEach(pt => {
+        if (!pt || pt.state === "detached" || !pt.holder) return;
+        if (pt.hp === undefined) pt.hp = 100;
+        const c = partLocalCenter(v, pt);
+        const dist = Math.hypot(c.x - lx, c.z - lz);
+        let prox = clamp(1 - dist / reach, 0, 1);
+        if (pt.zone === zone) prox = Math.min(1.25, prox + 0.25);
+        else if (pt.zone === "any") prox = Math.max(prox, 0.12);
+        if (prox <= 0) return;
+        // Peças leves (óticas, espelhos, para-choques) cedem primeiro; portas/capô aguentam mais
+        const fragility = 1 + clamp((pt.detachAt - 26) / 42, 0, 1.4);
+        const partDmg = dmg * prox * fragility * 1.35;
+        pt.hp = Math.max(0, pt.hp - partDmg);
+        candidates.push(pt);
       });
+      // As que estão mais destruídas saltam primeiro
+      candidates.sort((a, b) => a.hp - b.hp);
 
-      for (let i = 0; i < allParts.length; i++) {
-        const pt = allParts[i];
-        const zoneMatch = (pt.zone === "any" || pt.zone === zone);
-        const effHealth = zoneMatch ? (v.health - 12) : (v.health + 8);
-
-        if (effHealth <= pt.detachAt && (impactSpeed > 4.0 || v.health <= pt.detachAt - 6)) {
+      let detachedNow = 0;
+      for (let i = 0; i < candidates.length; i++) {
+        const pt = candidates[i];
+        if (pt.hp <= 0 && detachedNow < maxDetach && impactSpeed > 3.2) {
           pt.holder.visible = true;
           if (fx) fx.spawnDetachedPart(pt, v.vx, v.vz, nx, nz, impactSpeed);
+          else pt.state = "detached";
           if (window.AudioEngine?.playPartBreak) window.AudioEngine.playPartBreak();
           // Se era um farol ou farolim real do carro, desliga também a lente/halo luminoso desse lado!
           if (pt.isHeadlight && pt.lightSide !== undefined) {
@@ -2065,23 +2270,30 @@ window.CarPhysicsFX = (() => {
             if (pt.lightSide === 0) v.tailBrokenL = true; else v.tailBrokenR = true;
             if (v.tailLensMeshes?.[pt.lightSide]) v.tailLensMeshes[pt.lightSide].visible = false;
           }
-          detachedLabel = pt.label;
-          break; // 1 peça real destacada por embate para progressão realista!
-        } else if (pt.state === "intact" && effHealth <= pt.looseAt) {
+          detachedLabels.push(pt.label);
+          detachedNow++;
+        } else if (pt.state === "intact" && pt.hp <= 55) {
+          // Peça empenada e meio solta: capô levanta, porta abre, mala salta do trinco, guarda-lamas descola
           pt.state = "loose";
           pt.holder.visible = true;
+          const bend = clamp((55 - pt.hp) / 55, 0.35, 1);
           if (pt.isHood) {
-            pt.holder.rotation.x = -0.19;
+            pt.holder.rotation.x = -0.19 * bend - 0.05;
           } else if (pt.isTrunk) {
-            pt.holder.rotation.x = 0.24;
+            pt.holder.rotation.x = 0.24 * bend + 0.04;
           } else if (pt.isDoor) {
-            pt.holder.rotation.y = pt.side * 0.28;
+            pt.holder.rotation.y = pt.side * (0.18 + 0.16 * bend);
+          } else if (pt.isFender) {
+            pt.holder.rotation.y = pt.side * 0.10 * bend;
+            pt.holder.rotation.z = -pt.side * 0.06 * bend;
+            pt.holder.position.x += pt.side * 0.04;
           } else {
             pt.holder.rotation.z = (Math.random() < 0.5 ? -1 : 1) * 0.12;
             pt.holder.position.y -= 0.04;
           }
         }
       }
+      if (detachedLabels.length) detachedLabel = detachedLabels.join(" + ");
     }
 
     // Amolgadela visual subtil / escurecimento progressivo em direção a sucata
@@ -2769,6 +2981,8 @@ window.CarPhysicsFX = (() => {
     resolveCarWorldCollisions,
     resolveCarVsCarCollisions,
     applyProgressiveDamage,
+    applyBodyDent,
+    getPartsSummary,
     checkCarVsPedestrians,
     stepKnockedPedestrian
   };
