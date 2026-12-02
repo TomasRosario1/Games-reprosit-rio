@@ -71,16 +71,48 @@ window.CarPhysicsFX = (() => {
   };
 
   // ============================================================================
-  // 1B. LOD LEVE DE RODAS AOS 10 KM/H (3D FIEL < 10 KM/H -> DISCO MOTION-BLUR >= 10 KM/H)
-  //     Partilha 1 única textura 256x256 e 2 geometrias unitárias por TODOS os carros:
-  //     corta centenas de triângulos por roda em andamento e elimina flicker de raios!
+  // 1B. LOD LEVE DE RODAS AOS 20 KM/H (3D FIEL < 20 KM/H -> DISCO MOTION-BLUR >= 20 KM/H)
+  //     A textura do disco giratório replica exatamente as cores, proporções e raios
+  //     da roda parada de cada carro (cacheada por paleta + 2 malhas unitárias partilhadas),
+  //     para que a troca aos 20 km/h seja praticamente impercetível — apenas com efeito de rotação!
   // ============================================================================
-  const WHEEL_BLUR_ON_MS = 10.0 / 3.6;  // >= 10.0 km/h -> troca para disco leve a rodar
-  const WHEEL_BLUR_OFF_MS = 8.8 / 3.6;  // <  8.8 km/h  -> volta à roda 3D completa (histerese sem piscar)
-  let _wheelBlurShared = null;
+  const WHEEL_BLUR_ON_MS = 20.0 / 3.6;  // >= 20.0 km/h -> troca para disco leve a rodar
+  const WHEEL_BLUR_OFF_MS = 18.0 / 3.6; // <  18.0 km/h -> volta à roda 3D completa (histerese sem piscar)
+  let _wheelBlurGeos = null;
+  const _wheelBlurMatCache = new Map();
 
-  function getWheelBlurResources(THREE) {
-    if (_wheelBlurShared) return _wheelBlurShared;
+  function hexToRgb(hex) {
+    const h = String(hex || "#181a1f").replace("#", "");
+    const n = parseInt(h.length === 3 ? h.replace(/(.)/g, "$1$1") : h, 16) || 0x181a1f;
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function rgbToHex(r, g, b) {
+    const c = (v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, "0");
+    return `#${c(r)}${c(g)}${c(b)}`;
+  }
+
+  function getWheelBlurResources(THREE, palette = {}) {
+    if (!_wheelBlurGeos) {
+      _wheelBlurGeos = {
+        discGeo: new THREE.CircleGeometry(1, 18),
+        treadGeo: new THREE.CylinderGeometry(1, 1, 1, 14, 1, true)
+      };
+    }
+
+    const tireHex  = palette.tireHex  || "#181a1f";
+    const rimHex   = palette.rimHex   || "#c8cdd6";
+    const spokeHex = palette.spokeHex || "#2a2d35";
+    const hubHex   = palette.hubHex   || "#2a2d35";
+    const rimR     = clamp(palette.rimR !== undefined ? palette.rimR : 0.62, 0.36, 0.70);
+    const spokeR   = clamp(palette.spokeR !== undefined ? palette.spokeR : 0.56, 0.32, 0.64);
+    const hubR     = clamp(palette.hubR !== undefined ? palette.hubR : 0.18, 0.06, 0.24);
+    const hasRim   = palette.hasRim !== undefined ? !!palette.hasRim : (rimHex.toLowerCase() !== tireHex.toLowerCase());
+
+    const key = `${tireHex}|${rimHex}|${spokeHex}|${hubHex}|${rimR.toFixed(2)}|${spokeR.toFixed(2)}|${hubR.toFixed(2)}|${hasRim ? 1 : 0}`;
+    if (_wheelBlurMatCache.has(key)) {
+      return { ..._wheelBlurGeos, ..._wheelBlurMatCache.get(key) };
+    }
 
     const size = 256;
     const cx = size * 0.5, cy = size * 0.5, R = size * 0.5;
@@ -89,144 +121,202 @@ window.CarPhysicsFX = (() => {
     cv.height = size;
     const ctx = cv.getContext("2d");
 
-    // 1. Pneu exterior em borracha escura com ligeiro gradiente de flanco
-    const tireGrad = ctx.createRadialGradient(cx, cy, R * 0.60, cx, cy, R);
-    tireGrad.addColorStop(0.00, "#111318");
-    tireGrad.addColorStop(0.32, "#1c1f27");
-    tireGrad.addColorStop(0.76, "#232730");
-    tireGrad.addColorStop(0.94, "#15181e");
-    tireGrad.addColorStop(1.00, "#0d0f13");
-    ctx.fillStyle = tireGrad;
+    const tRgb = hexToRgb(tireHex);
+    const rRgb = hexToRgb(rimHex);
+    const sRgb = hexToRgb(spokeHex);
+
+    // 1. Pneu exterior na EXATA cor da borracha da roda parada (com subtil arrasto circular de movimento)
+    ctx.fillStyle = tireHex;
     ctx.fillRect(0, 0, size, size);
 
-    // Linhas concêntricas subtis de movimento no flanco do pneu
-    for (let i = 0; i < 10; i++) {
-      const rr = R * (0.67 + i * 0.03);
-      const a0 = i * 0.85;
+    // Suave sombreamento de volume no flanco do pneu (mantém exatamente o mesmo tom global!)
+    const swGrad = ctx.createRadialGradient(cx, cy, R * rimR, cx, cy, R);
+    swGrad.addColorStop(0.00, "rgba(0,0,0,0.14)");
+    swGrad.addColorStop(0.45, "rgba(255,255,255,0.035)");
+    swGrad.addColorStop(0.88, "rgba(0,0,0,0.06)");
+    swGrad.addColorStop(1.00, "rgba(0,0,0,0.22)");
+    ctx.fillStyle = swGrad;
+    ctx.fillRect(0, 0, size, size);
+
+    for (let i = 0; i < 6; i++) {
+      const rr = R * (rimR + 0.06 + i * ((0.96 - rimR - 0.06) / 6));
+      const a0 = i * 1.05;
       ctx.beginPath();
-      ctx.arc(cx, cy, rr, a0, a0 + Math.PI * 1.15);
-      ctx.strokeStyle = (i % 2 === 0) ? "rgba(255,255,255,0.045)" : "rgba(0,0,0,0.22)";
-      ctx.lineWidth = 2.2;
+      ctx.arc(cx, cy, rr, a0, a0 + Math.PI * 1.1);
+      ctx.strokeStyle = (i % 2 === 0) ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.12)";
+      ctx.lineWidth = 2.0;
       ctx.stroke();
     }
 
-    // 2. Fundo interior metálico escuro da jante + ligeiro reflexo do disco de travão
-    const innerGrad = ctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, R * 0.62);
-    innerGrad.addColorStop(0.00, "#262b35");
-    innerGrad.addColorStop(0.45, "#3a404d");
-    innerGrad.addColorStop(0.78, "#1f232c");
-    innerGrad.addColorStop(1.00, "#15181f");
-    ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.62, 0, Math.PI * 2);
-    ctx.fillStyle = innerGrad;
-    ctx.fill();
+    // 2. Disco da jante na EXATA cor e proporção (rimR) da roda parada!
+    if (hasRim) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * rimR, 0, Math.PI * 2);
+      ctx.fillStyle = rimHex;
+      ctx.fill();
 
-    // 3. Arrasto radial dos raios da jante (motion blur contínuo com leve variação luminosa para se notar a rotação!)
+      // Subtil contorno interior do aro da jante
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * (rimR - 0.015), 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${Math.max(0, rRgb.r - 28)},${Math.max(0, rRgb.g - 28)},${Math.max(0, rRgb.b - 28)},0.35)`;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    }
+
+    // 3. Efeito fiel de rotação: 6 raios da EXATA cor (spokeHex) esbatidos em leque de motion-blur!
     ctx.save();
     ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.60, 0, Math.PI * 2);
+    ctx.arc(cx, cy, R * Math.max(rimR, spokeR + 0.02), 0, Math.PI * 2);
     ctx.clip();
 
-    const spokeClusters = 6;
-    for (let s = 0; s < spokeClusters; s++) {
-      const baseA = (s * Math.PI * 2) / spokeClusters;
-      const brightBoost = (s % 3 === 0) ? 1.28 : 0.92;
+    const spokeCount = 6;
+    const barW = Math.max(4.5, R * 0.065);
+    for (let s = 0; s < spokeCount; s++) {
+      const baseA = (s * Math.PI * 2) / spokeCount;
+      // Leve variação entre raios opostos para o olho sentir claramente o disco a girar sem piscar
+      const mod = (s % 2 === 0) ? 1.08 : 0.88;
       for (let step = -7; step <= 7; step++) {
-        const falloff = 1 - Math.abs(step) / 8.0;
-        const alpha = 0.055 * falloff * falloff * brightBoost;
-        const aMid = baseA + step * 0.058;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, R * 0.60, aMid - 0.09, aMid + 0.09);
-        ctx.closePath();
-        ctx.fillStyle = `rgba(224, 231, 242, ${alpha.toFixed(3)})`;
-        ctx.fill();
+        const u = Math.abs(step) / 7.5;
+        const alpha = (0.045 + 0.145 * Math.pow(1 - u, 2.1)) * mod;
+        const ang = baseA + step * 0.046;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(ang);
+        ctx.fillStyle = `rgba(${sRgb.r},${sRgb.g},${sRgb.b},${alpha.toFixed(3)})`;
+        ctx.fillRect(0, -barW * 0.5, R * spokeR, barW);
+        ctx.restore();
       }
     }
 
-    // Anéis concêntricos de arrasto metálico (efeito clássico de disco de roda a alta rotação)
-    for (let k = 0; k < 22; k++) {
-      const rr = R * (0.19 + (k / 22) * 0.40);
-      const startA = k * 0.72;
+    // Anéis concêntricos suaves da própria cor dos raios (simula arrasto circular contínuo!)
+    for (let k = 0; k < 10; k++) {
+      const rr = R * (hubR + 0.04 + (k / 10) * Math.max(0.14, spokeR - hubR - 0.05));
+      const a0 = k * 0.92;
       ctx.beginPath();
-      ctx.arc(cx, cy, rr, startA, startA + Math.PI * 1.45);
-      ctx.strokeStyle = (k % 3 === 0) ? "rgba(236, 241, 248, 0.24)" : "rgba(182, 192, 206, 0.14)";
-      ctx.lineWidth = (k % 4 === 0) ? 2.6 : 1.5;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, rr, startA + Math.PI * 1.45, startA + Math.PI * 2.0);
-      ctx.strokeStyle = "rgba(18, 22, 28, 0.28)";
-      ctx.lineWidth = 1.6;
+      ctx.arc(cx, cy, rr, a0, a0 + Math.PI * 1.35);
+      ctx.strokeStyle = `rgba(${sRgb.r},${sRgb.g},${sRgb.b},${(k % 2 === 0 ? 0.16 : 0.09)})`;
+      ctx.lineWidth = 2.2;
       ctx.stroke();
     }
     ctx.restore();
 
-    // 4. Aro metálico exterior brilhante da jante (com ligeiro brilho direcional para rodar bem)
+    // 4. Cubo central na EXATA cor e tamanho da roda parada
     ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.615, 0, Math.PI * 2);
-    ctx.strokeStyle = "#cfd6e2";
-    ctx.lineWidth = R * 0.068;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.635, -0.4, 1.3);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
-    ctx.lineWidth = R * 0.028;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.575, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(30, 34, 42, 0.65)";
-    ctx.lineWidth = 2.0;
-    ctx.stroke();
-
-    // 5. Cubo central e anel esbatido das porcas
-    ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.18, 0, Math.PI * 2);
-    ctx.fillStyle = "#323742";
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.135, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(216, 224, 236, 0.52)";
-    ctx.lineWidth = R * 0.035;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.085, 0, Math.PI * 2);
-    ctx.fillStyle = "#171a22";
+    ctx.arc(cx, cy, R * hubR, 0, Math.PI * 2);
+    ctx.fillStyle = hubHex;
     ctx.fill();
 
     const blurTex = new THREE.CanvasTexture(cv);
     blurTex.anisotropy = 2;
     blurTex.needsUpdate = true;
 
-    _wheelBlurShared = {
-      discGeo: new THREE.CircleGeometry(1, 18),
-      treadGeo: new THREE.CylinderGeometry(1, 1, 1, 14, 1, true),
+    const mats = {
       discMat: new THREE.MeshStandardMaterial({
         map: blurTex,
-        roughness: 0.42,
-        metalness: 0.48
+        roughness: hasRim ? 0.52 : 0.78,
+        metalness: hasRim ? 0.34 : 0.12
       }),
       treadMat: new THREE.MeshStandardMaterial({
-        color: 0x16181e,
-        roughness: 0.88,
-        metalness: 0.06
+        color: new THREE.Color(tRgb.r / 255, tRgb.g / 255, tRgb.b / 255),
+        roughness: 0.86,
+        metalness: 0.08
       })
     };
-    return _wheelBlurShared;
+    _wheelBlurMatCache.set(key, mats);
+    return { ..._wheelBlurGeos, ...mats };
   }
 
-  function makeBlurWheelLOD(THREE, radius, width) {
-    const res = getWheelBlurResources(THREE);
+  // Lê as cores reais de pneu e jante diretamente dos sub-meshes extraídos de qualquer modelo .GLB/.GLTF
+  function sampleModelWheelPalette(bk, center, rad) {
+    const samples = [];
+    const probeCanvas = document.createElement("canvas");
+    probeCanvas.width = 64;
+    probeCanvas.height = 64;
+    const probeCtx = probeCanvas.getContext("2d");
+
+    bk.subMeshes.forEach((sub, srcMat) => {
+      let avgR = 26, avgG = 28, avgB = 34;
+      if (srcMat && srcMat.color) {
+        avgR = srcMat.color.r * 255;
+        avgG = srcMat.color.g * 255;
+        avgB = srcMat.color.b * 255;
+      }
+      // Se tiver textura UV (ex.: Monza), lê as cores reais do pneu (r > 0.70) e da jante (r < 0.56)!
+      if (srcMat && srcMat.map && srcMat.map.image && sub.uv && sub.uv.length >= 6 && probeCtx) {
+        try {
+          const img = srcMat.map.image;
+          if (img.width > 0 && img.height > 0) {
+            probeCtx.clearRect(0, 0, 64, 64);
+            probeCtx.drawImage(img, 0, 0, 64, 64);
+            const px = probeCtx.getImageData(0, 0, 64, 64).data;
+            let oR = 0, oG = 0, oB = 0, oN = 0;
+            let iR = 0, iG = 0, iB = 0, iN = 0;
+            const vCount = sub.pos.length / 3;
+            const step = Math.max(1, Math.floor(vCount / 180));
+            for (let i = 0; i < vCount; i += step) {
+              const dy = sub.pos[i * 3 + 1];
+              const dz = sub.pos[i * 3 + 2];
+              const rn = Math.hypot(dy, dz) / Math.max(0.15, rad);
+              const u = ((sub.uv[i * 2] % 1) + 1) % 1;
+              const v = ((sub.uv[i * 2 + 1] % 1) + 1) % 1;
+              const ix = clamp(Math.floor(u * 63), 0, 63);
+              const iy = clamp(Math.floor((1 - v) * 63), 0, 63);
+              const off = (iy * 64 + ix) * 4;
+              if (px[off + 3] < 20) continue;
+              const cr = px[off] * (avgR / 255);
+              const cg = px[off + 1] * (avgG / 255);
+              const cb = px[off + 2] * (avgB / 255);
+              if (rn >= 0.68) { oR += cr; oG += cg; oB += cb; oN++; }
+              else if (rn <= 0.56) { iR += cr; iG += cg; iB += cb; iN++; }
+            }
+            if (oN >= 4) samples.push({ r: oR / oN, g: oG / oN, b: oB / oN, maxR: 1.0, isOuter: true });
+            if (iN >= 4) samples.push({ r: iR / iN, g: iG / iN, b: iB / iN, maxR: 0.58, isOuter: false });
+            return;
+          }
+        } catch (_) {}
+      }
+      // Caso sem textura UV: usa a cor do material e o raio máximo dos seus vértices
+      let maxR = 0;
+      for (let i = 0; i < sub.pos.length; i += 3) {
+        const rn = Math.hypot(sub.pos[i + 1], sub.pos[i + 2]) / Math.max(0.15, rad);
+        if (rn > maxR) maxR = rn;
+      }
+      samples.push({ r: avgR, g: avgG, b: avgB, maxR, isOuter: maxR > 0.78 });
+    });
+
+    if (!samples.length) {
+      return { tireHex: "#181a1f", rimHex: "#181a1f", spokeHex: "#d0d6e0", hubHex: "#d0d6e0", rimR: 0.58, spokeR: 0.42, hubR: 0.08, hasRim: false };
+    }
+
+    const lum = (s) => 0.299 * s.r + 0.587 * s.g + 0.114 * s.b;
+    samples.sort((a, b) => lum(a) - lum(b));
+    const dark = samples[0];
+    const light = samples[samples.length - 1];
+    const tireHex = rgbToHex(dark.r, dark.g, dark.b);
+    const hasDistinctRim = (lum(light) - lum(dark)) > 26;
+    const rimHex = hasDistinctRim ? rgbToHex(light.r, light.g, light.b) : tireHex;
+    const rimR = hasDistinctRim ? clamp(light.maxR > 0.35 && light.maxR < 0.76 ? light.maxR : 0.60, 0.48, 0.66) : 0.56;
+
+    return {
+      tireHex,
+      rimHex,
+      spokeHex: "#d0d6e0", // Mesma cor exata dos 6 raios metálicos (`lugMat`) colocados na roda parada!
+      hubHex: hasDistinctRim ? rgbToHex(light.r * 0.72, light.g * 0.72, light.b * 0.72) : "#d0d6e0",
+      rimR,
+      spokeR: 0.42,
+      hubR: hasDistinctRim ? 0.12 : 0.07,
+      hasRim: hasDistinctRim
+    };
+  }
+
+  function makeBlurWheelLOD(THREE, radius, width, palette = null) {
+    const res = getWheelBlurResources(THREE, palette || {});
     const blurGroup = new THREE.Group();
     blurGroup.name = "wheel_blur_disc_lod";
     blurGroup.visible = false;
 
     const r = clamp(radius || 0.33, 0.20, 0.48);
-    const w = clamp(width || 0.22, 0.15, 0.36);
+    const w = clamp(width || 0.22, 0.14, 0.40);
 
     // Banda leve do piso do pneu (cilindro aberto de 14 segmentos, sem tampas nem sombra extra)
     const tread = new THREE.Mesh(res.treadGeo, res.treadMat);
@@ -235,7 +325,7 @@ window.CarPhysicsFX = (() => {
     tread.castShadow = false;
     blurGroup.add(tread);
 
-    // Dois discos circulares leves com textura de motion-blur radial (face exterior e interior)
+    // Dois discos circulares leves com a aparência idêntica à roda parada + efeito suave de rotação
     const halfW = w * 0.5 + 0.002;
     const discL = new THREE.Mesh(res.discGeo, res.discMat);
     discL.position.x = halfW;
@@ -254,7 +344,7 @@ window.CarPhysicsFX = (() => {
     return blurGroup;
   }
 
-  // Atualiza rotação e troca automática (<10 km/h roda 3D fiel <-> >=10 km/h disco motion-blur leve)
+  // Atualiza rotação e troca automática (<20 km/h roda 3D fiel <-> >=20 km/h disco motion-blur idêntico a rodar)
   function updateWheelSpinVisual(v, w, wheelLinearMs, locked, dt) {
     const rig = v.wheelRigs && v.wheelRigs[w];
     if (!rig) return;
@@ -268,17 +358,22 @@ window.CarPhysicsFX = (() => {
       rig.usingBlur = useBlur;
       rig.spinGroup.visible = !useBlur;
       rig.blurGroup.visible = useBlur;
+      if (useBlur) {
+        // Inicia o disco de blur alinhado exatamente ao ângulo atual da roda 3D (transição suave!)
+        rig.blurSpin = v.wheelSpin[w] || 0;
+        rig.blurGroup.rotation.x = rig.blurSpin;
+      }
     }
 
     if (useBlur) {
       // Velocidade ótica suave no disco de blur (sem efeito estroboscópico / "roda a andar para trás" a 60 FPS!)
       const dir = (wheelLinearMs || 0) >= 0 ? 1 : -1;
-      const optSpin = dir * clamp((absSpd / wr) * 0.55, 7.0, 19.0);
+      const optSpin = dir * clamp((absSpd / wr) * 0.52, 8.5, 19.0);
       rig.blurSpin = ((rig.blurSpin || 0) + optSpin * dt) % (Math.PI * 2);
       rig.blurGroup.rotation.x = rig.blurSpin;
       v.wheelSpin[w] = ((v.wheelSpin[w] || 0) + optSpin * dt) % (Math.PI * 2);
     } else if (!locked && absSpd > 0.0005) {
-      // Abaixo de 10 km/h: rotação 3D 100% fiel ao deslocamento linear do pneu
+      // Abaixo de 20 km/h: rotação 3D 100% fiel ao deslocamento linear do pneu
       v.wheelSpin[w] = ((v.wheelSpin[w] || 0) + (wheelLinearMs / wr) * dt) % (Math.PI * 2);
       rig.spinGroup.rotation.x = v.wheelSpin[w];
     }
@@ -312,8 +407,17 @@ window.CarPhysicsFX = (() => {
     hub.rotation.z = Math.PI / 2;
     spinGroup.add(hub);
 
-    // Disco leve de motion-blur (>= 10 km/h) irmão do spinGroup sob o mesmo steerGroup
-    const blurGroup = makeBlurWheelLOD(THREE, radius, width);
+    // Disco leve de motion-blur (>= 20 km/h) com a EXATA mesma aparência (pneu #181a1f + jante #c8cdd6 + 6 raios #2a2d35)!
+    const blurGroup = makeBlurWheelLOD(THREE, radius, width, {
+      tireHex: "#181a1f",
+      rimHex: "#c8cdd6",
+      spokeHex: "#2a2d35",
+      hubHex: "#2a2d35",
+      rimR: 0.62,
+      spokeR: 0.56,
+      hubR: 0.18,
+      hasRim: true
+    });
     steerGroup.add(blurGroup);
 
     return { steerGroup, spinGroup, blurGroup, blurSpin: 0, usingBlur: false, baseY: radius };
@@ -975,8 +1079,9 @@ window.CarPhysicsFX = (() => {
           spinGroup.add(spoke);
         }
 
-        // Disco leve de motion-blur (>= 10 km/h) partilhado -> substitui toda a malha 3D pesada em andamento!
-        const blurGroup = makeBlurWheelLOD(THREE, rad, halfThick * 2);
+        // Disco leve de motion-blur (>= 20 km/h) gerado com a EXATA paleta (pneu + jante + raios) desta roda!
+        const wheelPalette = sampleModelWheelPalette(bk, center, rad);
+        const blurGroup = makeBlurWheelLOD(THREE, rad, halfThick * 2, wheelPalette);
         steerGroup.add(blurGroup);
 
         v.bodyHolder.add(steerGroup);

@@ -33,9 +33,9 @@ namespace AlbumExperimental.Vehicles
         [SerializeField] private Transform[] wheelSteerPivots = new Transform[4];
         [SerializeField] private Transform[] wheelSpinMeshes = new Transform[4];
 
-        [Header("LOD Leve das Rodas (>= 10 km/h -> Disco Motion-Blur)")]
-        [SerializeField] private float blurSwitchOnKmh = 10f;
-        [SerializeField] private float blurSwitchOffKmh = 8.8f;
+        [Header("LOD Leve das Rodas (>= 20 km/h -> Disco Motion-Blur Identico)")]
+        [SerializeField] private float blurSwitchOnKmh = 20f;
+        [SerializeField] private float blurSwitchOffKmh = 18f;
 
         [Header("Estado de Controlo")]
         [SerializeField] private bool playerDriven = true;
@@ -285,37 +285,28 @@ namespace AlbumExperimental.Vehicles
                     float ang = Mathf.Atan2(dy, dx);
 
                     Color col;
-                    if (r >= 0.64f)
+                    if (r >= 0.62f)
                     {
-                        // Flanco do pneu escuro com ligeiras estrias concêntricas de movimento
-                        float t = Mathf.InverseLerp(0.64f, 1.0f, r);
-                        float shade = Mathf.Lerp(0.09f, 0.13f, Mathf.Sin(t * Mathf.PI)) + 0.015f * Mathf.Sin(r * 65f + ang * 2f);
-                        col = new Color(shade * 0.92f, shade * 0.96f, shade * 1.06f, 1f);
+                        // Flanco do pneu na mesma borracha escura #181a1f da roda parada
+                        float t = Mathf.InverseLerp(0.62f, 1.0f, r);
+                        float shade = Mathf.Lerp(0.095f, 0.115f, Mathf.Sin(t * Mathf.PI)) + 0.008f * Mathf.Sin(r * 52f + ang * 2f);
+                        col = new Color(shade * 0.94f, shade * 0.98f, shade * 1.08f, 1f);
                     }
-                    else if (r >= 0.575f)
+                    else if (r >= 0.18f)
                     {
-                        // Aro metálico exterior da jante com brilho direcional para rodar bem
-                        float shimmer = 0.78f + 0.16f * Mathf.Cos(ang - 0.5f);
-                        col = new Color(shimmer * 0.92f, shimmer * 0.95f, shimmer, 1f);
-                    }
-                    else if (r >= 0.175f)
-                    {
-                        // Raios esbatidos em motion-blur radial contínuo + anéis metálicos concêntricos
-                        float spokeBlur = Mathf.Pow(Mathf.Abs(Mathf.Cos(ang * 3f)), 1.8f);
-                        float asym = 0.85f + 0.15f * Mathf.Cos(ang * 2f);
-                        float rings = 0.5f + 0.5f * Mathf.Sin(r * 105f + ang);
-                        float v = (0.16f + 0.42f * spokeBlur + 0.14f * rings) * asym;
-                        col = new Color(v * 0.90f, v * 0.94f, v * 1.02f, 1f);
-                    }
-                    else if (r >= 0.105f)
-                    {
-                        // Anel esbatido das porcas do cubo
-                        col = new Color(0.68f, 0.72f, 0.78f, 1f);
+                        // Jante na mesma cor prateada (#c8cdd6) com 6 raios escuros (#2a2d35) suavemente esbatidos em rotacao
+                        float spokeDark = Mathf.Pow(Mathf.Abs(Mathf.Cos(ang * 3f)), 2.2f);
+                        float asym = 0.92f + 0.08f * Mathf.Cos(ang * 2f);
+                        float streak = 0.5f + 0.5f * Mathf.Sin(r * 72f + ang);
+                        float blend = Mathf.Clamp01(0.18f + 0.44f * spokeDark * asym + 0.08f * streak);
+                        Color rimC = new Color(0.784f, 0.804f, 0.839f, 1f);
+                        Color spkC = new Color(0.165f, 0.176f, 0.208f, 1f);
+                        col = Color.Lerp(rimC, spkC, blend);
                     }
                     else
                     {
-                        // Centro do cubo escuro
-                        col = new Color(0.11f, 0.12f, 0.15f, 1f);
+                        // Cubo central na mesma cor escura (#2a2d35) da roda parada
+                        col = new Color(0.165f, 0.176f, 0.208f, 1f);
                     }
                     pixels[y * size + x] = col;
                 }
