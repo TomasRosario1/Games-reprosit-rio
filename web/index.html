@@ -598,11 +598,239 @@
     .exit-btn.confirm { border-color: var(--menu-accent); background: var(--menu-accent); color: #000000; }
     .exit-btn.confirm:hover { filter: brightness(1.1); }
 
+    /* PAINEL INSTANTÂNEO DE OPÇÕES / DEFINIÇÕES GERAIS (SEM CARREGAR O JOGO 3D) */
+    #options-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 5, 9, 0.86);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 28;
+      padding: 16px;
+    }
+
+    #options-overlay.show { display: flex; }
+
+    .opt-box {
+      width: min(94%, 660px);
+      max-height: 88%;
+      background: #07080d;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 22px 64px rgba(0, 0, 0, 0.92);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      color: #f3f4f8;
+    }
+
+    .opt-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .opt-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--menu-accent);
+    }
+
+    .opt-sub {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.56);
+      margin-top: 2px;
+    }
+
+    .opt-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 9px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.45);
+      flex-wrap: wrap;
+    }
+
+    .opt-tab {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.78);
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+
+    .opt-tab:hover { border-color: var(--menu-accent); color: #ffffff; }
+    .opt-tab.active {
+      background: var(--menu-accent);
+      border-color: var(--menu-accent);
+      color: #000000;
+      font-weight: 700;
+    }
+
+    .opt-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+    }
+
+    .opt-pane { display: none; }
+    .opt-pane.active { display: block; }
+
+    .opt-card {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .opt-card h3 {
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--menu-accent);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .opt-presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .opt-field {
+      margin-bottom: 10px;
+    }
+
+    .opt-field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.84);
+      margin-bottom: 4px;
+    }
+
+    .opt-field label span:last-child {
+      color: var(--menu-accent);
+      font-weight: 700;
+    }
+
+    .opt-field input[type="range"] {
+      width: 100%;
+      accent-color: var(--menu-accent);
+      cursor: pointer;
+    }
+
+    .opt-checks {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px 14px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .opt-checks label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+
+    .opt-checks input[type="checkbox"] {
+      accent-color: var(--menu-accent);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .opt-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 6px;
+      margin-bottom: 12px;
+      max-height: 170px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .opt-filter-chip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e5e7eb;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-size: 11px;
+      padding: 6px 8px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .opt-filter-chip:hover { border-color: var(--menu-accent); color: #ffffff; }
+    .opt-filter-chip.active {
+      background: rgba(242, 183, 5, 0.18);
+      border-color: var(--menu-accent);
+      color: var(--menu-accent);
+      font-weight: 700;
+    }
+
+    .opt-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px 14px;
+    }
+
+    .opt-controls-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px 16px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: rgba(255, 255, 255, 0.84);
+    }
+
+    .opt-controls-list strong {
+      color: var(--menu-accent);
+      font-weight: 700;
+    }
+
+    .opt-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.65);
+      flex-wrap: wrap;
+    }
+
+    #opt-status {
+      font-size: 11px;
+      color: #86efac;
+    }
+
+    .opt-footer-actions {
+      display: flex;
+      gap: 8px;
+    }
+
     @media (max-width: 700px) {
       .bottom-bar { padding: 0 12px; }
       .bottom-nav { gap: 12px; }
       .nav-item { font-size: 13px; }
       .bottom-badge { display: none; }
+      .opt-presets, .opt-checks, .opt-grid-2, .opt-controls-list { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -648,7 +876,7 @@
       <footer class="bottom-bar">
         <nav class="bottom-nav" aria-label="Navegação Principal">
           <a class="nav-item active" href="./versao-a/index.html?autostart=1" data-nav="0">Jogar</a>
-          <a class="nav-item" href="./versao-a/index.html?autostart=1&tab=graficos" data-nav="1">Opções</a>
+          <a class="nav-item" href="#opcoes" id="nav-options" data-nav="1">Opções</a>
           <a class="nav-item" href="./versao-a/index.html?autostart=1&tab=musicas" data-nav="2">Músicas</a>
           <a class="nav-item" href="#editar-menu" id="nav-edit-menu" data-nav="3">Editar Menu</a>
           <a class="nav-item" href="#voltar" id="nav-back" data-nav="4">Voltar</a>
@@ -779,6 +1007,119 @@
       </div>
     </aside>
 
+    <!-- PAINEL INSTANTÂNEO DE OPÇÕES / DEFINIÇÕES GERAIS (SEM CARREGAR O MOTOR 3D) -->
+    <div id="options-overlay" role="dialog" aria-modal="true" aria-label="Opções — Definições Gerais">
+      <div class="opt-box">
+        <div class="opt-header">
+          <div>
+            <div class="opt-title">Opções · Definições Gerais</div>
+            <div class="opt-sub">Guardadas automaticamente — aplicadas assim que clicares em Jogar</div>
+          </div>
+          <button class="me-close" id="opt-close-x" title="Fechar Opções [ESC]">✕</button>
+        </div>
+
+        <div class="opt-tabs">
+          <button class="opt-tab active" data-opt-tab="graficos">Gráficos &amp; Áudio</button>
+          <button class="opt-tab" data-opt-tab="filtros">Filtros (22)</button>
+          <button class="opt-tab" data-opt-tab="controlos">Controlos</button>
+        </div>
+
+        <div class="opt-body">
+          <!-- ABA GRÁFICOS & ÁUDIO -->
+          <div class="opt-pane active" id="opt-pane-graficos">
+            <div class="opt-card">
+              <h3>Qualidade Gráfica &amp; Desempenho</h3>
+              <div class="opt-presets">
+                <button class="me-btn" data-opt-preset="low">Baixo (Portátil)</button>
+                <button class="me-btn primary" data-opt-preset="med">Médio (Clássico)</button>
+                <button class="me-btn" data-opt-preset="high">Alto (RX 7600 XT)</button>
+              </div>
+              <div class="opt-field">
+                <label><span>Escala de Resolução</span><span id="opt-res-val">100%</span></label>
+                <input id="opt-res" type="range" min="0.5" max="1.5" step="0.1" value="1.0">
+              </div>
+              <div class="opt-field">
+                <label><span>Distância LOD / Neblina (Fog)</span><span id="opt-lod-val">185m</span></label>
+                <input id="opt-lod" type="range" min="80" max="320" step="10" value="185">
+              </div>
+              <div class="opt-field">
+                <label><span>Raio Personalidade NPCs</span><span id="opt-npc-radius-val">50m</span></label>
+                <input id="opt-npc-radius" type="range" min="20" max="100" step="5" value="50">
+              </div>
+              <div class="opt-field">
+                <label><span>Volume Geral</span><span id="opt-vol-val">72%</span></label>
+                <input id="opt-vol" type="range" min="0" max="1" step="0.05" value="0.72">
+              </div>
+              <div class="opt-checks">
+                <label><input id="opt-subs" type="checkbox" checked> Legendas Ativas</label>
+                <label><input id="opt-shadows" type="checkbox" checked> Sombras Dinâmicas</label>
+                <label><input id="opt-fps" type="checkbox"> Mostrar FPS</label>
+                <label><input id="opt-barriers" type="checkbox" checked> Ver Barreiras Invisíveis (Vermelho)</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- ABA 22 FILTROS VISUAIS -->
+          <div class="opt-pane" id="opt-pane-filtros">
+            <div class="opt-card">
+              <h3>22 Filtros Visuais (Clássico · Retro · Lisboa · Banda · Cinema)</h3>
+              <div id="opt-filter-grid" class="opt-filter-grid"></div>
+              <div class="opt-field">
+                <label><span>Intensidade do Filtro</span><span id="opt-flt-int-val">100%</span></label>
+                <input id="opt-flt-int" type="range" min="0" max="1" step="0.05" value="1">
+              </div>
+              <div class="opt-grid-2">
+                <div class="opt-field">
+                  <label><span>Contraste</span><span id="opt-flt-con-val">1.14</span></label>
+                  <input id="opt-flt-con" type="range" min="0.7" max="1.6" step="0.02" value="1.14">
+                </div>
+                <div class="opt-field">
+                  <label><span>Saturação</span><span id="opt-flt-sat-val">1.18</span></label>
+                  <input id="opt-flt-sat" type="range" min="0" max="1.8" step="0.02" value="1.18">
+                </div>
+                <div class="opt-field">
+                  <label><span>Brilho</span><span id="opt-flt-bri-val">1.02</span></label>
+                  <input id="opt-flt-bri" type="range" min="0.7" max="1.35" step="0.02" value="1.02">
+                </div>
+                <div class="opt-field">
+                  <label><span>Scanlines CRT</span><span id="opt-flt-scn-val">14%</span></label>
+                  <input id="opt-flt-scn" type="range" min="0" max="0.6" step="0.02" value="0.14">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ABA CONTROLOS -->
+          <div class="opt-pane" id="opt-pane-controlos">
+            <div class="opt-card">
+              <h3>Controlos do Jogo</h3>
+              <div class="opt-controls-list">
+                <p><strong>W A S D</strong> — Correr (Jog) / Conduzir</p>
+                <p><strong>Alt</strong> — Andar Calmo (Ginga Urbana)</p>
+                <p><strong>Shift / Shift ×2</strong> — Sprint / Corrida Rápida</p>
+                <p><strong>C</strong> — Agachar / Furtivo</p>
+                <p><strong>Espaço</strong> — Saltar / Travão de Mão (Drift)</p>
+                <p><strong>Rato (Clique)</strong> — Combo 4 Socos (Modo Luta)</p>
+                <p><strong>E</strong> — Interagir / Falar / Elevador / Piano / Palco</p>
+                <p><strong>F</strong> — Entrar / Roubar / Sair de Veículo</p>
+                <p><strong>H</strong> — Buzina no Veículo · <strong>M</strong> — Músicas</p>
+                <p><strong>F10</strong> — Mini-Blender + IA · <strong>D F G J K</strong> — 5 Pistas</p>
+                <p><strong>ESC</strong> — Pausa / Briefing / Definições</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="opt-footer">
+          <span id="opt-status">Definições sincronizadas com o jogo.</span>
+          <div class="opt-footer-actions">
+            <button class="me-btn danger" id="opt-reset-btn">Repor Padrões</button>
+            <button class="me-btn primary" id="opt-close-btn">Voltar ao Menu [ESC]</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div id="exit-overlay" role="dialog" aria-modal="true" aria-label="Sair do jogo">
       <div class="exit-box" id="exit-box">
         <div class="exit-title" id="exit-title">Sair do jogo?</div>
@@ -791,9 +1132,23 @@
     </div>
   </main>
 
+  <script>window.GAME_VERSION = "a";</script>
+  <script src="./shared/filters_20.js?v=20"></script>
   <script>
     (() => {
       const STORAGE_KEY = "album_menu_theme_v1";
+      const SETTINGS_KEY = "album_exp_settings_v1";
+      const DEFAULT_SETTINGS = {
+        preset: "med",
+        res: 1.0,
+        lod: 185,
+        npcRadius: 50,
+        vol: 0.72,
+        subs: true,
+        shadows: true,
+        showFps: false,
+        showBarriers: true
+      };
       const DEFAULT_BG = "./assets/textures/menu_hero_lisboa.jpg?v=6";
       const DEFAULTS = {
         fontFamily: '"AlbumWordmark", "Impact", sans-serif',
@@ -846,17 +1201,197 @@
       const editorPanel = document.getElementById("menu-editor-panel");
       const toastEl = document.getElementById("me-toast");
       const exitOverlay = document.getElementById("exit-overlay");
+      const optionsOverlay = document.getElementById("options-overlay");
+      const optStatusEl = document.getElementById("opt-status");
       const exitTitle = document.getElementById("exit-title");
       const exitSub = document.getElementById("exit-sub");
       const exitActions = document.getElementById("exit-actions");
       const navItems = Array.from(document.querySelectorAll(".nav-item"));
       const params = new URLSearchParams(window.location.search);
-      const skipIntro = params.get("menu") === "1" || theme.introSeconds <= 0;
+      const skipIntro = params.get("menu") === "1" || params.get("opcoes") === "1" || theme.introSeconds <= 0;
 
       let activeIdx = 0;
       let transitioned = false;
       let editorOpen = false;
+      let optionsOpen = false;
       let autoTimer = null;
+
+      // ---------- GESTÃO DE OPÇÕES / DEFINIÇÕES GERAIS (SEM CARREGAR O JOGO 3D) ----------
+      let gameSettings = { ...DEFAULT_SETTINGS };
+      try {
+        const rawSet = localStorage.getItem(SETTINGS_KEY);
+        if (rawSet) gameSettings = { ...DEFAULT_SETTINGS, ...JSON.parse(rawSet) };
+        const legacyFps = localStorage.getItem("album_exp_show_fps");
+        if (legacyFps !== null && (!rawSet || JSON.parse(rawSet).showFps === undefined)) {
+          gameSettings.showFps = legacyFps === "1";
+        }
+      } catch (_) {}
+
+      function setOptStatus(msg) {
+        if (!optStatusEl) return;
+        optStatusEl.textContent = msg;
+      }
+
+      function saveGameSettings(statusMsg = "Definições guardadas — aplicadas ao entrar no jogo.") {
+        try {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(gameSettings));
+          localStorage.setItem("album_exp_show_fps", gameSettings.showFps ? "1" : "0");
+        } catch (_) {}
+        setOptStatus(statusMsg);
+      }
+
+      function syncOptionsUI() {
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+        const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+        const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+
+        setVal("opt-res", gameSettings.res);
+        setVal("opt-lod", gameSettings.lod);
+        setVal("opt-npc-radius", gameSettings.npcRadius);
+        setVal("opt-vol", gameSettings.vol);
+        setChk("opt-subs", gameSettings.subs);
+        setChk("opt-shadows", gameSettings.shadows);
+        setChk("opt-fps", gameSettings.showFps);
+        setChk("opt-barriers", gameSettings.showBarriers);
+
+        setTxt("opt-res-val", Math.round(gameSettings.res * 100) + "%");
+        setTxt("opt-lod-val", Math.round(gameSettings.lod) + "m");
+        setTxt("opt-npc-radius-val", Math.round(gameSettings.npcRadius) + "m");
+        setTxt("opt-vol-val", Math.round(gameSettings.vol * 100) + "%");
+
+        document.querySelectorAll("[data-opt-preset]").forEach(btn => {
+          btn.classList.toggle("primary", btn.dataset.optPreset === gameSettings.preset);
+        });
+
+        if (window.FiltersSystem) {
+          const st = window.FiltersSystem.getState();
+          setVal("opt-flt-int", st.intensity);
+          setVal("opt-flt-con", st.contrast);
+          setVal("opt-flt-sat", st.saturate);
+          setVal("opt-flt-bri", st.brightness);
+          setVal("opt-flt-scn", st.scan);
+          setTxt("opt-flt-int-val", Math.round(st.intensity * 100) + "%");
+          setTxt("opt-flt-con-val", Number(st.contrast).toFixed(2));
+          setTxt("opt-flt-sat-val", Number(st.saturate).toFixed(2));
+          setTxt("opt-flt-bri-val", Number(st.brightness).toFixed(2));
+          setTxt("opt-flt-scn-val", Math.round(st.scan * 100) + "%");
+          document.querySelectorAll("[data-opt-filter]").forEach(el => {
+            el.classList.toggle("active", el.dataset.optFilter === st.presetId);
+          });
+        }
+      }
+
+      function initOptionsModal() {
+        // Carregar filtro guardado (sem tocar em WebGL)
+        if (window.FiltersSystem) {
+          window.FiltersSystem.loadSaved("noite_sodio_quente");
+          const grid = document.getElementById("opt-filter-grid");
+          if (grid) {
+            grid.innerHTML = window.FiltersSystem.PRESETS.map(f =>
+              `<button class="opt-filter-chip" data-opt-filter="${f.id}">${f.name}</button>`
+            ).join("");
+            grid.querySelectorAll("[data-opt-filter]").forEach(btn => {
+              btn.addEventListener("click", () => {
+                const p = window.FiltersSystem.selectPreset(btn.dataset.optFilter, true);
+                syncOptionsUI();
+                if (p) setOptStatus(`Filtro guardado: ${p.name}`);
+              });
+            });
+          }
+        }
+
+        // Tabs das Opções
+        document.querySelectorAll("[data-opt-tab]").forEach(tab => {
+          tab.addEventListener("click", () => {
+            const name = tab.dataset.optTab;
+            document.querySelectorAll("[data-opt-tab]").forEach(t => t.classList.toggle("active", t.dataset.optTab === name));
+            document.querySelectorAll(".opt-pane").forEach(p => p.classList.toggle("active", p.id === "opt-pane-" + name));
+          });
+        });
+
+        // Presets de gráficos
+        const presetMap = {
+          low:  { res: 0.7, lod: 120, shadows: false, label: "Baixo (Portátil)" },
+          med:  { res: 1.0, lod: 185, shadows: true,  label: "Médio (Clássico)" },
+          high: { res: 1.3, lod: 270, shadows: true,  label: "Alto (RX 7600 XT)" }
+        };
+        document.querySelectorAll("[data-opt-preset]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.optPreset;
+            const cfg = presetMap[id];
+            if (!cfg) return;
+            gameSettings.preset = id;
+            gameSettings.res = cfg.res;
+            gameSettings.lod = cfg.lod;
+            gameSettings.shadows = cfg.shadows;
+            syncOptionsUI();
+            saveGameSettings(`Qualidade guardada: ${cfg.label}`);
+          });
+        });
+
+        // Sliders e checkboxes de Gráficos & Áudio
+        const readAndSave = (manualPreset = false) => {
+          if (manualPreset) gameSettings.preset = "custom";
+          gameSettings.res = parseFloat(document.getElementById("opt-res")?.value || 1);
+          gameSettings.lod = parseFloat(document.getElementById("opt-lod")?.value || 185);
+          gameSettings.npcRadius = parseFloat(document.getElementById("opt-npc-radius")?.value || 50);
+          gameSettings.vol = parseFloat(document.getElementById("opt-vol")?.value || 0.72);
+          gameSettings.subs = !!document.getElementById("opt-subs")?.checked;
+          gameSettings.shadows = !!document.getElementById("opt-shadows")?.checked;
+          gameSettings.showFps = !!document.getElementById("opt-fps")?.checked;
+          gameSettings.showBarriers = !!document.getElementById("opt-barriers")?.checked;
+          syncOptionsUI();
+          saveGameSettings();
+        };
+        ["opt-res", "opt-lod", "opt-shadows"].forEach(id => {
+          document.getElementById(id)?.addEventListener("input", () => readAndSave(true));
+          document.getElementById(id)?.addEventListener("change", () => readAndSave(true));
+        });
+        ["opt-npc-radius", "opt-vol", "opt-subs", "opt-fps", "opt-barriers"].forEach(id => {
+          document.getElementById(id)?.addEventListener("input", () => readAndSave(false));
+          document.getElementById(id)?.addEventListener("change", () => readAndSave(false));
+        });
+
+        // Sliders finos dos Filtros
+        const bindFlt = (id, key) => {
+          document.getElementById(id)?.addEventListener("input", (e) => {
+            if (!window.FiltersSystem) return;
+            window.FiltersSystem.updateParam(key, e.target.value);
+            syncOptionsUI();
+            setOptStatus("Ajuste de filtro guardado.");
+          });
+        };
+        bindFlt("opt-flt-int", "intensity");
+        bindFlt("opt-flt-con", "contrast");
+        bindFlt("opt-flt-sat", "saturate");
+        bindFlt("opt-flt-bri", "brightness");
+        bindFlt("opt-flt-scn", "scan");
+
+        document.getElementById("opt-reset-btn")?.addEventListener("click", () => {
+          gameSettings = { ...DEFAULT_SETTINGS };
+          if (window.FiltersSystem) window.FiltersSystem.selectPreset("noite_sodio_quente", true);
+          syncOptionsUI();
+          saveGameSettings("Definições originais repostas.");
+        });
+        document.getElementById("opt-close-x")?.addEventListener("click", () => toggleOptions(false));
+        document.getElementById("opt-close-btn")?.addEventListener("click", () => toggleOptions(false));
+        optionsOverlay?.addEventListener("click", (e) => {
+          if (e.target === optionsOverlay) toggleOptions(false);
+        });
+
+        syncOptionsUI();
+      }
+
+      function toggleOptions(force) {
+        optionsOpen = typeof force === "boolean" ? force : !optionsOpen;
+        if (optionsOpen) {
+          toggleEditor(false);
+          closeExitDialog();
+          showMenu(true);
+          syncOptionsUI();
+        }
+        optionsOverlay?.classList.toggle("show", optionsOpen);
+      }
 
       function showToast(msg) {
         if (!toastEl) return;
@@ -943,6 +1478,7 @@
 
       function toggleEditor(force) {
         editorOpen = typeof force === "boolean" ? force : !editorOpen;
+        if (editorOpen && optionsOpen) toggleOptions(false);
         editorPanel.classList.toggle("show", editorOpen);
         stage.classList.toggle("editing", editorOpen);
         if (editorOpen) {
@@ -1133,12 +1669,16 @@
       function activateNav(el) {
         if (!el) return;
         const href = el.getAttribute("href");
-        if (href === "#editar-menu") {
+        if (href === "#opcoes") {
+          toggleOptions();
+        } else if (href === "#editar-menu") {
           toggleEditor();
         } else if (href === "#voltar") {
+          toggleOptions(false);
           toggleEditor(false);
           replayIntro();
         } else if (href === "#sair") {
+          toggleOptions(false);
           toggleEditor(false);
           openExitDialog();
         } else if (href) {
@@ -1167,9 +1707,11 @@
 
       applyTheme();
       syncEditorControls();
+      initOptionsModal();
 
       if (skipIntro) {
         showMenu(true);
+        if (params.get("opcoes") === "1") toggleOptions(true);
       } else {
         requestAnimationFrame(() => intro.classList.add("show"));
         autoTimer = setTimeout(() => showMenu(false), Math.round((theme.introSeconds || 8.2) * 1000));
@@ -1177,7 +1719,11 @@
 
       window.addEventListener("keydown", (e) => {
         if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
-          if (e.code === "Escape") { document.activeElement.blur(); toggleEditor(false); }
+          if (e.code === "Escape") {
+            document.activeElement.blur();
+            if (optionsOpen) toggleOptions(false);
+            if (editorOpen) toggleEditor(false);
+          }
           return;
         }
         if (e.code === "F9") {
@@ -1187,6 +1733,10 @@
         }
         if (exitOverlay.classList.contains("show")) {
           if (e.code === "Escape") { e.preventDefault(); closeExitDialog(); }
+          return;
+        }
+        if (optionsOpen) {
+          if (e.code === "Escape") { e.preventDefault(); toggleOptions(false); }
           return;
         }
         if (editorOpen) {

@@ -3326,6 +3326,9 @@
     scene.background = new THREE.Color(0x090c16);
     scene.fog = new THREE.Fog(0x10121f, 52, 340);
 
+    // Aplicar de imediato todas as definições guardadas no painel Opções do Menu Inicial!
+    UIShell.applySavedGraphics?.();
+
     camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.15, 1500);
     gltfLoader = new THREE.GLTFLoader();
     texLoader = new THREE.TextureLoader();

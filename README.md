@@ -43,10 +43,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **02/12/2026 19:12** (branch `main`)_
+_Atualizado em: **02/12/2026 19:20** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 02/12 19:13 | `5dfce32` | Código / Docs | Documentar LOD de rodas aos 10 km/h (3D fiel para disco motion-blur) em NOVIDADES e README |
 | 02/12 19:11 | `c685cfd` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 19:11) — `unity/Assets/Scripts/Vehicles/ArcadeCarPhysics.cs, web/sandbox/index.html, web/shared/car_physics_fx.js (+2)` |
 | 02/12 18:58 | `8d7b499` | Jogo + Código | Construir pista completa de testes automovel (Slalom, Altos e Baixos, Costela de Vaca, Rampas e Saltos) na Web e Unity |
 | 02/12 18:56 | `920844a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:56) — `web/sandbox/index.html, web/sandbox/sandbox_test.js, web/shared/car_physics_fx.js (+1)` |
@@ -58,7 +59,6 @@ _Atualizado em: **02/12/2026 19:12** (branch `main`)_
 | 02/12 18:21 | `ced5556` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:21) — `unity/Assets/DefaultVolumeProfile.asset, unity/Assets/DefaultVolumeProfile.asset.meta, unity/Assets/UniversalRenderPipelineGlobalSettings.asset (+1)` |
 | 02/12 18:16 | `59c685a` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:16) — `unity/Packages/packages-lock.json` |
 | 02/12 18:05 | `eb6d8c0` | Código / Docs | Remover com.unity.inputsystem 1.11.2 incompativel com Unity 6.6 (Safe Mode fix) |
-| 02/12 17:56 | `bf7f936` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 17:56) — `unity/Assets/Animations.meta, unity/Assets/Animations/Base.meta, unity/Assets/Animations/Custom.meta (+16)` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

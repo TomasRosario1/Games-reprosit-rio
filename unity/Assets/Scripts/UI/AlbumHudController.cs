@@ -16,6 +16,7 @@ namespace AlbumExperimental.UI
         public NeroController player;
         public int money = 50;
         public bool showFps;
+        public bool subtitlesEnabled = true;
 
         private Texture2D _fistTex;
         private Texture2D _whiteTex;
@@ -31,7 +32,9 @@ namespace AlbumExperimental.UI
             _whiteTex = new Texture2D(1, 1);
             _whiteTex.SetPixel(0, 0, Color.white);
             _whiteTex.Apply();
-            showFps = PlayerPrefs.GetInt("album_exp_show_fps", 0) == 1;
+            showFps = PlayerPrefs.GetInt(MainMenuOptionsOverlay.PrefShowFps, 0) == 1;
+            subtitlesEnabled = PlayerPrefs.GetInt(MainMenuOptionsOverlay.PrefSubtitles, 1) == 1;
+            MainMenuOptionsOverlay.ApplyGlobalSettings();
             LoadFistTexture();
         }
 
@@ -141,7 +144,7 @@ namespace AlbumExperimental.UI
             GUI.Label(new Rect(x0, y0 + 84f, 128f, 26f), moneyTxt, moneyStyle);
 
             // Legendas de dialogo com NPC [E]
-            if (_dialogueTimer > 0f && !string.IsNullOrEmpty(_dialogueText))
+            if (subtitlesEnabled && _dialogueTimer > 0f && !string.IsNullOrEmpty(_dialogueText))
             {
                 GUIStyle subStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = true };
                 Rect subRect = new Rect(view.x + 40f, Screen.height - view.y - 78f, view.width - 80f, 52f);

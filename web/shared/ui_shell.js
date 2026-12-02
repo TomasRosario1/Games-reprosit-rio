@@ -505,7 +505,36 @@ window.UIShell = (() => {
     bindRange("flt-bri", "brightness");
     bindRange("flt-scn", "scan");
 
-    // Gráficos
+    // Gráficos (sincronizados via localStorage com o painel Opções do Menu Inicial!)
+    const SETTINGS_KEY = "album_exp_settings_v1";
+    const DEFAULT_GFX = { preset: "med", res: 1.0, lod: 185, npcRadius: 50, vol: 0.72, subs: true, shadows: true, showFps: false, showBarriers: true };
+    let savedGfx = { ...DEFAULT_GFX };
+    try {
+      const rawGfx = localStorage.getItem(SETTINGS_KEY);
+      if (rawGfx) savedGfx = { ...DEFAULT_GFX, ...JSON.parse(rawGfx) };
+      const legacyFps = localStorage.getItem("album_exp_show_fps");
+      if (legacyFps !== null && (!rawGfx || JSON.parse(rawGfx).showFps === undefined)) {
+        savedGfx.showFps = legacyFps === "1";
+      }
+    } catch (_) {}
+
+    const setElVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+    const setElChk = (id, v) => { const e = document.getElementById(id); if (e) e.checked = !!v; };
+    setElVal("gfx-res", savedGfx.res);
+    setElVal("gfx-lod", savedGfx.lod);
+    setElVal("gfx-npc-radius", savedGfx.npcRadius);
+    setElVal("gfx-vol", savedGfx.vol);
+    setElChk("gfx-subs", savedGfx.subs);
+    setElChk("gfx-shadows", savedGfx.shadows);
+    setElChk("gfx-barriers", savedGfx.showBarriers);
+
+    const highlightGfxPreset = (presetId) => {
+      document.querySelectorAll("[data-gfx-preset]").forEach(b => {
+        b.classList.toggle("primary", b.dataset.gfxPreset === presetId);
+      });
+    };
+    highlightGfxPreset(savedGfx.preset);
+
     document.querySelectorAll("[data-gfx-preset]").forEach(btn => {
       btn.addEventListener("click", () => {
         const p = btn.dataset.gfxPreset;
@@ -514,32 +543,41 @@ window.UIShell = (() => {
         document.getElementById("gfx-res").value = map.res;
         document.getElementById("gfx-lod").value = map.lod;
         document.getElementById("gfx-shadows").checked = map.shadows;
-        emitGraphics();
+        highlightGfxPreset(p);
+        emitGraphics(p);
         showFeedback(`Gráficos: ${map.label}`, "ok", true);
       });
     });
-    ["gfx-res", "gfx-lod", "gfx-npc-radius", "gfx-vol", "gfx-subs", "gfx-shadows", "gfx-barriers"].forEach(id => {
-      document.getElementById(id)?.addEventListener("input", emitGraphics);
-      document.getElementById(id)?.addEventListener("change", emitGraphics);
+    ["gfx-res", "gfx-lod", "gfx-shadows"].forEach(id => {
+      document.getElementById(id)?.addEventListener("input", () => { highlightGfxPreset("custom"); emitGraphics("custom"); });
+      document.getElementById(id)?.addEventListener("change", () => { highlightGfxPreset("custom"); emitGraphics("custom"); });
+    });
+    ["gfx-npc-radius", "gfx-vol", "gfx-subs", "gfx-barriers"].forEach(id => {
+      document.getElementById(id)?.addEventListener("input", () => emitGraphics());
+      document.getElementById(id)?.addEventListener("change", () => emitGraphics());
     });
 
-    // Contador FPS opcional (oculto por omissão; só aparece se o jogador ativar em Gráficos / LOD)
+    // Contador FPS opcional (oculto por omissão; só aparece se o jogador ativar em Opções ou Gráficos / LOD)
     const applyFpsVisibility = (show) => {
       const fpsEl = document.getElementById("hud-fps");
       if (fpsEl) fpsEl.classList.toggle("visible", !!show);
-      try { localStorage.setItem("album_exp_show_fps", show ? "1" : "0"); } catch (_) {}
+      try {
+        localStorage.setItem("album_exp_show_fps", show ? "1" : "0");
+        const cur = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+        cur.showFps = !!show;
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...DEFAULT_GFX, ...cur }));
+      } catch (_) {}
     };
-    let savedShowFps = false;
-    try { savedShowFps = localStorage.getItem("album_exp_show_fps") === "1"; } catch (_) {}
     const gfxFpsCb = document.getElementById("gfx-fps");
     if (gfxFpsCb) {
-      gfxFpsCb.checked = savedShowFps;
+      gfxFpsCb.checked = !!savedGfx.showFps;
       gfxFpsCb.addEventListener("change", () => {
         applyFpsVisibility(gfxFpsCb.checked);
         showFeedback(gfxFpsCb.checked ? "Contador FPS ativado" : "Contador FPS oculto", "info", true);
       });
     }
-    applyFpsVisibility(savedShowFps);
+    applyFpsVisibility(!!savedGfx.showFps);
+    emitGraphics(savedGfx.preset, false);
 
     // Upload MP3 e Parar Música
     document.getElementById("music-stop-btn")?.addEventListener("click", () => {
@@ -554,13 +592,14 @@ window.UIShell = (() => {
     });
   }
 
-  function emitGraphics() {
+  function emitGraphics(presetOverride = null, persist = true) {
     const res = parseFloat(document.getElementById("gfx-res")?.value || 1);
     const lod = parseFloat(document.getElementById("gfx-lod")?.value || 185);
     const npcRadius = parseFloat(document.getElementById("gfx-npc-radius")?.value || 50);
     const vol = parseFloat(document.getElementById("gfx-vol")?.value || 0.72);
     const subs = !!document.getElementById("gfx-subs")?.checked;
     const shadows = !!document.getElementById("gfx-shadows")?.checked;
+    const showFps = !!document.getElementById("gfx-fps")?.checked;
     const showBarriers = document.getElementById("gfx-barriers") ? !!document.getElementById("gfx-barriers").checked : true;
 
     const s = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
@@ -569,8 +608,19 @@ window.UIShell = (() => {
     s("gfx-npc-radius-val", Math.round(npcRadius) + "m");
     s("gfx-vol-val", Math.round(vol * 100) + "%");
 
+    if (persist) {
+      try {
+        const prev = JSON.parse(localStorage.getItem("album_exp_settings_v1") || "{}");
+        const preset = presetOverride || prev.preset || "med";
+        localStorage.setItem("album_exp_settings_v1", JSON.stringify({
+          preset, res, lod, npcRadius, vol, subs, shadows, showFps, showBarriers
+        }));
+        localStorage.setItem("album_exp_show_fps", showFps ? "1" : "0");
+      } catch (_) {}
+    }
+
     if (window.AudioEngine) window.AudioEngine.setVolume(vol);
-    if (onGraphicsChange) onGraphicsChange({ res, lod, npcRadius, vol, subs, shadows, showBarriers });
+    if (onGraphicsChange) onGraphicsChange({ res, lod, npcRadius, vol, subs, shadows, showFps, showBarriers });
   }
 
   function highlightFilterChip(id) {
@@ -1153,6 +1203,7 @@ window.UIShell = (() => {
     setLoading,
     showWebGLError,
     drawRadar,
+    applySavedGraphics: () => emitGraphics(null, false),
     syncFilterUI,
     renderPlaylistUI
   };
