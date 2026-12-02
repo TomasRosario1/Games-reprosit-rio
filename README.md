@@ -43,22 +43,22 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **02/12/2026 16:31** (branch `main`)_
+_Atualizado em: **02/12/2026 18:35** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 02/12 18:31 | `cb7a790` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:31) — `unity/Assets/Scenes.meta, unity/ProjectSettings/GraphicsSettings.asset, unity/ProjectSettings/SceneTemplateSettings.json` |
+| 02/12 18:29 | `abd7f96` | Jogo / Visual | Gerar cena PinkStreet_Main na Unity 6 e corrigir RGBA dos car.gltf para glTFast |
+| 02/12 18:21 | `ced5556` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:21) — `unity/Assets/DefaultVolumeProfile.asset, unity/Assets/DefaultVolumeProfile.asset.meta, unity/Assets/UniversalRenderPipelineGlobalSettings.asset (+1)` |
+| 02/12 18:16 | `59c685a` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:16) — `unity/Packages/packages-lock.json` |
+| 02/12 18:05 | `eb6d8c0` | Código / Docs | Remover com.unity.inputsystem 1.11.2 incompativel com Unity 6.6 (Safe Mode fix) |
+| 02/12 17:56 | `bf7f936` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 17:56) — `unity/Assets/Animations.meta, unity/Assets/Animations/Base.meta, unity/Assets/Animations/Custom.meta (+16)` |
+| 02/12 17:51 | `4664b0b` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 17:51) — `unity/Assets/Animations.meta, unity/Assets/Animations/Base.meta, unity/Assets/Animations/Custom.meta (+47)` |
+| 02/12 17:05 | `7262497` | Código / Docs | Ligar Unity CLI e com.unity.pipeline 1.0.1 no projeto Unity 6000.6.11f1 |
+| 02/12 16:56 | `d178a92` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 16:56) — `unity/ProjectSettings/ProjectVersion.txt` |
+| 02/12 16:35 | `6dd3e13` | Jogo + Código | Reforcar fallback WebGL sem powerPreference e diagnostico GPU no painel de erro |
+| 02/12 16:31 | `b1ff7dc` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 16:31) — `NOVIDADES.md, README.md, docs/LISTA_GRAVACOES_ANIMACAO.md (+10)` |
 | 02/12 16:10 | `4d50036` | Código / Docs | Corrigir direcao automovel presa, roll centrifugo e suspensao real (Web e Unity) |
-| 02/12 16:06 | `a1d14a6` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 16:06) — `unity/Assets/Scripts/Vehicles/ArcadeCarPhysics.cs, web/sandbox/index.html, web/sandbox/sandbox_test.js (+5)` |
-| 02/12 15:41 | `dae6feb` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 15:41) — `unity/Assets/Scripts/Audio/OnDemandMusicManager.cs, web/sandbox/index.html, web/shared/rhythm_5lane.js (+2)` |
-| 02/12 15:36 | `9c109c1` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 15:36) — `web/shared/audio_engine.js, web/shared/rhythm_5lane.js` |
-| 02/12 15:26 | `6ea7554` | Código / Docs | Atualizar versao de cache do Sandbox (?v=32) e refrescar tabela de novidades apos correcao WebGL |
-| 02/12 15:26 | `3e3392b` | Jogo / Visual | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 15:26) — `web/sandbox/index.html` |
-| 02/12 15:21 | `8f382cb` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 15:21) — `web/mapa-lidar/index.html, web/sandbox/sandbox_test.js, web/shared/game_ui.css (+3)` |
-| 02/12 15:14 | `307d861` | Código / Docs | Criar Edicao Unity 6 LTS paralela (unity/) com scripts C#, gerador Pink Street, sincronizador de assets e regra de atualizacao simultanea com web/ |
-| 02/12 15:11 | `20d22e7` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 15:11) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Lighting/StreetLampGlare.cs, unity/Assets/Scripts/NPC/UrbanDialogueBank.cs (+3)` |
-| 02/12 15:06 | `d76ecce` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 15:06) — `.gitignore, unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Lighting/StreetLampGlare.cs (+4)` |
-| 02/12 14:40 | `e54e3e8` | Código / Docs | Simplificar lista de gravacoes para apenas os 6 videos essenciais de identidade (restante pronto via Unity/Mixamo) |
-| 02/12 13:14 | `ba57eb8` | Código / Docs | Pecas destacadas em colisao passam a ser pecas reais da propria malha 3D de cada carro |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

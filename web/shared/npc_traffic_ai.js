@@ -338,7 +338,7 @@ window.NPCTrafficAI = (() => {
       if (npc.model) {
         npc.model.position.set(0, 0, 0);
         if (phase === "driving") {
-          npc.model.rotation.set((car.pitch || 0) * 0.40, 0, (car.roll || 0) * 0.55);
+          npc.model.rotation.set((car.pitch || 0) * 0.35, 0, 0);
         } else {
           npc.model.rotation.set(0, 0, 0);
         }
@@ -631,15 +631,12 @@ window.NPCTrafficAI = (() => {
       car.pos.y += (gy - car.pos.y) * Math.min(1, dt * 12);
       car.group.rotation.y = car.yaw;
 
-      // Suspensão real (roll centrífugo PARA FORA da curva + pitch em aceleração/travagem!)
-      const aiYawRate = yawDelta / Math.max(dt, 0.016);
-      const aiLatG = clamp((car.speed * aiYawRate) / 9.81, -1.2, 1.2);
-      const targetRoll = clamp(aiLatG * 0.055, -0.075, 0.075);
+      // Suspensão longitudinal real (pitch em aceleração/travagem) e carro 100% plano lateralmente (zero roll tipo mota!)
       const targetPitch = clamp(-aiALong * 0.0048, -0.065, 0.065);
-      car.roll = (car.roll || 0) + (targetRoll - (car.roll || 0)) * Math.min(1, dt * 8);
+      car.roll = 0;
       car.pitch = (car.pitch || 0) + (targetPitch - (car.pitch || 0)) * Math.min(1, dt * 8);
       if (car.bodyHolder) {
-        car.bodyHolder.rotation.z = car.roll;
+        car.bodyHolder.rotation.z = 0;
         car.bodyHolder.rotation.x = car.pitch;
       }
 

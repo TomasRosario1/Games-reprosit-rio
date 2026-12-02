@@ -2637,7 +2637,7 @@
         });
 
         if (vm.phase !== "driving") {
-          v.bodyHolder.rotation.z = (v.roll || 0) + (vm.phase === "approach" ? 0 : mountPose.mountRoll);
+          v.bodyHolder.rotation.z = 0;
           v.bodyHolder.position.y *= Math.max(0, 1 - dt * 10);
         }
         v.group.rotation.y = v.yaw;
@@ -2652,9 +2652,9 @@
           }
           if (player.model) {
             player.model.position.set(0, 0, 0);
-            // Condutor sentado acompanha a suspensão real do carro (aceleração/travagem e roll centrífugo), nunca inclinação manual!
+            // Condutor sentado acompanha apenas o pitch de aceleração/travagem (zero inclinação lateral!)
             if (vm.phase === "driving") {
-              player.model.rotation.set((v.pitch || 0) * 0.45, 0, (v.roll || 0) * 0.65);
+              player.model.rotation.set((v.pitch || 0) * 0.35, 0, 0);
             } else {
               player.model.rotation.set(0, 0, 0);
             }
