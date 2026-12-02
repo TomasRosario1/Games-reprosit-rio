@@ -239,7 +239,8 @@ window.MissionsData = (() => {
     { icon: "bar",    name: "Pensão Amor",                      x: -10, z: -19, color: "#ec4899" },
     { icon: "bar",    name: "Velha Senhora",                    x: -15, z: -7,  color: "#f472b6" },
     { icon: "bar",    name: "Bar do Cais",                      x: -18, z: 1,   color: "#f2b705" },
-    { icon: "bar",    name: "Tasca do Cais",                    x: -64, z: 65,  color: "#f59e0b" },
+    { icon: "tasca",  name: "Tasca do Cais",                    x: -64, z: 65,  color: "#f59e0b" },
+    { icon: "parking",name: "Parque de Estacionamento Cais",    x: -38, z: 67,  color: "#3b82f6" },
     { icon: "club",   name: "Discoteca Elecuente",              x: -46, z: -43, color: "#c850ff" },
     { icon: "garage", name: "Garagem Videoclip",                x: 56,  z: 64,  color: "#f2b705" }
   ];

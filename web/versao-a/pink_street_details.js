@@ -20,6 +20,7 @@ window.PinkStreetDetails = (() => {
   let cacilheiroGroup = null;
   let trafficLightGroups = [];
   let heaterGlowMats = [];
+  let parkingBarriers = { entryPivot: null, exitPivot: null, entryAmt: 0, exitAmt: 0 };
 
   // Letreiro iluminado de alta qualidade com proporção exata ao plano 3D (ZERO esticamento!)
   function makeVenueSignTexture(THREE, name, subtitle, bgHex, accentHex, textHex = "#fff8eb", aspect = 3.6) {
@@ -688,7 +689,154 @@ window.PinkStreetDetails = (() => {
     scene.add(crGroup);
   }
 
-  function update(dt, elapsed) {
+  // ---------- 5. PARQUE DE ESTACIONAMENTO DO CAIS DO SODRÉ (x = -54..-22, z = 54..82 · 11 LUGARES!) ----------
+  function buildParkingLotCais(ctx) {
+    const { THREE, scene, makePBR, makeBox, addCollider, getDiffuseHaloTex, PBR_BASE } = ctx;
+
+    const lotAsph = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 6, 5, {
+      color: 0xa6acb6, roughness: 0.72, metalness: 0.10
+    });
+    const wallStone = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 8, 1, {
+      color: 0x7a7670, roughness: 0.90
+    });
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x1b1e25, metalness: 0.76, roughness: 0.34 });
+    const whitePaint = new THREE.MeshBasicMaterial({ color: 0xe6eaf0 });
+    const yellowPaint = new THREE.MeshStandardMaterial({ color: 0xf2b705, roughness: 0.65 });
+    const curbStopMat = new THREE.MeshStandardMaterial({ color: 0xd9a81e, roughness: 0.72 });
+
+    // 1. Tapete de asfalto do parque (y = 0.055, unido sem degrau à Av. 24 de Julho em z = 82!)
+    const lotPad = new THREE.Mesh(new THREE.PlaneGeometry(32.4, 28.4), lotAsph);
+    lotPad.rotation.x = -Math.PI / 2;
+    lotPad.position.set(-38.0, 0.055, 68.0);
+    lotPad.receiveShadow = true;
+    scene.add(lotPad);
+
+    // 2. Marcações pintadas + batentes de roda em betão amarelo nos 11 lugares!
+    const drawBay = (bx, zFront, zBack, stopZ) => {
+      const len = Math.abs(zBack - zFront);
+      const midZ = (zFront + zBack) * 0.5;
+      [-2.0, 2.0].forEach(dx => {
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(0.14, len), whitePaint);
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(bx + dx, 0.072, midZ);
+        scene.add(line);
+      });
+      const backLine = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 0.14), whitePaint);
+      backLine.rotation.x = -Math.PI / 2;
+      backLine.position.set(bx, 0.072, zBack);
+      scene.add(backLine);
+      // Batente de roda amarelo discreto (sem colisor bloqueante — carros encostam com suavidade!)
+      const stop = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 0.22), curbStopMat);
+      stop.position.set(bx, 0.11, stopZ);
+      scene.add(stop);
+    };
+
+    // Fila Norte (7 lugares: x = -50..-26, z = 55.2..61.0)
+    for (let bx = -50; bx <= -26; bx += 4) drawBay(bx, 61.0, 55.2, 55.7);
+    // Fila Sul-Oeste (2 lugares: x = -50, -46, z = 72.4..78.2)
+    [-50, -46].forEach(bx => drawBay(bx, 72.4, 78.2, 77.7));
+    // Fila Sul-Este (2 lugares: x = -30, -26, z = 72.4..78.2)
+    [-30, -26].forEach(bx => drawBay(bx, 72.4, 78.2, 77.7));
+
+    // Setas de sentido no pavimento (Entrada à direita x=-35.2, Saída à esquerda x=-40.8)
+    const addFloorArrow = (ax, az, rotY) => {
+      const ag = new THREE.Group();
+      const stem = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 2.0), yellowPaint);
+      stem.rotation.x = -Math.PI / 2; ag.add(stem);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.95, 3), yellowPaint);
+      head.rotation.x = -Math.PI / 2; head.position.set(0, 0.01, -1.25); ag.add(head);
+      ag.position.set(ax, 0.074, az);
+      ag.rotation.y = rotY;
+      scene.add(ag);
+    };
+    addFloorArrow(-35.2, 76.0, 0);        // Entrada para Norte (-Z)
+    addFloorArrow(-40.8, 76.0, Math.PI);  // Saída para Sul (+Z)
+
+    // 3. Muretes perimetrais baixos em pedra lisboeta (com abertura pedonal Este para Pink Street e portão Sul 11m!)
+    makeBox(32.8, 0.86, 0.55, wallStone, -38.0, 0.43, 54.0, true, "Murete Parque Norte");
+    makeBox(0.55, 0.86, 25.8, wallStone, -54.0, 0.43, 66.8, true, "Murete Parque Oeste");
+    // Murete Este dividido com passagem pedonal ampla (z = 63.4..68.8) direta para Travessa do Corpo Santo / Pink Street!
+    makeBox(0.55, 0.86, 9.4,  wallStone, -22.0, 0.43, 58.7, true, "Murete Parque Este Norte");
+    makeBox(0.55, 0.86, 10.6, wallStone, -22.0, 0.43, 74.1, true, "Murete Parque Este Sul");
+    // 2 Pilaretes pedonais na saída Este (deixam passar NPCs/Nero mas mantêm carros dentro!)
+    [64.7, 67.5].forEach(pz => {
+      const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.13, 0.82, 8), ironMat);
+      bol.position.set(-22.0, 0.45, pz); scene.add(bol);
+    });
+    // Murete Sul dividido pela entrada/saída de 11m (x = -43.5..-32.5)
+    makeBox(10.5, 0.86, 0.55, wallStone, -48.75, 0.43, 79.4, true, "Murete Parque Sul Oeste");
+    makeBox(10.5, 0.86, 0.55, wallStone, -27.25, 0.43, 79.4, true, "Murete Parque Sul Este");
+
+    // 4. Ilha central de controlo + Cancelas automáticas animadas (Entrada x=-35.2, Saída x=-40.8)
+    makeBox(1.1, 0.24, 2.6, wallStone, -38.0, 0.14, 79.2, true, "Ilha Cancela Parque");
+    const boothMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.45, metalness: 0.35 });
+    const kiosk = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.28, 0.68), boothMat);
+    kiosk.position.set(-38.0, 0.86, 79.2); scene.add(kiosk);
+    const ledGreen = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.72), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+    ledGreen.position.set(-38.0, 1.32, 79.2); scene.add(ledGreen);
+
+    const buildBarrierArm = (px, dirX) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(px, 0.96, 79.2);
+      const armLen = 3.8;
+      const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
+      const whtMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+      for (let s = 0; s < 6; s++) {
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(armLen / 6, 0.08, 0.08), s % 2 === 0 ? redMat : whtMat);
+        seg.position.set(dirX * ((s + 0.5) * (armLen / 6)), 0, 0);
+        pivot.add(seg);
+      }
+      scene.add(pivot);
+      return pivot;
+    };
+    parkingBarriers.entryPivot = buildBarrierArm(-37.5,  1); // Estende para Este (Entrada)
+    parkingBarriers.exitPivot  = buildBarrierArm(-38.5, -1); // Estende para Oeste (Saída)
+
+    // 5. Sinal luminoso azul português "P · PARQUE CAIS DO SODRÉ" visível da Av. 24 de Julho!
+    const pPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 4.4, 8), ironMat);
+    pPole.position.set(-31.6, 2.2, 79.6); scene.add(pPole);
+    const pCv = document.createElement("canvas");
+    pCv.width = 256; pCv.height = 320;
+    const pCtx = pCv.getContext("2d");
+    pCtx.fillStyle = "#104c9c"; pCtx.fillRect(0, 0, 256, 320);
+    pCtx.strokeStyle = "#ffffff"; pCtx.lineWidth = 12; pCtx.strokeRect(10, 10, 236, 300);
+    pCtx.fillStyle = "#ffffff"; pCtx.textAlign = "center"; pCtx.textBaseline = "middle";
+    pCtx.font = "700 175px Helvetica, Arial, sans-serif"; pCtx.fillText("P", 128, 128);
+    pCtx.font = "700 24px Helvetica, Arial, sans-serif"; pCtx.fillText("CAIS DO SODRÉ", 128, 248);
+    pCtx.fillStyle = "#93c5fd"; pCtx.font = "600 19px Helvetica, Arial, sans-serif"; pCtx.fillText("PARQUE 24H", 128, 282);
+    const pTex = new THREE.CanvasTexture(pCv); pTex.encoding = THREE.sRGBEncoding;
+    const pMat = new THREE.MeshStandardMaterial({ map: pTex, emissiveMap: pTex, emissive: new THREE.Color(0x60a5fa), emissiveIntensity: 0.65 });
+    const pBox = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.80, 0.18), pMat);
+    pBox.position.set(-31.6, 4.35, 79.6); scene.add(pBox);
+
+    // 6. 4 Postes de iluminação quente do Parque de Estacionamento
+    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffdf9e });
+    const haloTex = getDiffuseHaloTex();
+    [[-53.0, 54.8], [-23.0, 54.8], [-53.0, 78.6], [-23.0, 78.6]].forEach(([lx, lz], i) => {
+      const pg = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 6.2, 8), ironMat);
+      pole.position.y = 3.1; pg.add(pole);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.32), bulbMat);
+      lamp.position.set(0, 6.22, 0); pg.add(lamp);
+      if (window.LightGlare) {
+        window.LightGlare.attachLampGlare(THREE, pg, { x: 0, y: 6.18, z: 0 }, {
+          color: 0xffc675, haloScale: 3.2, streakWidth: 5.8, streakHeight: 1.35
+        });
+      } else {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: 0xffc675, transparent: true, opacity: 0.36, depthWrite: false, blending: THREE.AdditiveBlending }));
+        sp.position.set(0, 6.18, 0); sp.scale.set(2.5, 2.5, 1); pg.add(sp);
+      }
+      pg.position.set(lx, 0.05, lz);
+      scene.add(pg);
+      if (i === 0 || i === 3) {
+        const pl = new THREE.PointLight(0xffbe6b, 1.75, 38, 1.45);
+        pl.position.set(lx + (lx < -38 ? 8 : -8), 6.5, lz + (lz < 66 ? 6 : -6));
+        scene.add(pl);
+      }
+    });
+  }
+
+  function update(dt, elapsed, vehicles = []) {
     const pulse = (Math.sin(elapsed * 2.8) > 0.15) ? 0xff2233 : 0x4a0b10;
     for (let i = 0; i < animatedBeaconMats.length; i++) animatedBeaconMats[i].color.setHex(pulse);
 
@@ -708,11 +856,27 @@ window.PinkStreetDetails = (() => {
       t.lG.material = green ? t.grnOn : t.grnOff;
       t.lR.material = green ? t.redOff : t.redOn;
     }
+
+    // Cancelas automáticas do Parque de Estacionamento (abrem suavemente quando qualquer carro se aproxima!)
+    if (parkingBarriers.entryPivot && parkingBarriers.exitPivot) {
+      let openEntry = false, openExit = false;
+      for (let i = 0; i < vehicles.length; i++) {
+        const vp = vehicles[i].pos;
+        if (!vp) continue;
+        if (Math.hypot(vp.x - (-35.2), vp.z - 79.2) < 9.5) openEntry = true;
+        if (Math.hypot(vp.x - (-40.8), vp.z - 79.2) < 9.5) openExit = true;
+      }
+      parkingBarriers.entryAmt += ((openEntry ? 1 : 0) - parkingBarriers.entryAmt) * Math.min(1, dt * 5.2);
+      parkingBarriers.exitAmt  += ((openExit  ? 1 : 0) - parkingBarriers.exitAmt)  * Math.min(1, dt * 5.2);
+      parkingBarriers.entryPivot.rotation.z =  parkingBarriers.entryAmt * 1.38;
+      parkingBarriers.exitPivot.rotation.z  = -parkingBarriers.exitAmt  * 1.38;
+    }
   }
 
   function buildStatic(ctx) {
     buildRichStoryInteriors(ctx);
     buildWaterfrontPlazaAndRiverHorizon(ctx);
+    buildParkingLotCais(ctx);
   }
 
   function buildFromOSM(ctx, acceptedBuildings, venuesList) {
@@ -720,5 +884,9 @@ window.PinkStreetDetails = (() => {
     buildPinkStreetAtmosphereAndSigns(ctx, venuesList, acceptedBuildings);
   }
 
-  return { buildStatic, buildFromOSM, update };
+  function getTrafficLightPhase(elapsed) {
+    return Math.floor(elapsed / 14) % 2;
+  }
+
+  return { buildStatic, buildFromOSM, update, getTrafficLightPhase };
 })();

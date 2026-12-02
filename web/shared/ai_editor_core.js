@@ -169,6 +169,7 @@ window.EditorAICore = (() => {
       if (low.includes("garagem") || low.includes("video")) { adapter.teleport("garagem"); return "Teleportado para a Garagem do Videoclip."; }
       if (low.includes("pensao") || low.includes("amor")) { adapter.teleport("pensao"); return "Teleportado para a Pensão Amor na Pink Street."; }
       if (low.includes("tasca") || low.includes("fado")) { adapter.teleport("tasca"); return "Teleportado para a Tasca do Cais."; }
+      if (low.includes("parque") || low.includes("estacion")) { adapter.teleport("parque"); return "Teleportado para o Parque de Estacionamento do Cais do Sodré."; }
       if (low.includes("pink") || low.includes("rosa") || low.includes("carvalho")) { adapter.teleport("pink_street"); return "Teleportado para o coração da Pink Street (Rua Nova do Carvalho)."; }
       if (low.includes("cais") || low.includes("tejo") || low.includes("rio") || low.includes("24 de julho")) { adapter.teleport("cais"); return "Teleportado para a frente ribeirinha do Cais do Sodré."; }
     }

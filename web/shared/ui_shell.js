@@ -266,6 +266,7 @@ window.UIShell = (() => {
                 <button class="ui-btn" data-tp="pensao">TP Pensão Amor</button>
                 <button class="ui-btn" data-tp="elecuente">TP Elecuente</button>
                 <button class="ui-btn" data-tp="tasca">TP Tasca Cais</button>
+                <button class="ui-btn" data-tp="parque" style="border-color:#3b82f6; color:#93c5fd;">TP Parque Estac.</button>
                 <button class="ui-btn" data-tp="garagem">TP Garagem</button>
                 <button class="ui-btn" data-tp="cais">TP Cais / Tejo</button>
                 <button id="ed-save-btn" class="ui-btn">Guardar Local</button>
@@ -849,6 +850,16 @@ window.UIShell = (() => {
     ctx.beginPath(); ctx.moveTo(av1.x, av1.y); ctx.lineTo(av2.x, av2.y); ctx.stroke();
     ctx.setLineDash([]);
 
+    // Parque de Estacionamento do Cais do Sodré (x: -54..-22, z: 54..82) ligado à Av. 24 de Julho!
+    drawRadarRoad(-54, 54, 32, 26, "#4d525c");
+    drawRadarRoad(-43.5, 78, 11, 5, "#626770");
+    ctx.strokeStyle = "rgba(255,255,255,0.28)";
+    ctx.lineWidth = 0.8;
+    for (let bx = -50; bx <= -26; bx += 4) {
+      const a = toLocal(bx, 55), b = toLocal(bx, 60.5);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+
     // Jardim da Praça do Duque da Terceira
     const pr = toLocal(12, 74);
     ctx.beginPath();
@@ -910,7 +921,17 @@ window.UIShell = (() => {
         // Portinha preta recortada
         ctx.fillStyle = "#000000";
         ctx.fillRect(-1.4, 1.5, 2.8, 3.9);
-      } else if (icon === "bar") {
+      } else if (icon === "parking") {
+        // Parque de Estacionamento ("P" clássico branco delineado a preto)
+        ctx.font = "700 11px Helvetica, Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 3.8;
+        ctx.strokeText("P", 0, 0.8);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText("P", 0, 0.8);
+      } else if (icon === "bar" || icon === "tasca") {
         // Bar (Taça de cocktail branca com contorno preto seguindo o formato da taça!)
         const traceGlass = () => {
           ctx.beginPath();

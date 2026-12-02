@@ -1259,8 +1259,8 @@ window.CarPhysicsFX = (() => {
       }
     }
 
-    // Rodas a rodar nos carros AI de trânsito!
-    if (v.ai && v.wheelRigs && Math.abs(v.speed) > 0.1) {
+    // Rodas a rodar nos carros AI simples sem agente de condução próprio
+    if (v.ai && !v.aiAgent && v.wheelRigs && Math.abs(v.speed) > 0.1) {
       const wr = v.wheelRadius || 0.33;
       for (let w = 0; w < 4; w++) {
         v.wheelSpin[w] = (v.wheelSpin[w] + (v.speed / wr) * dt) % (Math.PI * 2);
@@ -1398,7 +1398,7 @@ window.CarPhysicsFX = (() => {
 
     for (let i = 0; i < npcs.length; i++) {
       const npc = npcs[i];
-      if (!npc || !npc.group || !npc.group.visible) continue;
+      if (!npc || !npc.group || !npc.group.visible || npc.inCar) continue;
       if (npc.knockHitCd > 0 || npc.knockState === "airborne") continue;
       if (Math.abs(npc.pos.y - car.pos.y) > 1.8) continue;
 
