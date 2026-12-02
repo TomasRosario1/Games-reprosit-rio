@@ -43,10 +43,13 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **02/12/2026 20:10** (branch `main`)_
+_Atualizado em: **02/12/2026 21:05** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 02/12 20:21 | `931aed1` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 20:21) — `unity/Assets/Scripts/World/CarTestTrackBuilder.cs, web/sandbox/sandbox_test.js` |
+| 02/12 20:16 | `643a382` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 20:16) — `web/sandbox/index.html, web/sandbox/sandbox_test.js` |
+| 02/12 20:10 | `9eedc3e` | Jogo + Código | Subir troca de rodas para 20 km/h com aparencia identica antes e depois (Web e Unity) |
 | 02/12 20:06 | `9e7f107` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 20:06) — `unity/Assets/Scripts/Vehicles/ArcadeCarPhysics.cs, web/sandbox/index.html, web/shared/car_physics_fx.js (+1)` |
 | 02/12 20:03 | `23ae01f` | Jogo / Visual | Retirar selo Pink Street e ponto amarelo da barra inferior do Menu Inicial |
 | 02/12 20:01 | `026dacb` | Jogo + Código | Abrir Musicas diretamente no Menu Inicial sem loading nem motor 3D (Web e Unity) |
@@ -56,9 +59,6 @@ _Atualizado em: **02/12/2026 20:10** (branch `main`)_
 | 02/12 19:42 | `1419737` | Código / Docs | Documentar fisica de cones derrubaveis e postes destrutiveis progressivamente por partes |
 | 02/12 19:36 | `5d27ca3` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 19:36) — `unity/Assets/Scripts/World/CarTestTrackBuilder.cs, unity/Assets/Scripts/World/DestructibleProp.cs, unity/Assets/Scripts/World/PinkStreetBuilder.cs` |
 | 02/12 19:31 | `776f930` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 19:31) — `web/sandbox/index.html, web/sandbox/sandbox_test.js, web/shared/destructible_props.js (+3)` |
-| 02/12 19:26 | `7dc412f` | Jogo + Código | Centrar totalmente o cartao do stencil com a mesma altura em cima e em baixo |
-| 02/12 19:21 | `556b462` | Jogo + Código | Abrir Opcoes diretamente no Menu Inicial sem carregar o jogo 3D (Web e Unity) |
-| 02/12 19:13 | `5dfce32` | Código / Docs | Documentar LOD de rodas aos 10 km/h (3D fiel para disco motion-blur) em NOVIDADES e README |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
