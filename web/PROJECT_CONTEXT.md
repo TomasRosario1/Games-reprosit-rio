@@ -42,14 +42,14 @@ Jogo 3D de navegador de mundo aberto para o álbum **«Álbum Experimental»** d
 0. **REGRA DE IDENTIDADE DO JOGO:** **NUNCA** colocar nomes de outros jogos ou consolas dentro do jogo, interface, filtros, comentários ou nomes de ficheiros em `web/`.
 1. **Frota 100% carros & eixos frontais (`.glb`/`.gltf`):**
    - **Apenas carros** (sem veículos de duas rodas em código, ativos ou documentação).
-   - Frente nativa **`-Z`** (`frontRotY = Math.PI`): `monza_sle_84_low_poly.glb`, `car_blender.glb`.
+   - Frente nativa **`-Z`** (`frontRotY = Math.PI`): `monza_sle_84.glb`, `car_blender.glb`.
    - Frente nativa **`+Z`** (`frontRotY = 0`): `car.gltf`, `car_hatchback.gltf` e modelos esculpidos de `car_physics_fx.js` (`compact`, `wagon`, `suv`, `pickup`, `police`).
 2. **Eixos frontais e ossos das personagens:**
    - `personagem_m_andar.glb` (protagonista): frente nativa **`+Z`** (`frontRotY = 0`), root-motion em Z removido ao carregar e armature travada em `x = 0, z = 0`.
    - `person_00..19.glb` (20 habitantes da Pink Street): frente nativa **`-Z`** (`frontRotY = Math.PI`), 11 animações nativas incluindo `idle`, `walk`, `talk`, `flinch` e `dance`.
 3. **Câmara Anti-Clipping (3 camadas):** 5 raios em cruz + interseção exata AABB + limites de teto/chão interior + pull-in imediato e pull-out suave + íman de retorno (0,18s em veículo / 3s a pé).
 4. **Arranque Web / WebGL:** construir `renderer`, `scene`, mapa base da Pink Street e o **1.º Direito** sincronamente **antes** de qualquer `await`.
-5. **Estética e HUD obrigatórios:** 4:3 clássico em PC, `Helvetica` normal (`400`), músicas **apenas sob pedido**, *cache-busting* `?v=N` nos `<script>`/`<link>` sempre que alterar JS/CSS, e **regra estrita de escuridão** em interiores sem luzes acesas.
+5. **Estética e HUD obrigatórios:** **estética de jogo 3D urbano clássico de baixa resolução (início dos anos 2000)** com texturas realistas cruas de baixa fidelidade (nunca estética facetada estilizada), 4:3 clássico em PC, `Helvetica` normal (`400`), músicas **apenas sob pedido**, *cache-busting* `?v=N` nos `<script>`/`<link>` sempre que alterar JS/CSS, e **regra estrita de escuridão** em interiores sem luzes acesas.
 6. **REGRA OBRIGATÓRIA ANTI-SOBREPOSIÇÃO DE TEXTURAS (Zero Z-Fighting):**
    - Nunca colocar duas texturas diferentes na mesma cota/plano exato `(X, Y, Z)`.
    - Usar sempre `web/shared/surface_layers.js` (`SurfaceLayers.Y`, `enforceBoxNoOverlap()`, `isFootprintClear()`) e garantir winding CCW `+Y` nas malhas planas OSM (`pinkTris`, `asphaltTris`).

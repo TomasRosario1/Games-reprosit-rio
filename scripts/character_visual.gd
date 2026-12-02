@@ -1,6 +1,6 @@
 class_name AlbumCharacterVisual
 extends Node3D
-## Original textured/skinned low-poly humans. Does not control physics or NPC decisions.
+## Original textured/skinned classic early-2000s low-res 3D humans. Does not control physics or NPC decisions.
 ## Public API is shared by the player, pedestrians, guards and club patrons.
 
 @export var appearance_id: int = 0

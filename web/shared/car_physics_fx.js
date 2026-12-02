@@ -786,7 +786,7 @@ window.CarPhysicsFX = (() => {
         }
       }
     } else {
-      // PASSO 2: Modelos com malhas fundidas (car.gltf, car_hatchback.gltf, monza_sle_84_low_poly.glb)
+      // PASSO 2: Modelos com malhas fundidas (car.gltf, car_hatchback.gltf, monza_sle_84.glb)
       // 2.1 Encontrar o centro (cx, cy, cz) e raio exato de cada uma das 4 rodas pelo contacto no solo / pneus!
       const pureBoxes = [0, 1, 2, 3].map(() => new THREE.Box3());
       const groundBoxes = [0, 1, 2, 3].map(() => new THREE.Box3());

@@ -8,6 +8,7 @@
 ## 🗓️ 2 de Dezembro de 2026 — Física Automóvel & Suspensão Centrífuga, Concerto 1:00–2:30, Arranque Direto WebGL e Edição Unity 6 LTS Paralela (`unity/`)
 
 ### 🎮 O que mudou dentro do jogo
+- **Direção Estética Oficial Atualizada (Jogo 3D Clássico de Baixa Resolução — Género GTA III):** Removidas todas as menções e nomes de ficheiro com estética facetada (`monza_sle_84.glb`) em todo o repositório, interface, documentação e regras permanentes — o visual oficial do jogo fica fixado como **jogo 3D urbano de baixa qualidade / baixa resolução do início dos anos 2000 (género GTA III)** com texturas urbanas clássicas e enquadramento `4:3`.
 - **Sensação Real de Troca de Mudanças (Som + Reação Física do Carro ao Acelerar, Web & Unity):** Mesmo segurando apenas `W`, todos os carros passam agora pelas **5 mudanças automáticas (`1.ª → 5.ª`)** e reduzem ao travar (`5.ª → 1.ª / R`) com **queda audível de rotações (RPM)**, **corte breve de embraiagem (`0,18s`)** que faz o **nariz mergulhar ligeiramente**, **som mecânico de engate + alívio de escape**, e **golpe seco de tração com a traseira a agachar** assim que a nova mudança entra (mais pulso visual branco na caixa da mudança no velocímetro e rev-match nas reduções).
 - **Física de Cones, Pilaretes & Destruição Progressiva por Partes nos Postes (Web & Unity):**
   - **Cones, pilaretes de ferro e caixotes do lixo derrubáveis:** já não atravessam o carro — agora voam, rodam, ressaltam e deslizam no asfalto quando lhes bates de carro (ou quando os empurras a pé), podendo ser novamente empurrados no chão.

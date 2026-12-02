@@ -10,6 +10,8 @@ namespace AlbumExperimental.Core
     {
         public const string GameTitle = "Album Experimental";
         public const string BandName = "Odio Puro no Meu Peito";
+        // Estetica visual oficial: jogo 3D urbano classico de baixa resolucao / inicio dos anos 2000 (genero GTA III)
+        public const string VisualDirection = "Classico 3D Urbano de Baixa Resolucao (Inicio dos Anos 2000)";
         public const float StencilPostHoldSeconds = 3.0f;
         public const bool StencilCardSymmetricalCentered = true;
         public const float StencilCardMinVerticalPaddingPx = 42f;

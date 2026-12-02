@@ -1187,7 +1187,7 @@
 
   function buildAllVehiclesZone() {
     const carRow = [
-      { kind: "monza", name: "Monza SL/E 84 (Original)",      sub: "monza_sle_84_low_poly.glb",  colorHex: null },
+      { kind: "monza", name: "Monza SL/E 84 (Original)",      sub: "monza_sle_84.glb",           colorHex: null },
       { kind: "monza", name: "Monza SL/E 84 (Azul Noite)",    sub: "Variante #294f7a",           colorHex: "#294f7a" },
       { kind: "monza", name: "Monza SL/E 84 (Bordô Nero)",    sub: "Variante #8b1e24",           colorHex: "#8b1e24" },
       { kind: "taxi",  name: "Táxi Lisboa (Preto & Verde)",   sub: "car_blender.glb + Luminoso", colorHex: "#14161b" },
@@ -2525,7 +2525,7 @@
       trackGLTF(BASE_CHAR_DIR + "personagem_m_rigged.glb", "Rig Masculino"),
       trackGLTF(BASE_CHAR_DIR + "personagem_m_estatico.glb", "Modelo Base"),
       trackGLTF(BASE_CHAR_DIR + "personagem_f_base.glb", "Personagem Feminino"),
-      trackGLTF(VEH_BASE + "monza_sle_84_low_poly.glb", "Monza SL/E 84"),
+      trackGLTF(VEH_BASE + "monza_sle_84.glb", "Monza SL/E 84"),
       trackGLTF(VEH_BASE + "car_blender.glb", "Táxi de Lisboa"),
       trackGLTF(VEH_BASE + "car.gltf", "Sedan Urbano"),
       trackGLTF(VEH_BASE + "car_hatchback.gltf", "Hatchback Cais")

@@ -67,7 +67,7 @@ A proposta do Álbum Visual é manter materiais e silhuetas lisboetas legíveis 
 
 Em SanAndreasUnity, `World/Cell.cs` tem distâncias por camada, atualização de áreas ordenada por proximidade, orçamento por frame e fade. Em lcs-recomp foram consultados `README.md`, `lcs/README.md` e `lcs/config/LCSNative.ini`: distinguem resolução da janela, resolução interna, distância de visão e escolha de mipmaps. Estes controlos resolvem problemas diferentes e devem continuar separados.
 
-**Gaussian splatting fica como investigação opcional.** Splats não trazem automaticamente um ganho no portátil alvo: exigem dados próprios, memória, ordenação e mistura de transparências; não substituem colisões nem personagens animadas. O primeiro caminho verificável para esta cidade é geometria low-poly texturada, LOD, nevoeiro e limites de população/luzes. Qualquer alternativa precisa de comparação no mesmo cenário e equipamento.
+**Gaussian splatting fica como investigação opcional.** Splats não trazem automaticamente um ganho no portátil alvo: exigem dados próprios, memória, ordenação e mistura de transparências; não substituem colisões nem personagens animadas. O primeiro caminho verificável para esta cidade é geometria 3D clássica de baixa resolução texturada (género GTA III), LOD, nevoeiro e limites de população/luzes. Qualquer alternativa precisa de comparação no mesmo cenário e equipamento.
 
 ## Personagens e animação
 

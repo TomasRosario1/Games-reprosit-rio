@@ -1602,7 +1602,7 @@
       track(loadHumanGLB(10), "Habitantes Pink Street (4/6)"),
       loadHumanGLB(11),
       loadHumanGLB(14),
-      track(loadGLTFAsync(VEH_BASE + "monza_sle_84_low_poly.glb"), "Monza SL/E 84"),
+      track(loadGLTFAsync(VEH_BASE + "monza_sle_84.glb"), "Monza SL/E 84"),
       track(loadGLTFAsync(VEH_BASE + "car_blender.glb"), "Táxi de Lisboa"),
       track(loadGLTFAsync(VEH_BASE + "car.gltf"), "Sedan Urbano"),
       track(loadGLTFAsync(VEH_BASE + "car_hatchback.gltf"), "Hatchback Cais")

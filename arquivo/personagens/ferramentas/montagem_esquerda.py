@@ -122,7 +122,7 @@ def prepare(clip, kind, source):
         obj.parent = pivot
         obj.matrix_parent_inverse = Matrix.Identity(4)
     k = MountRig(rig, model)
-    # A small pose corrective closes the existing low-poly fingers around the bar.
+    # A small pose corrective closes the existing classic low-res 3D fingers around the bar.
     basis = model.shape_key_add(name='Basis')
     grip_key = model.shape_key_add(name='Mao_esquerda_pega')
     hand_rest = k.rest['hand.L']

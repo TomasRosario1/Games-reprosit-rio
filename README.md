@@ -43,10 +43,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **02/12/2026 19:50** (branch `main`)_
+_Atualizado em: **02/12/2026 19:54** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 02/12 19:50 | `f4648cb` | Jogo + Código | Adicionar sensacao real de troca de mudancas (som, corte de embraiagem e reacao fisica) na Web e Unity |
 | 02/12 19:46 | `6d768ac` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 19:46) — `web/shared/car_physics_fx.js` |
 | 02/12 19:42 | `1419737` | Código / Docs | Documentar fisica de cones derrubaveis e postes destrutiveis progressivamente por partes |
 | 02/12 19:36 | `5d27ca3` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 19:36) — `unity/Assets/Scripts/World/CarTestTrackBuilder.cs, unity/Assets/Scripts/World/DestructibleProp.cs, unity/Assets/Scripts/World/PinkStreetBuilder.cs` |
@@ -58,7 +59,6 @@ _Atualizado em: **02/12/2026 19:50** (branch `main`)_
 | 02/12 18:58 | `8d7b499` | Jogo + Código | Construir pista completa de testes automovel (Slalom, Altos e Baixos, Costela de Vaca, Rampas e Saltos) na Web e Unity |
 | 02/12 18:56 | `920844a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:56) — `web/sandbox/index.html, web/sandbox/sandbox_test.js, web/shared/car_physics_fx.js (+1)` |
 | 02/12 18:46 | `53ad56d` | Jogo + Código | Extrair e animar as 4 rodas (rolar e virar esquerda/direita) em todos os carros GLB/GLTF na Web e Unity |
-| 02/12 18:36 | `8450973` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 18:36) — `unity/ProjectSettings/ShaderGraphSettings.asset` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
@@ -82,7 +82,7 @@ _Atualizado em: **02/12/2026 19:50** (branch `main`)_
 - **Título Oficial do Jogo:** **Álbum Experimental**
 - **Universo Musical:** Disco e narrativa interativa da banda **«Ódio Puro no Meu Peito»**, passada numa noite densa, viva e detalhada **exclusivamente na zona da Pink Street / Cais do Sodré, em Lisboa**.
 - **Protagonista Único:** **Nero Dancho** (Voz & Letras · «Ódio Puro no Meu Peito»).
-- **Objetivo Visual:** Atmosfera noturna urbana clássica inspirada na era dourada de mundos abertos urbanos de terceira pessoa, respeitando as **74 técnicas gráficas clássicas** documentadas em [Ter como referencia](<Ter como referencia>), sem aparência de cubos ou voxels e com o máximo pormenor possível nas fachadas, ruas, esplanadas e personagens de Lisboa.
+- **Objetivo Visual:** **Jogo 3D urbano clássico de baixa resolução / baixa qualidade do início dos anos 2000 (género GTA III)** — **não é estética estilizada/facetada**, mas sim um mundo 3D realista de baixa fidelidade com texturas urbanas clássicas, neblina atmosférica, iluminação de sódio e proporção `4:3`, respeitando as **74 técnicas gráficas clássicas** documentadas em [Ter como referencia](<Ter como referencia>), sem aparência de cubos ou voxels e com o máximo pormenor nas fachadas, ruas, esplanadas e personagens de Lisboa.
 - **Formato de Ecrã Obrigatório (PC) & Adaptação Mobile:** **Proporção clássica `4:3`** com moldura negra lateral em monitores panorâmicos — **exceto quando aberto em telemóvel**, onde assume automaticamente uma versão adaptada a ecrã inteiro tátil (`@media (hover: none) and (pointer: coarse)`).
 - **Tipografia Oficial & Mapa Completo das Fontes (`web/assets/fonts/`):**
 

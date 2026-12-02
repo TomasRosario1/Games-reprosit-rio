@@ -4,7 +4,7 @@ Os recursos visuais e sonoros abaixo são estudos provisórios para o Álbum Vis
 
 ## Personagens e animações
 
-- `characters/person_00.glb` a `person_19.glb`: vinte adultos low-poly originais, dez homens e dez mulheres, criados com o gerador Blender [generate_characters.py](../tools/generate_characters.py). Incluem malhas com pesos, rig humano de dezoito ossos, roupa com silhuetas diferentes e clips de locomoção/dança criados para o projeto. Não são captura de movimento nem modelos GTA convertidos.
+- `characters/person_00.glb` a `person_19.glb`: vinte adultos 3D clássicos de baixa resolução originais (estética início dos anos 2000), dez homens e dez mulheres, criados com o gerador Blender [generate_characters.py](../tools/generate_characters.py). Incluem malhas com pesos, rig humano de dezoito ossos, roupa com silhuetas diferentes e clips de locomoção/dança criados para o projeto. Não são captura de movimento nem modelos GTA convertidos.
 - Os atlas `characters/person_*_atlas.png` são texturas originais geradas pelo mesmo script, com tecido, costuras, desgaste, pele e cabelo. Os nomes de guarda-roupa do catálogo descrevem o aspeto; não determinam a personalidade ou hostilidade do NPC.
 - `characters/source/human_source.blend` guarda o primeiro corpo e rig para edição no Blender. Os restantes GLB também podem ser importados. Instruções de regeneração em [characters/README.md](characters/README.md).
 
