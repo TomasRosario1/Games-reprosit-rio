@@ -1134,7 +1134,7 @@
     makeBox(0.22, H, 4.0, wallMat, -28.0, Y0 + H / 2, 16.4 + OZ, true, null, true);
     makeBox(0.22, H, 3.8, wallMat, -28.0, Y0 + H / 2, 21.9 + OZ, true, null, true);
     [6.0, 12.9, 18.5].forEach(dz => {
-      makeBox(0.95, 2.25, 0.06, glassDoorMat, -27.5, Y0 + 1.12, dz - 0.08 + OZ, false);
+      makeBox(0.92, 2.25, 0.06, glassDoorMat, -27.46, Y0 + 1.12, dz - 0.12 + OZ, true);
       makeBox(0.26, 0.12, 1.56, darkTrim, -28.0, Y0 + 2.30, dz + 0.68 + OZ, false);
       makeBox(0.22, 1.44, 1.56, wallMat, -28.0, Y0 + 3.08, dz + 0.68 + OZ, false, null, true);
     });
@@ -1205,7 +1205,7 @@
       new THREE.MeshStandardMaterial({ color: 0x991820, emissive: 0xd9382e, emissiveIntensity: 0.9 })
     );
     redShade.position.set(-22.65, Y0 + 1.72, 4.45 + OZ); scene.add(redShade);
-    addCollider(-23.02, -22.28, 4.08 + OZ, 4.82 + OZ, Y0, Y0 + 2.0);
+    addCollider(-23.08, -22.22, 4.02 + OZ, 4.88 + OZ, Y0, Y0 + 2.0);
     const salaLight = new THREE.PointLight(0xffa662, 1.40, 10.5, 2);
     salaLight.position.set(-23.6, Y0 + 2.1, 6.2 + OZ); scene.add(salaLight);
 
@@ -3617,9 +3617,9 @@
     const drawGraffiti = (text, fill, glow) => (ctx, W, H) => {
       ctx.clearRect(0, 0, W, H);
       ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-0.04);
-      ctx.font = '96px "AlbumGrafiti", Impact, sans-serif';
+      ctx.font = '72px "AlbumGrafiti", Impact, sans-serif';
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.lineWidth = 10; ctx.strokeStyle = "#06070a";
+      ctx.lineWidth = 8; ctx.strokeStyle = "#06070a";
       ctx.shadowColor = glow; ctx.shadowBlur = 14;
       ctx.strokeText(text, 0, 0); ctx.fillStyle = fill; ctx.fillText(text, 0, 0);
       ctx.restore();
@@ -3628,7 +3628,7 @@
     [
       { text: "ODIO PURO",         fill: "#f5f5f5", glow: "#ec4899", x: 45.88,  y: 2.35, z: 64.0,  ry: -Math.PI / 2, w: 3.4, h: 1.35 },
       { text: "NO MEU PEITO",      fill: "#f2b705", glow: "#c850ff", x: -35.72, y: 2.30, z: -51.5, ry: Math.PI / 2,  w: 3.8, h: 1.35 },
-      { text: "PINK STREET 1º DTO",fill: "#ffffff", glow: "#ec4899", x: -21.70, y: 1.95, z: 47.6,  ry: Math.PI / 2,  w: 3.8, h: 1.25 }
+      { text: "PINK STREET 1º DTO",fill: "#ffffff", glow: "#ec4899", x: -21.84, y: 2.35, z: 30.9,  ry: Math.PI / 2,  w: 2.35, h: 0.72 }
     ].forEach(g => makeTextPlane(g.w, g.h, drawGraffiti(g.text, g.fill, g.glow), {
       x: g.x, y: g.y, z: g.z, ry: g.ry, cw: 768, ch: 256, transparent: true, roughness: 0.9, emissive: 0x333333, emissiveMap: true, emissiveIntensity: 0.25
     }));
