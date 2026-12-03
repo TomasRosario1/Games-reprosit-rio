@@ -43,22 +43,22 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **02/12/2026 21:05** (branch `main`)_
+_Atualizado em: **03/12/2026 20:27** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
-| 02/12 20:21 | `931aed1` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 20:21) — `unity/Assets/Scripts/World/CarTestTrackBuilder.cs, web/sandbox/sandbox_test.js` |
-| 02/12 20:16 | `643a382` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 20:16) — `web/sandbox/index.html, web/sandbox/sandbox_test.js` |
-| 02/12 20:10 | `9eedc3e` | Jogo + Código | Subir troca de rodas para 20 km/h com aparencia identica antes e depois (Web e Unity) |
-| 02/12 20:06 | `9e7f107` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 20:06) — `unity/Assets/Scripts/Vehicles/ArcadeCarPhysics.cs, web/sandbox/index.html, web/shared/car_physics_fx.js (+1)` |
-| 02/12 20:03 | `23ae01f` | Jogo / Visual | Retirar selo Pink Street e ponto amarelo da barra inferior do Menu Inicial |
-| 02/12 20:01 | `026dacb` | Jogo + Código | Abrir Musicas diretamente no Menu Inicial sem loading nem motor 3D (Web e Unity) |
-| 02/12 19:55 | `0e8d471` | Jogo + Código | Definir estetica visual oficial como jogo 3D classico de baixa resolucao (genero GTA III) e renomear monza_sle_84.glb |
-| 02/12 19:50 | `f4648cb` | Jogo + Código | Adicionar sensacao real de troca de mudancas (som, corte de embraiagem e reacao fisica) na Web e Unity |
-| 02/12 19:46 | `6d768ac` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 19:46) — `web/shared/car_physics_fx.js` |
-| 02/12 19:42 | `1419737` | Código / Docs | Documentar fisica de cones derrubaveis e postes destrutiveis progressivamente por partes |
-| 02/12 19:36 | `5d27ca3` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 19:36) — `unity/Assets/Scripts/World/CarTestTrackBuilder.cs, unity/Assets/Scripts/World/DestructibleProp.cs, unity/Assets/Scripts/World/PinkStreetBuilder.cs` |
-| 02/12 19:31 | `776f930` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 19:31) — `web/sandbox/index.html, web/sandbox/sandbox_test.js, web/shared/destructible_props.js (+3)` |
+| 03/12 20:26 | `6324601` | Jogo / Visual | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-03 20:26) — `unity/Assets/Scripts/Editor/AlbumExperimentalSetup.cs, unity/Assets/Scripts/Vehicles/ArcadeCarPhysics.cs, unity/Assets/Scripts/Vehicles/CarDamageSystem.cs (+3)` |
+| 03/12 20:21 | `50eefce` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-03 20:21) — `unity/Assets/Scripts/Vehicles/ArcadeCarPhysics.cs, web/sandbox/sandbox_test.js, web/shared/car_physics_fx.js (+2)` |
+| 03/12 20:16 | `1b9631a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-03 20:16) — `unity/Assets/Scripts/World/CarTestTrackBuilder.cs, web/index.html, web/sandbox/sandbox_test.js` |
+| 03/12 18:56 | `7099ffc` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-03 18:56) — `web/sandbox/sandbox_test.js` |
+| 03/12 01:18 | `9453292` | Jogo + Código | Exploracao completa do mapa: interiores ricos, portao Chiado, Carris, semaforos, cancelas e placas dupla-face |
+| 03/12 01:14 | `fe95c69` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 01:14) — `web/sandbox/index.html, web/versao-a/index.html, web/versao-a/pink_street_details.js` |
+| 03/12 01:09 | `ff8d992` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 01:09) — `web/shared/destructible_props.js, web/shared/game_ui.css, web/versao-a/game_a.js` |
+| 03/12 00:24 | `3229640` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 00:24) — `web/versao-a/game_a.js, web/versao-a/index.html` |
+| 03/12 00:19 | `da7ebb8` | Jogo / Visual | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 00:19) — `web/sandbox/index.html` |
+| 03/12 00:14 | `3d33117` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 00:14) — `web/versao-a/game_a.js, web/versao-a/index.html, web/versao-a/pink_street_details.js` |
+| 03/12 00:09 | `653323a` | Código / Docs | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 00:09) — `web/shared/car_physics_fx.js, web/shared/npc_traffic_ai.js` |
+| 02/12 21:11 | `55ce265` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 21:11) — `web/shared/car_physics_fx.js, web/shared/destructible_props.js` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
