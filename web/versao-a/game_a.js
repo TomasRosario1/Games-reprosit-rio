@@ -3031,8 +3031,8 @@
     // Atualizar IA completa de trânsito, parque de estacionamento e condutores NPC!
     if (trafficAI) trafficAI.update(dt, elapsed);
 
-    if (carFX) carFX.update(dt);
-    if (propsFX) propsFX.step(dt, vehicles, state.drivingVehicle ? null : player, elapsed);
+    if (carFX) carFX.update(dt, camera);
+    if (propsFX) propsFX.step(dt, vehicles, state.drivingVehicle ? null : player, elapsed, camera);
   }
 
   function updateNPCs(dt, elapsed) {

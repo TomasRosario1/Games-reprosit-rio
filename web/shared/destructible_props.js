@@ -52,7 +52,7 @@ window.DestructibleProps = (() => {
     }
 
     // Destaca uma peça filha de um poste para o mundo como corpo rígido independente 3D!
-    function detachToWorldDebris(obj, vx, vy, vz, avx, avy, avz, restOffsetY = 0.14, hitRadius = 0.45) {
+    function detachToWorldDebris(obj, vx, vy, vz, avx, avy, avz, restOffsetY = 0.14, hitRadius = 0.45, ownerPole = null) {
       if (!obj || !obj.parent) return null;
       obj.updateMatrixWorld(true);
       const worldPos = new THREE.Vector3();
@@ -73,6 +73,7 @@ window.DestructibleProps = (() => {
 
       const item = {
         mesh: obj,
+        ownerPole,
         vx, vy, vz,
         avx, avy, avz,
         restOffsetY,
@@ -155,6 +156,13 @@ window.DestructibleProps = (() => {
 
     // ---------- B. REGISTO E CONSTRUÇÃO DE POSTES DESTRUTÍVEIS PROGRESSIVAMENTE POR PARTES ----------
     function registerProgressivePole(opts) {
+      const snapPart = (obj) => obj ? {
+        obj,
+        parent: obj.parent,
+        pos: obj.position.clone(),
+        quat: obj.quaternion.clone(),
+        scale: obj.scale.clone()
+      } : null;
       const pole = {
         root: opts.root,
         x: opts.x,
@@ -167,14 +175,19 @@ window.DestructibleProps = (() => {
         lowerShaft: opts.lowerShaft,     // Parte inferior do poste (destaca-se no Estágio 3!)
         upperShaft: opts.upperShaft,     // Parte superior + braço (destaca-se no Estágio 3!)
         headGroup: opts.headGroup,       // Lanterna / caixa do semáforo (destaca-se no Estágio 2 ou 3!)
+        origParts: [snapPart(opts.lowerShaft), snapPart(opts.upperShaft), snapPart(opts.headGroup)],
+        origBulbMats: (opts.bulbMeshes || []).map(m => m ? m.material : null),
         tornCollar: opts.tornCollar || null, // Coto rasgado metálico visível após partir
         lightNodes: opts.lightNodes || [],   // Luzes / halos / feixes / PointLights
         bulbMeshes: opts.bulbMeshes || [],   // Malhas de lâmpada para escurecer ao apagar
         stage: 0,                        // 0=intacto, 1=empenado/pisca, 2=cabeça partida, 3=colapso total
         hp: opts.hp || 100,
+        maxHp: opts.hp || 100,
         headDetached: false,
         collapsed: false,
         cooldown: 0,
+        damagedAge: 0,
+        outOfViewTime: 0,
         // Animação elástica de empeno (Estágios 1 & 2)
         bendAxis: new THREE.Vector3(1, 0, 0),
         bendAngle: 0,
@@ -225,7 +238,8 @@ window.DestructibleProps = (() => {
         (Math.random() - 0.5) * 8,
         (Math.random() - 0.5) * 9,
         0.20,
-        0.38
+        0.38,
+        pole
       );
     }
 
@@ -254,7 +268,8 @@ window.DestructibleProps = (() => {
           (Math.random() - 0.5) * 4.5,
           -hit.nx * (4.5 + Math.random() * 3.0),
           0.16,
-          0.55
+          0.55,
+          pole
         );
       }
 
@@ -271,7 +286,8 @@ window.DestructibleProps = (() => {
           (Math.random() - 0.5) * 2.2,
           -hit.nx * (3.6 + Math.random() * 1.8),
           0.15,
-          0.55
+          0.55,
+          pole
         );
       }
     }
@@ -621,13 +637,89 @@ window.DestructibleProps = (() => {
       }
     }
 
-    function step(dt, vehicles, player, elapsed = 0) {
+    const _camFwdP = new THREE.Vector3();
+    const _toObjP = new THREE.Vector3();
+    const _projP = new THREE.Vector3();
+    function isOutOfView(camera, x, y, z, minDist = 9.5) {
+      if (!camera) return false;
+      _toObjP.set(x - camera.position.x, y - camera.position.y, z - camera.position.z);
+      const dist = _toObjP.length();
+      if (dist < minDist) return false;
+      camera.getWorldDirection(_camFwdP);
+      if (_camFwdP.dot(_toObjP.divideScalar(dist || 1)) < 0.08) return true;
+      _projP.set(x, y, z).project(camera);
+      return Math.abs(_projP.x) > 1.15 || Math.abs(_projP.y) > 1.15 || _projP.z > 1.0 || _projP.z < -1.0;
+    }
+
+    function resetPoleIntact(p) {
+      // Remove peças caídas do chão e repõe o poste intacto no sítio original!
+      for (let i = debris.length - 1; i >= 0; i--) {
+        if (debris[i].ownerPole === p) {
+          if (debris[i].mesh && debris[i].mesh.parent) debris[i].mesh.parent.remove(debris[i].mesh);
+          debris.splice(i, 1);
+        }
+      }
+      if (p.bendPivot) p.bendPivot.quaternion.identity();
+      if (p.upperPivot) p.upperPivot.quaternion.identity();
+      if (p.origParts) {
+        for (let i = 0; i < p.origParts.length; i++) {
+          const sp = p.origParts[i];
+          if (!sp || !sp.obj || !sp.parent) continue;
+          if (sp.obj.parent) sp.obj.parent.remove(sp.obj);
+          sp.obj.position.copy(sp.pos);
+          sp.obj.quaternion.copy(sp.quat);
+          sp.obj.scale.copy(sp.scale);
+          sp.parent.add(sp.obj);
+        }
+      }
+      if (p.tornCollar) p.tornCollar.visible = false;
+      if (p.bulbMeshes && p.origBulbMats) {
+        for (let i = 0; i < p.bulbMeshes.length; i++) {
+          if (p.bulbMeshes[i] && p.origBulbMats[i]) p.bulbMeshes[i].material = p.origBulbMats[i];
+        }
+      }
+      setPoleLightsActive(p, true, 1.0);
+      p.stage = 0;
+      p.hp = p.maxHp || 100;
+      p.headDetached = false;
+      p.collapsed = false;
+      p.bendAngle = 0;
+      p.targetBendAngle = 0;
+      p.upperExtraAngle = 0;
+      p.targetUpperAngle = 0;
+      p.wobbleAmp = 0;
+      p.sparkTimer = 0;
+      p.damagedAge = 0;
+      p.outOfViewTime = 0;
+    }
+
+    function step(dt, vehicles, player, elapsed = 0, camera = null) {
       const safeDt = Math.min(dt, 0.04);
       if (safeDt <= 0.0001) return;
 
-      // 1. Cones, pilaretes, caixotes e objetos derrubáveis
+      // 1. Cones, pilaretes, caixotes e objetos derrubáveis (voltam ao sítio original quando fora de vista!)
       for (let i = 0; i < knockables.length; i++) {
         const k = knockables[i];
+        if (k.knocked) {
+          k.knockedAge = (k.knockedAge || 0) + safeDt;
+          if (camera && k.knockedAge > 4.0
+            && isOutOfView(camera, k.mesh.position.x, k.mesh.position.y, k.mesh.position.z, 9.5)
+            && isOutOfView(camera, k.origPos.x, k.origPos.y, k.origPos.z, 9.5)) {
+            k.outOfViewTime = (k.outOfViewTime || 0) + safeDt;
+            if (k.outOfViewTime >= 1.5) {
+              k.mesh.position.copy(k.origPos);
+              k.mesh.quaternion.copy(k.origQuat);
+              k.vx = k.vy = k.vz = k.avx = k.avy = k.avz = 0;
+              k.knocked = false;
+              k.sleeping = true;
+              k.knockedAge = 0;
+              k.outOfViewTime = 0;
+              continue;
+            }
+          } else {
+            k.outOfViewTime = 0;
+          }
+        }
         // Também podem ser pontapeados/empurrados a pé pelo jogador!
         if (player && player.pos && k.cooldown <= 0 && k.mass <= 1.0) {
           const pdx = k.mesh.position.x - player.pos.x;
@@ -693,6 +785,32 @@ window.DestructibleProps = (() => {
           p.sparkTimer -= safeDt;
           if (Math.random() < safeDt * 7.5) {
             burstSparks(p.x, p.y + 0.36, p.z, 4);
+          }
+        }
+
+        // Quando o jogador NÃO está a olhar para o poste derrubado/empenado (nem para as suas peças caídas),
+        // as peças desaparecem e o poste volta intacto ao mesmo sítio!
+        if (p.stage > 0 || p.collapsed) {
+          p.damagedAge = (p.damagedAge || 0) + safeDt;
+          if (camera && p.damagedAge > 4.0 && isOutOfView(camera, p.x, p.y + 1.5, p.z, 9.5)) {
+            let allPiecesHidden = true;
+            for (let di = 0; di < debris.length; di++) {
+              const d = debris[di];
+              if (d.ownerPole === p && !isOutOfView(camera, d.mesh.position.x, d.mesh.position.y, d.mesh.position.z, 8.5)) {
+                allPiecesHidden = false;
+                break;
+              }
+            }
+            if (allPiecesHidden) {
+              p.outOfViewTime = (p.outOfViewTime || 0) + safeDt;
+              if (p.outOfViewTime >= 1.5) {
+                resetPoleIntact(p);
+              }
+            } else {
+              p.outOfViewTime = 0;
+            }
+          } else {
+            p.outOfViewTime = 0;
           }
         }
       }

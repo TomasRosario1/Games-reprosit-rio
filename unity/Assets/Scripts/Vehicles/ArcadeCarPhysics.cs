@@ -42,7 +42,7 @@ namespace AlbumExperimental.Vehicles
 
         [Header("Relevo, Rampas & Saltos")]
         [SerializeField] private LayerMask groundMask = ~0;
-        [SerializeField] private float jumpGravity = 18.5f;
+        [SerializeField] private float jumpGravity = 19.6f;
 
         private static readonly float[] GearFractions = { 0.22f, 0.40f, 0.58f, 0.78f, 1.04f };
         private static readonly float[] GearTorques = { 1.34f, 1.18f, 1.04f, 0.92f, 0.82f };
@@ -63,6 +63,8 @@ namespace AlbumExperimental.Vehicles
         private bool _airborne;
         private float _groundPitchRad;
         private float _groundRollRad;
+        private float _airPitchVel;
+        private float _airRollVel;
         private float _pitchRad;
         private float _pitchVel;
         private float _heave;
@@ -629,42 +631,82 @@ namespace AlbumExperimental.Vehicles
             float curbBump = Mathf.Clamp((groundY - _prevGroundY) * 4.5f, -0.6f, 0.6f);
             _prevGroundY = groundY;
 
+            float yFront = (yFL + yFR) * 0.5f;
+            float yRear = (yRL + yRR) * 0.5f;
+            float yLeft = (yFL + yRL) * 0.5f;
+            float yRight = (yFR + yRR) * 0.5f;
+
+            bool prevAir = _airborne;
             _verticalVel -= jumpGravity * safeDt;
             nextPos.y += _verticalVel * safeDt;
             if (nextPos.y <= groundY + 0.03f)
             {
                 float impactVy = _verticalVel - slopeVy;
-                if (_airborne && impactVy < -2.0f)
+                if (prevAir && impactVy < -2.2f)
                 {
-                    _heaveVel += Mathf.Clamp(impactVy * 0.11f, -0.65f, 0f);
-                    _pitchVel += Mathf.Clamp(-impactVy * 0.045f, 0f, 0.32f);
+                    _heaveVel += Mathf.Clamp(impactVy * 0.13f, -0.78f, 0f);
+                    _pitchVel += Mathf.Clamp(-impactVy * 0.055f, 0f, 0.38f);
+                    if (Mathf.Abs(_groundRollRad) > 0.16f || Mathf.Abs(_groundPitchRad) > 0.24f)
+                    {
+                        _yawRateRad = Mathf.Clamp(_yawRateRad - _groundRollRad * Mathf.Clamp(-impactVy * 0.28f, 0f, 2.2f), -3.5f, 3.5f);
+                    }
+                    if (impactVy < -6.5f)
+                    {
+                        _verticalVel = Mathf.Min(3.2f, -impactVy * 0.24f);
+                        nextPos.y = groundY + 0.04f;
+                        _airborne = true;
+                        _airPitchVel = _airPitchVel * -0.35f + Mathf.Clamp(_groundPitchRad * -1.4f, -1.8f, 1.8f);
+                        _airRollVel = _airRollVel * -0.35f + Mathf.Clamp(_groundRollRad * -1.4f, -1.8f, 1.8f);
+                    }
+                    else
+                    {
+                        nextPos.y = groundY;
+                        _verticalVel = Mathf.Max(0f, slopeVy * 0.94f);
+                        _airborne = false;
+                        _airPitchVel = 0f;
+                        _airRollVel = 0f;
+                    }
                 }
-                nextPos.y = groundY;
-                _verticalVel = Mathf.Max(0f, slopeVy * 0.94f);
-                _airborne = false;
+                else
+                {
+                    nextPos.y = groundY;
+                    _verticalVel = Mathf.Max(0f, slopeVy * 0.96f);
+                    _airborne = false;
+                    _airPitchVel = 0f;
+                    _airRollVel = 0f;
+                }
             }
             else
             {
-                _airborne = (nextPos.y - groundY) > 0.12f;
+                _airborne = (nextPos.y - groundY) > 0.14f;
+                if (!prevAir && _airborne)
+                {
+                    float slopePitchTakeoff = Mathf.Atan2(yFront - yRear, axleHalf * 2f);
+                    float sideDiff = (yLeft - yRight) / (halfTrack * 2f);
+                    _airPitchVel = Mathf.Clamp(-slopePitchTakeoff * 1.35f + (thr - brk) * -0.45f + _pitchVel * 0.65f, -2.2f, 2.2f);
+                    _airRollVel = Mathf.Clamp(-sideDiff * 3.8f - _yawRateRad * 0.42f - steerRaw * Mathf.Clamp(speed2D * 0.032f, 0f, 0.72f), -2.4f, 2.4f);
+                    _yawRateRad = Mathf.Clamp(_yawRateRad - sideDiff * 0.85f, -3.2f, 3.2f);
+                }
             }
             transform.position = nextPos;
 
-            float yFront = (yFL + yFR) * 0.5f;
-            float yRear = (yRL + yRR) * 0.5f;
-            float yLeft = (yFL + yRL) * 0.5f;
-            float yRight = (yFR + yRR) * 0.5f;
-            float rawSlopePitch = _airborne
-                ? Mathf.Clamp(_groundPitchRad * 0.96f + Mathf.Clamp(-_verticalVel * 0.025f, -0.22f, 0.22f) * 0.08f, -0.46f, 0.46f)
-                : Mathf.Clamp(-Mathf.Atan2(yFront - yRear, axleHalf * 2f), -0.48f, 0.48f);
-            // Em Unity (+Z roll inclina para esquerda -X, -Z inclina para direita +X):
-            // quando lado esquerdo e mais alto (yLeft > yRight), direita desce -> roll negativo! Em plano = 0!
-            float rawTerrainRoll = _airborne
-                ? _groundRollRad * 0.96f
-                : Mathf.Clamp(-Mathf.Atan2(yLeft - yRight, halfTrack * 2f), -0.32f, 0.32f);
-            _groundPitchRad += (rawSlopePitch - _groundPitchRad) * Mathf.Min(1f, safeDt * (_airborne ? 4.5f : 18f));
-            _groundRollRad += (rawTerrainRoll - _groundRollRad) * Mathf.Min(1f, safeDt * (_airborne ? 4.5f : 18f));
-            if (Mathf.Abs(_groundPitchRad) < 0.0006f) _groundPitchRad = 0f;
-            if (Mathf.Abs(_groundRollRad) < 0.0006f) _groundRollRad = 0f;
+            if (_airborne)
+            {
+                _airPitchVel = (_airPitchVel + 0.62f * safeDt) * Mathf.Exp(-0.28f * safeDt);
+                _airRollVel *= Mathf.Exp(-0.22f * safeDt);
+                _groundPitchRad = Mathf.Clamp(_groundPitchRad + _airPitchVel * safeDt, -1.18f, 1.18f);
+                _groundRollRad = Mathf.Clamp(_groundRollRad + _airRollVel * safeDt, -1.12f, 1.12f);
+            }
+            else
+            {
+                float rawSlopePitch = Mathf.Clamp(-Mathf.Atan2(yFront - yRear, axleHalf * 2f), -0.52f, 0.52f);
+                float rawTerrainRoll = Mathf.Clamp(-Mathf.Atan2(yLeft - yRight, halfTrack * 2f), -0.36f, 0.36f);
+                float settleRate = prevAir ? 8.5f : 18f;
+                _groundPitchRad += (rawSlopePitch - _groundPitchRad) * Mathf.Min(1f, safeDt * settleRate);
+                _groundRollRad += (rawTerrainRoll - _groundRollRad) * Mathf.Min(1f, safeDt * settleRate);
+                if (Mathf.Abs(_groundPitchRad) < 0.0006f) _groundPitchRad = 0f;
+                if (Mathf.Abs(_groundRollRad) < 0.0006f) _groundRollRad = 0f;
+            }
 
             // Derrapagem APENAS no chao com travao de mao ou arranque muito rapido!
             float targetSkid = (!_airborne && (hbDrift || hardLaunch)) ? 1f : 0f;

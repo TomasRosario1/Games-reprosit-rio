@@ -3068,8 +3068,8 @@
     }
 
     // Atualizar efeitos mundiais de carros (skidmarks, fumo, fogo, faíscas, peças 3D no chão) + carros empurrados
-    if (sbCarFX) sbCarFX.update(dt);
-    if (sbPropsFX) sbPropsFX.step(dt, vehicles, state.drivingVehicle ? null : player, elapsed);
+    if (sbCarFX) sbCarFX.update(dt, camera);
+    if (sbPropsFX) sbPropsFX.step(dt, vehicles, state.drivingVehicle ? null : player, elapsed, camera);
     for (let i = 0; i < vehicles.length; i++) {
       const v = vehicles[i];
       if (v !== state.drivingVehicle && v.knockVelTimer > 0) {

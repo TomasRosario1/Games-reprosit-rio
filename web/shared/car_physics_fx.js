@@ -388,37 +388,8 @@ window.CarPhysicsFX = (() => {
     }
   }
 
-  function makeWheelAssembly(THREE, radius, width) {
-    const steerGroup = new THREE.Group();
-    steerGroup.userData.isWheelRig = true;
-    const spinGroup = new THREE.Group();
-    steerGroup.add(spinGroup);
-
-    const tireMat = new THREE.MeshStandardMaterial({ color: 0x181a1f, roughness: 0.86, metalness: 0.08 });
-    const rimMat = new THREE.MeshStandardMaterial({ color: 0xc8cdd6, roughness: 0.28, metalness: 0.78 });
-    const hubMat = new THREE.MeshStandardMaterial({ color: 0x2a2d35, roughness: 0.4, metalness: 0.6 });
-
-    const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 16), tireMat);
-    tire.rotation.z = Math.PI / 2;
-    tire.castShadow = true;
-    spinGroup.add(tire);
-
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, width + 0.014, 12), rimMat);
-    rim.rotation.z = Math.PI / 2;
-    spinGroup.add(rim);
-
-    // Raios visíveis na jante para se notar perfeitamente o rodar da roda!
-    for (let s = 0; s < 3; s++) {
-      const spoke = new THREE.Mesh(new THREE.BoxGeometry(width + 0.022, radius * 1.12, 0.036), hubMat);
-      spoke.rotation.x = (s * Math.PI) / 3;
-      spinGroup.add(spoke);
-    }
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.18, radius * 0.18, width + 0.026, 8), hubMat);
-    hub.rotation.z = Math.PI / 2;
-    spinGroup.add(hub);
-
-    // Disco leve de motion-blur (>= 20 km/h) com a EXATA mesma aparência (pneu #181a1f + jante #c8cdd6 + 6 raios #2a2d35)!
-    const blurGroup = makeBlurWheelLOD(THREE, radius, width, {
+  function makeWheelAssembly(THREE, radius, width, palette) {
+    const pal = palette || {
       tireHex: "#181a1f",
       rimHex: "#c8cdd6",
       spokeHex: "#2a2d35",
@@ -426,6 +397,47 @@ window.CarPhysicsFX = (() => {
       rimR: 0.62,
       spokeR: 0.56,
       hubR: 0.18,
+      hasRim: true
+    };
+    const steerGroup = new THREE.Group();
+    steerGroup.userData.isWheelRig = true;
+    const spinGroup = new THREE.Group();
+    steerGroup.add(spinGroup);
+
+    const tireMat = new THREE.MeshStandardMaterial({ color: pal.tireHex || "#181a1f", roughness: 0.86, metalness: 0.08 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: pal.rimHex || "#c8cdd6", roughness: 0.28, metalness: 0.78 });
+    const hubMat = new THREE.MeshStandardMaterial({ color: pal.spokeHex || "#2a2d35", roughness: 0.4, metalness: 0.6 });
+
+    // Pneu 100% redondo (24 segmentos) sem saliências nem artefactos laterais!
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 24), tireMat);
+    tire.rotation.z = Math.PI / 2;
+    tire.castShadow = true;
+    spinGroup.add(tire);
+
+    const rimRad = radius * (pal.rimR || 0.62);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(rimRad, rimRad, width + 0.004, 20), rimMat);
+    rim.rotation.z = Math.PI / 2;
+    spinGroup.add(rim);
+
+    // 6 raios rasos dentro da jante (zero caixas salientes para fora do pneu!)
+    for (let s = 0; s < 3; s++) {
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(width + 0.006, rimRad * 1.82, 0.030), hubMat);
+      spoke.rotation.x = (s * Math.PI) / 3;
+      spinGroup.add(spoke);
+    }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * (pal.hubR || 0.18), radius * (pal.hubR || 0.18), width + 0.008, 12), hubMat);
+    hub.rotation.z = Math.PI / 2;
+    spinGroup.add(hub);
+
+    // Disco leve de motion-blur (>= 20 km/h) com a EXATA mesma forma redonda e paleta desta roda!
+    const blurGroup = makeBlurWheelLOD(THREE, radius, width, {
+      tireHex: pal.tireHex || "#181a1f",
+      rimHex: pal.rimHex || "#c8cdd6",
+      spokeHex: pal.spokeHex || "#2a2d35",
+      hubHex: pal.hubHex || pal.spokeHex || "#2a2d35",
+      rimR: pal.rimR || 0.62,
+      spokeR: pal.spokeR || 0.56,
+      hubR: pal.hubR || 0.18,
       hasRim: true
     });
     steerGroup.add(blurGroup);
@@ -1003,9 +1015,9 @@ window.CarPhysicsFX = (() => {
             const qc = qCenters[q];
             const qr = qRadii[q];
             const qhw = qHalfW[q];
-            if (Math.hypot(tz - qc.z, ty - qc.y) <= qr * 1.12
-              && Math.abs(tx - qc.x) <= qhw * 1.24
-              && ty <= minY + qr * 2.15) {
+            if (Math.hypot(tz - qc.z, ty - qc.y) <= qr * 1.03
+              && Math.abs(tx - qc.x) <= qhw * 1.06
+              && ty <= minY + qr * 2.06) {
               triQ[t] = q;
               extractedAny = true;
             }
@@ -1061,65 +1073,21 @@ window.CarPhysicsFX = (() => {
         const bb = bk.bbox;
         const center = bb.getCenter(new THREE.Vector3());
         const size = bb.getSize(new THREE.Vector3());
-        const rad = clamp(Math.max(size.y, size.z) * 0.5, 0.24, 0.44);
-        const halfThick = clamp(size.x * 0.5, 0.08, 0.22);
+        const rad = clamp(Math.max(size.y, size.z) * 0.5, 0.25, 0.42);
+        const wheelW = clamp(size.x, 0.17, 0.28);
 
-        const steerGroup = new THREE.Group();
-        steerGroup.name = `wheel_rig_${q}`;
-        steerGroup.userData.isWheelRig = true;
-        steerGroup.position.copy(center);
-
-        const spinGroup = new THREE.Group();
-        steerGroup.add(spinGroup);
-
-        bk.subMeshes.forEach((sub, srcMat) => {
-          for (let i = 0; i < sub.pos.length; i += 3) {
-            sub.pos[i]     -= center.x;
-            sub.pos[i + 1] -= center.y;
-            sub.pos[i + 2] -= center.z;
-          }
-          const wGeo = new THREE.BufferGeometry();
-          wGeo.setAttribute("position", new THREE.Float32BufferAttribute(sub.pos, 3));
-          if (sub.norm.length === sub.pos.length) wGeo.setAttribute("normal", new THREE.Float32BufferAttribute(sub.norm, 3));
-          else wGeo.computeVertexNormals();
-          if (sub.uv.length === (sub.pos.length / 3) * 2) wGeo.setAttribute("uv", new THREE.Float32BufferAttribute(sub.uv, 2));
-          const wMat = srcMat ? srcMat.clone() : new THREE.MeshStandardMaterial({ color: 0x1a1c22, roughness: 0.85 });
-          // Remove eventual tinta de carroçaria que tenha contaminado o material da roda (pneu nunca fica rosa/vermelho!)
-          if (wMat.color) {
-            if (wMat.map) {
-              wMat.color.setHex(0xffffff);
-            } else {
-              const gLum = 0.299 * wMat.color.r + 0.587 * wMat.color.g + 0.114 * wMat.color.b;
-              const isDarkTire = gLum < 0.45;
-              const nVal = isDarkTire ? clamp(gLum * 0.55, 0.08, 0.16) : clamp(gLum, 0.55, 0.82);
-              wMat.color.setRGB(nVal * 0.96, nVal * 0.98, nVal * 1.04);
-            }
-          }
-          wMat.side = THREE.DoubleSide;
-          const wm = new THREE.Mesh(wGeo, wMat);
-          wm.castShadow = true;
-          spinGroup.add(wm);
-        });
-
-        // Pequenos raios/porcas metálicas na face exterior da jante para o rolar da roda ser bem nítido!
-        const outX = (isLeft ? 1 : -1) * (halfThick + 0.006);
-        for (let sp = 0; sp < 3; sp++) {
-          const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.014, rad * 0.82, 0.028), lugMat);
-          spoke.position.x = outX;
-          spoke.rotation.x = (sp * Math.PI) / 3;
-          spinGroup.add(spoke);
-        }
-
-        // Disco leve de motion-blur (>= 20 km/h) gerado com a EXATA paleta (pneu + jante + raios) desta roda!
+        // Construir roda 100% redonda e limpa (ZERO triângulos rasgados da cava/guarda-lamas a rodar de lado!)
+        // usando a mesma paleta amostrada do modelo para transição idêntica antes e depois dos 20 km/h!
         const wheelPalette = sampleModelWheelPalette(bk, center, rad);
-        const blurGroup = makeBlurWheelLOD(THREE, rad, halfThick * 2, wheelPalette);
-        steerGroup.add(blurGroup);
+        const wa = makeWheelAssembly(THREE, rad, wheelW, wheelPalette);
+        wa.steerGroup.name = `wheel_rig_${q}`;
+        wa.steerGroup.userData.isWheelRig = true;
+        wa.steerGroup.position.set(center.x, minY + rad, center.z);
 
-        v.bodyHolder.add(steerGroup);
+        v.bodyHolder.add(wa.steerGroup);
         wheelRigs.push({
-          steerGroup, spinGroup, blurGroup,
-          blurSpin: 0, usingBlur: false,
-          baseY: center.y,
+          ...wa,
+          baseY: minY + rad,
           x: center.x, z: center.z,
           front: isFront, left: isLeft,
           radius: rad
@@ -1798,7 +1766,21 @@ window.CarPhysicsFX = (() => {
       };
     }
 
-    function update(dt) {
+    const _camFwd = new THREE.Vector3();
+    const _toObj = new THREE.Vector3();
+    const _projPt = new THREE.Vector3();
+    function isOutOfCameraView(camera, pos, minDist = 8.0) {
+      if (!camera || !pos) return false;
+      const dist = camera.position.distanceTo(pos);
+      if (dist < minDist) return false;
+      camera.getWorldDirection(_camFwd);
+      _toObj.subVectors(pos, camera.position).divideScalar(dist || 1);
+      if (_camFwd.dot(_toObj) < 0.08) return true; // Atrás da câmara!
+      _projPt.copy(pos).project(camera);
+      return Math.abs(_projPt.x) > 1.15 || Math.abs(_projPt.y) > 1.15 || _projPt.z > 1.0 || _projPt.z < -1.0;
+    }
+
+    function update(dt, camera = null) {
       shakeAmt *= Math.exp(-dt * 4.5);
       if (shakeAmt < 0.002) shakeAmt = 0;
 
@@ -1848,10 +1830,20 @@ window.CarPhysicsFX = (() => {
         pt.mat.opacity = pt.alpha0 * fadeIn * (1 - t);
       }
 
-      // Atualizar peças 3D soltas no asfalto
-      for (let i = 0; i < debrisList.length; i++) {
+      // Atualizar peças 3D soltas no asfalto (desaparecem quando o jogador não está a olhar para elas!)
+      for (let i = debrisList.length - 1; i >= 0; i--) {
         const d = debrisList[i];
         d.age += dt;
+        if (d.age > 3.2 && ((camera && isOutOfCameraView(camera, d.obj.position, 8.0)) || d.age > 55)) {
+          d.outOfViewTime = (d.outOfViewTime || 0) + dt;
+          if (d.outOfViewTime >= 1.2 || d.age > 55) {
+            if (d.obj && d.obj.parent) d.obj.parent.remove(d.obj);
+            debrisList.splice(i, 1);
+            continue;
+          }
+        } else {
+          d.outOfViewTime = 0;
+        }
         if (d.settled) continue;
         d.vy -= 16.5 * dt;
         d.obj.position.x += d.vx * dt;
@@ -2538,28 +2530,10 @@ window.CarPhysicsFX = (() => {
     const groundY = Math.max(yCenter, (yFL + yFR + yRL + yRR) * 0.25);
 
     const prevGy = v.lastGroundY !== undefined ? v.lastGroundY : groundY;
-    const slopeVy = clamp((groundY - prevGy) / Math.max(safeDt, 0.008), -14, 14);
+    const slopeVy = clamp((groundY - prevGy) / Math.max(safeDt, 0.008), -14, 16);
     const curbBump = clamp((groundY - prevGy) * 4.5, -0.6, 0.6);
     v.lastGroundY = groundY;
 
-    // Gravidade vertical real: permite saltar em rampas/cristas e comprimir a suspensão na aterragem!
-    v.vy = (v.vy || 0) - 18.5 * safeDt;
-    v.pos.y += v.vy * safeDt;
-    if (v.pos.y <= groundY + 0.03) {
-      const impactVy = v.vy - slopeVy;
-      if (v.airborne && impactVy < -2.0) {
-        v.heaveVel = (v.heaveVel || 0) + clamp(impactVy * 0.11, -0.65, 0);
-        v.pitchVel = (v.pitchVel || 0) + clamp(-impactVy * 0.045, 0, 0.32);
-      }
-      v.pos.y = groundY;
-      // Conserva impulso ascendente ao passar depressa por uma rampa ou crista!
-      v.vy = Math.max(0, slopeVy * 0.94);
-      v.airborne = false;
-    } else {
-      v.airborne = (v.pos.y - groundY) > 0.12;
-    }
-
-    // Inclinação do relevo (sobe/desce rampas e lombas; em estrada plana groundPitch=0 e groundRoll=0!)
     const wbLen = Math.max(1.8, Math.abs(off0.z - off2.z));
     const trkW = Math.max(1.2, Math.abs(off0.x - off1.x));
     const yFront = (yFL + yFR) * 0.5;
@@ -2567,16 +2541,80 @@ window.CarPhysicsFX = (() => {
     const yLeft = (yFL + yRL) * 0.5;
     const yRight = (yFR + yRR) * 0.5;
 
-    const rawSlopePitch = v.airborne
-      ? clamp((v.groundPitch || 0) * 0.96 + clamp(-v.vy * 0.025, -0.22, 0.22) * 0.08, -0.46, 0.46)
-      : clamp(-Math.atan2(yFront - yRear, wbLen), -0.48, 0.48);
-    const rawTerrainRoll = v.airborne
-      ? (v.groundRoll || 0) * 0.96
-      : clamp(Math.atan2(yLeft - yRight, trkW), -0.32, 0.32);
-    v.groundPitch = (v.groundPitch || 0) + (rawSlopePitch - (v.groundPitch || 0)) * Math.min(1, safeDt * (v.airborne ? 4.5 : 18));
-    v.groundRoll = (v.groundRoll || 0) + (rawTerrainRoll - (v.groundRoll || 0)) * Math.min(1, safeDt * (v.airborne ? 4.5 : 18));
-    if (Math.abs(v.groundPitch) < 0.0006) v.groundPitch = 0;
-    if (Math.abs(v.groundRoll) < 0.0006) v.groundRoll = 0;
+    // Gravidade real (19.6 m/s²): ao saltar numa rampa ou crista, o carro leva impulso angular real e pode saltar torto!
+    const prevAir = !!v.airborne;
+    v.vy = (v.vy || 0) - 19.6 * safeDt;
+    v.pos.y += v.vy * safeDt;
+    if (v.pos.y <= groundY + 0.03) {
+      const impactVy = v.vy - slopeVy;
+      if (prevAir && impactVy < -2.2) {
+        v.heaveVel = (v.heaveVel || 0) + clamp(impactVy * 0.13, -0.78, 0);
+        v.pitchVel = (v.pitchVel || 0) + clamp(-impactVy * 0.055, 0, 0.38);
+        // Aterragem torta: se o carro cai inclinado ou de nariz, ressalta, dá golpe lateral e deita faíscas!
+        const landRoll = v.groundRoll || 0;
+        const landPitch = v.groundPitch || 0;
+        if (Math.abs(landRoll) > 0.16 || Math.abs(landPitch) > 0.24) {
+          v.angVelY = clamp((v.angVelY || 0) + landRoll * clamp(-impactVy * 0.28, 0, 2.2), -3.5, 3.5);
+          if (Math.abs(impactVy) > 5.2 && (Math.abs(landRoll) > 0.36 || Math.abs(landPitch) > 0.38)) {
+            if (fx) fx.burstSparks(v.pos.x, v.pos.y + 0.25, v.pos.z, 0, 0, 12);
+            if (window.AudioEngine?.playCrash) window.AudioEngine.playCrash(clamp(-impactVy / 16, 0.25, 0.85));
+          }
+        }
+        // Pequeno ressalto real em quedas altas!
+        if (impactVy < -6.5) {
+          v.vy = Math.min(3.2, -impactVy * 0.24);
+          v.pos.y = groundY + 0.04;
+          v.airborne = true;
+          v.airPitchVel = (v.airPitchVel || 0) * -0.35 + clamp(landPitch * -1.4, -1.8, 1.8);
+          v.airRollVel = (v.airRollVel || 0) * -0.35 + clamp(landRoll * -1.4, -1.8, 1.8);
+        } else {
+          v.pos.y = groundY;
+          v.vy = Math.max(0, slopeVy * 0.94);
+          v.airborne = false;
+          v.airPitchVel = 0;
+          v.airRollVel = 0;
+        }
+      } else {
+        v.pos.y = groundY;
+        // Conserva impulso ascendente ao passar depressa por uma rampa ou crista!
+        v.vy = Math.max(0, slopeVy * 0.96);
+        v.airborne = false;
+        v.airPitchVel = 0;
+        v.airRollVel = 0;
+      }
+    } else {
+      v.airborne = (v.pos.y - groundY) > 0.14;
+      // No instante exato em que descola do chão: calcula rotação livre de salto (pode saltar torto!)
+      if (!prevAir && v.airborne) {
+        const slopePitchTakeoff = Math.atan2(yFront - yRear, wbLen);
+        const sideDiff = (yLeft - yRight) / trkW;
+        // Impulso de pitch (nariz sobe em rampa acentuada ou cai se as rodas dianteiras caem primeiro de um degrau)
+        const pitchRate = clamp(-slopePitchTakeoff * 1.35 + (thr - brk) * -0.45 + (v.pitchVel || 0) * 0.65, -2.2, 2.2);
+        // Impulso de roll (rampa atacada de lado / rodas desniveladas / viragem no momento do salto -> salto torto!)
+        const rollRate = clamp(sideDiff * 3.8 + (v.angVelY || 0) * 0.42 + (steerRaw || 0) * clamp(speed2D * 0.032, 0, 0.72), -2.4, 2.4);
+        v.airPitchVel = pitchRate;
+        v.airRollVel = rollRate;
+        // Preserva rotação lateral (yaw) no ar se saltou a virar ou de lado
+        v.angVelY = clamp((v.angVelY || 0) + sideDiff * 0.85, -3.2, 3.2);
+      }
+    }
+
+    // Inclinação do relevo no chão vs. física angular real livre no ar (ZERO endireitar artificial durante o salto!)
+    if (v.airborne) {
+      // Motor pesado à frente puxa gradualmente o nariz para baixo sob gravidade real
+      v.airPitchVel = ((v.airPitchVel || 0) + 0.62 * safeDt) * Math.exp(-0.28 * safeDt);
+      v.airRollVel = (v.airRollVel || 0) * Math.exp(-0.22 * safeDt);
+      v.groundPitch = clamp((v.groundPitch || 0) + v.airPitchVel * safeDt, -1.18, 1.18);
+      v.groundRoll = clamp((v.groundRoll || 0) + v.airRollVel * safeDt, -1.12, 1.12);
+    } else {
+      const rawSlopePitch = clamp(-Math.atan2(yFront - yRear, wbLen), -0.52, 0.52);
+      const rawTerrainRoll = clamp(Math.atan2(yLeft - yRight, trkW), -0.36, 0.36);
+      const settleRate = prevAir ? 8.5 : 18;
+      v.groundPitch = (v.groundPitch || 0) + (rawSlopePitch - (v.groundPitch || 0)) * Math.min(1, safeDt * settleRate);
+      v.groundRoll = (v.groundRoll || 0) + (rawTerrainRoll - (v.groundRoll || 0)) * Math.min(1, safeDt * settleRate);
+      if (Math.abs(v.groundPitch) < 0.0006) v.groundPitch = 0;
+      if (Math.abs(v.groundRoll) < 0.0006) v.groundRoll = 0;
+    }
 
     // Derrapagem (marcas de pneu, fumo e chiar) EXCLUSIVAMENTE no chão com drift [Espaço], burnout [W+Espaço] ou travagem forte a alta velocidade!
     const groundedSkid = !v.airborne && (hbDrift || burnout || hardBrakeSkid);
