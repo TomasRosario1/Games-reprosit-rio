@@ -41,15 +41,21 @@
     "santana_grn", "noir_pb", "film_35mm", "nitido_2000", "arcade_neon", "cctv_cam"
   ];
 
-  // Parâmetros canónicos do Super-Oval de Alta Velocidade (Zona 6 · Curvas Inclinadas · ~740m/volta!)
+  // Parâmetros canónicos do Super-Oval de Alta Velocidade (Zona 6 · À volta da zona central e ao lado da pista inicial · ~910m/volta!)
   const OVAL = {
-    cx: 260,
+    cx: 0,
     cz: 17,
-    halfS: 78,
-    rad: 68,
+    halfS: 45,
+    rad: 116,
     halfW: 12.5,
-    bankH: 4.8
+    bankH: 5.0
   };
+
+  function isOnOvalTrack(x, z) {
+    const zSpine = Math.max(OVAL.cz - OVAL.halfS, Math.min(OVAL.cz + OVAL.halfS, z));
+    const dist = Math.hypot(x - OVAL.cx, z - zSpine);
+    return dist >= OVAL.rad - OVAL.halfW - 3.5;
+  }
 
   const ZONES = {
     center:     { x: 0,    y: 0.05, z: 4,    yaw: Math.PI,     camYaw: 0.0,           label: "Praça Central do Showroom" },
@@ -58,7 +64,7 @@
     objects:    { x: -28,  y: 0.05, z: 7.5,  yaw: 0,           camYaw: Math.PI,       label: "Zona 3 · Objetos, Mobília & Props (29)" },
     materials:  { x: 0,    y: 0.05, z: 61.5, yaw: 0,           camYaw: Math.PI,       label: "Zona 4 · Fachadas & Materiais PBR (26)" },
     track:      { x: -72,  y: 0.05, z: -57,  yaw: Math.PI / 2, camYaw: -Math.PI / 2,  label: "Zona 5 · Pista de Testes Automóvel (Viragem, Altos & Baixos)" },
-    oval:       { x: 192,  y: 0.05, z: 33,   yaw: Math.PI,     camYaw: 0.0,           label: "Zona 6 · Oval de Alta Velocidade (Curvas Inclinadas · 740m)" }
+    oval:       { x: -116, y: 0.05, z: 33,   yaw: Math.PI,     camYaw: 0.0,           label: "Zona 6 · Oval de Alta Velocidade (À Volta da Zona Central · 910m)" }
   };
 
   const ovalLapState = {
@@ -347,7 +353,7 @@
       makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 72, 60, { color: 0x3b404c, roughness: 0.92 })
     );
     outerFloor.rotation.x = -Math.PI / 2;
-    outerFloor.position.set(140, -0.05, 17);
+    outerFloor.position.set(0, -0.05, 17);
     outerFloor.receiveShadow = true;
     scene.add(outerFloor);
 
@@ -677,18 +683,8 @@
       }
     };
 
-    // 1. Relvado central do estádio (cota y = 0.015, sempre abaixo da pista 0.045 -> ZERO z-fighting!)
-    const turfMat = new THREE.MeshStandardMaterial({ color: 0x2e5a32, roughness: 0.94 });
-    const turfShape = new THREE.Shape();
-    const innerR = rad - halfW + 0.6;
-    turfShape.absarc(0, halfS, innerR, 0, Math.PI, false);
-    turfShape.absarc(0, -halfS, innerR, Math.PI, Math.PI * 2, false);
-    const turfGeo = new THREE.ShapeGeometry(turfShape, 48);
-    turfGeo.rotateX(Math.PI / 2);
-    const turfMesh = new THREE.Mesh(turfGeo, turfMat);
-    turfMesh.position.set(cx, 0.015, cz);
-    turfMesh.receiveShadow = true;
-    scene.add(turfMesh);
+    // 1. O interior do anel oval É a própria Praça Central + Zona 5 (carros, NPCs e pista inicial)!
+    //    (Sem relvado sólido por cima para manter ligação direta de condução entre a pista inicial e o oval!)
 
     // 2. Superfície 3D esculpida do Super-Oval (fiel ao milímetro a getSandboxGroundY!)
     const vCols = N_RAD + 1;
@@ -833,7 +829,7 @@
     beam.position.set(0, 7.4, 0);
     gantry.add(beam);
     const signMat = new THREE.MeshBasicMaterial({
-      map: createLabelTexture("ZONA 6 · OVAL DE VELOCIDADE", "740m · Curvas Inclinadas · Acelera em 5.ª a Fundo!", "#f2b705", 1024, 180),
+      map: createLabelTexture("ZONA 6 · OVAL DE VELOCIDADE", "910m · À Volta da Zona Central · Curvas Inclinadas!", "#f2b705", 1024, 180),
       side: THREE.DoubleSide
     });
     const signF = new THREE.Mesh(new THREE.PlaneGeometry(18.0, 2.6), signMat);
@@ -846,23 +842,23 @@
     gantry.position.set(cx - rad, 0, cz);
     scene.add(gantry);
 
-    // 5. Via das Boxes interior + cones derrubáveis + postes de iluminação destrutíveis + bancada do estádio!
+    // 5. Faixa de ligação / boxes entre a pista inicial (Zona 5) e o oval + cones derrubáveis + postes destrutíveis!
     const pitMat = new THREE.MeshStandardMaterial({ color: 0x4b515d, roughness: 0.84 });
-    const pitApron = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 92), pitMat);
+    const pitApron = new THREE.Mesh(new THREE.PlaneGeometry(8.0, 82), pitMat);
     pitApron.rotation.x = -Math.PI / 2;
-    pitApron.position.set(cx - rad + halfW + 5.6, 0.032, cz);
+    pitApron.position.set(cx - rad + halfW + 5.2, 0.032, cz);
     pitApron.receiveShadow = true;
     scene.add(pitApron);
 
-    for (let pz = cz - 40; pz <= cz + 40; pz += 10) {
-      placeCone(cx - rad + halfW + 1.4, pz, 1.0);
+    for (let pz = cz - 36; pz <= cz + 36; pz += 12) {
+      placeCone(cx - rad + halfW + 1.6, pz, 1.0);
     }
-    [cz - 44, cz - 14, cz + 14, cz + 44].forEach(lz => {
-      placeDestructibleLamp(cx - rad + halfW + 9.2, lz, -1);
-      placeDestructibleLamp(cx + rad - halfW - 4.5, lz, 1);
+    [cz - 36, cz - 12, cz + 12, cz + 36].forEach(lz => {
+      placeDestructibleLamp(cx - rad + halfW + 5.8, lz, -1);
+      placeDestructibleLamp(cx + rad - halfW - 5.8, lz, 1);
     });
 
-    // Bancada Principal exterior ao lado da Reta da Meta (x = 165, z = 17)
+    // Bancada Principal exterior ao lado da Reta da Meta (x = -134, z = 17)
     const standMat = new THREE.MeshStandardMaterial({ color: 0x262c38, roughness: 0.78, metalness: 0.2 });
     const seatRowMat = new THREE.MeshStandardMaterial({ color: 0xd92638, roughness: 0.65 });
     for (let tier = 0; tier < 6; tier++) {
@@ -877,27 +873,27 @@
     roofMesh.rotation.z = -0.14;
     scene.add(roofMesh);
 
-    // 4 Torres de holofotes do Estádio Oval
+    // 4 Torres de holofotes no exterior das 4 curvas do Estádio Oval
     const towerMat = new THREE.MeshStandardMaterial({ color: 0x3b4252, metalness: 0.65, roughness: 0.4 });
     const floodBulb = new THREE.MeshBasicMaterial({ color: 0xfff4d4 });
     [
-      [cx - 32, cz - 62], [cx + 32, cz - 62],
-      [cx - 32, cz + 62], [cx + 32, cz + 62]
+      [cx - 118, cz - 125], [cx + 118, cz - 125],
+      [cx - 118, cz + 125], [cx + 118, cz + 125]
     ].forEach(([tx, tz]) => {
-      const tMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.55, 22, 8), towerMat);
-      tMesh.position.set(tx, 11, tz);
+      const tMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.60, 24, 8), towerMat);
+      tMesh.position.set(tx, 12, tz);
       scene.add(tMesh);
-      const bank = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.4, 0.6), floodBulb);
-      bank.position.set(tx, 21.8, tz);
-      bank.lookAt(cx, 6, tz < cz ? cz - 95 : cz + 95);
+      const bank = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.5, 0.6), floodBulb);
+      bank.position.set(tx, 23.6, tz);
+      bank.lookAt(cx, 5, tz < cz ? cz - 90 : cz + 90);
       scene.add(bank);
     });
 
     exhibits.push({
       x: cx - rad, z: cz + 14,
       tag: "ZONA 6 · OVAL DE ALTA VELOCIDADE",
-      name: "Super-Oval · Curvas Inclinadas (740m)",
-      meta: "Entra num carro [F] (ou pressiona [6] já dentro de qualquer carro!) para testar velocidade máxima nas curvas inclinadas!"
+      name: "Super-Oval · À Volta da Zona Central (910m)",
+      meta: "Rodeia a praça central e liga-se à pista inicial! Entra num carro [F] ou pressiona [6] para acelerar nas curvas inclinadas!"
     });
   }
 
@@ -2015,18 +2011,14 @@
 
   // ---------- FÍSICA JOGADOR & VEÍCULOS ----------
   function resolveCollisions(pos, radius) {
-    if (pos.x <= 130) {
-      pos.x = Math.max(-92, Math.min(92, pos.x));
-      pos.z = Math.max(-64, Math.min(98, pos.z));
-    } else {
-      const zSpine = Math.max(OVAL.cz - OVAL.halfS, Math.min(OVAL.cz + OVAL.halfS, pos.z));
-      const dx = pos.x - OVAL.cx, dz = pos.z - zSpine;
-      const dist = Math.hypot(dx, dz) || 1;
-      const maxR = OVAL.rad + OVAL.halfW - 0.55;
-      if (dist > maxR) {
-        pos.x = OVAL.cx + (dx / dist) * maxR;
-        pos.z = zSpine + (dz / dist) * maxR;
-      }
+    // O Super-Oval rodeia toda a arena: o único limite exterior contínuo é o muro 360° do estádio!
+    const zSpine = Math.max(OVAL.cz - OVAL.halfS, Math.min(OVAL.cz + OVAL.halfS, pos.z));
+    const dx = pos.x - OVAL.cx, dz = pos.z - zSpine;
+    const dist = Math.hypot(dx, dz) || 1;
+    const maxR = OVAL.rad + OVAL.halfW - 0.55;
+    if (dist > maxR) {
+      pos.x = OVAL.cx + (dx / dist) * maxR;
+      pos.z = zSpine + (dz / dist) * maxR;
     }
     for (const c of colliders) {
       if (pos.y + 1.6 < c.minY || pos.y > c.maxY) continue;
@@ -2239,31 +2231,24 @@
       }
     }
 
-    // 3. ZONA 6 · SUPER-OVAL DE ALTA VELOCIDADE (Curvas Inclinadas até 4.8m — 0° nas retas, ~11°–15° nas curvas!)
-    if (x > OVAL.cx - 108 && x < OVAL.cx + 108 && z > OVAL.cz - 185 && z < OVAL.cz + 185) {
-      const zSpine = Math.max(OVAL.cz - OVAL.halfS, Math.min(OVAL.cz + OVAL.halfS, z));
-      const dist = Math.hypot(x - OVAL.cx, z - zSpine);
-      const dr = dist - OVAL.rad;
-      if (dr > -OVAL.halfW && dr <= OVAL.halfW + 3.0) {
-        const absZOff = Math.abs(z - OVAL.cz);
-        const bankBlend = smooth01((absZOff - (OVAL.halfS - 18)) / 36);
-        if (bankBlend > 0) {
-          const u = Math.max(0, Math.min(1, (dr + OVAL.halfW) / (OVAL.halfW * 2)));
-          h = Math.max(h, OVAL.bankH * bankBlend * Math.pow(u, 1.28));
-        }
+    // 3. ZONA 6 · SUPER-OVAL DE ALTA VELOCIDADE (À volta da zona central, curvas inclinadas até 5.0m!)
+    const zSpine = Math.max(OVAL.cz - OVAL.halfS, Math.min(OVAL.cz + OVAL.halfS, z));
+    const distOval = Math.hypot(x - OVAL.cx, z - zSpine);
+    const dr = distOval - OVAL.rad;
+    if (dr > -OVAL.halfW && dr <= OVAL.halfW + 3.0) {
+      const absZOff = Math.abs(z - OVAL.cz);
+      const bankBlend = smooth01((absZOff - (OVAL.halfS - 18)) / 36);
+      if (bankBlend > 0) {
+        const u = Math.max(0, Math.min(1, (dr + OVAL.halfW) / (OVAL.halfW * 2)));
+        h = Math.max(h, OVAL.bankH * bankBlend * Math.pow(u, 1.28));
       }
     }
 
     return BASE_Y + h;
   }
 
-  // Contenção contínua e suave no muro exterior 360° do Super-Oval (desliza com faíscas sem prender o carro!)
+  // Contenção contínua e suave no muro exterior 360° do Super-Oval (rodeia toda a arena — ligação direta com a pista inicial!)
   function resolveOvalWallConstraint(v) {
-    if (v.pos.x <= 130) {
-      v.pos.x = Math.max(-91.5, Math.min(91.5, v.pos.x));
-      v.pos.z = Math.max(-63.5, Math.min(97.5, v.pos.z));
-      return;
-    }
     const zSpine = Math.max(OVAL.cz - OVAL.halfS, Math.min(OVAL.cz + OVAL.halfS, v.pos.z));
     const dx = v.pos.x - OVAL.cx;
     const dz = v.pos.z - zSpine;
@@ -2332,13 +2317,9 @@
 
   function isHumanSpotClear(x, z, ignoreVeh = null) {
     const radius = 0.44;
-    if (x <= 130) {
-      if (x < -91 || x > 91 || z < -63 || z > 97) return false;
-    } else {
-      const zSpine = Math.max(OVAL.cz - OVAL.halfS, Math.min(OVAL.cz + OVAL.halfS, z));
-      const dist = Math.hypot(x - OVAL.cx, z - zSpine);
-      if (dist > OVAL.rad + OVAL.halfW - 0.5) return false;
-    }
+    const zSpine = Math.max(OVAL.cz - OVAL.halfS, Math.min(OVAL.cz + OVAL.halfS, z));
+    const dist = Math.hypot(x - OVAL.cx, z - zSpine);
+    if (dist > OVAL.rad + OVAL.halfW - 0.5) return false;
     for (const c of colliders) {
       if (c.maxY <= 0.35 || c.minY > 1.85) continue;
       if (x + radius > c.minX && x - radius < c.maxX && z + radius > c.minZ && z - radius < c.maxZ) return false;
@@ -2449,12 +2430,12 @@
         resolveOvalWallConstraint(v);
 
         // Telemetria ao vivo de Velocidade Máxima & Cronómetro de Volta no Super-Oval (Zona 6)
-        if (v.pos.x > 130) {
+        if (isOnOvalTrack(v.pos.x, v.pos.z)) {
           const curKmh = Math.round(Math.hypot(v.vx || 0, v.vz || 0) * 3.8);
           if (curKmh > ovalLapState.maxKmh) ovalLapState.maxKmh = curKmh;
-          if (v.pos.x > OVAL.cx + 20) ovalLapState.passedHalf = true;
-          // Cruzamento da Meta na Reta Oeste (x < 215, sentido Norte z <= cz)
-          if (v.pos.x < OVAL.cx - 35 && ovalLapState.prevZ > OVAL.cz && v.pos.z <= OVAL.cz) {
+          if (v.pos.x > OVAL.cx + 80) ovalLapState.passedHalf = true;
+          // Cruzamento da Meta na Reta Oeste (x < -96, sentido Norte z <= cz)
+          if (v.pos.x < OVAL.cx - 96 && ovalLapState.prevZ > OVAL.cz && v.pos.z <= OVAL.cz) {
             const nowSec = performance.now() * 0.001;
             if (ovalLapState.passedHalf && ovalLapState.lapStartTs > 0) {
               const lapSec = nowSec - ovalLapState.lapStartTs;
@@ -2799,7 +2780,7 @@
     const pr = document.getElementById("sb-prompt");
     if (state.drivingVehicle) {
       const dv = state.drivingVehicle;
-      if (dv.pos.x > 130) {
+      if (isOnOvalTrack(dv.pos.x, dv.pos.z)) {
         const curKmh = Math.round(Math.hypot(dv.vx || 0, dv.vz || 0) * 3.8);
         const lapStr = ovalLapState.lastLapSec > 0 ? ` · Última volta: ${ovalLapState.lastLapSec.toFixed(1)}s` : "";
         const bestStr = ovalLapState.bestLapSec > 0 ? ` · Melhor: ${ovalLapState.bestLapSec.toFixed(1)}s` : "";

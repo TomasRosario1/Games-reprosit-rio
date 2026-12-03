@@ -14,12 +14,12 @@ namespace AlbumExperimental.World
     /// </summary>
     public class CarTestTrackBuilder : MonoBehaviour
     {
-        public const float OvalCx = 260f;
+        public const float OvalCx = 0f;
         public const float OvalCz = 17f;
-        public const float OvalHalfS = 78f;
-        public const float OvalRad = 68f;
+        public const float OvalHalfS = 45f;
+        public const float OvalRad = 116f;
         public const float OvalHalfW = 12.5f;
-        public const float OvalBankH = 4.8f;
+        public const float OvalBankH = 5.0f;
 
         public static float SampleTrackHeight(float x, float z)
         {
@@ -38,22 +38,18 @@ namespace AlbumExperimental.World
 
             float h = 0f;
 
-            // Zona 6: Super-Oval de Alta Velocidade com curvas inclinadas (espelha 1-a-1 o Sandbox Web)
-            if (x > 130f)
+            // Zona 6: Super-Oval de Alta Velocidade a volta da zona central e ao lado da pista inicial
+            float zSpineOval = Mathf.Clamp(z, OvalCz - OvalHalfS, OvalCz + OvalHalfS);
+            float odx = x - OvalCx;
+            float odz = z - zSpineOval;
+            float distOval = Mathf.Sqrt(odx * odx + odz * odz);
+            float drOval = distOval - OvalRad;
+            if (drOval > -OvalHalfW && drOval <= OvalHalfW + 3.0f)
             {
-                float zSpine = Mathf.Clamp(z, OvalCz - OvalHalfS, OvalCz + OvalHalfS);
-                float dx = x - OvalCx;
-                float dz = z - zSpine;
-                float dist = Mathf.Sqrt(dx * dx + dz * dz);
-                float dr = dist - OvalRad;
-                if (dr > -OvalHalfW && dr <= OvalHalfW + 3.0f)
-                {
-                    float zOff = Mathf.Abs(z - OvalCz);
-                    float bankBlend = Smooth01((zOff - (OvalHalfS - 18f)) / 36f);
-                    float u = Mathf.Clamp01((dr + OvalHalfW) / (2f * OvalHalfW));
-                    h = Mathf.Max(h, OvalBankH * bankBlend * Mathf.Pow(u, 1.28f));
-                }
-                return h;
+                float zOff = Mathf.Abs(z - OvalCz);
+                float bankBlend = Smooth01((zOff - (OvalHalfS - 18f)) / 36f);
+                float u = Mathf.Clamp01((drOval + OvalHalfW) / (2f * OvalHalfW));
+                h = Mathf.Max(h, OvalBankH * bankBlend * Mathf.Pow(u, 1.28f));
             }
 
             float mEast = RoadMask(x - 85f, 6.7f, 1.3f);
@@ -118,12 +114,12 @@ namespace AlbumExperimental.World
             Material redMat = MakeMat(lit, new Color(0.85f, 0.15f, 0.22f));
             Material whiteMat = MakeMat(lit, new Color(0.95f, 0.96f, 0.98f));
 
-            // Base plana alargada que abrange a Zona 5 e o Super-Oval da Zona 6
+            // Base plana alargada centrada em (0, 17) cobrindo a Zona Central, Zona 5 e Super-Oval (Zona 6)
             GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ground.name = "PistaBase_Plano";
             ground.transform.SetParent(transform, false);
-            ground.transform.position = new Vector3(140f, -0.5f, 17f);
-            ground.transform.localScale = new Vector3(700f, 1f, 520f);
+            ground.transform.position = new Vector3(0f, -0.5f, 17f);
+            ground.transform.localScale = new Vector3(420f, 1f, 440f);
             ground.GetComponent<MeshRenderer>().sharedMaterial = asphaltMat;
 
             // Malhas esculpidas com MeshCollider para Altos & Baixos (Reta Este) e Rampas / Costela de Vaca (Reta Sul)
@@ -245,24 +241,7 @@ namespace AlbumExperimental.World
             Material yellowMat = MakeMat(lit, new Color(0.95f, 0.72f, 0.04f));
             Material darkSteelMat = MakeMat(lit, new Color(0.22f, 0.25f, 0.30f));
 
-            // 1. Relvado central (infield) sem z-fighting (y = 0.015)
-            float infieldRad = OvalRad - OvalHalfW - 0.8f;
-            GameObject turfMid = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            turfMid.name = "Oval_Relvado_Centro";
-            turfMid.transform.SetParent(ovalRoot.transform, false);
-            turfMid.transform.position = new Vector3(OvalCx, -0.02f, OvalCz);
-            turfMid.transform.localScale = new Vector3(infieldRad * 2f, 0.07f, OvalHalfS * 2f);
-            turfMid.GetComponent<MeshRenderer>().sharedMaterial = turfMat;
-
-            for (int side = -1; side <= 1; side += 2)
-            {
-                GameObject cap = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                cap.name = side < 0 ? "Oval_Relvado_Norte" : "Oval_Relvado_Sul";
-                cap.transform.SetParent(ovalRoot.transform, false);
-                cap.transform.position = new Vector3(OvalCx, -0.02f, OvalCz + side * OvalHalfS);
-                cap.transform.localScale = new Vector3(infieldRad * 2f, 0.035f, infieldRad * 2f);
-                cap.GetComponent<MeshRenderer>().sharedMaterial = turfMat;
-            }
+            // 1. O interior do anel oval e a propria Zona Central + Pista Inicial (Zona 5), ligacao direta!
 
             // 2. Malha 3D esculpida da pista oval com curvas inclinadas + MeshCollider fiel
             const int rings = 160;
@@ -453,10 +432,10 @@ namespace AlbumExperimental.World
 
             Vector2[] towerPts =
             {
-                new Vector2(OvalCx - 34f, OvalCz - OvalHalfS - 8f),
-                new Vector2(OvalCx + 34f, OvalCz - OvalHalfS - 8f),
-                new Vector2(OvalCx - 34f, OvalCz + OvalHalfS + 8f),
-                new Vector2(OvalCx + 34f, OvalCz + OvalHalfS + 8f)
+                new Vector2(OvalCx - 118f, OvalCz - 125f),
+                new Vector2(OvalCx + 118f, OvalCz - 125f),
+                new Vector2(OvalCx - 118f, OvalCz + 125f),
+                new Vector2(OvalCx + 118f, OvalCz + 125f)
             };
             for (int i = 0; i < towerPts.Length; i++)
             {
