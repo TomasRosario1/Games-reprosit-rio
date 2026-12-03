@@ -63,6 +63,32 @@ window.PinkStreetDetails = (() => {
     return tex;
   }
 
+  // Teste exato 2D ponto-no-polígono (garante normal 100% para o EXTERIOR em TODOS os edifícios OSM!)
+  function pointInRing2D(px, pz, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], zi = ring[i][1];
+      const xj = ring[j][0], zj = ring[j][1];
+      const intersect = ((zi > pz) !== (zj > pz)) && (px < ((xj - xi) * (pz - zi)) / ((zj - zi) || 1e-9) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function computeOutwardNormal(ring, p0, p1) {
+    const dx = p1[0] - p0[0], dz = p1[1] - p0[1];
+    const len = Math.hypot(dx, dz) || 1;
+    const tx = dx / len, tz = dz / len;
+    let nx = tz, nz = -tx;
+    const midX = (p0[0] + p1[0]) * 0.5;
+    const midZ = (p0[1] + p1[1]) * 0.5;
+    if (pointInRing2D(midX + nx * 0.14, midZ + nz * 0.14, ring)) {
+      nx = -nx;
+      nz = -nz;
+    }
+    return { nx, nz, tx, tz, len };
+  }
+
   // ---------- 1. DETALHES ARQUITETÓNICOS 3D EM TODOS OS EDIFÍCIOS OSM DA PINK STREET ----------
   function buildOSMArchitecturalDetails(ctx, acceptedBuildings) {
     const { THREE, scene, makePBR, TEX_BASE, PBR_BASE } = ctx;
@@ -93,12 +119,6 @@ window.PinkStreetDetails = (() => {
       const ring = b.ring;
       if (!ring || ring.length < 3) continue;
 
-      let area2 = 0;
-      for (let i = 0; i < ring.length; i++) {
-        const a = ring[i], c = ring[(i + 1) % ring.length];
-        area2 += (a[0] * c[1] - c[0] * a[1]);
-      }
-      const outSign = area2 >= 0 ? 1 : -1;
       const gy = b.groundY;
       const h = b.height;
       const floors = Math.min(5, Math.max(1, Math.floor(h / 3.25)));
@@ -108,38 +128,37 @@ window.PinkStreetDetails = (() => {
         const ax = b.x + p0[0], az = b.z + p0[1];
         const bx = b.x + p1[0], bz = b.z + p1[1];
         const dx = bx - ax, dz = bz - az;
-        const len = Math.hypot(dx, dz);
+        const edge = computeOutwardNormal(ring, p0, p1);
+        const len = edge.len;
         if (len < 3.0) continue;
 
-        const tx = dx / len, tz = dz / len;
-        const nx = outSign * tz, nz = outSign * (-tx);
+        const { nx, nz, tx, tz } = edge;
         const yaw = Math.atan2(nx, nz);
         const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
-        const trimLen = Math.max(0.5, len - 0.08);
+        const trimLen = Math.max(0.5, len - 0.10);
 
-        // Soco de pedra + friso do 1.º piso (3.96m) + cornija no topo + beirado terracota
-        pushM(stoneTrims, mx + nx * 0.05, gy + 0.34, mz + nz * 0.05, trimLen, 0.68, 0.12, yaw);
-        if (h > 7.0) pushM(stoneTrims, mx + nx * 0.06, gy + 3.96, mz + nz * 0.06, trimLen, 0.14, 0.14, yaw);
-        pushM(stoneTrims, mx + nx * 0.10, gy + h - 0.12, mz + nz * 0.10, trimLen, 0.24, 0.26, yaw);
-        pushM(roofEaves, mx + nx * 0.20, gy + h + 0.14, mz + nz * 0.20, len + 0.14, 0.18, 0.68, yaw, 0.22);
+        // Soco de pedra limpo no chão + cornija no topo + beirado terracota rente à fachada (ZERO frisos a cortar janelas nem beirados a flutuar nas esquinas!)
+        pushM(stoneTrims, mx + nx * 0.04, gy + 0.34, mz + nz * 0.04, trimLen, 0.68, 0.12, yaw);
+        pushM(stoneTrims, mx + nx * 0.08, gy + h - 0.14, mz + nz * 0.08, trimLen, 0.24, 0.22, yaw);
+        pushM(roofEaves, mx + nx * 0.13, gy + h - 0.02, mz + nz * 0.13, trimLen, 0.14, 0.40, yaw, 0.12);
 
         // Caleira / tubo de queda metálico discreto na esquina de prédios grandes
         if (ei % 3 === 0 && len > 6.5) {
-          pushM(ironPieces, ax + nx * 0.07 + tx * 0.35, gy + h * 0.5, az + nz * 0.07 + tz * 0.35, 0.09, h, 0.09, yaw);
+          pushM(ironPieces, ax + nx * 0.06 + tx * 0.35, gy + h * 0.5, az + nz * 0.06 + tz * 0.35, 0.08, h - 0.2, 0.08, yaw);
         }
 
-        // Portas de madeira tradicionais lisboetas no rés-do-chão (alta densidade na Pink Street!)
+        // Portas de madeira tradicionais lisboetas no rés-do-chão (estritamente no exterior!)
         if (len >= 4.4) {
           const doorCount = len >= 12 ? 2 : 1;
           for (let dc = 0; dc < doorCount; dc++) {
             const df = doorCount === 1 ? 0.5 : (dc === 0 ? 0.32 : 0.68);
             const dpx = ax + dx * df, dpz = az + dz * df;
-            pushM(woodDoors, dpx + nx * 0.06, gy + 1.22, dpz + nz * 0.06, 1.32, 2.38, 0.12, yaw);
-            pushM(stoneTrims, dpx + nx * 0.09, gy + 2.46, dpz + nz * 0.09, 1.56, 0.16, 0.16, yaw);
+            pushM(woodDoors, dpx + nx * 0.05, gy + 1.22, dpz + nz * 0.05, 1.32, 2.38, 0.12, yaw);
+            pushM(stoneTrims, dpx + nx * 0.08, gy + 2.46, dpz + nz * 0.08, 1.56, 0.16, 0.16, yaw);
           }
         }
 
-        // Varandas 3D lisboetas em ferro forjado a partir de y = +4.12m (85cm livres acima dos letreiros!)
+        // Varandas 3D lisboetas em ferro forjado com laje espessa 100% saliente para fora e vasos assentes na laje!
         const hasBalcony = (floors >= 2 && len >= 4.8 && ((bi + ei) % 2 === 0));
         if (hasBalcony) {
           const balcCols = Math.min(3, Math.floor(len / 4.8));
@@ -147,24 +166,27 @@ window.PinkStreetDetails = (() => {
             const frac = (c + 0.5) / balcCols;
             const cx = ax + dx * frac, cz = az + dz * frac;
             for (let fl = 0; fl < Math.min(2, floors - 1); fl++) {
-              const fy = gy + 4.12 + fl * 3.25;
+              const fy = gy + 4.18 + fl * 3.25;
               if (fy + 1.4 > gy + h) continue;
-              const bw = 2.02, bd = 0.72;
-              pushM(balconySlabs, cx + nx * (bd * 0.5), fy, cz + nz * (bd * 0.5), bw, 0.13, bd, yaw);
-              pushM(ironPieces, cx + nx * (bd - 0.05), fy + 0.94, cz + nz * (bd - 0.05), bw, 0.055, 0.055, yaw);
-              pushM(ironPieces, cx + nx * (bd - 0.05), fy + 0.50, cz + nz * (bd - 0.05), bw, 0.038, 0.038, yaw);
+              const bw = 2.08, bd = 0.78;
+              // Laje de pedra sólida embutida 6cm na fachada e saliente 72cm para fora (ZERO varandas sem chão!)
+              pushM(balconySlabs, cx + nx * (bd * 0.44), fy, cz + nz * (bd * 0.44), bw, 0.16, bd, yaw);
+              const frontOut = bd * 0.44 + bd * 0.5 - 0.05;
+              pushM(ironPieces, cx + nx * frontOut, fy + 0.96, cz + nz * frontOut, bw, 0.055, 0.055, yaw);
+              pushM(ironPieces, cx + nx * frontOut, fy + 0.52, cz + nz * frontOut, bw, 0.038, 0.038, yaw);
+              pushM(ironPieces, cx + nx * frontOut, fy + 0.12, cz + nz * frontOut, bw, 0.035, 0.035, yaw);
               for (const side of [-1, 1]) {
                 const sx = cx + tx * (side * (bw * 0.48)), sz = cz + tz * (side * (bw * 0.48));
-                pushM(ironPieces, sx + nx * (bd * 0.5), fy + 0.94, sz + nz * (bd * 0.5), 0.055, 0.055, bd, yaw);
-                pushM(ironPieces, sx + nx * (bd - 0.05), fy + 0.48, sz + nz * (bd - 0.05), 0.048, 0.90, 0.048, yaw);
-                pushM(ironPieces, sx + nx * (bd * 0.34), fy - 0.28, sz + nz * (bd * 0.34), 0.06, 0.06, 0.72, yaw, -0.68);
+                pushM(ironPieces, sx + nx * (bd * 0.44), fy + 0.96, sz + nz * (bd * 0.44), 0.055, 0.055, bd * 0.92, yaw);
+                pushM(ironPieces, sx + nx * frontOut, fy + 0.52, sz + nz * frontOut, 0.048, 0.88, 0.048, yaw);
+                pushM(ironPieces, sx + nx * (bd * 0.30), fy - 0.24, sz + nz * (bd * 0.30), 0.06, 0.06, 0.62, yaw, -0.68);
               }
-              pushM(ironPieces, cx + nx * (bd - 0.05), fy + 0.48, cz + nz * (bd - 0.05), 0.042, 0.90, 0.042, yaw);
-              // Vaso de terracota com planta na varanda (pormenor lisboeta!)
+              pushM(ironPieces, cx + nx * frontOut, fy + 0.52, cz + nz * frontOut, 0.042, 0.88, 0.042, yaw);
+              // Vaso de terracota assente diretamente em cima da laje de pedra!
               if ((bi + c + fl) % 3 === 0) {
-                const vx = cx + tx * 0.55 + nx * 0.42, vz = cz + tz * 0.55 + nz * 0.42;
-                pushM(pots, vx, fy + 0.22, vz, 0.28, 0.28, 0.28, yaw);
-                pushM(foliage, vx, fy + 0.48, vz, 0.42, 0.36, 0.42, yaw);
+                const vx = cx + tx * 0.52 + nx * (bd * 0.46), vz = cz + tz * 0.52 + nz * (bd * 0.46);
+                pushM(pots, vx, fy + 0.21, vz, 0.28, 0.28, 0.28, yaw);
+                pushM(foliage, vx, fy + 0.46, vz, 0.42, 0.36, 0.42, yaw);
               }
             }
           }
@@ -173,9 +195,9 @@ window.PinkStreetDetails = (() => {
         // Lanternas antigas de ferro forjado presas às fachadas (só onde não há varanda no centro!)
         if (!hasBalcony && len >= 5.2) {
           const ly = gy + 4.42;
-          pushM(ironPieces, mx + nx * 0.36, ly, mz + nz * 0.36, 0.065, 0.065, 0.72, yaw);
-          pushM(ironPieces, mx + nx * 0.24, ly - 0.20, mz + nz * 0.24, 0.055, 0.055, 0.52, yaw, -0.72);
-          pushM(wallLampBulbs, mx + nx * 0.68, ly - 0.16, mz + nz * 0.68, 0.22, 0.34, 0.22, yaw);
+          pushM(ironPieces, mx + nx * 0.34, ly, mz + nz * 0.34, 0.065, 0.065, 0.68, yaw);
+          pushM(ironPieces, mx + nx * 0.22, ly - 0.18, mz + nz * 0.22, 0.055, 0.055, 0.48, yaw, -0.72);
+          pushM(wallLampBulbs, mx + nx * 0.64, ly - 0.16, mz + nz * 0.64, 0.22, 0.34, 0.22, yaw);
         }
       }
     }
@@ -221,9 +243,49 @@ window.PinkStreetDetails = (() => {
     const bulbPink = new THREE.MeshBasicMaterial({ color: 0xff70b8 });
 
     // Coordenadas centradas em (0, 0) da Rua Nova do Carvalho (pinkTris: X=[-82.8..67.1], Z=[-33.7..11.0])
+    // Cada cabo transversal mede distância real até às fachadas laterais (ou recebe poste metálico de amarração — ZERO cabos no ar!)
+    const rayHitWallDist = (ox, oz, dirX, dirZ, maxD = 12.5) => {
+      let best = maxD;
+      const bList = acceptedBuildings || [];
+      for (let bi = 0; bi < bList.length; bi++) {
+        const b = bList[bi];
+        if (Math.hypot(b.x - ox, b.z - oz) > 38) continue;
+        const ring = b.ring;
+        if (!ring) continue;
+        for (let ei = 0; ei < ring.length; ei++) {
+          const p0 = ring[ei], p1 = ring[(ei + 1) % ring.length];
+          const ax = b.x + p0[0], az = b.z + p0[1];
+          const bx = b.x + p1[0], bz = b.z + p1[1];
+          const ex = bx - ax, ez = bz - az;
+          const denom = dirX * ez - dirZ * ex;
+          if (Math.abs(denom) < 1e-6) continue;
+          const qx = ax - ox, qz = az - oz;
+          const t = (qx * ez - qz * ex) / denom;
+          const u = (qx * dirZ - qz * dirX) / denom;
+          if (t > 1.8 && t < best && u >= -0.02 && u <= 1.02) best = t;
+        }
+      }
+      // Verificar também fachadas dos edifícios heróis (Pensão Amor z=-12.1, Music Box x=22.1)
+      const heroSegs = [
+        [-18.0, -12.1, -2.0, -12.1],
+        [22.1, -2.0, 22.1, 16.0]
+      ];
+      for (let hi = 0; hi < heroSegs.length; hi++) {
+        const [ax, az, bx, bz] = heroSegs[hi];
+        const ex = bx - ax, ez = bz - az;
+        const denom = dirX * ez - dirZ * ex;
+        if (Math.abs(denom) < 1e-6) continue;
+        const qx = ax - ox, qz = az - oz;
+        const t = (qx * ez - qz * ex) / denom;
+        const u = (qx * dirZ - qz * dirX) / denom;
+        if (t > 1.8 && t < best && u >= -0.02 && u <= 1.02) best = t;
+      }
+      return best;
+    };
+
     const pinkSegs = [
-      { ax: -74, az: -30, bx: 10, bz: 8,  count: 13 },
-      { ax: 18,  az: 7,   bx: 60, bz: -5, count: 7 }
+      { ax: -74, az: -30, bx: 4,  bz: 5.5, count: 12 },
+      { ax: 21,  az: 6,   bx: 60, bz: -5,  count: 7 }
     ];
     let uIdx = 0;
     pinkSegs.forEach(seg => {
@@ -234,8 +296,29 @@ window.PinkStreetDetails = (() => {
       for (let i = 0; i < seg.count; i++) {
         const t = (i + 0.5) / seg.count;
         const cx = seg.ax + dx * t, cz = seg.az + dz * t;
-        const wire = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.035, 0.035), wireMat);
-        wire.position.set(cx, 5.22, cz); wire.rotation.y = segYaw; scene.add(wire);
+        const dPos = rayHitWallDist(cx, cz,  px,  pz, 10.5);
+        const dNeg = rayHitWallDist(cx, cz, -px, -pz, 10.5);
+        const anchoredPos = dPos < 10.2;
+        const anchoredNeg = dNeg < 10.2;
+        const spanPos = anchoredPos ? (dPos + 0.15) : 4.2;
+        const spanNeg = anchoredNeg ? (dNeg + 0.15) : 4.2;
+        const wireLen = spanPos + spanNeg;
+        const wireOff = (spanPos - spanNeg) * 0.5;
+        const wire = new THREE.Mesh(new THREE.BoxGeometry(wireLen, 0.038, 0.038), wireMat);
+        wire.position.set(cx + px * wireOff, 5.22, cz + pz * wireOff);
+        wire.rotation.y = Math.atan2(-pz, px);
+        scene.add(wire);
+        // Se algum extremo cair num largo aberto sem parede próxima, fixa um poste esguio de ferro até ao chão!
+        if (!anchoredPos) {
+          const stP = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.065, 5.32, 6), ironMat);
+          stP.position.set(cx + px * spanPos, 2.66, cz + pz * spanPos);
+          scene.add(stP);
+        }
+        if (!anchoredNeg) {
+          const stN = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.065, 5.32, 6), ironMat);
+          stN.position.set(cx - px * spanNeg, 2.66, cz - pz * spanNeg);
+          scene.add(stN);
+        }
         for (let j = -1; j <= 1; j++) {
           const ux = cx + px * (j * 1.55);
           const uz = cz + pz * (j * 1.55);
@@ -266,27 +349,20 @@ window.PinkStreetDetails = (() => {
         const b = acceptedBuildings[bi];
         const ring = b.ring;
         if (!ring || ring.length < 3) continue;
-        let area2 = 0;
-        for (let i = 0; i < ring.length; i++) {
-          const a = ring[i], c = ring[(i + 1) % ring.length];
-          area2 += (a[0] * c[1] - c[0] * a[1]);
-        }
-        const outSign = area2 >= 0 ? 1 : -1;
         for (let ei = 0; ei < ring.length; ei++) {
           const p0 = ring[ei], p1 = ring[(ei + 1) % ring.length];
           const ax = b.x + p0[0], az = b.z + p0[1];
           const bx = b.x + p1[0], bz = b.z + p1[1];
           const dx = bx - ax, dz = bz - az;
-          const len = Math.hypot(dx, dz);
+          const edge = computeOutwardNormal(ring, p0, p1);
+          const len = edge.len;
           if (len < 3.2) continue;
           const t = Math.max(0.22, Math.min(0.78, ((vx - ax) * dx + (vz - az) * dz) / (len * len)));
           const px = ax + dx * t, pz = az + dz * t;
           const d = Math.hypot(vx - px, vz - pz);
           if (d < bestD) {
-            const tx = dx / len, tz = dz / len;
-            const nx = outSign * tz, nz = outSign * (-tx);
             bestD = d;
-            best = { x: px + nx * 0.08, z: pz + nz * 0.08, yaw: Math.atan2(nx, nz) };
+            best = { x: px + edge.nx * 0.08, z: pz + edge.nz * 0.08, yaw: Math.atan2(edge.nx, edge.nz) };
           }
         }
       }
@@ -382,16 +458,23 @@ window.PinkStreetDetails = (() => {
       const pot = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.52, 0.85), potMat); pot.position.set(fx, 0.30, fz); scene.add(pot);
       const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.54, 0), bushMat); bush.position.set(fx, 0.78, fz); scene.add(bush);
     });
-    const binMat = new THREE.MeshStandardMaterial({ color: 0x1e3a2f, roughness: 0.6 });
+    const binMat = new THREE.MeshStandardMaterial({ color: 0x1e3a2f, roughness: 0.58 });
+    const binShadowMat = new THREE.MeshBasicMaterial({ color: 0x050608, transparent: true, opacity: 0.42, depthWrite: false });
     [[-24, 14], [14, -14], [-14, 72], [32, 78]].forEach(([tx, tz]) => {
       const bg = new THREE.Group();
-      const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.88, 8), binMat);
-      bin.position.y = 0.44; bg.add(bin);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.08, 10), ironMat);
+      base.position.y = 0.04; bg.add(base);
+      const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.80, 10), binMat);
+      bin.position.y = 0.48; bg.add(bin);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.255, 0.255, 0.06, 10), ironMat);
+      rim.position.y = 0.88; bg.add(rim);
+      const shadowDisc = new THREE.Mesh(new THREE.CircleGeometry(0.36, 12), binShadowMat);
+      shadowDisc.rotation.x = -Math.PI / 2; shadowDisc.position.y = 0.008; bg.add(shadowDisc);
       bg.position.set(tx, 0.04, tz);
       scene.add(bg);
       if (ctx.propsFX) {
         ctx.propsFX.registerKnockable(bg, {
-          kind: "bin", radius: 0.28, height: 0.88, mass: 0.80, restOffsetY: 0.24
+          kind: "bin", radius: 0.28, height: 0.90, mass: 0.80, restOffsetY: 0.24
         });
       }
     });
@@ -422,9 +505,9 @@ window.PinkStreetDetails = (() => {
     salaFlag.rotation.y = Math.PI;
     scene.add(salaFlag);
 
-    const curtainMat = makePBR(PBR_BASE + "Fabric023_Color.jpg", PBR_BASE + "Fabric023_Normal.jpg", 1, 3, { color: 0x9b8d7a, roughness: 0.92 });
-    [5.65 + OZ, 9.45 + OZ].forEach(cz => makeBox(0.18, 2.35, 0.52, curtainMat, -22.36, Y0 + 1.95, cz, false));
-    makeBox(0.08, 0.06, 4.35, metalMat, -22.34, Y0 + 3.12, 7.55 + OZ, false);
+    const curtainMat = makePBR(PBR_BASE + "Fabric023_Color.jpg", PBR_BASE + "Fabric023_Normal.jpg", 1, 3, { color: 0xcbc0ae, roughness: 0.92 });
+    [5.44 + OZ, 9.66 + OZ].forEach(cz => makeBox(0.09, 2.86, 0.44, curtainMat, -22.30, Y0 + 1.66, cz, false));
+    makeBox(0.06, 0.05, 4.75, metalMat, -22.29, Y0 + 3.12, 7.55 + OZ, false);
 
     [6.5 + OZ, 11.2 + OZ, 15.8 + OZ].forEach((qz, i) => {
       makeBox(0.06, 0.72, 0.56, woodDark, -28.14, Y0 + 1.85, qz, false);
@@ -557,22 +640,51 @@ window.PinkStreetDetails = (() => {
     // A. JARDIM & MONUMENTO DA PRAÇA DO DUQUE DA TERCEIRA (x = +12, z = +70, entre a Pink Street e a Av. 24 de Julho!)
     const px = 12, pz = 70;
     const isl = new THREE.Mesh(new THREE.CylinderGeometry(8.8, 9.2, 0.28, 32), stoneMat); isl.position.set(px, 0.14, pz); scene.add(isl);
-    const grass = new THREE.Mesh(new THREE.CylinderGeometry(7.8, 7.8, 0.05, 28), new THREE.MeshStandardMaterial({ color: 0x2a3b26, roughness: 0.95 }));
+    const grass = new THREE.Mesh(new THREE.CylinderGeometry(7.8, 7.8, 0.05, 28), new THREE.MeshStandardMaterial({ color: 0x263d24, roughness: 0.94 }));
     grass.position.set(px, 0.30, pz); scene.add(grass);
-    const step = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.9, 0.35, 8), marbleMat); step.position.set(px, 0.48, pz); scene.add(step);
-    const base = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.2, 2.4), marbleMat); base.position.set(px, 2.25, pz); scene.add(base);
-    const stTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.58, 2.1, 10), bronzeMat); stTorso.position.set(px, 4.9, pz); scene.add(stTorso);
-    const stHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), bronzeMat); stHead.position.set(px, 6.22, pz); scene.add(stHead);
+    const step1 = new THREE.Mesh(new THREE.CylinderGeometry(2.75, 3.05, 0.26, 8), marbleMat); step1.position.set(px, 0.44, pz); scene.add(step1);
+    const step2 = new THREE.Mesh(new THREE.CylinderGeometry(2.10, 2.35, 0.26, 8), marbleMat); step2.position.set(px, 0.70, pz); scene.add(step2);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.75, 2.15), marbleMat); base.position.set(px, 2.20, pz); scene.add(base);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.26, 2.48), marbleMat); cap.position.set(px, 3.68, pz); scene.add(cap);
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.24, 1.45), marbleMat); plinth.position.set(px, 3.92, pz); scene.add(plinth);
+    // Placas em bronze nos 4 lados do pedestal
+    [[0, 1.09, 0], [0, -1.09, Math.PI], [1.09, 0, Math.PI / 2], [-1.09, 0, -Math.PI / 2]].forEach(([ox, oz, ry]) => {
+      const plq = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.78, 0.06), bronzeMat);
+      plq.position.set(px + ox, 2.28, pz + oz); plq.rotation.y = ry; scene.add(plq);
+    });
+    // Estátua em bronze proporcionada (pernas, manto militar, tronco, braço erguido e cabeça)
+    const stBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.56, 0.85, 10), bronzeMat); stBase.position.set(px, 4.46, pz); scene.add(stBase);
+    const stTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.34, 1.05, 10), bronzeMat); stTorso.position.set(px, 5.32, pz); scene.add(stTorso);
+    const stShoulders = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.28, 0.42), bronzeMat); stShoulders.position.set(px, 5.72, pz); scene.add(stShoulders);
+    const stArm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.78, 8), bronzeMat);
+    stArm.position.set(px + 0.46, 5.95, pz + 0.16); stArm.rotation.z = -0.65; stArm.rotation.x = 0.4; scene.add(stArm);
+    const stHead = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), bronzeMat); stHead.position.set(px, 6.08, pz); scene.add(stHead);
     const prLight = new THREE.PointLight(0xffb566, 2.1, 32, 1.5); prLight.position.set(px, 7.2, pz); scene.add(prLight);
     addCollider(px - 8.2, px + 8.2, pz - 8.2, pz + 8.2, 0, 8);
 
-    // B. QUIOSQUE TRADICIONAL VERDE DE LISBOA NO CAIS DO SODRÉ (x = -12, z = 114)
+    // B. QUIOSQUE TRADICIONAL VERDE DE LISBOA NO CAIS DO SODRÉ (x = -12, z = 114 · janelas emolduradas, balcão e cúpula selada!)
     const kq = new THREE.Group();
     kq.position.set(-12, 0.18, 114);
-    const kBody = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.0, 2.6, 8), kioskGreen); kBody.position.y = 1.3; kq.add(kBody);
-    const kGlass = new THREE.Mesh(new THREE.CylinderGeometry(1.94, 1.94, 0.95, 8), new THREE.MeshStandardMaterial({ color: 0xffebb8, emissive: 0xffb35c, emissiveIntensity: 0.72 })); kGlass.position.y = 1.75; kq.add(kGlass);
-    const kTop = new THREE.Mesh(new THREE.ConeGeometry(2.55, 1.35, 8), ironMat); kTop.position.y = 3.25; kq.add(kTop);
-    const kPl = new THREE.PointLight(0xffbd70, 1.6, 16, 1.6); kPl.position.set(0, 2.2, 2.4); kq.add(kPl);
+    const kPlinth = new THREE.Mesh(new THREE.CylinderGeometry(2.14, 2.22, 0.24, 8), stoneMat); kPlinth.position.y = 0.12; kq.add(kPlinth);
+    const kLower = new THREE.Mesh(new THREE.CylinderGeometry(1.96, 2.02, 1.08, 8), kioskGreen); kLower.position.y = 0.74; kq.add(kLower);
+    const kCounter = new THREE.Mesh(new THREE.CylinderGeometry(2.18, 2.12, 0.10, 8), woodMat); kCounter.position.y = 1.28; kq.add(kCounter);
+    const kGlass = new THREE.Mesh(new THREE.CylinderGeometry(1.88, 1.88, 1.02, 8), new THREE.MeshStandardMaterial({ color: 0xffe4aa, emissive: 0xffa64d, emissiveIntensity: 0.42, roughness: 0.25 }));
+    kGlass.position.y = 1.82; kq.add(kGlass);
+    // 8 montantes de ferro forjado nos vértices do octógono + moldura superior e porta traseira
+    for (let m = 0; m < 8; m++) {
+      const ang = (m / 8) * Math.PI * 2 + Math.PI / 8;
+      const mull = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.12, 0.11), ironMat);
+      mull.position.set(Math.cos(ang) * 1.92, 1.82, Math.sin(ang) * 1.92);
+      mull.rotation.y = -ang;
+      kq.add(mull);
+    }
+    const kDoor = new THREE.Mesh(new THREE.BoxGeometry(0.92, 2.05, 0.10), woodMat);
+    kDoor.position.set(0, 1.22, -1.84); kq.add(kDoor);
+    const kCrown = new THREE.Mesh(new THREE.CylinderGeometry(2.08, 2.02, 0.34, 8), kioskGreen); kCrown.position.y = 2.48; kq.add(kCrown);
+    const kEaveRim = new THREE.Mesh(new THREE.CylinderGeometry(2.44, 2.48, 0.10, 8), ironMat); kEaveRim.position.y = 2.66; kq.add(kEaveRim);
+    const kTop = new THREE.Mesh(new THREE.ConeGeometry(2.46, 1.28, 8), ironMat); kTop.position.y = 3.30; kq.add(kTop);
+    const kFinial = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), bronzeMat); kFinial.position.y = 4.00; kq.add(kFinial);
+    const kPl = new THREE.PointLight(0xffbd70, 1.55, 16, 1.6); kPl.position.set(0, 2.15, 2.4); kq.add(kPl);
     scene.add(kq);
     addCollider(-14.2, -9.8, 111.8, 116.2, 0, 4.5);
 
@@ -635,54 +747,110 @@ window.PinkStreetDetails = (() => {
       const col = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 3.4, 12), stoneMat); col.position.set(cx, 1.5, 132.4); scene.add(col);
     });
 
-    // D. CACILHEIRO LARANJA ILUMINADO NO RIO TEJO (desliza suavemente em frente ao Cais do Sodré!)
+    // D. CACILHEIRO LARANJA ILUMINADO NO RIO TEJO (proa/popa afiladas, chaminé e vigias iluminadas!)
     cacilheiroGroup = new THREE.Group();
-    const hullMat = new THREE.MeshStandardMaterial({ color: 0xd96b1f, roughness: 0.55, metalness: 0.25 });
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0xd96b1f, roughness: 0.52, metalness: 0.25 });
     const cabinMat = new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roughness: 0.45 });
     const winGlow = new THREE.MeshBasicMaterial({ color: 0xffe09e });
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(22.0, 2.2, 6.8), hullMat); hull.position.y = 0.6; cacilheiroGroup.add(hull);
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(15.5, 2.4, 5.6), cabinMat); cabin.position.y = 2.8; cacilheiroGroup.add(cabin);
-    const br = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.6, 4.4), cabinMat); br.position.set(0, 4.6, 0); cacilheiroGroup.add(br);
-    [-2.86, 2.86].forEach(wz => {
-      const strip = new THREE.Mesh(new THREE.PlaneGeometry(13.2, 0.85), winGlow);
-      strip.position.set(0, 2.85, wz);
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(19.0, 2.2, 6.6), hullMat); hull.position.y = 0.6; cacilheiroGroup.add(hull);
+    // Proa e popa afiladas características dos Cacilheiros de Lisboa
+    [-1, 1].forEach(dir => {
+      const prow = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 3.2, 2.2, 4), hullMat);
+      prow.rotation.y = Math.PI / 4;
+      prow.scale.set(1.35, 1.0, 1.0);
+      prow.position.set(dir * 10.6, 0.6, 0);
+      cacilheiroGroup.add(prow);
+    });
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(15.5, 2.3, 5.5), cabinMat); cabin.position.y = 2.75; cacilheiroGroup.add(cabin);
+    const br = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.55, 4.2), cabinMat); br.position.set(0, 4.55, 0); cacilheiroGroup.add(br);
+    const brWin = new THREE.Mesh(new THREE.BoxGeometry(4.72, 0.55, 4.32), winGlow); brWin.position.set(0, 4.72, 0); cacilheiroGroup.add(brWin);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.14, 3.2, 6), ironMat); mast.position.set(0, 6.8, 0); cacilheiroGroup.add(mast);
+    const mastLight = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), winGlow); mastLight.position.set(0, 8.4, 0); cacilheiroGroup.add(mastLight);
+    [-2.80, 2.80].forEach(wz => {
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(13.2, 0.80), winGlow);
+      strip.position.set(0, 2.82, wz);
       if (wz < 0) strip.rotation.y = Math.PI;
       cacilheiroGroup.add(strip);
     });
-    const navG = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), new THREE.MeshBasicMaterial({ color: 0x22c55e })); navG.position.set(10.8, 2.2, 3.2); cacilheiroGroup.add(navG);
-    const navR = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 })); navR.position.set(10.8, 2.2, -3.2); cacilheiroGroup.add(navR);
+    const navG = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), new THREE.MeshBasicMaterial({ color: 0x22c55e })); navG.position.set(11.6, 2.1, 2.8); cacilheiroGroup.add(navG);
+    const navR = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 })); navR.position.set(11.6, 2.1, -2.8); cacilheiroGroup.add(navR);
     cacilheiroGroup.position.set(18, -1.9, 178);
     scene.add(cacilheiroGroup);
 
-    // E. HORIZONTE DO TEJO: PONTE 25 DE ABRIL ILUMINADA + MARGEM SUL SUAVE + CRISTO REI DOURADO!
-    const bridgeRed = new THREE.MeshStandardMaterial({ color: 0x8f2922, emissive: 0x3b0c0a, emissiveIntensity: 0.35, metalness: 0.52, roughness: 0.46, fog: true });
+    // E. HORIZONTE DO TEJO: PONTE 25 DE ABRIL CONTÍNUA (780m, CABOS CATENÁRIOS + PENDURAIS + VIADUTO) + MARGEM SUL + CRISTO REI!
+    const bridgeRed = new THREE.MeshStandardMaterial({ color: 0x942c24, emissive: 0x3b0c0a, emissiveIntensity: 0.36, metalness: 0.50, roughness: 0.46, fog: true });
+    const bridgeCableMat = new THREE.MeshStandardMaterial({ color: 0xab382e, emissive: 0x2e0908, emissiveIntensity: 0.30, metalness: 0.55, roughness: 0.42, fog: true });
+    const pierStoneMat = new THREE.MeshStandardMaterial({ color: 0x3f434a, roughness: 0.90, fog: true });
     const brGroup = new THREE.Group();
     brGroup.position.set(-125, 0, 285);
     brGroup.rotation.y = 0.36;
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(11, 2.2, 340), bridgeRed); deck.position.set(0, 14, 0); brGroup.add(deck);
-    // Cordão de luzes de vapor de sódio ao longo do tabuleiro da Ponte 25 de Abril
+    // Tabuleiro contínuo de 780m que entra suavemente na margem Norte e Sul (ZERO ponte cortada no ar!)
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(11.2, 2.4, 780), bridgeRed);
+    deck.position.set(0, 14.5, 0);
+    brGroup.add(deck);
+    // Pilares de betão dos viadutos de acesso nas duas margens
+    [-330, -265, -200, -145, 145, 200, 265, 330].forEach(pz => {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(6.8, 19, 3.2), pierStoneMat);
+      pier.position.set(0, 4.5, pz);
+      brGroup.add(pier);
+    });
+    // Cordão contínuo de luzes de vapor de sódio ao longo de todo o tabuleiro
     const deckLightMat = new THREE.MeshBasicMaterial({ color: 0xffc470 });
-    for (let bz = -150; bz <= 150; bz += 18) {
+    for (let bz = -360; bz <= 360; bz += 20) {
       const dl = new THREE.Mesh(new THREE.SphereGeometry(0.42, 6, 6), deckLightMat);
-      dl.position.set(0, 16.0, bz); brGroup.add(dl);
+      dl.position.set(0, 16.5, bz); brGroup.add(dl);
     }
     const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff2233 });
     animatedBeaconMats.push(beaconMat);
     const haloTex = getDiffuseHaloTex();
     const bHaloMat = new THREE.SpriteMaterial({ map: haloTex, color: 0xff2233, transparent: true, opacity: 0.78, depthWrite: false, blending: THREE.AdditiveBlending });
-    [-75, 75].forEach(tz => {
+    const towerZ = 82;
+    const towerTopY = 56;
+    [-towerZ, towerZ].forEach(tz => {
       [-6.5, 6.5].forEach(tx => {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(2.1, 58, 2.1), bridgeRed); leg.position.set(tx, 26, tz); brGroup.add(leg);
-        const bc = new THREE.Mesh(new THREE.SphereGeometry(0.65, 8, 8), beaconMat); bc.position.set(tx, 56, tz); brGroup.add(bc);
-        const sp = new THREE.Sprite(bHaloMat); sp.position.set(tx, 56, tz); sp.scale.set(6, 6, 1); brGroup.add(sp);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(2.3, 62, 2.3), bridgeRed); leg.position.set(tx, 27, tz); brGroup.add(leg);
+        const bc = new THREE.Mesh(new THREE.SphereGeometry(0.68, 8, 8), beaconMat); bc.position.set(tx, towerTopY + 2, tz); brGroup.add(bc);
+        const sp = new THREE.Sprite(bHaloMat); sp.position.set(tx, towerTopY + 2, tz); sp.scale.set(6, 6, 1); brGroup.add(sp);
       });
-      [22, 37, 52].forEach(ty => {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(14.2, 1.6, 1.6), bridgeRed); bar.position.set(0, ty, tz); brGroup.add(bar);
+      [21, 34, 46, 55].forEach(ty => {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(14.4, 1.7, 1.7), bridgeRed); bar.position.set(0, ty, tz); brGroup.add(bar);
       });
+    });
+    // Cabos principais catenários + cabos verticais pendurais nos 2 lados da Ponte 25 de Abril!
+    const cableYAtZ = (z) => {
+      if (Math.abs(z) <= towerZ) {
+        const u = z / towerZ; // -1..+1
+        return 19.5 + (towerTopY - 19.5) * u * u;
+      }
+      const distOut = Math.min(1, (Math.abs(z) - towerZ) / 145);
+      return towerTopY - (towerTopY - 15.2) * Math.pow(distOut, 0.82);
+    };
+    const addCableSeg = (x, y0, z0, y1, z1) => {
+      const dz = z1 - z0, dy = y1 - y0;
+      const segLen = Math.hypot(dz, dy);
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, segLen + 0.3), bridgeCableMat);
+      seg.position.set(x, (y0 + y1) * 0.5, (z0 + z1) * 0.5);
+      seg.rotation.x = -Math.atan2(dy, dz);
+      brGroup.add(seg);
+    };
+    [-6.2, 6.2].forEach(cx => {
+      const zMin = -227, zMax = 227, stepZ = 14;
+      for (let z = zMin; z < zMax; z += stepZ) {
+        const zNext = Math.min(zMax, z + stepZ);
+        const y0 = cableYAtZ(z), y1 = cableYAtZ(zNext);
+        addCableSeg(cx, y0, z, y1, zNext);
+        // Cabo vertical pendural ligando o cabo catenário ao tabuleiro!
+        const suspH = Math.max(0.8, y0 - 15.2);
+        if (Math.abs(Math.abs(z) - towerZ) > 6 && suspH > 1.8) {
+          const susp = new THREE.Mesh(new THREE.BoxGeometry(0.22, suspH, 0.22), bridgeCableMat);
+          susp.position.set(cx, 15.2 + suspH * 0.5, z);
+          brGroup.add(susp);
+        }
+      }
     });
     scene.add(brGroup);
 
-    // Encosta orgânica suave da Margem Sul (Almada) com luzes costeiras + Cristo Rei iluminado a ouro quente
+    // Encosta orgânica suave da Margem Sul (Almada) com luzes ribeirinhas âmbar de Cacilhas + Cristo Rei iluminado!
     const crMat = new THREE.MeshStandardMaterial({ color: 0xede6d8, emissive: 0xffd28a, emissiveIntensity: 0.58, roughness: 0.65 });
     const hillMat = new THREE.MeshStandardMaterial({ color: 0x161d24, roughness: 0.96 });
     const crGroup = new THREE.Group();
@@ -697,11 +865,11 @@ window.PinkStreetDetails = (() => {
       mound.position.set(m.x, m.y, m.z);
       crGroup.add(mound);
     });
-    // Luzes quentes das casas de Cacilhas / Almada na orla da Margem Sul
-    const coastLightMat = new THREE.MeshBasicMaterial({ color: 0xffb866 });
-    for (let cx = -210; cx <= 210; cx += 14) {
-      const cl = new THREE.Mesh(new THREE.SphereGeometry(0.52, 5, 5), coastLightMat);
-      cl.position.set(cx, 1.8 + ((Math.abs(cx) * 7) % 6), -58 + Math.sin(cx * 0.03) * 14);
+    // Luzes quentes âmbar das casas na orla baixa de Cacilhas (baixas junto à água — nunca parecem estrelas!)
+    const coastLightMat = new THREE.MeshBasicMaterial({ color: 0xff9a3c });
+    for (let cx = -210; cx <= 210; cx += 16) {
+      const cl = new THREE.Mesh(new THREE.SphereGeometry(0.36, 5, 5), coastLightMat);
+      cl.position.set(cx, 0.6 + ((Math.abs(cx) * 5) % 2.2), -64 + Math.sin(cx * 0.03) * 8);
       crGroup.add(cl);
     }
     [[-2.8, -2.8], [2.8, -2.8], [-2.8, 2.8], [2.8, 2.8]].forEach(([cx, cz]) => {

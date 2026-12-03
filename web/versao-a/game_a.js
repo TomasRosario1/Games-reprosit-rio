@@ -408,11 +408,11 @@
     skyDome.position.set(0, 0, 20);
     scene.add(skyDome);
 
-    // 420 Estrelas pontuais nítidas (ZERO quadrados brancos esborratados!)
+    // 420 Estrelas pontuais nítidas estritamente acima do horizonte (ZERO estrelas atrás da encosta de Almada!)
     const starCoords = new Float32Array(420 * 3);
     for (let i = 0; i < 420; i++) {
       const th = Math.random() * Math.PI * 2;
-      const ph = Math.acos(0.18 + Math.random() * 0.82);
+      const ph = Math.acos(0.26 + Math.random() * 0.74);
       const r = 1120;
       starCoords[i * 3]     = r * Math.sin(ph) * Math.cos(th);
       starCoords[i * 3 + 1] = r * Math.cos(ph);
@@ -420,7 +420,7 @@
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute("position", new THREE.BufferAttribute(starCoords, 3));
-    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfff6e5, size: 2.2, sizeAttenuation: false, fog: false })));
+    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfff6e5, size: 2.2, sizeAttenuation: false, fog: false, depthTest: true, depthWrite: false })));
 
     // Lua luminosa sobre o Tejo
     const moon = new THREE.Mesh(
@@ -673,20 +673,28 @@
     const swHome = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.16, 34.0), makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 2, 10, { roughness: 0.88 }));
     swHome.position.set(-19.1, SY.SIDEWALK_TOP - 0.08, 35.0); swHome.receiveShadow = true; scene.add(swHome);
 
-    // Árvores reais lisboetas ao longo da Av. 24 de Julho, Cais do Sodré e Praça Duque da Terceira
+    // Árvores 3D volumétricas lisboetas ao longo da Av. 24 de Julho, Cais do Sodré e Praça Duque da Terceira (ZERO planos com raízes a flutuar!)
     const trunkMat = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 1, 3, { color: 0x5c4635, roughness: 0.95 });
-    const leafMat = new THREE.MeshStandardMaterial({
-      map: loadImgTex(PBR_BASE + "arbaro_tree_broad_leaved.png", 1, 1, true),
-      transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.85
-    });
+    const canopyMatA = new THREE.MeshStandardMaterial({ color: 0x244a2a, roughness: 0.90 });
+    const canopyMatB = new THREE.MeshStandardMaterial({ color: 0x2e5b31, roughness: 0.88 });
+    const canopyMatC = new THREE.MeshStandardMaterial({ color: 0x1d3d23, roughness: 0.92 });
     const placeTree = (tx, tz) => {
       const tg = new THREE.Group();
-      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 3.6, 8), trunkMat);
-      tr.position.y = 1.8; tg.add(tr);
-      for (let a = 0; a < 3; a++) {
-        const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), leafMat);
-        pl.position.y = 4.6; pl.rotation.y = (a * Math.PI) / 3; tg.add(pl);
-      }
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, 3.2, 8), trunkMat);
+      tr.position.y = 1.6; tg.add(tr);
+      const crownOffsets = [
+        [0.0, 4.15, 0.0, 1.55, canopyMatA],
+        [-0.85, 3.65, 0.55, 1.15, canopyMatB],
+        [0.82, 3.70, -0.48, 1.18, canopyMatB],
+        [0.25, 3.55, 0.88, 1.05, canopyMatC],
+        [-0.35, 4.65, -0.35, 1.10, canopyMatC]
+      ];
+      crownOffsets.forEach(([cx, cy, cz, rad, mat]) => {
+        const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 1), mat);
+        puff.position.set(cx, cy, cz);
+        puff.scale.set(1.05, 0.82, 1.05);
+        tg.add(puff);
+      });
       tg.position.set(tx, 0.16, tz);
       scene.add(tg);
       addCollider(tx - 0.35, tx + 0.35, tz - 0.35, tz + 0.35, 0, 4.2);
@@ -832,22 +840,22 @@
       };
 
       const pinkPavingMat = makePBR(TEX_BASE + "pink_paving.png", TEX_BASE + "pink_paving_normal.png", 1, 1, {
-        color: 0xf494bc, roughness: 0.70, metalness: 0.08
+        color: 0xe684ad, roughness: 0.76, metalness: 0.06
       });
-      pinkPavingMat.emissive = new THREE.Color(0x5a1838);
-      pinkPavingMat.emissiveIntensity = 0.45;
+      pinkPavingMat.emissive = new THREE.Color(0x3a0f24);
+      pinkPavingMat.emissiveIntensity = 0.15;
       pinkPavingMat.polygonOffset = true; pinkPavingMat.polygonOffsetFactor = -2;
       buildFlatTriSurface(data.pinkTris, 0.072, pinkPavingMat, 0.28);
-      // Continuidade suave do pavimento rosa no cruzamento da Rua do Alecrim até à esplanada do Music Box
-      const pinkCrossMat = makePBR(TEX_BASE + "pink_paving.png", TEX_BASE + "pink_paving_normal.png", 4, 2, {
-        color: 0xf494bc, roughness: 0.70, metalness: 0.08
+      // Continuidade suave do pavimento rosa no cruzamento da Rua do Alecrim até à esplanada do Music Box (sem brilho excessivo nem costura!)
+      const pinkCrossMat = makePBR(TEX_BASE + "pink_paving.png", TEX_BASE + "pink_paving_normal.png", 3.6, 1.8, {
+        color: 0xe684ad, roughness: 0.76, metalness: 0.06
       });
-      pinkCrossMat.emissive = new THREE.Color(0x5a1838);
-      pinkCrossMat.emissiveIntensity = 0.45;
-      pinkCrossMat.polygonOffset = true; pinkCrossMat.polygonOffsetFactor = -2;
-      const pinkCross = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 7.6), pinkCrossMat);
-      pinkCross.rotation.x = -Math.PI / 2; pinkCross.rotation.z = 0.12;
-      pinkCross.position.set(13.5, 0.073, 7.0); pinkCross.receiveShadow = true; scene.add(pinkCross);
+      pinkCrossMat.emissive = new THREE.Color(0x3a0f24);
+      pinkCrossMat.emissiveIntensity = 0.15;
+      pinkCrossMat.polygonOffset = true; pinkCrossMat.polygonOffsetFactor = -1;
+      const pinkCross = new THREE.Mesh(new THREE.PlaneGeometry(14.0, 6.2), pinkCrossMat);
+      pinkCross.rotation.x = -Math.PI / 2;
+      pinkCross.position.set(13.2, 0.070, 6.8); pinkCross.receiveShadow = true; scene.add(pinkCross);
 
       const osmAsphMat = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 1, 1, {
         roughness: 0.70, metalness: 0.12, color: 0xbec3cb
@@ -945,7 +953,16 @@
   // ---------- HERÓI 1: PRÉDIO DA PINK STREET + 1.º DIREITO T7 (OZ = +28!) ----------
   function buildPredioPinkStreet() {
     const OZ = HOME_OZ;
-    const extMat = makePBR(TEX_BASE + "facade_0.png", TEX_BASE + "facade_0_normal.png", 4, 4, { emissiveMap: TEX_BASE + "facade_0_emission.png", emissiveIntensity: 0.48 });
+    // Materiais exteriores com escala real uniforme de janelas pombalinas (~5.5m × 4.0m por repetição — ZERO Z-fighting ou janelas esmagadas!)
+    const makeExt = (rx, ry) => makePBR(TEX_BASE + "facade_0.png", TEX_BASE + "facade_0_normal.png", rx, ry, {
+      emissiveMap: TEX_BASE + "facade_0_emission.png", emissiveIntensity: 0.45
+    });
+    const extUpperMat = makeExt(5.2, 3.2);
+    const extLowerSideMat = makeExt(3.2, 1.0);
+    const extNorthWingMat = makeExt(2.6, 2.0);
+    const extStairMat = makeExt(1.4, 1.0);
+    const extPlainPlaster = makePBR(TEX_BASE + "plaster_plain.png", TEX_BASE + "plaster_plain_normal.png", 4, 2, { color: 0xc2b6a1, roughness: 0.88 });
+    const stoneTrimMat = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 6, 1, { color: 0xa69d8e, roughness: 0.86 });
     const wallMat = makePBR(TEX_BASE + "plaster_plain.png", TEX_BASE + "plaster_plain_normal.png", 3, 2, { color: 0xd8d1c4, roughness: 0.9 });
     const woodReal = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 2, 2, { color: 0x7a5436, roughness: 0.56 });
     const parquet = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 5, 7, { color: 0x9b7048, roughness: 0.48 });
@@ -954,17 +971,39 @@
     const kitchenTile = makePBR(PBR_BASE + "Tiles036_Color.jpg", PBR_BASE + "Tiles036_Normal.jpg", 4, 4, { color: 0xd6cab8, roughness: 0.55 });
     const azulejo = makePBR(TEX_BASE + "azulejo_blue.png", TEX_BASE + "azulejo_blue_normal.png", 4, 3, { roughness: 0.38 });
     const glassDoorMat = new THREE.MeshStandardMaterial({ map: createLisbonGlassDoorTexture(), roughness: 0.42 });
+    const brassKnobMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.86, roughness: 0.24 });
 
-    // Pisos 2-4 + telhado terracota (volume superior fechado y = 8.26..22.48)
-    makeBox(16.2, 13.4, 34.2, extMat, -30.0, 14.96, 7.0 + OZ, false, "Prédio Pink Street (Pisos 2-4)");
+    // Auxiliar: porta interior lisboeta com aro, almofada e puxador em latão (ZERO retângulos castanhos lisos!)
+    const addFramedDoor = (x, yBottom, z, rotY = 0, w = 1.18, h = 2.28) => {
+      const dg = new THREE.Group();
+      const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.10, h + 0.08, 0.16), darkTrim); frameL.position.set(-w * 0.5, h * 0.5 + 0.04, 0); dg.add(frameL);
+      const frameR = new THREE.Mesh(new THREE.BoxGeometry(0.10, h + 0.08, 0.16), darkTrim); frameR.position.set(w * 0.5, h * 0.5 + 0.04, 0); dg.add(frameR);
+      const frameT = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, 0.12, 0.16), darkTrim); frameT.position.set(0, h + 0.06, 0); dg.add(frameT);
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(w - 0.08, h - 0.02, 0.08), woodReal); leaf.position.set(0, h * 0.5, 0); dg.add(leaf);
+      const inset = new THREE.Mesh(new THREE.BoxGeometry(w * 0.62, h * 0.34, 0.10), darkTrim); inset.position.set(0, h * 0.68, 0); dg.add(inset);
+      const insetB = new THREE.Mesh(new THREE.BoxGeometry(w * 0.62, h * 0.30, 0.10), darkTrim); insetB.position.set(0, h * 0.26, 0); dg.add(insetB);
+      [-0.07, 0.07].forEach(kz => {
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), brassKnobMat);
+        knob.position.set(w * 0.34, h * 0.45, kz); dg.add(knob);
+      });
+      dg.position.set(x, yBottom, z);
+      dg.rotation.y = rotY;
+      scene.add(dg);
+    };
+
+    // Pisos 2-4 + telhado terracota + frisos horizontais em cantaria (volume superior limpo y = 8.26..21.66)
+    makeBox(16.16, 13.4, 34.16, extUpperMat, -30.0, 14.96, 7.0 + OZ, false, "Prédio Pink Street (Pisos 2-4)");
     makeBox(16.6, 0.8, 34.6, makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 5, 8), -30.0, 22.08, 7.0 + OZ, false);
+    // Frisos horizontais de cantaria lisboeta entre pisos (sela transições sem Z-fighting!)
+    makeBox(16.36, 0.22, 34.36, stoneTrimMat, -30.0, 8.26, 7.0 + OZ, false);
+    makeBox(16.36, 0.22, 34.36, stoneTrimMat, -30.0, 4.06, 7.0 + OZ, false);
 
-    // ALA NORTE FECHADA (R/C + 1.º Andar completos y = 0.02..8.26 — ZERO buraco a Norte!)
-    makeBox(16.0, 8.24, 5.9, extMat, -30.0, 4.14, -7.15 + OZ, true, "Ala Norte Prédio", true);
-    // ALA OESTE ATRÁS DA CAIXA DE ESCADAS (R/C + 1.º Andar completos y = 0.02..8.26 — ZERO buraco a Oeste!)
-    makeBox(4.2, 8.24, 8.3, extMat, -35.9, 4.14, -0.05 + OZ, true, "Ala Oeste Escadas", true);
-    // R/C SUL SOB O 1.º DIREITO (termina em y = 3.96, 24 cm abaixo do taco 4.20 do 1.º Direito)
-    makeBox(16.1, 3.96, 20.1, extMat, -30.0, 1.99, 14.05 + OZ, true, null, true);
+    // ALA NORTE FECHADA (y = 0.02..8.15, z ∈ [-10.08..-4.20 + OZ])
+    makeBox(16.16, 8.14, 5.88, extNorthWingMat, -30.0, 4.09, -7.14 + OZ, true, "Ala Norte Prédio", true);
+    // ALA OESTE ATRÁS DA CAIXA DE ESCADAS (termina em z = +3.68 + OZ — NUNCA invade o Quarto 1 que começa em z = 3.8 + OZ!)
+    makeBox(4.24, 8.14, 7.86, extNorthWingMat, -35.96, 4.09, -0.25 + OZ, true, "Ala Oeste Escadas", true);
+    // R/C SUL SOB O 1.º DIREITO (termina em y = 3.95, 25 cm abaixo do taco 4.20 do 1.º Direito)
+    makeBox(16.16, 3.94, 20.08, extLowerSideMat, -30.0, 1.98, 14.04 + OZ, true, null, true);
 
     // Átrio R/C em Mármore Real + Caixa de Escadas 100% fechada até ao teto (y = 8.24)!
     makeBox(11.8, 0.16, 8.2, marbleMat, -28.0, 0.10, OZ, false);
@@ -972,13 +1011,23 @@
     makeBox(0.28, 7.98, 8.2, wallMat, -33.72, 4.01, OZ, true, null, true); // Parede interior Oeste (R/C + 1.º)
     makeBox(11.8, 7.98, 0.28, wallMat, -28.0, 4.01, -4.08 + OZ, true, null, true); // Parede interior Norte (R/C + 1.º!)
     makeBox(11.8, 4.14, 0.28, wallMat, -28.0, 2.09, 4.08 + OZ, true, null, true);  // Parede R/C Sul
-    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.28, -3.88 + OZ, false);
-    makeBox(1.2, 2.35, 0.14, darkTrim, -25.5, 1.28, 3.88 + OZ, false);
-    // Fachada Este da Caixa de Escadas (R/C com portal de entrada + 1.º Andar totalmente fechado com fachada exterior!)
-    makeBox(0.35, 4.18, 2.65, extMat, -22.02, 2.11, -2.92 + OZ, true, null, true);
-    makeBox(0.35, 4.18, 2.65, extMat, -22.02, 2.11, 2.92 + OZ, true, null, true);
-    makeBox(0.35, 1.18, 3.25, extMat, -22.02, 3.61, OZ, false, null, true);
-    makeBox(0.24, 4.24, 8.4, extMat, -21.96, 6.22, OZ, true, null, true); // Fachada exterior 1.º Andar escadas (sela 4.10..8.34)!
+    addFramedDoor(-25.5, 0.18, -3.90 + OZ, 0);
+    addFramedDoor(-25.5, 0.18, 3.90 + OZ, Math.PI);
+
+    // Fachada Este da Caixa de Escadas (exterior em cantaria/reboco liso uniforme + face interior 100% em estuque wallMat — ZERO janelas exteriores vistas por dentro!)
+    makeBox(0.18, 3.96, 2.66, extPlainPlaster, -22.00, 2.00, -2.90 + OZ, true, null, true);
+    makeBox(0.18, 3.96, 2.66, extPlainPlaster, -22.00, 2.00,  2.90 + OZ, true, null, true);
+    makeBox(0.18, 1.06, 3.24, extPlainPlaster, -22.00, 3.45, OZ, false, null, true);
+    // Revestimento interior branco (estuque) no lado de dentro do átrio R/C (x = -22.20)
+    makeBox(0.18, 3.96, 2.66, wallMat, -22.20, 2.00, -2.90 + OZ, false, null, true);
+    makeBox(0.18, 3.96, 2.66, wallMat, -22.20, 2.00,  2.90 + OZ, false, null, true);
+    makeBox(0.18, 1.06, 3.24, wallMat, -22.20, 3.45, OZ, false, null, true);
+    // Portal de entrada do Prédio em madeira escura e cantaria (x = -22.08, vão livre z = -1.52..+1.52 + OZ)
+    makeBox(0.38, 2.95, 0.14, darkTrim, -22.08, 1.56, -1.56 + OZ, false);
+    makeBox(0.38, 2.95, 0.14, darkTrim, -22.08, 1.56,  1.56 + OZ, false);
+    makeBox(0.40, 0.16, 3.28, darkTrim, -22.08, 2.96, OZ, false);
+    // Fachada exterior do 1.º Andar da caixa de escadas (alinhada em x = -21.98 sem sobrepor!)
+    makeBox(0.18, 4.02, 8.20, extStairMat, -21.98, 6.14, -0.10 + OZ, true, null, true);
     const lobbyLight = new THREE.PointLight(0xffcb80, 1.35, 11, 2);
     lobbyLight.position.set(-24.2, 3.5, OZ); scene.add(lobbyLight);
 
@@ -997,38 +1046,70 @@
     elevatorCabin.position.set(-28.0, state.elevatorY, OZ);
     scene.add(elevatorCabin);
 
-    // Escada em Caracol de madeira de 26 degraus a envolver o elevador central
+    // Escada em Caracol de madeira com espelhos/suportes estruturais + balaustrada metálica (ZERO degraus a flutuar nem a furar o patamar!)
+    let prevRailPt = null;
     for (let i = 0; i < 26; i++) {
       const t = i / 25;
-      const ang = Math.PI * 0.16 + t * Math.PI * 1.68;
-      const tread = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.16, 0.72), woodReal);
-      tread.position.set(-28.0 + Math.cos(ang) * 2.65, t * 4.15, OZ + Math.sin(ang) * 2.65);
+      const ang = Math.PI * 0.16 + t * Math.PI * 1.66;
+      const ty = 0.22 + t * 3.80; // Topo em 4.02 + 0.08 = 4.10, limpo sob o patamar (4.20)!
+      const cx = -28.0 + Math.cos(ang) * 2.62;
+      const cz = OZ + Math.sin(ang) * 2.62;
+      const tread = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.16, 0.72), woodReal);
+      tread.position.set(cx, ty, cz);
       tread.rotation.y = -ang;
       tread.receiveShadow = true;
       scene.add(tread);
+      // Suporte estrutural inferior ligado ao degrau anterior + prumo exterior de corrimão
+      const riser = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.22), darkTrim);
+      riser.position.set(-28.0 + Math.cos(ang) * 2.10, ty - 0.14, OZ + Math.sin(ang) * 2.10);
+      riser.rotation.y = -ang;
+      scene.add(riser);
+      const rx = -28.0 + Math.cos(ang) * 3.30;
+      const rz = OZ + Math.sin(ang) * 3.30;
+      if (i % 2 === 0 || i === 25) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.96, 6), ironMat);
+        post.position.set(rx, ty + 0.50, rz);
+        scene.add(post);
+      }
+      const railPt = new THREE.Vector3(rx, ty + 0.98, rz);
+      if (prevRailPt) {
+        const segLen = prevRailPt.distanceTo(railPt);
+        const railSeg = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, segLen + 0.04), darkTrim);
+        railSeg.position.copy(prevRailPt).add(railPt).multiplyScalar(0.5);
+        railSeg.lookAt(railPt);
+        scene.add(railSeg);
+      }
+      prevRailPt = railPt;
     }
 
-    // Patamar do 1.º Andar (ligação contínua à porta do 1.º Direito, ponte para o elevador e guarda-corpo no vão das escadas!)
+    // Patamar do 1.º Andar com guarda-corpos COMPLETOS e colisores sólidos (ZERO quedas ou atravessamentos de laje!)
     makeBox(3.75, 0.2, 8.1, parquet, -24.08, 4.10, -0.10 + OZ, false);
     makeBox(1.25, 0.18, 2.25, parquet, -26.45, 4.10, OZ, false); // Ponte limpa do patamar até à cabine do elevador!
-    makeBox(0.10, 1.02, 2.55, darkTrim, -25.92, 4.71, 2.48 + OZ, true); // Guarda-corpo de segurança do patamar (impede queda acidental!)
-    makeBox(1.2, 2.4, 0.16, darkTrim, -23.8, 5.42, -3.90 + OZ, true);
+    // Guarda-corpo Sul do patamar (z = +1.12 .. +3.82 + OZ)
+    makeBox(0.10, 1.04, 2.72, darkTrim, -25.92, 4.72, 2.47 + OZ, true);
+    // Guarda-corpo Norte do patamar (z = -3.98 .. -2.35 + OZ) — deixa abertura limpa de 1.2m para o topo da escada em caracol!
+    makeBox(0.10, 1.04, 1.65, darkTrim, -25.92, 4.72, -3.16 + OZ, true);
+    // Guarda-corpos laterais da ponte do elevador (z = ±1.12 + OZ)
+    makeBox(1.18, 1.02, 0.10, darkTrim, -26.46, 4.71,  1.12 + OZ, true);
+    makeBox(1.18, 1.02, 0.10, darkTrim, -26.46, 4.71, -1.12 + OZ, true);
+    addFramedDoor(-23.8, 4.20, -3.92 + OZ, 0);
     makeBox(0.22, 3.82, 7.9, wallMat, -22.22, 6.11, -0.10 + OZ, false, null, true);
     const landLight = new THREE.PointLight(0xffcf8b, 1.1, 9, 2);
     landLight.position.set(-23.8, 7.4, OZ); scene.add(landLight);
 
-    // 1.º DIREITO — APARTAMENTO T7 (y = 4.2 até 8.0) + FACHADAS EXTERIORES CONTÍNUAS (ZERO buracos ou frestas!)
+    // 1.º DIREITO — APARTAMENTO T7 (y = 4.2 até 8.0) + FACHADAS EXTERIORES PROPORCIONAIS E PLANAS (ZERO Z-fighting!)
     const Y0 = 4.2, H = 3.8;
     makeBox(15.6, 0.22, 20.1, parquet, -30.0, Y0 - 0.11, 13.85 + OZ, false);
     makeBox(16.0, 0.24, 20.4, wallMat, -30.0, Y0 + H + 0.12, 13.85 + OZ, false, null, true);
 
-    // Revestimento exterior em fachada lisboeta (y = 3.90..8.34, sobreposto a R/C e Pisos 2-4 — ZERO frestas!)
-    makeBox(0.22, 4.44, 20.5, extMat, -38.04, 6.12, 13.90 + OZ, false, null, true);
-    makeBox(16.25, 4.44, 0.22, extMat, -30.0, 6.12, 24.06 + OZ, false, null, true);
-    makeBox(0.20, 1.34, 20.5, extMat, -21.94, 4.57, 13.90 + OZ, false, null, true);
-    makeBox(0.20, 1.34, 20.5, extMat, -21.94, 7.67, 13.90 + OZ, false, null, true);
-    makeBox(0.20, 1.84, 2.05, extMat, -21.94, 6.12, 4.62 + OZ, false, null, true);
-    makeBox(0.20, 1.84, 14.65, extMat, -21.94, 6.12, 16.82 + OZ, false, null, true);
+    // Revestimento exterior do 1.º Andar com escala uniforme e ZERO planos sobrepostos (y = 4.14..8.18)
+    makeBox(0.18, 4.04, 20.16, extLowerSideMat, -37.99, 6.16, 14.00 + OZ, false, null, true);
+    makeBox(16.16, 4.04, 0.18, extLowerSideMat, -30.0, 6.16, 24.00 + OZ, false, null, true);
+    // Fachada Este do 1.º Andar (reboco exterior harmonioso à volta da janela da sala — ZERO grelhas 4x4 esmagadas!)
+    makeBox(0.18, 1.08, 20.16, extPlainPlaster, -21.98, 4.68, 14.00 + OZ, false, null, true);
+    makeBox(0.18, 1.08, 20.16, extPlainPlaster, -21.98, 7.64, 14.00 + OZ, false, null, true);
+    makeBox(0.18, 1.88, 1.98, extPlainPlaster, -21.98, 6.16, 4.62 + OZ, false, null, true);
+    makeBox(0.18, 1.88, 14.58, extLowerSideMat, -21.98, 6.16, 16.79 + OZ, false, null, true);
 
     makeBox(0.30, 1.0, 20.2, wallMat, -22.14, Y0 + 0.5, 13.75 + OZ, true, null, true);
     makeBox(0.30, 1.0, 20.2, wallMat, -22.14, Y0 + 3.3, 13.75 + OZ, false, null, true);
@@ -1116,7 +1197,7 @@
     makeBox(0.56, 2.25, 1.45, darkTrim, -27.55, Y0 + 1.12, 4.75 + OZ, true, "Louceiro Clássico");
     makeBox(0.06, 1.0, 1.20, new THREE.MeshStandardMaterial({ color: 0x6f8d9c, transparent: true, opacity: 0.35, roughness: 0.1 }), -27.25, Y0 + 1.62, 4.75 + OZ, false);
 
-    // Candeeiro de pé carmim no canto Nordeste junto à janela
+    // Candeeiro de pé carmim no canto Nordeste junto à janela (com colisor físico sólido!)
     const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.16, 1.68, 10), darkTrim);
     lampPole.position.set(-22.65, Y0 + 0.84, 4.45 + OZ); scene.add(lampPole);
     const redShade = new THREE.Mesh(
@@ -1124,6 +1205,7 @@
       new THREE.MeshStandardMaterial({ color: 0x991820, emissive: 0xd9382e, emissiveIntensity: 0.9 })
     );
     redShade.position.set(-22.65, Y0 + 1.72, 4.45 + OZ); scene.add(redShade);
+    addCollider(-23.02, -22.28, 4.08 + OZ, 4.82 + OZ, Y0, Y0 + 2.0);
     const salaLight = new THREE.PointLight(0xffa662, 1.40, 10.5, 2);
     salaLight.position.set(-23.6, Y0 + 2.1, 6.2 + OZ); scene.add(salaLight);
 
@@ -2252,6 +2334,20 @@
     return true;
   }
 
+  // Auxiliar único partilhado entre HUD [F] e tecla [F] (garante que o carro mostrado no aviso é SEMPRE o carro em que Nero entra!)
+  function findNearestDrivableVehicle(maxDist = 4.2) {
+    let nearest = null, bestD = maxDist;
+    for (const v of vehicles) {
+      if (!v || !v.pos) continue;
+      const d = Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z);
+      if (d < bestD && Math.abs(player.pos.y - v.pos.y) < 1.8) {
+        bestD = d;
+        nearest = v;
+      }
+    }
+    return nearest;
+  }
+
   function handleVehicleToggleF() {
     if (state.cutscene || window.Rhythm5Lane.isActive() || UIShell.isPaused()) return;
     if (state.vehicleMount && (state.vehicleMount.phase === "approach" || state.vehicleMount.phase === "entering" || state.vehicleMount.phase === "exiting")) return;
@@ -2268,11 +2364,7 @@
       state.vehicleMount = { phase: "exiting", t: 0, approachTime: 0, side: pick.side, vehicle: v, steer: 0 };
       return;
     }
-    let nearest = null, bestD = 4.6;
-    for (const v of vehicles) {
-      const d = Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z);
-      if (d < bestD && Math.abs(player.pos.y - v.pos.y) < 1.8) { bestD = d; nearest = v; }
-    }
+    const nearest = findNearestDrivableVehicle(4.2);
     if (nearest) {
       const pick = window.PlayerLocomotion.pickClearVehicleSide(nearest, player.pos, isHumanSpotClear, false);
       if (!pick.ok) {
@@ -2370,20 +2462,36 @@
         pos.z = v.pos.z + (dz / d) * minD;
       }
     }
+    // Colisão suave cápsula-a-cápsula com NPCs visíveis a pé (impede Nero de atravessar pessoas!)
+    if (pos === player.pos && !state.drivingVehicle && !state.vehicleMount) {
+      for (let i = 0; i < npcs.length; i++) {
+        const npc = npcs[i];
+        if (!npc || npc.inCar || npc.knockState || !npc.group?.visible) continue;
+        if (Math.abs(pos.y - npc.pos.y) > 1.6) continue;
+        const dx = pos.x - npc.pos.x, dz = pos.z - npc.pos.z;
+        const minD = radius + 0.34;
+        const d2 = dx * dx + dz * dz;
+        if (d2 > 0.00001 && d2 < minD * minD) {
+          const d = Math.sqrt(d2);
+          pos.x = npc.pos.x + (dx / d) * minD;
+          pos.z = npc.pos.z + (dz / d) * minD;
+        }
+      }
+    }
   }
 
   function getFloorHeightAt(x, z, currentY) {
-    // Interiores elevados do Prédio da Pink Street (1.º Direito + Escada em Caracol, OZ = +28)
+    // Interiores elevados do Prédio da Pink Street (1.º Direito + Patamar + Ponte Elevador + Escada em Caracol, OZ = +28)
     const lz = z - HOME_OZ;
     if (x >= -38.2 && x <= -22.0 && lz >= 3.6 && lz <= 24.2 && currentY >= 2.8) return 4.2;
-    if (x >= -25.95 && x <= -22.0 && lz >= -4.2 && lz <= 4.2 && currentY >= 2.8) return 4.2;
-    if (x >= -29.1 && x <= -25.8 && Math.abs(lz) <= 1.2 && currentY >= 2.8 && state.elevatorFloor === 1) return 4.2;
+    if (x >= -26.02 && x <= -22.0 && lz >= -4.2 && lz <= 4.2 && currentY >= 2.8) return 4.2;
+    if (x >= -29.1 && x <= -25.8 && Math.abs(lz) <= 1.25 && currentY >= 2.8 && state.elevatorFloor === 1) return 4.2;
     const rSpiral = Math.hypot(x - (-28.0), lz);
     if (rSpiral >= 1.5 && rSpiral <= 3.7 && x <= -24.1 && x >= -32.2 && Math.abs(lz) <= 3.9) {
       let ang = Math.atan2(lz, x - (-28.0));
       if (ang < 0) ang += Math.PI * 2;
-      const t = Math.max(0, Math.min(1, (ang - Math.PI * 0.16) / (Math.PI * 1.68)));
-      const targetH = t * 4.2;
+      const t = Math.max(0, Math.min(1, (ang - Math.PI * 0.16) / (Math.PI * 1.66)));
+      const targetH = 0.22 + t * 3.80;
       if (Math.abs(targetH - currentY) < 1.35) return targetH;
       return currentY > 2.2 ? 4.2 : 0.18;
     }
@@ -2879,7 +2987,28 @@
         else if (npc.t <= 0) { npc.t = 0; npc.dir = 1; }
         npc.pos.x = npc.ax + dx * npc.t;
         npc.pos.z = npc.az + dz * npc.t;
+        // Evita peões a passear atravessarem capôs de carros estacionados/parados!
+        for (let vi = 0; vi < vehicles.length; vi++) {
+          const v = vehicles[vi];
+          if (!v || !v.pos || Math.abs(npc.pos.y - v.pos.y) > 1.8) continue;
+          const vdx = npc.pos.x - v.pos.x, vdz = npc.pos.z - v.pos.z;
+          const hw = (v.halfW || 0.96) + 0.42, hl = (v.halfL || 2.18) + 0.42;
+          const maxR = Math.hypot(hw, hl);
+          if (vdx * vdx + vdz * vdz > maxR * maxR) continue;
+          const sY = Math.sin(v.yaw || 0), cY = Math.cos(v.yaw || 0);
+          const locX = vdx * cY - vdz * sY;
+          const locZ = vdx * sY + vdz * cY;
+          if (Math.abs(locX) < hw && Math.abs(locZ) < hl) {
+            const penX = hw - Math.abs(locX), penZ = hl - Math.abs(locZ);
+            let nLocX = locX, nLocZ = locZ;
+            if (penX < penZ) nLocX = locX >= 0 ? hw : -hw;
+            else nLocZ = locZ >= 0 ? hl : -hl;
+            npc.pos.x = v.pos.x + cY * nLocX + sY * nLocZ;
+            npc.pos.z = v.pos.z - sY * nLocX + cY * nLocZ;
+          }
+        }
         npc.pos.y = getNPCGroundY(npc.pos.x, npc.pos.z);
+        npc.group.position.copy(npc.pos);
         npc.group.rotation.y = Math.atan2(dx * npc.dir, dz * npc.dir);
         if (npc.setAnim) npc.setAnim(fleeMult > 1.2 ? "run" : "walk", npc.animSpeed * (fleeMult > 1.2 ? 1.15 : 1.0));
       } else if (npc.mode === "talk") {
@@ -3056,10 +3185,9 @@
     if (m && m.id === 1 && state.missionPhase === "goto_target" && Math.hypot(p.x - m.targetPos.x, p.z - m.targetPos.z) < 4.2) {
       UIShell.setPrompt("[E] Falar com o Gerente do Bar «Music Box»"); return;
     }
-    for (const v of vehicles) {
-      if (Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 3.8 && Math.abs(p.y - v.pos.y) < 1.8) {
-        UIShell.setPrompt(`[F] Entrar em ${v.name}`); return;
-      }
+    const nearVeh = findNearestDrivableVehicle(4.2);
+    if (nearVeh) {
+      UIShell.setPrompt(`[F] Entrar em ${nearVeh.name}`); return;
     }
     for (const npc of npcs) {
       if (npc.group.visible && Math.hypot(npc.pos.x - p.x, npc.pos.z - p.z) < 3.0 && Math.abs(p.y - npc.pos.y) < 1.8) {
