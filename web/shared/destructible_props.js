@@ -494,15 +494,24 @@ window.DestructibleProps = (() => {
 
       const headGroup = new THREE.Group();
       headGroup.position.set(0, 1.85, 0);
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.98, 0.30), ironMat);
+      const housingMat = new THREE.MeshStandardMaterial({ color: 0x15181e, roughness: 0.72, metalness: 0.28 });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.40, 1.02, 0.34), housingMat);
       headGroup.add(box);
-      const lR = new THREE.Mesh(new THREE.CircleGeometry(0.10, 10), phase === 0 ? redOn : redOff);
-      const lA = new THREE.Mesh(new THREE.CircleGeometry(0.10, 10), ambOff);
-      const lG = new THREE.Mesh(new THREE.CircleGeometry(0.10, 10), phase === 0 ? grnOff : grnOn);
-      lR.position.set(0,  0.27, 0.16);
-      lA.position.set(0,  0.00, 0.16);
-      lG.position.set(0, -0.27, 0.16);
+      const lR = new THREE.Mesh(new THREE.CircleGeometry(0.10, 12), phase === 0 ? redOn : redOff);
+      const lA = new THREE.Mesh(new THREE.CircleGeometry(0.10, 12), ambOff);
+      const lG = new THREE.Mesh(new THREE.CircleGeometry(0.10, 12), phase === 0 ? grnOff : grnOn);
+      lR.position.set(0,  0.29, 0.18);
+      lA.position.set(0,  0.00, 0.18);
+      lG.position.set(0, -0.29, 0.18);
       headGroup.add(lR, lA, lG);
+      // Palas/viseiras metálicas escuras sobre cada lente + face traseira escura limpa
+      [0.29, 0.00, -0.29].forEach(ly => {
+        const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.11, 10, 1, true, 0, Math.PI), housingMat);
+        visor.rotation.x = Math.PI / 2;
+        visor.rotation.z = Math.PI / 2;
+        visor.position.set(0, ly + 0.02, 0.21);
+        headGroup.add(visor);
+      });
       upperPivot.add(headGroup);
 
       scene.add(root);

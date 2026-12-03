@@ -776,7 +776,7 @@ kbd.keycap {
 /* Toast de Feedback imediato no topo central (Don Norman — Feedback / Gulf of Evaluation) */
 #hud-feedback-toast {
   position: absolute;
-  top: 18px;
+  top: 78px;
   left: 50%;
   transform: translate(-50%, -10px);
   background: rgba(7, 9, 14, 0.90);

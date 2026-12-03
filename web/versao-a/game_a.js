@@ -510,10 +510,22 @@
     const northWallStone = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 24, 2, { color: 0x5c5852, roughness: 0.92 });
     makeBox(163.0, 4.6, 1.6, northWallStone, -76.5, 2.3, -104.2, true, "Muralha Encosta Norte Oeste");
     makeBox(139.0, 4.6, 1.6, northWallStone, 88.5,  2.3, -104.2, true, "Muralha Encosta Norte Este");
-    // Portão lisboeta em ferro forjado + pilares de pedra no fecho Norte da Rua do Alecrim (x = 5..19, z = -103.6)
+    // Portão lisboeta em ferro forjado com grades verticais abertas + pilares de pedra com capitéis no topo da Rua do Alecrim (z = -103.6)
     makeBox(1.2, 3.6, 1.2, curbStone, 5.4, 1.8, -103.6, true);
+    makeBox(1.44, 0.26, 1.44, curbStone, 5.4, 3.73, -103.6, false);
     makeBox(1.2, 3.6, 1.2, curbStone, 18.6, 1.8, -103.6, true);
-    makeBox(12.2, 2.4, 0.16, railIron, 12.0, 1.2, -103.6, true, "Portão Encosta do Chiado");
+    makeBox(1.44, 0.26, 1.44, curbStone, 18.6, 3.73, -103.6, false);
+    // Barras horizontais + grades verticais abertas + colisor sólido do portão (ZERO muro preto maciço!)
+    makeBox(12.2, 0.12, 0.12, railIron, 12.0, 2.45, -103.6, false);
+    makeBox(12.2, 0.10, 0.10, railIron, 12.0, 1.32, -103.6, false);
+    makeBox(12.2, 0.14, 0.14, railIron, 12.0, 0.16, -103.6, false);
+    for (let gx = 6.2; gx <= 17.8; gx += 0.48) {
+      const picket = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 2.52, 6), railIron);
+      picket.position.set(gx, 1.32, -103.6); scene.add(picket);
+      const spear = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.18, 5), railIron);
+      spear.position.set(gx, 2.64, -103.6); scene.add(spear);
+    }
+    addCollider(5.9, 18.1, -103.9, -103.3, 0, 3.2);
 
     const hillMat = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 3, 2, { color: 0x2c3035, roughness: 0.96 });
     const hillMesh = new THREE.Mesh(new THREE.BoxGeometry(360, 22, 60), hillMat);
@@ -1144,6 +1156,10 @@
     makeBox(5.7, 0.16, 0.06, darkTrim, -25.1, Y0 + 0.08, 12.35 + OZ, false);
 
     [7.8, 16.5].forEach(cz => {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.72, 6), brassKnobMat);
+      rod.position.set(-29.2, Y0 + 3.64, cz + OZ); scene.add(rod);
+      const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.05, 10), brassKnobMat);
+      canopy.position.set(-29.2, Y0 + 3.96, cz + OZ); scene.add(canopy);
       const crystal = new THREE.Mesh(
         new THREE.OctahedronGeometry(0.28, 1),
         new THREE.MeshStandardMaterial({ color: 0xfff3d4, emissive: 0xffc66e, emissiveIntensity: 0.9, roughness: 0.2 })
@@ -1229,11 +1245,15 @@
       const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.06, 8), brassMat); holder.position.set(0.16, 1.52, cz); pianoGroup.add(holder);
       const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.24, 8), candleMat); c.position.set(0.16, 1.66, cz); pianoGroup.add(c);
     });
+    const pLampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.78, 8), brassMat);
+    pLampStem.position.set(0.18, 1.72, 0); pianoGroup.add(pLampStem);
+    const pLampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.30, 8), brassMat);
+    pLampArm.rotation.z = Math.PI / 2; pLampArm.position.set(0.05, 2.10, 0); pianoGroup.add(pLampArm);
     const pLamp = new THREE.Mesh(
       new THREE.CylinderGeometry(0.12, 0.22, 0.24, 12),
       new THREE.MeshStandardMaterial({ color: 0xb8bdc6, metalness: 0.85, roughness: 0.22, emissive: 0xffdfa8, emissiveIntensity: 0.7 })
     );
-    pLamp.position.set(-0.08, 2.1, 0); pianoGroup.add(pLamp);
+    pLamp.position.set(-0.08, 2.04, 0); pianoGroup.add(pLamp);
     const pianoLight = new THREE.PointLight(0xffd796, 1.25, 7.0, 2);
     pianoLight.position.set(-0.45, 2.0, 0); pianoGroup.add(pianoLight);
     const mintWood = new THREE.MeshStandardMaterial({ color: 0x7cb89a, roughness: 0.58 });
@@ -1251,13 +1271,43 @@
     registerEditable(pianoGroup, "Piano Vertical 1.º Direito", "piano", "#101116");
     createRedObjectArrow(-23.2, Y0 + 2.45, 10.4 + OZ);
 
-    // Cozinha + Ventoinha rotativa + Casa de Banho Azulejo Azul
+    // Cozinha Detalhada (armários com portas, lava-loiça inox + torneira, fogão 4 bicos + exaustor, frigorífico vintage & ventoinha!)
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd0d6de, metalness: 0.88, roughness: 0.20 });
+    const stoveMat = new THREE.MeshStandardMaterial({ color: 0x181a20, roughness: 0.35, metalness: 0.55 });
+    const fridgeMat = new THREE.MeshStandardMaterial({ color: 0xdfe8e2, roughness: 0.32, metalness: 0.16 });
     makeBox(5.45, 0.054, 5.15, kitchenTile, -25.1, Y0 + 0.033, 15.25 + OZ, false);
-    makeBox(0.75, 0.9, 4.6, darkTrim, -22.7, Y0 + 0.45, 15.2 + OZ, true, "Armários Cozinha");
-    makeBox(0.8, 0.08, 4.65, new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.2, metalness: 0.25 }), -22.7, Y0 + 0.93, 15.2 + OZ, false);
+    makeBox(0.75, 0.9, 3.7, darkTrim, -22.7, Y0 + 0.45, 14.75 + OZ, true, "Armários Cozinha");
+    makeBox(0.80, 0.08, 3.76, new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.2, metalness: 0.25 }), -22.7, Y0 + 0.93, 14.75 + OZ, false);
+    // Portas de armário com puxadores + armários superiores de parede
+    [-1.35, -0.45, 0.45, 1.35].forEach(dz => {
+      makeBox(0.04, 0.72, 0.78, woodReal, -23.09, Y0 + 0.45, 14.75 + dz + OZ, false);
+      makeBox(0.04, 0.04, 0.12, brassMat, -23.12, Y0 + 0.68, 14.75 + dz + OZ, false);
+      makeBox(0.42, 0.76, 0.82, darkTrim, -22.52, Y0 + 2.12, 14.75 + dz + OZ, false);
+    });
+    // Lava-loiça inox + torneira cromada (z = 13.85 + OZ)
+    makeBox(0.50, 0.04, 0.68, chromeMat, -22.72, Y0 + 0.97, 13.85 + OZ, false);
+    const kTapPost = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.32, 8), chromeMat);
+    kTapPost.position.set(-22.48, Y0 + 1.12, 13.85 + OZ); scene.add(kTapPost);
+    const kTapSpout = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.03), chromeMat);
+    kTapSpout.position.set(-22.58, Y0 + 1.26, 13.85 + OZ); scene.add(kTapSpout);
+    // Fogão 4 bicos + exaustor metálico (z = 15.65 + OZ)
+    makeBox(0.54, 0.04, 0.68, stoveMat, -22.72, Y0 + 0.97, 15.65 + OZ, false);
+    [[-0.14, -0.16], [0.14, -0.16], [-0.14, 0.16], [0.14, 0.16]].forEach(([bx, bz]) => {
+      const burner = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.09, 0.025, 10), chromeMat);
+      burner.position.set(-22.72 + bx, Y0 + 1.00, 15.65 + bz + OZ); scene.add(burner);
+    });
+    makeBox(0.58, 0.18, 0.86, chromeMat, -22.62, Y0 + 1.98, 15.65 + OZ, false);
+    // Frigorífico vintage no canto Sul da Cozinha (z = 17.2 + OZ)
+    makeBox(0.76, 1.88, 0.82, fridgeMat, -22.72, Y0 + 0.94, 17.20 + OZ, true, "Frigorífico Cozinha");
+    makeBox(0.05, 0.02, 0.80, stoveMat, -23.10, Y0 + 1.32, 17.20 + OZ, false);
+    makeBox(0.05, 0.32, 0.04, chromeMat, -23.13, Y0 + 1.04, 16.92 + OZ, false);
+    makeBox(0.05, 0.24, 0.04, chromeMat, -23.13, Y0 + 1.56, 16.92 + OZ, false);
+
     ceilingFanBlades = new THREE.Group();
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.16, 12), brassMat);
     ceilingFanBlades.add(hub);
+    const fanRod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.56, 8), brassMat);
+    fanRod.position.y = 0.28; ceilingFanBlades.add(fanRod);
     for (let i = 0; i < 4; i++) {
       const blade = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.03, 0.18), darkTrim);
       blade.rotation.y = (i * Math.PI) / 2;
@@ -1268,9 +1318,42 @@
     const kitchenLight = new THREE.PointLight(0xffe0b0, 1.3, 8.5, 2);
     kitchenLight.position.set(-25.1, Y0 + 3.15, 15.2 + OZ); scene.add(kitchenLight);
 
+    // Casa de Banho Lisboeta Completa (azulejo azul no chão e meia-parede, banheira escavada c/ torneira & chuveiro, lavatório + espelho e sanita!)
+    const porcMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.18, metalness: 0.06 });
+    const tubInnerMat = new THREE.MeshStandardMaterial({ color: 0xdbe7f2, roughness: 0.22 });
+    const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xcfe4f5, roughness: 0.06, metalness: 0.88, emissive: 0x3b5870, emissiveIntensity: 0.25 });
     makeBox(5.45, 0.054, 5.45, azulejo, -25.1, Y0 + 0.033, 20.9 + OZ, false);
-    makeBox(1.8, 0.55, 0.85, new THREE.MeshStandardMaterial({ color: 0xeef2f5, roughness: 0.2 }), -23.4, Y0 + 0.28, 22.9 + OZ, true);
-    const wcLight = new THREE.PointLight(0xd4e8ff, 0.95, 7.0, 2);
+    // Lambril de azulejo azul nas paredes da Casa de Banho (y = Y0..Y0+1.55)
+    makeBox(0.05, 1.55, 5.45, azulejo, -22.34, Y0 + 0.78, 20.9 + OZ, false);
+    makeBox(5.45, 1.55, 0.05, azulejo, -25.10, Y0 + 0.78, 23.66 + OZ, false);
+    makeBox(5.45, 1.55, 0.05, azulejo, -25.10, Y0 + 0.78, 18.14 + OZ, false);
+    // Banheira oca real (4 paredes finas + fundo interior rebaixado + torneira cromada + coluna de chuveiro!)
+    const tubX = -23.4, tubZ = 22.9 + OZ;
+    makeBox(1.82, 0.14, 0.86, tubInnerMat, tubX, Y0 + 0.08, tubZ, false);
+    makeBox(1.82, 0.56, 0.09, porcMat, tubX, Y0 + 0.28, tubZ - 0.39, false);
+    makeBox(1.82, 0.56, 0.09, porcMat, tubX, Y0 + 0.28, tubZ + 0.39, false);
+    makeBox(0.09, 0.56, 0.86, porcMat, tubX - 0.87, Y0 + 0.28, tubZ, false);
+    makeBox(0.09, 0.56, 0.86, porcMat, tubX + 0.87, Y0 + 0.28, tubZ, false);
+    addCollider(tubX - 0.94, tubX + 0.94, tubZ - 0.46, tubZ + 0.46, Y0, Y0 + 0.9);
+    const drain = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 10), chromeMat);
+    drain.position.set(tubX + 0.62, Y0 + 0.16, tubZ); scene.add(drain);
+    const shPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.45, 8), chromeMat);
+    shPipe.position.set(tubX + 0.82, Y0 + 1.25, tubZ); scene.add(shPipe);
+    const shHead = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.10, 10), chromeMat);
+    shHead.position.set(tubX + 0.68, Y0 + 1.94, tubZ); shHead.rotation.z = 0.45; scene.add(shHead);
+    // Lavatório com móvel de madeira + espelho iluminado (parede Norte do WC, z = 18.55 + OZ)
+    makeBox(0.92, 0.78, 0.54, darkTrim, -24.2, Y0 + 0.39, 18.46 + OZ, true);
+    makeBox(0.74, 0.12, 0.46, porcMat, -24.2, Y0 + 0.84, 18.46 + OZ, false);
+    const wcTap = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.18, 8), chromeMat);
+    wcTap.position.set(-24.2, Y0 + 0.98, 18.30 + OZ); scene.add(wcTap);
+    makeBox(0.88, 1.05, 0.06, darkTrim, -24.2, Y0 + 1.66, 18.18 + OZ, false);
+    makeBox(0.76, 0.92, 0.04, mirrorMat, -24.2, Y0 + 1.66, 18.21 + OZ, false);
+    // Sanita em porcelana (parede Este do WC, x = -22.75, z = 20.6 + OZ)
+    const wcBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.40, 10), porcMat);
+    wcBase.position.set(-22.78, Y0 + 0.20, 20.6 + OZ); scene.add(wcBase);
+    makeBox(0.42, 0.07, 0.38, porcMat, -22.78, Y0 + 0.42, 20.6 + OZ, false);
+    makeBox(0.18, 0.46, 0.38, porcMat, -22.52, Y0 + 0.62, 20.6 + OZ, true);
+    const wcLight = new THREE.PointLight(0xd4e8ff, 1.05, 7.5, 2);
     wcLight.position.set(-25.1, Y0 + 3.1, 20.8 + OZ); scene.add(wcLight);
 
     // 7 Quartos do T7 (Regra estrita de escuridão!)
@@ -1300,6 +1383,10 @@
     makeBox(0.35, 4.22, 18.0, woodW, 37.9, 2.13, 7, true, null, true);
     makeBox(15.4, 4.22, 0.35, woodW, 30, 2.13, -1.9, true, null, true);
     makeBox(15.4, 4.22, 0.35, woodW, 30, 2.13, 15.9, true, null, true);
+    // Revestimento exterior em alvenaria nas laterais do Music Box (evita paredes exteriores lisas de madeira!)
+    makeBox(0.12, 4.24, 18.1, ext1, 38.12, 2.13, 7, false, null, true);
+    makeBox(16.1, 4.24, 0.12, ext1, 30, 2.13, -2.12, false, null, true);
+    makeBox(16.1, 4.24, 0.12, ext1, 30, 2.13, 16.12, false, null, true);
     makeBox(0.35, 4.22, 7.0, ext1, 22.1, 2.13, 1.5, true, null, true);
     makeBox(0.35, 4.22, 7.0, ext1, 22.1, 2.13, 12.5, true, null, true);
     makeBox(0.35, 1.24, 4.0, ext1, 22.1, 3.62, 7.0, false, null, true);
@@ -1357,17 +1444,18 @@
 
     // 3. GARAGEM DO VIDEOCLIP (Missão 3 — x: 46..66, z: 54..74, PORTÃO AUTOMÁTICO A SUL PARA AV. 24 DE JULHO!)
     const conc = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 4, 2, { color: 0x525660, roughness: 0.92 });
-    const ext3 = makePBR(PBR_BASE + "Facade005_Color.jpg", PBR_BASE + "Facade005_Normal.jpg", 3, 2, { color: 0x999895 });
+    const ext3 = makePBR(TEX_BASE + "facade_1.png", TEX_BASE + "facade_1_normal.png", 3, 2, { emissiveMap: TEX_BASE + "facade_1_emission.png", emissiveIntensity: 0.55 });
+    const ext3Lower = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 4, 2, { color: 0x8d887e, roughness: 0.88 });
     makeBox(19.2, 0.14, 19.2, makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 3, { roughness: 0.58 }), 56, 0.09, 64, false);
-    makeBox(20.0, 0.35, 20.0, conc, 56, 4.805, 64, false, null, true);
+    makeBox(20.4, 0.44, 20.4, conc, 56, 4.76, 64, false, null, true);
     makeBox(20.0, 10.0, 20.0, ext3, 56, 10.0, 64, false, "Prédio Garagem Videoclip");
-    makeBox(19.2, 4.6, 0.4, conc, 56, 2.32, 54.2, true, null, true);  // Parede Norte (bandeira Ódio Puro!)
-    makeBox(0.4, 4.6, 20.0, conc, 46.2, 2.32, 64, true, null, true);  // Parede Oeste
-    makeBox(0.4, 4.6, 20.0, conc, 65.8, 2.32, 64, true, null, true);  // Parede Este
+    makeBox(19.6, 4.68, 0.42, conc, 56, 2.34, 54.2, true, null, true);  // Parede Norte (bandeira Ódio Puro!)
+    makeBox(0.42, 4.68, 20.0, conc, 46.2, 2.34, 64, true, null, true);  // Parede Oeste
+    makeBox(0.42, 4.68, 20.0, conc, 65.8, 2.34, 64, true, null, true);  // Parede Este
     // Fachada Sul virada para a Av. 24 de Julho com vão de 6.0m centrado em x = 56, z = 73.8
-    makeBox(7.0, 4.6, 0.4, ext3, 49.5, 2.32, 73.8, true, null, true);
-    makeBox(7.0, 4.6, 0.4, ext3, 62.5, 2.32, 73.8, true, null, true);
-    makeBox(6.2, 0.9, 0.4, ext3, 56.0, 4.17, 73.8, false, null, true);
+    makeBox(7.0, 4.68, 0.42, ext3Lower, 49.5, 2.34, 73.8, true, null, true);
+    makeBox(7.0, 4.68, 0.42, ext3Lower, 62.5, 2.34, 73.8, true, null, true);
+    makeBox(6.2, 0.96, 0.42, ext3Lower, 56.0, 4.18, 73.8, false, null, true);
 
     // PORTÃO AUTOMÁTICO METÁLICO REAL (abre para cima ao aproximar carro ou a pé!)
     const doorMat = makePBR(PBR_BASE + "DE20F1GarageDoor00001.jpg", PBR_BASE + "CorrugatedSteel005_Normal.jpg", 1, 1, { metalness: 0.5, roughness: 0.48 });
@@ -2501,6 +2589,8 @@
     if (x >= 22.1 && x <= 37.9 && z >= -1.9 && z <= 15.9) return 0.20;
     if (x >= -17.8 && x <= -2.2 && z >= -25.9 && z <= -12.1) return 0.20;
     if (x >= -71.8 && x <= -56.2 && z >= 58.1 && z <= 71.9) return 0.20;
+    // Ilha elevada da Praça do Duque da Terceira (sobe suavemente o lancil sem afundar os pés!)
+    if (Math.hypot(x - 12, z - 70) < 9.25) return 0.28;
     // Passeios da Av. 24 de Julho & Prédio 1.º Direito
     if (z >= 106.0 || (z >= 74.2 && z <= 82.0 && Math.abs(x - 12) > 13.5 && Math.abs(x - 56) > 4.5 && Math.abs(x + 12.5) > 3.8)) return 0.18;
     if (x >= -22.0 && x <= -16.2 && z >= 18.0 && z <= 52.0) return 0.18;
@@ -3175,8 +3265,8 @@
     if (Math.hypot(p.x - (-28.0), p.z - HOME_OZ) < 3.4 && p.y < 6.5) {
       UIShell.setPrompt(state.elevatorFloor === 1 ? "[E] Descer Elevador Central para a Pink Street (R/C)" : "[E] Subir Elevador Central para o 1.º Direito"); return;
     }
-    if (p.y > 3.2 && Math.hypot(p.x - (-23.2), p.z - (10.4 + HOME_OZ)) < 2.8) { UIShell.setPrompt("[E] Treinar no Piano Vertical (5 Pistas)"); return; }
-    if (p.y > 3.2 && Math.hypot(p.x - (-31.2), p.z - (5.2 + HOME_OZ)) < 2.6) { UIShell.setPrompt("[E] Ligar / Desligar Candeeiro do Quarto 1"); return; }
+    if (p.y > 3.2 && p.x > -28.0 && p.z < 12.4 + HOME_OZ && Math.hypot(p.x - (-23.2), p.z - (10.4 + HOME_OZ)) < 2.8) { UIShell.setPrompt("[E] Treinar no Piano Vertical (5 Pistas)"); return; }
+    if (p.y > 3.2 && p.x < -28.0 && p.z < 6.8 + HOME_OZ && Math.hypot(p.x - (-31.2), p.z - (5.2 + HOME_OZ)) < 2.6) { UIShell.setPrompt("[E] Ligar / Desligar Candeeiro do Quarto 1"); return; }
     if (Math.hypot(p.x - (-50.5), p.z - (-43.0)) < 4.2) { UIShell.setPrompt("[E] Subir ao Palco DJ da Elecuente (Atuação 5 Pistas)"); return; }
     const m = getActiveMission();
     if (m && state.missionPhase === "wait_start" && Math.hypot(p.x - m.startPos.x, p.z - m.startPos.z) < 3.6) {
@@ -3599,13 +3689,20 @@
       { t: "RUA DE SÃO PAULO",  s: "ZONA ELECUENTE",       x: -35.70, y: 3.55, z: -32.0, ry: Math.PI / 2 }
     ].forEach(p => makeTextPlane(1.75, 0.72, drawStreetPlaque(p.t, p.s), { x: p.x, y: p.y, z: p.z, ry: p.ry, cw: 512, ch: 210, emissive: 0x262622, emissiveMap: true, emissiveIntensity: 0.28 }));
 
-    // Postes de sinalização nas esquinas-chave da Pink Street & Cais do Sodré
+    // Postes de sinalização dupla-face com chapa metálica traseira (nunca desaparecem nem parecem postes nus vistos por trás!)
     const postMat = new THREE.MeshStandardMaterial({ color: 0x22262e, metalness: 0.7, roughness: 0.35 });
     const addSignPost = (title, sub, x, z, ry = Math.PI) => {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 3.6, 8), postMat);
       post.position.set(x, 1.8, z); scene.add(post);
-      makeTextPlane(1.90, 0.74, drawStreetPlaque(title, sub), {
-        x: x + Math.sin(ry) * 0.08, y: 3.25, z: z + Math.cos(ry) * 0.08, ry,
+      const backPlate = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.78, 0.06), postMat);
+      backPlate.position.set(x, 3.25, z); backPlate.rotation.y = ry; scene.add(backPlate);
+      const drawFn = drawStreetPlaque(title, sub);
+      makeTextPlane(1.90, 0.74, drawFn, {
+        x: x + Math.sin(ry) * 0.04, y: 3.25, z: z + Math.cos(ry) * 0.04, ry,
+        cw: 512, ch: 210, emissive: 0x262622, emissiveMap: true, emissiveIntensity: 0.32
+      });
+      makeTextPlane(1.90, 0.74, drawFn, {
+        x: x - Math.sin(ry) * 0.04, y: 3.25, z: z - Math.cos(ry) * 0.04, ry: ry + Math.PI,
         cw: 512, ch: 210, emissive: 0x262622, emissiveMap: true, emissiveIntensity: 0.32
       });
     };
