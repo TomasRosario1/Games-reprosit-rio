@@ -54,8 +54,14 @@ window.PinkStreetDetails = (() => {
     if (subtitle) {
       ctx.shadowBlur = 0;
       ctx.fillStyle = accentHex;
-      ctx.font = '600 22px Helvetica, Arial, sans-serif';
-      ctx.fillText(subtitle.toUpperCase(), cw / 2, ch * 0.74);
+      const subText = subtitle.toUpperCase();
+      let subSize = 22;
+      ctx.font = `600 ${subSize}px Helvetica, Arial, sans-serif`;
+      while (ctx.measureText(subText).width > maxW && subSize > 11) {
+        subSize -= 1;
+        ctx.font = `600 ${subSize}px Helvetica, Arial, sans-serif`;
+      }
+      ctx.fillText(subText, cw / 2, ch * 0.74);
     }
     const tex = new THREE.CanvasTexture(cv);
     tex.encoding = THREE.sRGBEncoding;
