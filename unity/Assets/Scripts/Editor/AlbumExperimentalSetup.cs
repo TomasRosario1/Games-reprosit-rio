@@ -190,6 +190,7 @@ namespace AlbumExperimental.EditorTools
             }
 
             ArcadeCarPhysics carPhys = carGo.AddComponent<ArcadeCarPhysics>();
+            carGo.AddComponent<CarDamageSystem>();
             carPhys.SetBodyVisual(bodyVis.transform);
             carPhys.AutoSetupWheelRigs();
 

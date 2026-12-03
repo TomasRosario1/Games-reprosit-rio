@@ -85,6 +85,7 @@ namespace AlbumExperimental.Vehicles
         private static Mesh _sharedDiscMesh;
         private static Mesh _sharedTreadMesh;
 
+        public Vector3 Velocity => _velocity;
         public float SpeedMetersPerSec => Vector3.Dot(_velocity, transform.forward);
         public float SpeedKmh => Mathf.Abs(SpeedMetersPerSec) * 3.6f;
         public int CurrentGear => _gear + 1;
@@ -429,6 +430,18 @@ namespace AlbumExperimental.Vehicles
         public void SetBodyVisual(Transform visual)
         {
             bodyVisual = visual;
+        }
+
+        public void ApplyCollisionResponse(Vector3 normal, float restitution)
+        {
+            Vector3 n = new Vector3(normal.x, 0f, normal.z);
+            if (n.sqrMagnitude < 1e-4f) return;
+            n.Normalize();
+            float vn = Vector3.Dot(_velocity, n);
+            if (vn >= 0f) return;
+            Vector3 vNormal = n * vn;
+            Vector3 vTang = _velocity - vNormal;
+            _velocity = vTang * 0.78f - vNormal * Mathf.Clamp(restitution, 0f, 0.5f);
         }
 
         private static float ComputeWheelSteerAngleRad(float speedAbs)

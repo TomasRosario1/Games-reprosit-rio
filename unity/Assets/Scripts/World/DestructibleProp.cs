@@ -17,6 +17,11 @@ namespace AlbumExperimental.World
 
         private Rigidbody _rb;
         private float _cooldown;
+        private bool _knocked;
+        private float _knockedAge;
+        private float _outOfViewTime;
+        private Vector3 _origPos;
+        private Quaternion _origRot;
 
         public void Configure(float radius, float mass)
         {
@@ -26,6 +31,8 @@ namespace AlbumExperimental.World
 
         private void Awake()
         {
+            _origPos = transform.position;
+            _origRot = transform.rotation;
             _rb = GetComponent<Rigidbody>();
             if (_rb == null) _rb = gameObject.AddComponent<Rigidbody>();
             _rb.mass = propMass;
@@ -36,9 +43,36 @@ namespace AlbumExperimental.World
 
         private void FixedUpdate()
         {
+            float dt = Time.fixedDeltaTime;
+            if (_knocked)
+            {
+                _knockedAge += dt;
+                Camera cam = Camera.main;
+                if (cam != null && _knockedAge > 4.0f
+                    && IsOutOfView(cam, transform.position, 9.5f)
+                    && IsOutOfView(cam, _origPos, 9.5f))
+                {
+                    _outOfViewTime += dt;
+                    if (_outOfViewTime >= 1.5f)
+                    {
+                        _rb.linearVelocity = Vector3.zero;
+                        _rb.angularVelocity = Vector3.zero;
+                        _rb.isKinematic = true;
+                        transform.SetPositionAndRotation(_origPos, _origRot);
+                        _knocked = false;
+                        _knockedAge = 0f;
+                        _outOfViewTime = 0f;
+                        return;
+                    }
+                }
+                else
+                {
+                    _outOfViewTime = 0f;
+                }
+            }
             if (_cooldown > 0f)
             {
-                _cooldown -= Time.fixedDeltaTime;
+                _cooldown -= dt;
                 return;
             }
 
@@ -68,12 +102,22 @@ namespace AlbumExperimental.World
         {
             if (_rb == null) return;
             _cooldown = 0.25f;
+            _knocked = true;
+            _knockedAge = 0f;
+            _outOfViewTime = 0f;
             _rb.isKinematic = false;
             Vector3 vel = dirXZ * Mathf.Clamp(impactSpeed * launchMultiplier + 1.8f, 2.4f, 22f);
             vel.y = Mathf.Clamp(2.2f + impactSpeed * 0.28f, 2.0f, 8.0f);
             _rb.linearVelocity = vel;
             Vector3 spinAxis = Vector3.Cross(Vector3.up, dirXZ);
             _rb.angularVelocity = spinAxis * Mathf.Clamp(3.8f + impactSpeed * 0.65f, 3.8f, 15f);
+        }
+
+        internal static bool IsOutOfView(Camera cam, Vector3 pos, float minDist)
+        {
+            if (Vector3.Distance(cam.transform.position, pos) < minDist) return false;
+            Vector3 vp = cam.WorldToViewportPoint(pos);
+            return vp.z < 0f || vp.x < -0.15f || vp.x > 1.15f || vp.y < -0.15f || vp.y > 1.15f;
         }
     }
 
@@ -110,6 +154,11 @@ namespace AlbumExperimental.World
         private float _wobbleAmpDeg;
         private float _wobblePhase;
         private float _flickerSeed;
+        private float _damagedAge;
+        private float _outOfViewTime;
+        private Transform _lowParent, _upParent, _headParent;
+        private Vector3 _lowPos, _upPos, _headPos;
+        private Quaternion _lowRot, _upRot, _headRot;
 
         public int DamageStage => _stage;
         public bool IsCollapsed => _collapsed;
@@ -117,6 +166,14 @@ namespace AlbumExperimental.World
         private void Awake()
         {
             _flickerSeed = Random.Range(0f, 100f);
+            SnapshotOriginalParts();
+        }
+
+        private void SnapshotOriginalParts()
+        {
+            if (lowerShaft != null) { _lowParent = lowerShaft.parent; _lowPos = lowerShaft.localPosition; _lowRot = lowerShaft.localRotation; }
+            if (upperShaft != null) { _upParent = upperShaft.parent; _upPos = upperShaft.localPosition; _upRot = upperShaft.localRotation; }
+            if (headGroup != null) { _headParent = headGroup.parent; _headPos = headGroup.localPosition; _headRot = headGroup.localRotation; }
         }
 
         public void ConfigureParts(
@@ -131,6 +188,7 @@ namespace AlbumExperimental.World
             tornCollar = collar;
             poleLights = lights;
             glareObjects = glares;
+            SnapshotOriginalParts();
         }
 
         private void FixedUpdate()
@@ -182,6 +240,59 @@ namespace AlbumExperimental.World
                     SetLightsActive(f > -0.18f);
                 }
             }
+
+            // Quando o jogador nao esta a olhar para o poste derrubado (nem para as suas pecas caidas),
+            // as pecas desaparecem e o poste volta intacto ao mesmo sitio!
+            if (_stage > 0 || _collapsed)
+            {
+                _damagedAge += dt;
+                Camera cam = Camera.main;
+                if (cam != null && _damagedAge > 4.0f
+                    && KnockableProp.IsOutOfView(cam, transform.position + Vector3.up * 1.5f, 9.5f)
+                    && (lowerShaft == null || KnockableProp.IsOutOfView(cam, lowerShaft.position, 8.5f))
+                    && (upperShaft == null || KnockableProp.IsOutOfView(cam, upperShaft.position, 8.5f))
+                    && (headGroup == null || KnockableProp.IsOutOfView(cam, headGroup.position, 8.5f)))
+                {
+                    _outOfViewTime += dt;
+                    if (_outOfViewTime >= 1.5f) ResetPoleIntact();
+                }
+                else
+                {
+                    _outOfViewTime = 0f;
+                }
+            }
+        }
+
+        private void ResetPoleIntact()
+        {
+            ReattachPiece(lowerShaft, _lowParent, _lowPos, _lowRot);
+            ReattachPiece(upperShaft, _upParent, _upPos, _upRot);
+            ReattachPiece(headGroup, _headParent, _headPos, _headRot);
+            if (bendPivot != null) bendPivot.localRotation = Quaternion.identity;
+            if (upperPivot != null) upperPivot.localRotation = Quaternion.identity;
+            if (tornCollar != null) tornCollar.SetActive(false);
+            SetLightsActive(true);
+            _hp = 100f;
+            _stage = 0;
+            _headDetached = false;
+            _collapsed = false;
+            _bendAngleDeg = 0f;
+            _targetBendDeg = 0f;
+            _upperAngleDeg = 0f;
+            _targetUpperDeg = 0f;
+            _wobbleAmpDeg = 0f;
+            _damagedAge = 0f;
+            _outOfViewTime = 0f;
+        }
+
+        private static void ReattachPiece(Transform piece, Transform origParent, Vector3 origPos, Quaternion origRot)
+        {
+            if (piece == null || origParent == null) return;
+            Rigidbody rb = piece.GetComponent<Rigidbody>();
+            if (rb != null) Destroy(rb);
+            piece.SetParent(origParent, false);
+            piece.localPosition = origPos;
+            piece.localRotation = origRot;
         }
 
         public void ApplyImpact(Vector3 dirXZ, float impactSpeed)
