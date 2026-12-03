@@ -147,14 +147,14 @@ window.PinkStreetDetails = (() => {
           pushM(ironPieces, ax + nx * 0.06 + tx * 0.35, gy + h * 0.5, az + nz * 0.06 + tz * 0.35, 0.08, h - 0.2, 0.08, yaw);
         }
 
-        // Portas de madeira tradicionais lisboetas no rés-do-chão (estritamente no exterior!)
+        // Portas de madeira tradicionais lisboetas no rés-do-chão (estritamente rente à fachada!)
         if (len >= 4.4) {
           const doorCount = len >= 12 ? 2 : 1;
           for (let dc = 0; dc < doorCount; dc++) {
             const df = doorCount === 1 ? 0.5 : (dc === 0 ? 0.32 : 0.68);
             const dpx = ax + dx * df, dpz = az + dz * df;
-            pushM(woodDoors, dpx + nx * 0.05, gy + 1.22, dpz + nz * 0.05, 1.32, 2.38, 0.12, yaw);
-            pushM(stoneTrims, dpx + nx * 0.08, gy + 2.46, dpz + nz * 0.08, 1.56, 0.16, 0.16, yaw);
+            pushM(woodDoors, dpx + nx * 0.025, gy + 1.22, dpz + nz * 0.025, 1.32, 2.38, 0.08, yaw);
+            pushM(stoneTrims, dpx + nx * 0.055, gy + 2.46, dpz + nz * 0.055, 1.56, 0.16, 0.13, yaw);
           }
         }
 
@@ -557,14 +557,33 @@ window.PinkStreetDetails = (() => {
     makeBox(6.2, 1.12, 1.0, woodDark, -43.0, 0.76, -31.4, true);
     makeBox(6.0, 0.10, 0.14, new THREE.MeshBasicMaterial({ color: 0xc850ff }), -43.0, 1.34, -31.9, false);
 
-    // D. GARAGEM DO VIDEOCLIP (Missão 3, x=56, z=64 — portão voltado a Sul para a Av. 24 de Julho!)
+    // D. GARAGEM DO VIDEOCLIP (Missão 3, x=56, z=64 — banner HD iluminado, amplificadores Marshall e luzes de estúdio!)
     const garTex = makeVenueSignTexture(THREE, "GARAGEM ESTÚDIO", "Videoclip · Cais do Sodré", "#17181d", "#f2b705", "#ffffff", 5.2 / 0.90);
     const garSign = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.90), new THREE.MeshStandardMaterial({ map: garTex, emissiveMap: garTex, emissive: new THREE.Color(0xf2b705), emissiveIntensity: 0.45 }));
     garSign.position.set(56.0, 4.35, 74.26); scene.add(garSign);
-    const garFlag = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 3.0), flagMat);
-    garFlag.position.set(56.0, 2.45, 54.45); scene.add(garFlag);
-    makeBox(4.2, 2.3, 1.1, metalMat, 48.2, 1.25, 56.4, true);
-    makeBox(4.2, 2.3, 1.1, metalMat, 63.8, 1.25, 56.4, true);
+    // Banner de palco HD nítido "ÓDIO PURO NO MEU PEITO" iluminado diretamente!
+    const bannerTex = makeVenueSignTexture(THREE, "ÓDIO PURO", "NO MEU PEITO · ÁLBUM EXPERIMENTAL", "#120d16", "#f2b705", "#fff8eb", 5.6 / 2.6);
+    const garFlag = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.6), new THREE.MeshStandardMaterial({
+      map: bannerTex, emissiveMap: bannerTex, emissive: new THREE.Color(0xffdfa8), emissiveIntensity: 0.52, roughness: 0.72
+    }));
+    garFlag.position.set(56.0, 2.48, 54.48); scene.add(garFlag);
+    const garBackLight = new THREE.PointLight(0xffe1a8, 1.65, 16, 1.6);
+    garBackLight.position.set(56.0, 3.4, 57.5); scene.add(garBackLight);
+    // Pilhas de amplificadores de guitarra & estantes industriais (substitui caixas cinzentas vazias!)
+    const ampGrillMat = new THREE.MeshStandardMaterial({ color: 0x16171d, roughness: 0.9 });
+    const ampGoldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 });
+    const coneMat = new THREE.MeshStandardMaterial({ color: 0x262932, roughness: 0.7 });
+    [48.6, 63.4].forEach(ax => {
+      makeBox(2.4, 1.15, 0.92, metalMat, ax, 0.66, 56.2, true);
+      makeBox(2.15, 0.95, 0.08, ampGrillMat, ax, 0.66, 56.68, false);
+      makeBox(2.2, 0.22, 0.82, metalMat, ax, 1.38, 56.2, false);
+      makeBox(2.0, 0.10, 0.06, ampGoldMat, ax, 1.38, 56.63, false);
+      makeBox(1.8, 0.82, 0.78, metalMat, ax, 1.92, 56.2, false);
+      [-0.45, 0.45].forEach(ox => {
+        const spk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.06, 12), coneMat);
+        spk.rotation.x = Math.PI / 2; spk.position.set(ax + ox, 0.66, 56.73); scene.add(spk);
+      });
+    });
     const tireMat = new THREE.MeshStandardMaterial({ color: 0x141518, roughness: 0.88 });
     for (let t = 0; t < 3; t++) {
       const tire = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.12, 8, 14), tireMat);
@@ -576,48 +595,112 @@ window.PinkStreetDetails = (() => {
       hd.position.set(hx, 2.55, hz); scene.add(hd);
     });
 
-    // E. BAR «PENSÃO AMOR» — INTERIOR VISITÁVEL DIRETAMENTE NA PINK STREET (x=-10, z=-19, porta Sul em z=-12!)
+    // E. BAR «PENSÃO AMOR» — INTERIOR RICO & FACHADA LIMPA (ZERO janelas exteriores a sangrar no teto!)
     const velvetWall = makePBR(PBR_BASE + "Fabric032_Color.jpg", PBR_BASE + "Fabric032_Normal.jpg", 3, 2, { color: 0x4f1322, roughness: 0.88 });
+    const plasterPA = makePBR(TEX_BASE + "plaster_plain.png", TEX_BASE + "plaster_plain_normal.png", 3, 2, { color: 0x76374b, roughness: 0.86 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.82, roughness: 0.26 });
     makeBox(15.6, 0.18, 13.6, floorWood, -10, 0.11, -19, false);
-    makeBox(16.2, 0.30, 14.2, woodDark, -10, 4.24, -19, false, null, true);
-    makeBox(16.2, 9.6, 14.2, extPA, -10, 9.20, -19, false, "Prédio Pensão Amor");
+    makeBox(16.2, 0.34, 14.2, woodDark, -10, 4.18, -19, false, null, true); // Teto espesso opaco (y = 4.01..4.35)
+    makeBox(16.2, 9.4, 14.2, extPA, -10, 9.10, -19, false, "Prédio Pensão Amor"); // Pisos superiores acima de y = 4.40!
     makeBox(15.6, 4.0, 0.35, velvetWall, -10, 2.1, -25.9, true, null, true);
     makeBox(0.35, 4.0, 13.8, velvetWall, -17.8, 2.1, -19, true, null, true);
     makeBox(0.35, 4.0, 13.8, velvetWall, -2.2, 2.1, -19, true, null, true);
-    makeBox(5.8, 4.0, 0.35, extPA, -15.0, 2.1, -12.1, true, null, true);
-    makeBox(5.8, 4.0, 0.35, extPA, -5.0, 2.1, -12.1, true, null, true);
-    makeBox(4.4, 1.15, 0.35, extPA, -10.0, 3.55, -12.1, false, null, true);
+    // Fachada Sul R/C em reboco bordô limpo + forro interior veludo (ZERO janelas cortadas no portal nem no teto!)
+    makeBox(5.8, 4.0, 0.22, plasterPA, -15.0, 2.08, -12.02, true, null, true);
+    makeBox(5.8, 4.0, 0.22, plasterPA, -5.0, 2.08, -12.02, true, null, true);
+    makeBox(4.4, 1.15, 0.22, plasterPA, -10.0, 3.52, -12.02, false, null, true);
+    makeBox(5.8, 3.98, 0.16, velvetWall, -15.0, 2.07, -12.22, false, null, true);
+    makeBox(5.8, 3.98, 0.16, velvetWall, -5.0, 2.07, -12.22, false, null, true);
+    makeBox(4.4, 1.12, 0.16, velvetWall, -10.0, 3.51, -12.22, false, null, true);
     const paTex = makeVenueSignTexture(THREE, "Pensão Amor", "Cocktail Bar · Pink Street", "#260a18", "#ec4899", "#fff5f9", 5.2 / 1.05);
     const paSign = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.05), new THREE.MeshStandardMaterial({ map: paTex, emissiveMap: paTex, emissive: new THREE.Color(0xf472b6), emissiveIntensity: 0.65 }));
-    paSign.position.set(-10.0, 3.82, -11.86); scene.add(paSign);
-    // Interior Pensão Amor: balcão, sofás de veludo vermelho, candeeiros carmim quentes
+    paSign.position.set(-10.0, 3.82, -11.84); scene.add(paSign);
+    // Interior Pensão Amor: balcão, bancos altos, garrafeira iluminada, sofás de veludo, mesas de cocktail com abajures & quadros!
     makeBox(8.0, 1.12, 1.0, woodDark, -10.0, 0.72, -23.0, true, "Balcão Pensão Amor");
+    makeBox(7.8, 2.1, 0.36, woodDark, -10.0, 1.75, -25.45, false);
+    const paBarGlow = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 0.12), new THREE.MeshBasicMaterial({ color: 0xff6bb5 }));
+    paBarGlow.position.set(-10.0, 2.48, -25.24); scene.add(paBarGlow);
+    for (let b = 0; b < 12; b++) {
+      const col = [0xec4899, 0xf59e0b, 0x22c55e, 0xdc2626, 0x38bdf8][b % 5];
+      const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.34, 6), new THREE.MeshStandardMaterial({ color: col, roughness: 0.22 }));
+      bt.position.set(-13.3 + b * 0.60, 1.65 + (b % 2) * 0.52, -25.22); scene.add(bt);
+    }
+    for (let s = 0; s < 5; s++) {
+      const sx = -12.6 + s * 1.3;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.14, 0.72, 8), brassMat); leg.position.set(sx, 0.52, -21.9); scene.add(leg);
+      const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.09, 12), redVelvet); seat.position.set(sx, 0.90, -21.9); scene.add(seat);
+    }
     [-15.2, -4.8].forEach(sx => {
       makeBox(2.4, 0.52, 0.92, redVelvet, sx, 0.44, -17.2, true);
       makeBox(2.4, 0.56, 0.22, redVelvet, sx, 0.92, -17.6, false);
+      // Mesa de cocktail redonda com candeeiro carmim em frente a cada sofá
+      const tTop = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 14), woodDark); tTop.position.set(sx, 0.76, -15.6); scene.add(tTop);
+      const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.16, 0.62, 8), brassMat); tLeg.position.set(sx, 0.45, -15.6); scene.add(tLeg);
+      const lBase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.22, 8), brassMat); lBase.position.set(sx, 0.90, -15.6); scene.add(lBase);
+      const lShade = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.18, 10), new THREE.MeshStandardMaterial({ color: 0xb91c1c, emissive: 0xff6b8b, emissiveIntensity: 0.95 }));
+      lShade.position.set(sx, 1.08, -15.6); scene.add(lShade);
+      // Quadro vintage dourado na parede lateral
+      const wallX = sx < -10 ? -17.56 : -2.44;
+      makeBox(0.06, 1.25, 0.92, brassMat, wallX, 2.25, -17.2, false);
+      makeBox(0.08, 1.08, 0.76, new THREE.MeshStandardMaterial({ color: 0x2b0d1b, roughness: 0.7 }), wallX, 2.25, -17.2, false);
     });
-    const paLight = new THREE.PointLight(0xff6b8b, 1.85, 15, 1.7); paLight.position.set(-10, 3.3, -18.5); scene.add(paLight);
+    const paLight = new THREE.PointLight(0xff6b8b, 1.85, 16, 1.6); paLight.position.set(-10, 3.3, -18.5); scene.add(paLight);
+    const paBarLight = new THREE.PointLight(0xffb36b, 1.25, 11, 1.7); paBarLight.position.set(-10, 3.1, -23.4); scene.add(paBarLight);
 
-    // F. «TASCA DO CAIS» — INTERIOR VISITÁVEL JUNTO À AV. 24 DE JULHO (x=-64, z=65, porta Sul em z=72!)
+    // F. «TASCA DO CAIS» — INTERIOR TRADICIONAL COMPLETO & FACHADA LIMPA (ZERO janelas cortadas nem teto a sangrar!)
+    const plasterTC = makePBR(TEX_BASE + "plaster_plain.png", TEX_BASE + "plaster_plain_normal.png", 3, 2, { color: 0xb08a66, roughness: 0.88 });
     makeBox(15.6, 0.18, 13.6, floorWood, -64, 0.11, 65, false);
-    makeBox(16.2, 0.30, 14.2, woodDark, -64, 4.24, 65, false, null, true);
-    makeBox(16.2, 9.2, 14.2, extTC, -64, 9.00, 65, false, "Prédio Tasca do Cais");
+    makeBox(16.2, 0.34, 14.2, woodDark, -64, 4.18, 65, false, null, true); // Teto espesso opaco (y = 4.01..4.35)
+    makeBox(16.2, 9.0, 14.2, extTC, -64, 8.90, 65, false, "Prédio Tasca do Cais"); // Pisos superiores acima de y = 4.40!
     makeBox(15.6, 4.0, 0.35, azulejo, -64, 2.1, 58.1, true, null, true);
     makeBox(0.35, 4.0, 13.8, azulejo, -71.8, 2.1, 65, true, null, true);
     makeBox(0.35, 4.0, 13.8, azulejo, -56.2, 2.1, 65, true, null, true);
-    makeBox(5.8, 4.0, 0.35, extTC, -69.0, 2.1, 71.9, true, null, true);
-    makeBox(5.8, 4.0, 0.35, extTC, -59.0, 2.1, 71.9, true, null, true);
-    makeBox(4.4, 1.15, 0.35, extTC, -64.0, 3.55, 71.9, false, null, true);
+    // Fachada Sul R/C em reboco ocre limpo + forro interior azulejo (ZERO janelas exteriores cortadas no portal!)
+    makeBox(5.8, 4.0, 0.22, plasterTC, -69.0, 2.08, 71.98, true, null, true);
+    makeBox(5.8, 4.0, 0.22, plasterTC, -59.0, 2.08, 71.98, true, null, true);
+    makeBox(4.4, 1.15, 0.22, plasterTC, -64.0, 3.52, 71.98, false, null, true);
+    makeBox(5.8, 3.98, 0.16, azulejo, -69.0, 2.07, 71.78, false, null, true);
+    makeBox(5.8, 3.98, 0.16, azulejo, -59.0, 2.07, 71.78, false, null, true);
+    makeBox(4.4, 1.12, 0.16, azulejo, -64.0, 3.51, 71.78, false, null, true);
     const tcTex = makeVenueSignTexture(THREE, "Tasca do Cais", "Fado & Petiscos · Pink Street", "#23120e", "#f59e0b", "#fff8eb", 5.0 / 1.10);
     const tcSign = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 1.10), new THREE.MeshStandardMaterial({ map: tcTex, emissiveMap: tcTex, emissive: new THREE.Color(0xffc978), emissiveIntensity: 0.56 }));
-    tcSign.position.set(-64, 3.85, 72.16); scene.add(tcSign);
+    tcSign.position.set(-64, 3.85, 72.18); scene.add(tcSign);
+    // Balcão, bancos, garrafeira & quadro de ementa "Fado & Petiscos"
     makeBox(8.2, 1.12, 1.0, woodDark, -64, 0.72, 61.2, true, "Balcão Tasca do Cais");
+    makeBox(6.8, 1.9, 0.34, woodDark, -64.0, 1.72, 58.48, false);
+    const menuTex = makeVenueSignTexture(THREE, "EMENTA · PETISCOS", "Sardinhas · Bifanas · Vinho Tinto", "#141916", "#f59e0b", "#f8fafc", 2.4 / 1.0);
+    const menuBoard = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.0), new THREE.MeshStandardMaterial({ map: menuTex, roughness: 0.85 }));
+    menuBoard.position.set(-64.0, 2.95, 58.34); scene.add(menuBoard);
+    for (let b = 0; b < 10; b++) {
+      const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.32, 6), new THREE.MeshStandardMaterial({ color: b % 2 === 0 ? 0x166534 : 0x7f1d1d, roughness: 0.22 }));
+      bt.position.set(-66.7 + b * 0.60, 1.72 + (b % 2) * 0.48, 58.72); scene.add(bt);
+    }
+    for (let s = 0; s < 4; s++) {
+      const sx = -66.4 + s * 1.6;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.12, 0.70, 8), woodDark); leg.position.set(sx, 0.52, 62.2); scene.add(leg);
+      const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.06, 10), floorWood); seat.position.set(sx, 0.89, 62.2); scene.add(seat);
+    }
+    // 3 Mesas de tasca com 4 pernas, toalha vermelha, 2 cadeiras cada, vela & garrafa de vinho!
     const clothRed = new THREE.MeshStandardMaterial({ color: 0x8c1c24, roughness: 0.9 });
+    const wineMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.22 });
     [-68.0, -64.0, -60.0].forEach(mx => {
-      makeBox(1.15, 0.76, 1.15, woodDark, mx, 0.56, 66.5, true);
-      makeBox(1.20, 0.04, 1.20, clothRed, mx, 0.96, 66.5, false);
+      makeBox(1.18, 0.07, 1.18, woodDark, mx, 0.90, 66.5, false);
+      makeBox(1.22, 0.04, 1.22, clothRed, mx, 0.95, 66.5, false);
+      [[-0.48, -0.48], [0.48, -0.48], [-0.48, 0.48], [0.48, 0.48]].forEach(([lx, lz]) => {
+        makeBox(0.07, 0.72, 0.07, woodDark, mx + lx, 0.54, 66.5 + lz, false);
+      });
+      addCollider(mx - 0.62, mx + 0.62, 65.88, 67.12, 0, 1.0);
+      [-0.86, 0.86].forEach(cx => {
+        makeBox(0.42, 0.06, 0.42, floorWood, mx + cx, 0.62, 66.5, false);
+        makeBox(0.06, 0.46, 0.42, woodDark, mx + cx + Math.sign(cx) * 0.18, 0.88, 66.5, false);
+        [[-0.16, -0.16], [0.16, -0.16], [-0.16, 0.16], [0.16, 0.16]].forEach(([clx, clz]) => {
+          makeBox(0.04, 0.44, 0.04, woodDark, mx + cx + clx, 0.40, 66.5 + clz, false);
+        });
+      });
       const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.2, 8), new THREE.MeshStandardMaterial({ color: 0xfff5dc, emissive: 0xffb347, emissiveIntensity: 1.0 }));
-      candle.position.set(mx, 1.08, 66.5); scene.add(candle);
+      candle.position.set(mx, 1.07, 66.5); scene.add(candle);
+      const wine = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.28, 6), wineMat);
+      wine.position.set(mx + 0.22, 1.11, 66.38); scene.add(wine);
     });
     [-67.2, -60.8].forEach(lx => {
       const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 6), metalMat); cord.position.set(lx, 3.65, 65.5); scene.add(cord);
@@ -688,25 +771,41 @@ window.PinkStreetDetails = (() => {
     scene.add(kq);
     addCollider(-14.2, -9.8, 111.8, 116.2, 0, 4.5);
 
-    // C. PARAGENS CARRIS ILUMINADAS + SEMÁFOROS DINÂMICOS + BANCOS RIBEIRINHOS NA AV. 24 DE JULHO!
+    // C. PARAGENS CARRIS COMPLETAS (4 postes estruturais, banco com pernas assentes no passeio, placa CARRIS & mupi!)
     const glassMat = new THREE.MeshStandardMaterial({ color: 0x9ec4db, transparent: true, opacity: 0.34, roughness: 0.12 });
-    const adMat = new THREE.MeshStandardMaterial({ color: 0xffe4b8, emissive: 0xffa64d, emissiveIntensity: 0.65 });
+    const adPosterTex = makeVenueSignTexture(THREE, "CARRIS · 714", "Cais do Sodré · Pink Street", "#132138", "#f59e0b", "#fff8eb", 1.18 / 1.75);
+    const adMat = new THREE.MeshStandardMaterial({ map: adPosterTex, emissiveMap: adPosterTex, emissive: new THREE.Color(0xffd28a), emissiveIntensity: 0.55 });
+    const carrisSignTex = makeVenueSignTexture(THREE, "CARRIS · CAIS DO SODRÉ", "Paragem 24H", "#f59e0b", "#132138", "#111827", 3.6 / 0.42);
+    const carrisHeaderMat = new THREE.MeshStandardMaterial({ map: carrisSignTex, emissiveMap: carrisSignTex, emissive: new THREE.Color(0xffd28a), emissiveIntensity: 0.35 });
     [[-36, 108.5], [28, 108.5], [96, 108.5]].forEach(([bx, bz]) => {
       const g = new THREE.Group();
       g.position.set(bx, 0.18, bz);
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.10, 1.75), ironMat); roof.position.y = 2.55; g.add(roof);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(4.0, 2.4, 0.08), glassMat); back.position.set(0, 1.25, 0.75); g.add(back);
-      const adBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.15, 1.45), ironMat); adBox.position.set(2.0, 1.22, 0); g.add(adBox);
-      const adGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.75), adMat); adGlow.position.set(2.13, 1.25, 0); adGlow.rotation.y = Math.PI / 2; g.add(adGlow);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.12, 1.78), ironMat); roof.position.y = 2.56; g.add(roof);
+      const header = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.36), carrisHeaderMat);
+      header.position.set(-0.2, 2.56, -0.90); header.rotation.y = Math.PI; g.add(header);
+      // Postes estruturais completos (esquerda frente/trás, centro trás e apoio da caixa lateral direita!)
+      [[-2.0, -0.78], [-2.0, 0.76], [0.0, 0.76]].forEach(([px2, pz2]) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.54, 0.09), ironMat);
+        post.position.set(px2, 1.27, pz2); g.add(post);
+      });
+      const back = new THREE.Mesh(new THREE.BoxGeometry(3.96, 2.38, 0.06), glassMat); back.position.set(-0.02, 1.26, 0.76); g.add(back);
+      const adBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.52, 1.50), ironMat); adBox.position.set(2.0, 1.26, 0); g.add(adBox);
+      const adGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.75), adMat); adGlow.position.set(2.13, 1.28, 0); adGlow.rotation.y = Math.PI / 2; g.add(adGlow);
+      const adGlowIn = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.75), adMat); adGlowIn.position.set(1.87, 1.28, 0); adGlowIn.rotation.y = -Math.PI / 2; g.add(adGlowIn);
+      // Banco de madeira com 2 pés metálicos apoiados no passeio!
       const bench = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.48), woodMat); bench.position.set(-0.35, 0.48, 0.42); g.add(bench);
+      [-1.35, 0.65].forEach(lx => {
+        const bLeg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 0.42), ironMat);
+        bLeg.position.set(lx, 0.24, 0.42); g.add(bLeg);
+      });
       scene.add(g);
       addCollider(bx - 2.1, bx + 2.1, bz - 0.9, bz + 0.9, 0, 2.7);
     });
 
-    // Semáforos nos cruzamentos da Av. 24 de Julho com a Rua do Alecrim e Cais do Sodré
-    const redOff = new THREE.MeshBasicMaterial({ color: 0x551212 }), redOn = new THREE.MeshBasicMaterial({ color: 0xff2b38 });
-    const ambOff = new THREE.MeshBasicMaterial({ color: 0x4d380c });
-    const grnOn = new THREE.MeshBasicMaterial({ color: 0x22c55e }), grnOff = new THREE.MeshBasicMaterial({ color: 0x0e3b1f });
+    // Semáforos nos cruzamentos da Av. 24 de Julho com alto contraste real (lentes desligadas bem escuras!)
+    const redOff = new THREE.MeshBasicMaterial({ color: 0x220808 }), redOn = new THREE.MeshBasicMaterial({ color: 0xff2b38 });
+    const ambOff = new THREE.MeshBasicMaterial({ color: 0x201806 });
+    const grnOn = new THREE.MeshBasicMaterial({ color: 0x22c55e }), grnOff = new THREE.MeshBasicMaterial({ color: 0x061a0c });
     [[-16, 80.5], [24, 80.5], [-16, 106.5], [24, 106.5]].forEach(([tx, tz], idx) => {
       if (ctx.propsFX) {
         const tl = ctx.propsFX.createModularTrafficLight({
@@ -788,11 +887,16 @@ window.PinkStreetDetails = (() => {
     const deck = new THREE.Mesh(new THREE.BoxGeometry(11.2, 2.4, 780), bridgeRed);
     deck.position.set(0, 14.5, 0);
     brGroup.add(deck);
-    // Pilares de betão dos viadutos de acesso nas duas margens
+    // Pilares de betão dos viadutos de acesso + maciços de amarração dos cabos catenários em z = ±227!
     [-330, -265, -200, -145, 145, 200, 265, 330].forEach(pz => {
       const pier = new THREE.Mesh(new THREE.BoxGeometry(6.8, 19, 3.2), pierStoneMat);
       pier.position.set(0, 4.5, pz);
       brGroup.add(pier);
+    });
+    [-227, 227].forEach(az => {
+      const anchor = new THREE.Mesh(new THREE.BoxGeometry(15.2, 22, 8.5), pierStoneMat);
+      anchor.position.set(0, 6.8, az);
+      brGroup.add(anchor);
     });
     // Cordão contínuo de luzes de vapor de sódio ao longo de todo o tabuleiro
     const deckLightMat = new THREE.MeshBasicMaterial({ color: 0xffc470 });
@@ -969,9 +1073,14 @@ window.PinkStreetDetails = (() => {
     ledGreen.position.set(-38.0, 1.32, 79.2); scene.add(ledGreen);
 
     const buildBarrierArm = (px, dirX) => {
+      // Tambor metálico articulado diretamente acoplado na lateral da cabine de controlo (ZERO braço a flutuar!)
+      const hubDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.24, 10), ironMat);
+      hubDrum.rotation.z = Math.PI / 2;
+      hubDrum.position.set(px, 1.00, 79.2);
+      scene.add(hubDrum);
       const pivot = new THREE.Group();
-      pivot.position.set(px, 0.96, 79.2);
-      const armLen = 3.8;
+      pivot.position.set(px, 1.00, 79.2);
+      const armLen = 3.85;
       const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
       const whtMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
       for (let s = 0; s < 6; s++) {
@@ -982,8 +1091,8 @@ window.PinkStreetDetails = (() => {
       scene.add(pivot);
       return pivot;
     };
-    parkingBarriers.entryPivot = buildBarrierArm(-37.5,  1); // Estende para Este (Entrada)
-    parkingBarriers.exitPivot  = buildBarrierArm(-38.5, -1); // Estende para Oeste (Saída)
+    parkingBarriers.entryPivot = buildBarrierArm(-37.66,  1); // Sai diretamente da face Este da cabine!
+    parkingBarriers.exitPivot  = buildBarrierArm(-38.34, -1); // Sai diretamente da face Oeste da cabine!
 
     // 5. Sinal luminoso azul português "P · PARQUE CAIS DO SODRÉ" visível da Av. 24 de Julho!
     const pPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 4.4, 8), ironMat);
