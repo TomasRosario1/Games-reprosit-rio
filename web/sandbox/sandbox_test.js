@@ -169,7 +169,7 @@
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     if (isColor) t.encoding = THREE.sRGBEncoding;
-    t.anisotropy = 8;
+    t.anisotropy = 2;
     texCache[key] = t;
     return t;
   }
@@ -319,7 +319,7 @@
     }
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
-    tex.anisotropy = 8;
+    tex.anisotropy = 2;
     return tex;
   }
 
@@ -2841,7 +2841,7 @@
     window.LoadingScreen?.mount({ totalSteps: 28, subtitle: "Álbum Experimental · Sítio de Testes" });
     let canvas = document.getElementById("game-canvas");
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "default", failIfMajorPerformanceCaveat: false });
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: false });
     } catch (_) {
       try {
         renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: false });
@@ -2885,7 +2885,7 @@
       document.getElementById("sb-loading")?.classList.add("hidden");
       if (renderer && canvas) renderer.setSize(canvas.clientWidth || 800, canvas.clientHeight || 600, false);
     }, false);
-    renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+    renderer.setPixelRatio(Math.min(1.15, window.devicePixelRatio || 1));
     renderer.setSize(canvas.clientWidth || 800, canvas.clientHeight || 600, false);
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;

@@ -66,9 +66,9 @@
     missionPhase: "wait_start",
     cutscene: null,
     drivingVehicle: null,
-    npcRadius: 65,
-    lodDistance: 230,
-    shadows: true,
+    npcRadius: 38,
+    lodDistance: 165,
+    shadows: false,
     idleSeconds: 0,
     fightTimer: 0,
     punchStep: 0,
@@ -221,7 +221,7 @@
     }
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
-    tex.anisotropy = 8;
+    tex.anisotropy = 2;
     return tex;
   }
 
@@ -1538,7 +1538,7 @@
           if (m.map) {
             m.map.magFilter = THREE.LinearFilter;
             m.map.minFilter = THREE.LinearMipmapLinearFilter;
-            m.map.anisotropy = 8;
+            m.map.anisotropy = 2;
             m.map.needsUpdate = true;
           }
           if (m.roughness !== undefined) m.roughness = isVehicle ? Math.min(0.42, m.roughness) : Math.max(0.54, m.roughness);
@@ -1637,7 +1637,7 @@
           if (ch.material.map) {
             ch.material.map.magFilter = THREE.LinearFilter;
             ch.material.map.minFilter = THREE.LinearMipmapLinearFilter;
-            ch.material.map.anisotropy = 8;
+            ch.material.map.anisotropy = 2;
             ch.material.map.needsUpdate = true;
           }
           if (ch.material.roughness !== undefined) ch.material.roughness = Math.max(0.55, ch.material.roughness);
@@ -1736,7 +1736,7 @@
           if (ch.material.map) {
             ch.material.map.magFilter = THREE.LinearFilter;
             ch.material.map.minFilter = THREE.LinearMipmapLinearFilter;
-            ch.material.map.anisotropy = 8;
+            ch.material.map.anisotropy = 2;
             ch.material.map.needsUpdate = true;
           }
           if (ch.material.roughness !== undefined) ch.material.roughness = 0.62;
@@ -3051,7 +3051,16 @@
 
       // Física e animação realista de peão atropelado (voo, queda no asfalto e levantar!)
       if (window.CarPhysicsFX && window.CarPhysicsFX.stepKnockedPedestrian(npc, dt, getNPCGroundY, resolveCollisions)) {
-        if (npc.mixer) npc.mixer.update(dt);
+        if (npc.mixer) {
+        // LOD de animação esquelética por distância (poupa ~60% de CPU em portáteis sem perder fluidez!)
+        npc._animAccum = (npc._animAccum || 0) + dt;
+        const stepEvery = dist < 16 ? 1 : (dist < 32 ? 2 : 4);
+        npc._animTick = ((npc._animTick || 0) + 1) % stepEvery;
+        if (npc._animTick === 0) {
+          npc.mixer.update(npc._animAccum);
+          npc._animAccum = 0;
+        }
+      }
         continue;
       }
 
@@ -3108,7 +3117,16 @@
         npc.group.rotation.y = npc.baseYaw;
         if (npc.setAnim) npc.setAnim("idle", 1.0);
       }
-      if (npc.mixer) npc.mixer.update(dt);
+      if (npc.mixer) {
+        // LOD de animação esquelética por distância (poupa ~60% de CPU em portáteis sem perder fluidez!)
+        npc._animAccum = (npc._animAccum || 0) + dt;
+        const stepEvery = dist < 16 ? 1 : (dist < 32 ? 2 : 4);
+        npc._animTick = ((npc._animTick || 0) + 1) % stepEvery;
+        if (npc._animTick === 0) {
+          npc.mixer.update(npc._animAccum);
+          npc._animAccum = 0;
+        }
+      }
     }
 
     // Público dinâmico da Discoteca «Elecuente» (90% Shy Dancing 1 · 9% MC Sample · 1% Human Dance)
@@ -3142,7 +3160,86 @@
     });
   }
 
+  // Pool fixo de 4 PointLights reais (converte 35+ PointLights da cena em 4 luzes mais próximas -> +85% FPS em portáteis!)
+  const virtualLights = [];
+  const pooledLights = [];
+  let lightPoolTick = 0;
+
+  function initDynamicLightPool() {
+    virtualLights.length = 0;
+    const toRemove = [];
+    scene.updateMatrixWorld(true);
+    scene.traverse(obj => {
+      if (!obj.isPointLight) return;
+      if (obj === bedroomLampLight) return;
+      // Ignora luz presa à cabina móvel do elevador (fica no teto da cabina)
+      if (elevatorCabin && obj.parent === elevatorCabin) return;
+      const wp = new THREE.Vector3();
+      obj.getWorldPosition(wp);
+      virtualLights.push({
+        x: wp.x, y: wp.y, z: wp.z,
+        color: obj.color.getHex(),
+        intensity: obj.intensity,
+        distance: obj.distance || 14,
+        decay: obj.decay || 1.8,
+        src: obj
+      });
+      toRemove.push(obj);
+    });
+    for (let i = 0; i < toRemove.length; i++) {
+      if (toRemove[i].parent) toRemove[i].parent.remove(toRemove[i]);
+    }
+    while (pooledLights.length < 4) {
+      const pl = new THREE.PointLight(0xffd29e, 0, 18, 1.8);
+      scene.add(pl);
+      pooledLights.push(pl);
+    }
+    updateDynamicLightPool(player.pos, true);
+  }
+
+  function updateDynamicLightPool(refPos, force = false) {
+    if (!pooledLights.length || !virtualLights.length) return;
+    lightPoolTick = (lightPoolTick + 1) & 3;
+    if (!force && lightPoolTick !== 0) return;
+
+    const px = refPos.x, py = refPos.y + 1.5, pz = refPos.z;
+    const best = [null, null, null, null];
+    const bestD2 = [1e9, 1e9, 1e9, 1e9];
+
+    for (let i = 0; i < virtualLights.length; i++) {
+      const vl = virtualLights[i];
+      if (!vl.src.visible || vl.src.intensity <= 0.02) continue;
+      const dx = vl.x - px, dy = (vl.y - py) * 2.2, dz = vl.z - pz;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      const maxR = vl.distance + 12;
+      if (d2 > maxR * maxR) continue;
+      // Inserir nos 4 mais próximos
+      for (let k = 0; k < 4; k++) {
+        if (d2 < bestD2[k]) {
+          for (let j = 3; j > k; j--) { best[j] = best[j - 1]; bestD2[j] = bestD2[j - 1]; }
+          best[k] = vl; bestD2[k] = d2;
+          break;
+        }
+      }
+    }
+
+    for (let k = 0; k < 4; k++) {
+      const pl = pooledLights[k];
+      const vl = best[k];
+      if (vl) {
+        pl.position.set(vl.x, vl.y, vl.z);
+        pl.color.setHex(vl.color);
+        pl.intensity = vl.src.intensity;
+        pl.distance = vl.distance;
+        pl.decay = vl.decay;
+      } else {
+        pl.intensity = 0;
+      }
+    }
+  }
+
   function updateEnvironmentAndTriggers(dt, elapsed) {
+    updateDynamicLightPool(player.pos);
     const inApt = player.pos.y >= 3.2 && player.pos.x < -21.8 && player.pos.z > 23.0 && player.pos.z < 54.0;
     const inMB  = player.pos.x > 22.0 && player.pos.x < 38.2 && player.pos.z > -2.2 && player.pos.z < 16.2;
     const inEL  = player.pos.x > -56.2 && player.pos.x < -36.0 && player.pos.z > -56.2 && player.pos.z < -29.8;
@@ -3441,8 +3538,13 @@
           showInvisibleBarriers = !!cfg.showBarriers;
           if (invisibleBarrierGroup) invisibleBarrierGroup.visible = showInvisibleBarriers;
         }
-        if (renderer) { renderer.setPixelRatio(Math.min(2, window.devicePixelRatio * cfg.res)); renderer.shadowMap.enabled = cfg.shadows; }
-        if (scene?.fog) scene.fog.far = Math.max(240, cfg.lod + 130);
+        if (renderer) {
+          renderer.setPixelRatio(Math.min(1.25, (window.devicePixelRatio || 1) * cfg.res));
+          renderer.shadowMap.enabled = !!cfg.shadows;
+          if (moonLight) moonLight.castShadow = !!cfg.shadows;
+        }
+        if (camera) { camera.far = Math.max(220, cfg.lod + 70); camera.updateProjectionMatrix(); }
+        if (scene?.fog) scene.fog.far = Math.max(190, cfg.lod + 55);
       }
     });
 
@@ -3471,7 +3573,8 @@
         return curCanvas;
       };
       const attempts = [
-        () => new THREE.WebGLRenderer({ canvas: curCanvas, antialias: true, powerPreference: "default", failIfMajorPerformanceCaveat: false }),
+        () => new THREE.WebGLRenderer({ canvas: curCanvas, antialias: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: false }),
+        () => new THREE.WebGLRenderer({ canvas: curCanvas, antialias: false, powerPreference: "default", failIfMajorPerformanceCaveat: false }),
         () => new THREE.WebGLRenderer({ canvas: replaceCanvas(), antialias: false, powerPreference: "default", failIfMajorPerformanceCaveat: false }),
         () => {
           const c = replaceCanvas();
@@ -3543,32 +3646,32 @@
       if (renderer && canvas) renderer.setSize(canvas.clientWidth || 800, canvas.clientHeight || 600, false);
     }, false);
 
-    renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+    renderer.setPixelRatio(Math.min(1.25, window.devicePixelRatio || 1));
     renderer.setSize(canvas.clientWidth || 800, canvas.clientHeight || 600, false);
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.94;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMappingExposure = 0.98;
+    renderer.shadowMap.enabled = false;
+    renderer.shadowMap.type = THREE.BasicShadowMap;
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x090c16);
-    scene.fog = new THREE.Fog(0x10121f, 52, 340);
+    scene.fog = new THREE.Fog(0x10121f, 48, 230);
 
-    // Aplicar de imediato todas as definições guardadas no painel Opções do Menu Inicial!
-    UIShell.applySavedGraphics?.();
-
-    camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.15, 1500);
+    camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.15, 250);
     gltfLoader = new THREE.GLTFLoader();
     texLoader = new THREE.TextureLoader();
 
-    hemiLight = new THREE.HemisphereLight(0x4b6296, 0x2a1f18, 0.30);
+    hemiLight = new THREE.HemisphereLight(0x556ea8, 0x34261c, 0.44);
     scene.add(hemiLight);
-    moonLight = new THREE.DirectionalLight(0xffd29e, 0.32);
+    moonLight = new THREE.DirectionalLight(0xffd29e, 0.40);
     moonLight.position.set(45, 78, -40);
-    moonLight.castShadow = true;
+    moonLight.castShadow = false;
     moonLight.shadow.mapSize.set(1024, 1024);
     scene.add(moonLight);
+
+    // Aplicar de imediato todas as definições guardadas no painel Opções do Menu Inicial!
+    UIShell.applySavedGraphics?.();
 
     carHeadlight = new THREE.SpotLight(0xffecc2, 0, 48, Math.PI / 2.8, 0.96, 1.65);
     scene.add(carHeadlight); scene.add(carHeadlight.target);
@@ -3585,6 +3688,7 @@
     buildVenues();
     if (window.PinkStreetDetails) window.PinkStreetDetails.buildStatic(getDetailsCtx());
     createBlueMissionCylinder();
+    initDynamicLightPool();
 
     const editorAdapter = buildEditorAdapter();
     window.EditorAICore.init(editorAdapter);

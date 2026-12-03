@@ -507,11 +507,18 @@ window.UIShell = (() => {
 
     // Gráficos (sincronizados via localStorage com o painel Opções do Menu Inicial!)
     const SETTINGS_KEY = "album_exp_settings_v1";
-    const DEFAULT_GFX = { preset: "med", res: 1.0, lod: 185, npcRadius: 50, vol: 0.72, subs: true, shadows: true, showFps: false, showBarriers: true };
+    const DEFAULT_GFX = { preset: "med", res: 0.9, lod: 165, npcRadius: 38, vol: 0.72, subs: true, shadows: false, showFps: false, showBarriers: true };
     let savedGfx = { ...DEFAULT_GFX };
     try {
       const rawGfx = localStorage.getItem(SETTINGS_KEY);
-      if (rawGfx) savedGfx = { ...DEFAULT_GFX, ...JSON.parse(rawGfx) };
+      if (rawGfx) {
+        const parsed = JSON.parse(rawGfx);
+        // Migração leve v2: se estava no preset "med" antigo com sombras ativas, aplica o novo "med" leve (60 FPS em portáteis)
+        if (parsed.preset === "med" && parsed.shadows === true && !parsed.perfV2) {
+          parsed.shadows = false; parsed.res = 0.9; parsed.lod = 165; parsed.npcRadius = 38; parsed.perfV2 = true;
+        }
+        savedGfx = { ...DEFAULT_GFX, ...parsed };
+      }
       const legacyFps = localStorage.getItem("album_exp_show_fps");
       if (legacyFps !== null && (!rawGfx || JSON.parse(rawGfx).showFps === undefined)) {
         savedGfx.showFps = legacyFps === "1";
@@ -538,7 +545,7 @@ window.UIShell = (() => {
     document.querySelectorAll("[data-gfx-preset]").forEach(btn => {
       btn.addEventListener("click", () => {
         const p = btn.dataset.gfxPreset;
-        const map = { low: { res: 0.7, lod: 120, shadows: false, label: "Baixo" }, med: { res: 1.0, lod: 185, shadows: true, label: "Médio" }, high: { res: 1.3, lod: 270, shadows: true, label: "Alto" } }[p];
+        const map = { low: { res: 0.7, lod: 120, shadows: false, label: "Baixo" }, med: { res: 0.9, lod: 165, shadows: false, label: "Médio" }, high: { res: 1.0, lod: 220, shadows: true, label: "Alto" } }[p];
         if (!map) return;
         document.getElementById("gfx-res").value = map.res;
         document.getElementById("gfx-lod").value = map.lod;

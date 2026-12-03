@@ -1209,12 +1209,12 @@
       const SETTINGS_KEY = "album_exp_settings_v1";
       const DEFAULT_SETTINGS = {
         preset: "med",
-        res: 1.0,
-        lod: 185,
-        npcRadius: 50,
+        res: 0.9,
+        lod: 165,
+        npcRadius: 38,
         vol: 0.72,
         subs: true,
-        shadows: true,
+        shadows: false,
         showFps: false,
         showBarriers: true
       };
@@ -1380,8 +1380,8 @@
         // Presets de gráficos
         const presetMap = {
           low:  { res: 0.7, lod: 120, shadows: false, label: "Baixo (Portátil)" },
-          med:  { res: 1.0, lod: 185, shadows: true,  label: "Médio (Clássico)" },
-          high: { res: 1.3, lod: 270, shadows: true,  label: "Alto (RX 7600 XT)" }
+          med:  { res: 0.9, lod: 165, shadows: false, label: "Médio (Clássico)" },
+          high: { res: 1.0, lod: 220, shadows: true,  label: "Alto (HD)" }
         };
         document.querySelectorAll("[data-opt-preset]").forEach(btn => {
           btn.addEventListener("click", () => {
