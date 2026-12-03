@@ -2806,6 +2806,11 @@
         document.getElementById("sb-ins-tag").textContent = "ZONA 6 · SUPER-OVAL DE VELOCIDADE";
         document.getElementById("sb-ins-name").textContent = `${dv.name} · Máx ${ovalLapState.maxKmh} km/h`;
         document.getElementById("sb-ins-meta").textContent = `Atual: ${curKmh} km/h · Mudança ${(dv.gear || 0) + 1} · Voltas: ${ovalLapState.laps}${lapStr}${bestStr}`;
+      } else if (window.CarPhysicsFX?.getPartsSummary) {
+        // Estado de cada peça da carroçaria (amolgadelas e peças que saltaram)
+        document.getElementById("sb-ins-tag").textContent = `CARROÇARIA POR PEÇAS · ${Math.round(dv.health ?? 100)}% · ${dv.dentCount || 0} amolgadelas`;
+        document.getElementById("sb-ins-name").textContent = dv.name;
+        document.getElementById("sb-ins-meta").textContent = window.CarPhysicsFX.getPartsSummary(dv) || "Sem peças destacáveis";
       }
       if (pr) {
         if (sbDamageNoticeTimer > 0 && sbDamageNotice) {
