@@ -390,6 +390,7 @@ window.NPCTrafficAI = (() => {
         mountSide: 1,
         steerSmoothed: 0,
         waitBlockedTimer: 0,
+        pedYieldTimer: 0,
         pedPath: [],
         pedIdx: 0,
         pedGoalKey: null
@@ -564,23 +565,30 @@ window.NPCTrafficAI = (() => {
         }
       }
 
-      // 4. Peões a atravessar mesmo em frente ao carro
+      // 4. Peões a atravessar mesmo em frente ao carro (com faixa lateral rigorosa + anti-engarrafamento na Rua do Alecrim!)
+      let blockedByPed = false;
       if (!reversing) {
         for (let i = 0; i < npcs.length; i++) {
           const n = npcs[i];
           if (!n || n === agent.npc || n.inCar || !n.group?.visible) continue;
           if (Math.abs(n.pos.y - car.pos.y) > 1.8) continue;
           const dx = n.pos.x - car.pos.x, dz = n.pos.z - car.pos.z;
-          if (Math.abs(dx) > 9 || Math.abs(dz) > 9) continue;
+          if (Math.abs(dx) > 7.5 || Math.abs(dz) > 7.5) continue;
           const ahead = dx * fx + dz * fz;
           const lat = Math.abs(dx * lx + dz * lz);
-          if (ahead > 1.8 && ahead < 6.8 && lat < 1.55) {
-            maxSpd = Math.min(maxSpd, ahead < 3.8 ? 0 : (ahead - 3.8) * 1.1);
+          if (ahead > 1.6 && ahead < 5.6 && lat < 1.22) {
+            blockedByPed = true;
+            // Se o peão estiver parado à margem e já bloqueou o carro > 2.2s, avança devagar para evitar filas!
+            if ((agent.pedYieldTimer || 0) > 2.2 && (lat > 0.78 || ahead > 3.1)) {
+              maxSpd = Math.min(maxSpd, 2.2);
+            } else {
+              maxSpd = Math.min(maxSpd, ahead < 3.4 ? 0 : (ahead - 3.4) * 1.15);
+            }
           }
         }
       }
 
-      return { maxSpd, blockedByPlayer };
+      return { maxSpd, blockedByPlayer, blockedByPed };
     }
 
     // Move o carro AI suavemente em direção a um ponto alvo (frente ou marcha-atrás!)
@@ -600,6 +608,12 @@ window.NPCTrafficAI = (() => {
       const accelRate = Math.abs(signedTarget) < Math.abs(prevSpd) ? 7.5 : 3.8;
       car.speed = prevSpd + (signedTarget - prevSpd) * Math.min(1, dt * accelRate);
       const aiALong = clamp((car.speed - prevSpd) / Math.max(dt, 0.016), -14, 12);
+
+      if (obs.blockedByPed) {
+        agent.pedYieldTimer = (agent.pedYieldTimer || 0) + dt;
+      } else {
+        agent.pedYieldTimer = Math.max(0, (agent.pedYieldTimer || 0) - dt * 2.5);
+      }
 
       if (Math.abs(car.speed) < 0.25 && desiredSpd > 0.5) {
         agent.waitBlockedTimer += dt;
@@ -667,6 +681,46 @@ window.NPCTrafficAI = (() => {
       return dist;
     }
 
+    // Empurra suavemente o peão à volta de carros estacionados/parados (ZERO peões a atravessar capôs!)
+    function pushPedAroundVehicles(npc, skipCar = null) {
+      if (!npc || !vehicles) return;
+      for (let i = 0; i < vehicles.length; i++) {
+        const v = vehicles[i];
+        if (!v || v === skipCar || !v.pos) continue;
+        if (Math.abs(npc.pos.y - v.pos.y) > 1.8) continue;
+        const dx = npc.pos.x - v.pos.x;
+        const dz = npc.pos.z - v.pos.z;
+        const hw = (v.halfW || 0.96) + 0.42;
+        const hl = (v.halfL || 2.18) + 0.42;
+        const maxR = Math.hypot(hw, hl);
+        if (dx * dx + dz * dz > maxR * maxR) continue;
+        const sY = Math.sin(v.yaw || 0), cY = Math.cos(v.yaw || 0);
+        const locX = dx * cY - dz * sY;
+        const locZ = dx * sY + dz * cY;
+        if (Math.abs(locX) < hw && Math.abs(locZ) < hl) {
+          const penX = hw - Math.abs(locX);
+          const penZ = hl - Math.abs(locZ);
+          let nLocX = locX, nLocZ = locZ;
+          if (penX < penZ) nLocX = (locX >= 0 ? hw : -hw);
+          else nLocZ = (locZ >= 0 ? hl : -hl);
+          npc.pos.x = v.pos.x + cY * nLocX + sY * nLocZ;
+          npc.pos.z = v.pos.z - sY * nLocX + cY * nLocZ;
+        }
+      }
+      // Evita atravessar o corpo do jogador (Nero) quando a pé
+      if (player && player.pos && !player.inCar && Math.abs(npc.pos.y - player.pos.y) < 1.6) {
+        const pdx = npc.pos.x - player.pos.x;
+        const pdz = npc.pos.z - player.pos.z;
+        const minD = 0.72;
+        const d2 = pdx * pdx + pdz * pdz;
+        if (d2 > 0.0001 && d2 < minD * minD) {
+          const d = Math.sqrt(d2);
+          npc.pos.x = player.pos.x + (pdx / d) * minD;
+          npc.pos.z = player.pos.z + (pdz / d) * minD;
+        }
+      }
+    }
+
     // Move o NPC a pé pelos passeios da cidade
     function stepPedestrianPath(agent, dt) {
       const npc = agent.npc;
@@ -690,6 +744,8 @@ window.NPCTrafficAI = (() => {
       const spd = (npc.speed || 1.45) * fleeMult;
       npc.pos.x += (dx / dist) * spd * dt;
       npc.pos.z += (dz / dist) * spd * dt;
+      const skipOwnCar = (agent.state === "returning_to_car" && agent.car && Math.hypot(npc.pos.x - agent.car.pos.x, npc.pos.z - agent.car.pos.z) < 2.8) ? agent.car : null;
+      pushPedAroundVehicles(npc, skipOwnCar);
       npc.pos.y = getNPCGroundY(npc.pos.x, npc.pos.z);
       npc.group.position.copy(npc.pos);
       npc.group.rotation.y = Math.atan2(dx, dz);

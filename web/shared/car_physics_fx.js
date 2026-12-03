@@ -2385,15 +2385,10 @@ window.CarPhysicsFX = (() => {
     const clutchCut = v.shiftTimer > 0.06 && !reversing;
     v.shifting = clutchCut;
 
-    // Detetar arranque muito rápido a partir de parado (único caso de derrapagem sem travão de mão!)
-    if (thr > 0.85 && !dead && !hb && vLong >= -0.2 && vLong < 1.6) {
-      v.launchSpinTimer = 0.62;
-    } else if (thr < 0.5 || dead || hb || vLong > 9.5) {
-      v.launchSpinTimer = Math.max(0, (v.launchSpinTimer || 0) - safeDt * 4.0);
-    } else if ((v.launchSpinTimer || 0) > 0) {
-      v.launchSpinTimer = Math.max(0, v.launchSpinTimer - safeDt);
-    }
-    const hardLaunch = (v.launchSpinTimer || 0) > 0.02 && thr > 0.75 && vLong >= 0 && vLong < 9.5 && !dead && !hb;
+    // Burnout intencional apenas com Travão de Mão [Espaço] + Acelerador [W] parado/devagar (NUNCA queima pneu em arranque normal a 1-3 km/h!)
+    const burnout = !v.airborne && hb && thr > 0.72 && Math.abs(vLong) < 4.5 && !dead;
+    const hardLaunch = burnout;
+    v.launchSpinTimer = burnout ? 0.25 : 0;
 
     const wasAirborne = !!v.airborne;
     let aLong = 0;
@@ -2455,8 +2450,9 @@ window.CarPhysicsFX = (() => {
     const nLeftX = Math.cos(v.yaw), nLeftZ = -Math.sin(v.yaw);
 
     // Aderência total em curvas normais (ZERO derrapagem sem travão de mão!);
-    // só liberta velocidade lateral (drift) quando o travão de mão [Espaço] está ativo!
-    const hbDrift = !wasAirborne && hb && speed2D > 2.2;
+    // só liberta velocidade lateral (drift) quando o travão de mão [Espaço] está ativo acima de 10 km/h!
+    const hbDrift = !wasAirborne && hb && speed2D > 2.8;
+    const hardBrakeSkid = !wasAirborne && brakingNow && speed2D > 10.5;
     let newVLong = stepVLong;
     let newVLat = 0;
     if (hbDrift || wasAirborne) {
@@ -2582,11 +2578,11 @@ window.CarPhysicsFX = (() => {
     if (Math.abs(v.groundPitch) < 0.0006) v.groundPitch = 0;
     if (Math.abs(v.groundRoll) < 0.0006) v.groundRoll = 0;
 
-    // Derrapagem (marcas de pneu, fumo e chiar) EXCLUSIVAMENTE no chão + com travão de mão OU arranque rápido!
-    const groundedSkid = !v.airborne && (hbDrift || hardLaunch);
-    const rearSlipVal = !v.airborne ? ((hbDrift ? 1.85 : 0) + (hardLaunch ? 1.65 : 0)) : 0;
-    v.wheelSlip[0] = 0;
-    v.wheelSlip[1] = 0;
+    // Derrapagem (marcas de pneu, fumo e chiar) EXCLUSIVAMENTE no chão com drift [Espaço], burnout [W+Espaço] ou travagem forte a alta velocidade!
+    const groundedSkid = !v.airborne && (hbDrift || burnout || hardBrakeSkid);
+    const rearSlipVal = !v.airborne ? ((hbDrift ? 1.85 : 0) + (burnout ? 1.75 : 0) + (hardBrakeSkid ? 1.35 : 0)) : 0;
+    v.wheelSlip[0] = hardBrakeSkid ? 1.15 : 0;
+    v.wheelSlip[1] = hardBrakeSkid ? 1.15 : 0;
     v.wheelSlip[2] = rearSlipVal;
     v.wheelSlip[3] = rearSlipVal;
     const rawSkid = groundedSkid ? clamp((rearSlipVal - 0.85) / 0.85, 0.45, 1.0) : 0;
@@ -2639,7 +2635,7 @@ window.CarPhysicsFX = (() => {
       }
     }
 
-    // Marcas de pneu no chão + fumo APENAS no chão com travão de mão ou arranque muito rápido!
+    // Marcas de pneu no chão + fumo APENAS em drift [Espaço], burnout [W+Espaço] ou travagem brusca (>38 km/h)!
     if (fx) {
       for (let w = 0; w < 4; w++) {
         const off = v.wheelOffsets[w];
@@ -2647,10 +2643,10 @@ window.CarPhysicsFX = (() => {
         const wz = v.pos.z - sY4 * off.x + cY4 * off.z;
         const wy = wheelYs[w];
         const isRear = w >= 2;
-        const skidding = !v.airborne && isRear && (hbDrift || hardLaunch);
+        const skidding = !v.airborne && ((isRear && (hbDrift || burnout)) || hardBrakeSkid);
         fx.addSkid(`${v.id}_w${w}`, wx, wy, wz, 0.27, skidding);
-        if (skidding && Math.random() < 0.72) {
-          fx.burstTireSmoke(wx, wy, wz, -v.vx, -v.vz, 2);
+        if (skidding && Math.random() < (hardBrakeSkid && !hbDrift ? 0.35 : 0.72)) {
+          fx.burstTireSmoke(wx, wy, wz, -v.vx, -v.vz, hardBrakeSkid && !hbDrift ? 1 : 2);
         }
       }
     }
