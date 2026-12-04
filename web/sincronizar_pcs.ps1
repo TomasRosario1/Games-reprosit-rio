@@ -12,6 +12,15 @@ param(
 
 $ErrorActionPreference = "Continue"
 
+# Desliga todas as notificacoes e avisos por agora
+$NoNotify = $true
+
+# So corre se a janela do Antigravity estiver mesmo aberta (ignora processos em segundo plano)
+$appAberto = Get-Process -Name "*Antigravity*" -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }
+if (-not $appAberto) {
+    exit 0
+}
+
 # Helper 100% imune a encoding do PowerShell 5.1 (evita acentos corrompidos nas notificacoes)
 function U([string]$text) {
     return [regex]::Replace($text, '\\u([0-9A-Fa-f]{4})', {
