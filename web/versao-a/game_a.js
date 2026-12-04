@@ -2855,9 +2855,9 @@
           }
           if (player.model) {
             player.model.position.set(0, 0, 0);
-            // Condutor sentado acompanha apenas o pitch de aceleração/travagem (zero inclinação lateral!)
+            // Condutor sentado acompanha a inclinação da carroçaria em saltos/rampas e o pitch de aceleração!
             if (vm.phase === "driving") {
-              player.model.rotation.set((v.pitch || 0) * 0.35, 0, 0);
+              player.model.rotation.set((v.groundPitch || 0) * 0.82 + (v.pitch || 0) * 0.35, 0, (v.groundRoll || 0) * 0.82);
             } else {
               player.model.rotation.set(0, 0, 0);
             }

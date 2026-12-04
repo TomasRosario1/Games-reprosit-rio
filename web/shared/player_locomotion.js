@@ -1153,7 +1153,8 @@ window.PlayerLocomotion = (() => {
     if (!playerGroup || !vehicle || !THREE || insideWeight <= 0.06) return;
     if (!_headTmpVec) _headTmpVec = new THREE.Vector3();
     const spec = getVehicleSeatSpec(vehicle);
-    const roofClearY = (vehicle.cabinRoofY !== undefined ? vehicle.cabinRoofY : spec.roofClearY) - 0.08;
+    const tiltCos = Math.cos(clamp(vehicle.groundPitch || 0, -0.95, 0.95)) * Math.cos(clamp(vehicle.groundRoll || 0, -0.95, 0.95));
+    const roofClearY = ((vehicle.cabinRoofY !== undefined ? vehicle.cabinRoofY : spec.roofClearY) - 0.08) * Math.max(0.72, tiltCos);
     const maxAllowedHeadTopY = vehicle.pos.y + roofClearY;
 
     playerGroup.updateMatrixWorld(true);

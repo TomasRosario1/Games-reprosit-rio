@@ -1903,8 +1903,14 @@ window.CarPhysicsFX = (() => {
     v.heaveVel = 0;
     v.vy = 0;
     v.airborne = false;
+    v.airTime = 0;
     v.groundPitch = 0;
     v.groundRoll = 0;
+    v.prevGroundPitch = 0;
+    v.airPitchVel = 0;
+    v.airRollVel = 0;
+    v.peakClimbVy = 0;
+    v.peakClimbTimer = 0;
     v.launchSpinTimer = 0;
     v.gear = 0;
     v.shiftTimer = 0;
@@ -2530,7 +2536,7 @@ window.CarPhysicsFX = (() => {
     const groundY = Math.max(yCenter, (yFL + yFR + yRL + yRR) * 0.25);
 
     const prevGy = v.lastGroundY !== undefined ? v.lastGroundY : groundY;
-    const slopeVy = clamp((groundY - prevGy) / Math.max(safeDt, 0.008), -14, 16);
+    const slopeVy = clamp((groundY - prevGy) / Math.max(safeDt, 0.008), -14, 18);
     const curbBump = clamp((groundY - prevGy) * 4.5, -0.6, 0.6);
     v.lastGroundY = groundY;
 
@@ -2541,80 +2547,140 @@ window.CarPhysicsFX = (() => {
     const yLeft = (yFL + yRL) * 0.5;
     const yRight = (yFR + yRR) * 0.5;
 
-    // Gravidade real (19.6 m/s²): ao saltar numa rampa ou crista, o carro leva impulso angular real e pode saltar torto!
+    // Preserva impulso ascendente recente de subida de rampa durante ~0.18s (para não perder velocidade vertical na crista!)
+    if (!v.airborne) {
+      if (slopeVy > 0.45) {
+        v.peakClimbVy = Math.max(v.peakClimbVy || 0, slopeVy);
+        v.peakClimbTimer = 0.18;
+      } else if ((v.peakClimbTimer || 0) > 0) {
+        v.peakClimbTimer = Math.max(0, v.peakClimbTimer - safeDt);
+        if (v.peakClimbTimer <= 0) v.peakClimbVy = 0;
+      }
+    }
+
+    // Altura real da extremidade/canto mais baixo da carroçaria inclinada (evita capô afundar no chão em aterragens de nariz!)
+    const frontPitchDrop = Math.sin(v.groundPitch || 0) * ((v.halfL || 2.1) * 0.68);
+    const rearPitchDrop  = -frontPitchDrop;
+    const sideRollDrop   = Math.abs(Math.sin(v.groundRoll || 0)) * ((v.halfW || 0.95) * 0.74);
+    const activeDrop     = Math.max(0, Math.max(frontPitchDrop, rearPitchDrop) + sideRollDrop * 0.55);
+    const cornerDrop     = (v.airborne || Math.abs(v.groundPitch || 0) > 0.12 || Math.abs(v.groundRoll || 0) > 0.12) ? activeDrop : 0;
+
+    // Gravidade real (20.4 m/s²) + rotação natural por peso do motor dianteiro, arco parabólico e impacto de 4 rodas!
     const prevAir = !!v.airborne;
-    v.vy = (v.vy || 0) - 19.6 * safeDt;
+    const prevPitch = v.groundPitch || 0;
+    v.vy = (v.vy || 0) - 20.4 * safeDt;
     v.pos.y += v.vy * safeDt;
-    if (v.pos.y <= groundY + 0.03) {
+
+    const contactClearance = (v.pos.y - cornerDrop) - groundY;
+    if (contactClearance <= 0.035) {
       const impactVy = v.vy - slopeVy;
-      if (prevAir && impactVy < -2.2) {
-        v.heaveVel = (v.heaveVel || 0) + clamp(impactVy * 0.13, -0.78, 0);
-        v.pitchVel = (v.pitchVel || 0) + clamp(-impactVy * 0.055, 0, 0.38);
-        // Aterragem torta: se o carro cai inclinado ou de nariz, ressalta, dá golpe lateral e deita faíscas!
-        const landRoll = v.groundRoll || 0;
+      if (prevAir && impactVy < -1.8) {
         const landPitch = v.groundPitch || 0;
-        if (Math.abs(landRoll) > 0.16 || Math.abs(landPitch) > 0.24) {
-          v.angVelY = clamp((v.angVelY || 0) + landRoll * clamp(-impactVy * 0.28, 0, 2.2), -3.5, 3.5);
-          if (Math.abs(impactVy) > 5.2 && (Math.abs(landRoll) > 0.36 || Math.abs(landPitch) > 0.38)) {
-            if (fx) fx.burstSparks(v.pos.x, v.pos.y + 0.25, v.pos.z, 0, 0, 12);
-            if (window.AudioEngine?.playCrash) window.AudioEngine.playCrash(clamp(-impactVy / 16, 0.25, 0.85));
+        const landRoll = v.groundRoll || 0;
+        // Compressão forte da suspensão + batida real da frente ou traseira que tocou primeiro!
+        const impactMag = clamp(-impactVy, 0, 18);
+        v.heaveVel = (v.heaveVel || 0) + clamp(impactVy * 0.145, -0.92, 0);
+        // Se aterrou de nariz (landPitch > 0), o impacto no eixo dianteiro dá golpe para cima no nariz e assenta a traseira!
+        const noseImpactKick = landPitch > 0.08 ? -clamp(landPitch * impactMag * 0.095, 0, 0.55) : clamp(-impactVy * 0.055, 0, 0.42);
+        v.pitchVel = (v.pitchVel || 0) + noseImpactKick;
+
+        if (Math.abs(landRoll) > 0.14 || Math.abs(landPitch) > 0.20) {
+          v.angVelY = clamp((v.angVelY || 0) + landRoll * clamp(impactMag * 0.30, 0, 2.4), -3.5, 3.5);
+          if (impactMag > 4.4 && (Math.abs(landRoll) > 0.28 || Math.abs(landPitch) > 0.30)) {
+            const spkFwd = landPitch > 0.20 ? (v.halfL || 2.0) * 0.85 : -(v.halfL || 2.0) * 0.85;
+            if (fx) fx.burstSparks(v.pos.x + sY4 * spkFwd, groundY + 0.18, v.pos.z + cY4 * spkFwd, -v.vx * 0.2, -v.vz * 0.2, 14);
+            if (window.AudioEngine?.playCrash) window.AudioEngine.playCrash(clamp(impactMag / 15, 0.22, 0.88));
           }
         }
-        // Pequeno ressalto real em quedas altas!
-        if (impactVy < -6.5) {
-          v.vy = Math.min(3.2, -impactVy * 0.24);
-          v.pos.y = groundY + 0.04;
+        // Ressalto realista em quedas médias/altas: se bateu de nariz, o eixo dianteiro projeta o nariz para cima enquanto a traseira baixa!
+        if (impactVy < -5.4) {
+          v.vy = Math.min(3.4, -impactVy * 0.25);
+          v.pos.y = groundY + cornerDrop * 0.85 + 0.05;
           v.airborne = true;
-          v.airPitchVel = (v.airPitchVel || 0) * -0.35 + clamp(landPitch * -1.4, -1.8, 1.8);
-          v.airRollVel = (v.airRollVel || 0) * -0.35 + clamp(landRoll * -1.4, -1.8, 1.8);
+          v.airPitchVel = clamp((v.airPitchVel || 0) * -0.32 - landPitch * 3.4, -2.6, 2.2);
+          v.airRollVel  = clamp((v.airRollVel || 0) * -0.35 - landRoll * 2.8, -2.2, 2.2);
         } else {
-          v.pos.y = groundY;
+          // Aterragem contínua pivotando sobre o eixo que tocou primeiro (ZERO salto brusco nem para-choques enterrado!)
+          v.pos.y = groundY + cornerDrop * 0.72;
           v.vy = Math.max(0, slopeVy * 0.94);
           v.airborne = false;
+          v.airTime = 0;
           v.airPitchVel = 0;
           v.airRollVel = 0;
         }
       } else {
-        v.pos.y = groundY;
-        // Conserva impulso ascendente ao passar depressa por uma rampa ou crista!
-        v.vy = Math.max(0, slopeVy * 0.96);
+        // Enquanto o chassis assenta suavemente de uma aterragem inclinada, acompanha a altura do eixo apoiado!
+        const settleLift = Math.max(0, Math.abs(v.groundPitch - clamp(-Math.atan2(yFront - yRear, wbLen), -0.52, 0.52)) - 0.04) * ((v.halfL || 2.1) * 0.62);
+        v.pos.y = groundY + settleLift;
+        // Conserva impulso ascendente ao sair de rampa ou crista!
+        const launchCarry = Math.max(slopeVy * 0.96, (v.peakClimbVy || 0) * (slopeVy < 0.2 ? 0.88 : 0.0));
+        v.vy = Math.max(0, launchCarry);
         v.airborne = false;
+        v.airTime = 0;
         v.airPitchVel = 0;
         v.airRollVel = 0;
       }
     } else {
-      v.airborne = (v.pos.y - groundY) > 0.14;
-      // No instante exato em que descola do chão: calcula rotação livre de salto (pode saltar torto!)
+      v.airborne = contactClearance > 0.12;
+      // Instante exato da descolagem: aplica impulso vertical da rampa + rotação livre realista (nariz/inclinação natural!)
       if (!prevAir && v.airborne) {
-        const slopePitchTakeoff = Math.atan2(yFront - yRear, wbLen);
+        if ((v.peakClimbVy || 0) > v.vy) {
+          v.vy = Math.max(v.vy, v.peakClimbVy * 0.92);
+        }
+        v.peakClimbVy = 0;
+        v.peakClimbTimer = 0;
+        v.airTime = 0;
+
+        const frontDropSlope = Math.atan2(yRear - yFront, wbLen); // > 0 quando as rodas da frente já caíram do degrau/borda antes das de trás!
         const sideDiff = (yLeft - yRight) / trkW;
-        // Impulso de pitch (nariz sobe em rampa acentuada ou cai se as rodas dianteiras caem primeiro de um degrau)
-        const pitchRate = clamp(-slopePitchTakeoff * 1.35 + (thr - brk) * -0.45 + (v.pitchVel || 0) * 0.65, -2.2, 2.2);
-        // Impulso de roll (rampa atacada de lado / rodas desniveladas / viragem no momento do salto -> salto torto!)
-        const rollRate = clamp(sideDiff * 3.8 + (v.angVelY || 0) * 0.42 + (steerRaw || 0) * clamp(speed2D * 0.032, 0, 0.72), -2.4, 2.4);
-        v.airPitchVel = pitchRate;
+        const recentPitchRate = clamp((prevPitch - (v.prevGroundPitch || prevPitch)) / Math.max(safeDt, 0.012), -2.4, 2.4);
+
+        // Peso do motor dianteiro + queda antecipada das rodas da frente na borda -> nariz mergulha mais se sair devagar ou de degrau!
+        const speedNorm = clamp(speed2D / 22, 0, 1);
+        const lipGravityTorque = frontDropSlope > 0.03 ? (frontDropSlope * (2.8 - speedNorm * 1.1)) : 0;
+        const rampLiftKick = v.vy > 1.8 ? clamp(-v.vy * 0.16, -1.15, 0) : 0;
+        v.airPitchVel = clamp(recentPitchRate * 0.45 + lipGravityTorque + rampLiftKick + (brk - thr) * 0.35, -2.2, 2.8);
+
+        // Roll natural quando sai de rampa desnivelada, costela de vaca ou a virar na crista!
+        const rollRate = clamp(sideDiff * 3.6 + (v.angVelY || 0) * 0.48 + (steerRaw || 0) * clamp(speed2D * 0.034, 0, 0.78), -2.5, 2.5);
         v.airRollVel = rollRate;
-        // Preserva rotação lateral (yaw) no ar se saltou a virar ou de lado
-        v.angVelY = clamp((v.angVelY || 0) + sideDiff * 0.85, -3.2, 3.2);
+        v.angVelY = clamp((v.angVelY || 0) + sideDiff * 0.90, -3.2, 3.2);
       }
     }
 
-    // Inclinação do relevo no chão vs. física angular real livre no ar (ZERO endireitar artificial durante o salto!)
+    // Física angular no ar: gravidade puxa naturalmente o nariz pesado (motor à frente) ao longo do arco parabólico!
     if (v.airborne) {
-      // Motor pesado à frente puxa gradualmente o nariz para baixo sob gravidade real
-      v.airPitchVel = ((v.airPitchVel || 0) + 0.62 * safeDt) * Math.exp(-0.28 * safeDt);
-      v.airRollVel = (v.airRollVel || 0) * Math.exp(-0.22 * safeDt);
-      v.groundPitch = clamp((v.groundPitch || 0) + v.airPitchVel * safeDt, -1.18, 1.18);
-      v.groundRoll = clamp((v.groundRoll || 0) + v.airRollVel * safeDt, -1.12, 1.12);
+      v.airTime = (v.airTime || 0) + safeDt;
+      const frontWeightBias = v.kind === "pickup" ? 1.24
+        : (v.kind === "suv" || v.kind === "wagon" ? 1.14
+        : (v.kind === "hatch" || v.kind === "compact" ? 0.96 : 1.06));
+
+      // Ângulo natural da trajetória parabólica sob gravidade (sobe nariz em cima -> curva no topo -> mergulha nariz ao cair!)
+      const flightPitch = clamp(Math.atan2(-v.vy, Math.max(7.2, speed2D)), -0.56, 0.82);
+      const trajPull = (flightPitch - (v.groundPitch || 0)) * 2.55;
+      // Binário gravitacional contínuo do peso do motor dianteiro (puxa o nariz para baixo de forma orgânica!)
+      const gravityNoseTorque = 1.65 * frontWeightBias;
+      // Controlo aéreo subtil de inércia das rodas/motor (nunca anula a gravidade!)
+      const airControlPitch = (brk - thr) * 0.42;
+      const airControlRoll  = -(steerRaw || 0) * 0.24;
+
+      v.airPitchVel = ((v.airPitchVel || 0) + (trajPull + gravityNoseTorque + airControlPitch) * safeDt) * Math.exp(-1.05 * safeDt);
+      // Gravidade acentua ligeiramente o lado já tombado no ar (sem endireitar artificialmente!)
+      const gravityRollTorque = Math.sin(v.groundRoll || 0) * 0.65 + airControlRoll;
+      v.airRollVel = ((v.airRollVel || 0) + gravityRollTorque * safeDt) * Math.exp(-0.42 * safeDt);
+
+      v.groundPitch = clamp((v.groundPitch || 0) + v.airPitchVel * safeDt, -0.92, 0.98);
+      v.groundRoll  = clamp((v.groundRoll || 0)  + v.airRollVel * safeDt,  -0.96, 0.96);
     } else {
       const rawSlopePitch = clamp(-Math.atan2(yFront - yRear, wbLen), -0.52, 0.52);
       const rawTerrainRoll = clamp(Math.atan2(yLeft - yRight, trkW), -0.36, 0.36);
-      const settleRate = prevAir ? 8.5 : 18;
+      const settleRate = prevAir ? 9.5 : 18;
       v.groundPitch = (v.groundPitch || 0) + (rawSlopePitch - (v.groundPitch || 0)) * Math.min(1, safeDt * settleRate);
       v.groundRoll = (v.groundRoll || 0) + (rawTerrainRoll - (v.groundRoll || 0)) * Math.min(1, safeDt * settleRate);
       if (Math.abs(v.groundPitch) < 0.0006) v.groundPitch = 0;
       if (Math.abs(v.groundRoll) < 0.0006) v.groundRoll = 0;
     }
+    v.prevGroundPitch = prevPitch;
 
     // Derrapagem (marcas de pneu, fumo e chiar) EXCLUSIVAMENTE no chão com drift [Espaço], burnout [W+Espaço] ou travagem forte a alta velocidade!
     const groundedSkid = !v.airborne && (hbDrift || burnout || hardBrakeSkid);
@@ -2656,12 +2722,12 @@ window.CarPhysicsFX = (() => {
       const wheelLinearMs = locked ? 0 : (hardLaunch && !v.airborne && !isFront ? (newVLong + 12) : newVLong);
 
       const compTarget = v.airborne
-        ? -0.095
+        ? -0.145
         : clamp(
             (wheelYs[w] - groundY) * 0.45
             + (isFront ? v.pitch : -v.pitch) * axleArm
             - (v.heave || 0) * 0.85,
-            -0.12, 0.14
+            -0.145, 0.16
           );
       v.wheelComp[w] += (compTarget - v.wheelComp[w]) * Math.min(1, safeDt * 22);
 
