@@ -43,10 +43,13 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **03/12/2026 20:27** (branch `main`)_
+_Atualizado em: **07/12/2026 15:05** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 04/12 00:54 | `dca78c9` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-04 00:54) — `web/sandbox/index.html, web/sandbox/sandbox_test.js, web/shared/car_physics_fx.js (+3)` |
+| 03/12 20:36 | `d0a9d72` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-03 20:36) — `unity/Assets/Scripts/Core/PerformanceOptimizer.cs, web/index.html, web/sandbox/index.html (+4)` |
+| 03/12 20:27 | `af6dca1` | Código / Docs | Oval a volta da zona central, carrocaria por pecas na Unity, rodas redondas, gravidade real em saltos, despawn fora de vista e titulo uniforme no menu |
 | 03/12 20:26 | `6324601` | Jogo / Visual | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-03 20:26) — `unity/Assets/Scripts/Editor/AlbumExperimentalSetup.cs, unity/Assets/Scripts/Vehicles/ArcadeCarPhysics.cs, unity/Assets/Scripts/Vehicles/CarDamageSystem.cs (+3)` |
 | 03/12 20:21 | `50eefce` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-03 20:21) — `unity/Assets/Scripts/Vehicles/ArcadeCarPhysics.cs, web/sandbox/sandbox_test.js, web/shared/car_physics_fx.js (+2)` |
 | 03/12 20:16 | `1b9631a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-03 20:16) — `unity/Assets/Scripts/World/CarTestTrackBuilder.cs, web/index.html, web/sandbox/sandbox_test.js` |
@@ -56,9 +59,6 @@ _Atualizado em: **03/12/2026 20:27** (branch `main`)_
 | 03/12 01:09 | `ff8d992` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 01:09) — `web/shared/destructible_props.js, web/shared/game_ui.css, web/versao-a/game_a.js` |
 | 03/12 00:24 | `3229640` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 00:24) — `web/versao-a/game_a.js, web/versao-a/index.html` |
 | 03/12 00:19 | `da7ebb8` | Jogo / Visual | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 00:19) — `web/sandbox/index.html` |
-| 03/12 00:14 | `3d33117` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 00:14) — `web/versao-a/game_a.js, web/versao-a/index.html, web/versao-a/pink_street_details.js` |
-| 03/12 00:09 | `653323a` | Código / Docs | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 00:09) — `web/shared/car_physics_fx.js, web/shared/npc_traffic_ai.js` |
-| 02/12 21:11 | `55ce265` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-02 21:11) — `web/shared/car_physics_fx.js, web/shared/destructible_props.js` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
