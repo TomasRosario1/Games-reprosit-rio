@@ -107,6 +107,20 @@ namespace AlbumExperimental.UI
             float viewRight = view.xMax;
             float viewTop = Screen.height - view.yMax;
 
+            // 0. Coordenadas do local no canto superior esquerdo (para reportar facilmente bugs por print)
+            if (player != null)
+            {
+                Vector3 p = player.transform.position;
+                GUIStyle cStyle = new GUIStyle(GUI.skin.box)
+                {
+                    fontSize = 11,
+                    alignment = TextAnchor.MiddleLeft,
+                    fontStyle = FontStyle.Bold
+                };
+                cStyle.normal.textColor = new Color(0.96f, 0.96f, 0.98f, 0.96f);
+                GUI.Box(new Rect(view.x + 14f, viewTop + 12f, 220f, 22f), $"X {p.x:F1}  Y {p.y:F1}  Z {p.z:F1}", cStyle);
+            }
+
             // Bloco compacto de 128px (= 2 caixas de soco de 64px)
             float hudW = 128f;
             float x0 = viewRight - hudW - 18f;

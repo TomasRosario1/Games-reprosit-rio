@@ -4008,6 +4008,18 @@
       const sf = document.getElementById("hud-stamina-fill"); if (sf) sf.style.width = `${state.stamina}%`;
       if (UIShell.setStaminaLow) UIShell.setStaminaLow(state.stamina < 22);
       if (UIShell.setPostureState) UIShell.setPostureState(state.drivingVehicle ? "drive" : (player.loco?.crouching ? "crouch" : "foot"));
+      if (UIShell.updateCoords) {
+        const cp = state.drivingVehicle ? state.drivingVehicle.pos : player.pos;
+        let locName = "Cais do Sodré";
+        if (cp.x > -30 && cp.x < -11 && cp.z > 15 && cp.z < 36 && cp.y > 2.8) locName = "1.º Direito (Casa)";
+        else if (cp.x > -24 && cp.x < -12 && cp.z > 18 && cp.z < 34) locName = "Prédio Pink Street";
+        else if (cp.x > -46 && cp.x < -22 && cp.z > -54 && cp.z < -30) locName = "Discoteca Elecuente";
+        else if (cp.x > 16 && cp.x < 36 && cp.z > -2 && cp.z < 16) locName = "Mini Bar";
+        else if (cp.x > -15 && cp.x < 22 && cp.z > -28 && cp.z < 38) locName = "Pink Street";
+        else if (cp.z > 55) locName = "Av. 24 de Julho / Tejo";
+        else if (cp.x > 30) locName = "Praça Duque da Terceira";
+        UIShell.updateCoords(cp.x, cp.y, cp.z, locName);
+      }
 
       if (window.AudioEngine) {
         const dv = state.drivingVehicle;

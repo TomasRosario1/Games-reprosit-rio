@@ -77,6 +77,7 @@ window.UIShell = (() => {
 
       <!-- HUD IN-GAME (ESTATÍSTICAS, CAIXA DE ITEM E RADAR CIRCULAR) -->
       <div id="hud-layer">
+        <div id="hud-coords" class="hud-coords">X 0.0 · Y 0.0 · Z 0.0</div>
         <div id="interaction-prompt"></div>
         <div id="hud-feedback-toast"></div>
 
@@ -1192,6 +1193,18 @@ window.UIShell = (() => {
     setLoading(null);
   }
 
+  let _lastCoordsStr = "";
+  function updateCoords(x, y, z, zoneName = "") {
+    const el = document.getElementById("hud-coords");
+    if (!el) return;
+    const zPart = zoneName ? `  ·  ${zoneName}` : "";
+    const txt = `X ${Number(x).toFixed(1)}  Y ${Number(y).toFixed(1)}  Z ${Number(z).toFixed(1)}${zPart}`;
+    if (txt !== _lastCoordsStr) {
+      _lastCoordsStr = txt;
+      el.textContent = txt;
+    }
+  }
+
   return {
     mount,
     setPause,
@@ -1210,6 +1223,7 @@ window.UIShell = (() => {
     setLoading,
     showWebGLError,
     drawRadar,
+    updateCoords,
     applySavedGraphics: () => emitGraphics(null, false),
     syncFilterUI,
     renderPlaylistUI

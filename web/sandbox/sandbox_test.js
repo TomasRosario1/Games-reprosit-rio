@@ -3055,6 +3055,11 @@
       if (el) el.textContent = `${Math.round(fpsFrames / fpsAcc)} FPS`;
       fpsFrames = 0; fpsAcc = 0;
     }
+    const coordEl = document.getElementById("sb-coords");
+    if (coordEl) {
+      const cp = state.freeCam ? freeCamPos : (state.drivingVehicle ? state.drivingVehicle.pos : player.pos);
+      coordEl.textContent = `X ${cp.x.toFixed(1)} · Y ${cp.y.toFixed(1)} · Z ${cp.z.toFixed(1)}`;
+    }
 
     if (sbDamageNoticeTimer > 0) sbDamageNoticeTimer = Math.max(0, sbDamageNoticeTimer - dt);
 
