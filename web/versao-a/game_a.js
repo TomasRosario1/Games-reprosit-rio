@@ -3326,7 +3326,8 @@
     signifierRings.forEach((ring, i) => {
       const dist = Math.hypot(player.pos.x - ring.userData.baseX, player.pos.z - ring.userData.baseZ) + Math.abs(player.pos.y - ring.userData.baseY) * 1.4;
       const near = Math.max(0, 1 - dist / 8.5);
-      const pulse = 1.0 + Math.sin(elapsed * (2.6 + near * 2.0) + i) * (0.06 + near * 0.08);
+      // Velocidade constante (2.6 rad/s): correr perto ou longe do elevador/portas mantém sempre a mesma cadência!
+      const pulse = 1.0 + Math.sin(elapsed * 2.6 + i) * (0.06 + near * 0.08);
       ring.scale.set(pulse, pulse, 1);
       ring.material.opacity = 0.20 + near * 0.55;
     });
