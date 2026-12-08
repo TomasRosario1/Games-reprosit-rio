@@ -853,7 +853,7 @@ window.UIShell = (() => {
   }
 
   // Radar circular acompanha SEMPRE a orientação do CORPO da personagem (bodyYaw), não a câmara!
-  // Desenha diretamente a planta real 2D→3D (PinkStreetMasterplan: 840m × 860m) com estética clássica!
+  // Desenha diretamente a planta vetorial exata do PDF (880.4m × 644.0m) com estética clássica!
   function drawRadar(playerPos, bodyYaw, targetPos, vehicles = [], npcs = []) {
     const canvas = document.getElementById("radar-canvas");
     if (!canvas) return;
@@ -863,7 +863,7 @@ window.UIShell = (() => {
     const cx = w / 2;
     const cy = h / 2;
     const mp = window.PinkStreetMasterplan;
-    const scale = mp ? 0.30 : 0.72; // px por metro (0.30 mostra ~220m de raio na nova cidade 840x860m!)
+    const scale = mp ? 0.28 : 0.72; // px por metro (mostra ~240m de raio na planta oficial 880×644m!)
     const rot = bodyYaw + Math.PI;
 
     ctx.clearRect(0, 0, w, h);
@@ -893,29 +893,60 @@ window.UIShell = (() => {
       if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
     };
 
+    const drawStrokeRibbon = (st, color, borderColor = null) => {
+      if (!st || !st.pts || st.pts.length < 2) return;
+      ctx.beginPath();
+      const p0 = toLocal(st.pts[0][0], st.pts[0][1]);
+      ctx.moveTo(p0.x, p0.y);
+      for (let i = 1; i < st.pts.length; i++) {
+        const pt = toLocal(st.pts[i][0], st.pts[i][1]);
+        ctx.lineTo(pt.x, pt.y);
+      }
+      if (st.closed) ctx.closePath();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      const lw = Math.max(1.5, (st.width || 28) * scale);
+      if (borderColor) {
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = lw + 2.2;
+        ctx.stroke();
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+    };
+
     if (mp) {
-      // Mancha urbana principal do novo mapa (840m × 860m)
+      // Mancha urbana principal da planta exata (880.4m × 644.0m)
       const landTL = toLocal(-mp.WORLD_W * 0.5, -mp.WORLD_D * 0.5);
       ctx.fillStyle = "#353942";
-      ctx.fillRect(landTL.x, landTL.y, mp.WORLD_W * scale, mp.WORLD_D * 0.99 * scale);
+      ctx.fillRect(landTL.x, landTL.y, mp.WORLD_W * scale, mp.WORLD_D * scale);
 
       // Grande Passadiço ribeirinho junto ao Tejo
       fillPoly(mp.BOARDWALK_POLY, "#4c463d", "#181a1e", 1.2);
 
-      // Passagens pedonais em calçada
-      for (let i = 0; i < mp.PED_POLYS.length; i++) {
-        fillPoly(mp.PED_POLYS[i], "#5a5748", null);
+      // Rede fechada de estradas principais para carros (traçados exatos 28m do PDF!)
+      if (mp.ROAD_STROKES) {
+        for (let i = 0; i < mp.ROAD_STROKES.length; i++) {
+          drawStrokeRibbon(mp.ROAD_STROKES[i], "#646972", "#181a1e");
+        }
       }
 
-      // Rede fechada de estradas para carros
-      for (let i = 0; i < mp.ROAD_POLYS.length; i++) {
-        fillPoly(mp.ROAD_POLYS[i], "#646972", "#181a1e", 1.3);
+      // Passagens pedonais em calçada amarela
+      if (mp.PED_STROKES) {
+        for (let i = 0; i < mp.PED_STROKES.length; i++) {
+          drawStrokeRibbon(mp.PED_STROKES[i], "#7d7452", null);
+        }
       }
 
       // PINK STREET (destaque rosa real no coração do radar!)
-      fillPoly(mp.PINK_POLY, "#ec4899", "#181a1e", 1.5);
+      if (mp.PINK_STROKES) {
+        for (let i = 0; i < mp.PINK_STROKES.length; i++) {
+          drawStrokeRibbon(mp.PINK_STROKES[i], "#ec4899", "#181a1e");
+        }
+      }
 
-      // Edifícios, Parques de Estacionamento e Barracas do Passadiço (silhuetas subtis estilo clássico)
+      // Edifícios encostados parede-a-parede, Parques de Estacionamento e Barracas do Passadiço
       for (let i = 0; i < mp.BUILDINGS.length; i++) {
         const b = mp.BUILDINGS[i];
         if (b.type === "parking") {
@@ -929,7 +960,7 @@ window.UIShell = (() => {
         } else if (b.type === "garage_only") {
           fillPoly(b.poly, "#395240", "#12151a", 1.0);
         } else {
-          fillPoly(b.poly, "#2a2e35", "#181a1e", 0.8);
+          fillPoly(b.poly, "#2a2e35", "#181a1e", 0.7);
         }
       }
     }

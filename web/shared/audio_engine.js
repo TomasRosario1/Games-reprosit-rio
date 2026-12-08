@@ -448,17 +448,20 @@ window.AudioEngine = (() => {
     if (!initialized || !ctx) return;
     const groundLevel = playerPos.y < 3.0;
 
-    // Interiores reais no Novo Mapa Principal: Music Box (-28..-10, -61..-45), Elecuente (235..255, -42..-16), Pensão Amor (-122..-15, -7..43)
+    // Interiores reais da planta vetorial exata do PDF: Music Box (-28..-10, -36.1..-20.1), Elecuente (rodada 33.75°), Pensão Amor (-129..-16, 8..53)
     const dxMB = Math.max(0, -28.5 - playerPos.x, playerPos.x - (-9.5));
-    const dzMB = Math.max(0, -61.5 - playerPos.z, playerPos.z - (-44.5));
+    const dzMB = Math.max(0, -36.5 - playerPos.z, playerPos.z - (-19.8));
     const edgeMB = groundLevel ? Math.hypot(dxMB, dzMB) : 999;
 
-    const dxEL = Math.max(0, 234.5 - playerPos.x, playerPos.x - 255.5);
-    const dzEL = Math.max(0, -42.5 - playerPos.z, playerPos.z - (-15.5));
+    const elDx = playerPos.x - 261.50, elDz = playerPos.z - (-20.27);
+    const elLx = elDx * 0.83147 - elDz * 0.55557;
+    const elLz = elDx * 0.55557 + elDz * 0.83147;
+    const dxEL = Math.max(0, -24.5 - elLx, elLx - 4.5);
+    const dzEL = Math.max(0, -14.5 - elLz, elLz - 14.5);
     const edgeEL = groundLevel ? Math.hypot(dxEL, dzEL) : 999;
 
-    const dxPA = Math.max(0, -122.0 - playerPos.x, playerPos.x - (-15.0));
-    const dzPA = Math.max(0, -7.0 - playerPos.z, playerPos.z - 43.0);
+    const dxPA = Math.max(0, -129.5 - playerPos.x, playerPos.x - (-15.5));
+    const dzPA = Math.max(0, 8.0 - playerPos.z, playerPos.z - 53.0);
     const edgePA = groundLevel ? Math.hypot(dxPA, dzPA) : 999;
 
     const inMB = edgeMB === 0;

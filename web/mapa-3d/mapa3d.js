@@ -165,14 +165,12 @@
     vehicles.push(v);
   }
 
-  // 4 carros prontos a conduzir (Parque Oeste junto à Casa, Parque Sul 30x10 e Av. 24 de Julho)
-  const toX = window.PinkStreetMasterplan.toX;
-  const toZ = window.PinkStreetMasterplan.toZ;
-  spawnRealVehicle({ kind: "monza",  name: "Monza SL/E 84",     x: toX(0.050),      z: toZ(0.425), yaw: Math.PI / 2, colorHex: "#8b1e24" });
-  spawnRealVehicle({ kind: "police", name: "Polícia PSP",       x: toX(0.615),      z: toZ(0.656), yaw: Math.PI,     colorHex: "#f2f4f8" });
-  spawnRealVehicle({ kind: "taxi",   name: "Táxi de Lisboa",    x: toX(0.615) - 5.2, z: toZ(0.656), yaw: Math.PI,     colorHex: "#14161b" });
-  spawnRealVehicle({ kind: "monza",  name: "Monza SL/E 84",     x: toX(0.615) + 5.2, z: toZ(0.656), yaw: Math.PI,     colorHex: "#8b1e24" });
-  spawnRealVehicle({ kind: "sedan",  name: "Sedan Clássico",    x: toX(0.320),      z: toZ(0.702), yaw: Math.PI / 2, colorHex: "#294f7a" });
+  // 5 carros prontos a conduzir (Casa de Nero, Parque Sul 30x10 e Avenida Sul — coordenadas exatas do PDF!)
+  spawnRealVehicle({ kind: "monza",  name: "Monza SL/E 84",     x: -381.5, z: 58.0,  yaw: 0,           colorHex: "#8b1e24" });
+  spawnRealVehicle({ kind: "police", name: "Polícia PSP",       x: 102.0,  z: 132.0, yaw: Math.PI,     colorHex: "#f2f4f8" });
+  spawnRealVehicle({ kind: "taxi",   name: "Táxi de Lisboa",    x: 96.0,   z: 132.0, yaw: Math.PI,     colorHex: "#14161b" });
+  spawnRealVehicle({ kind: "monza",  name: "Monza SL/E 84",     x: 108.0,  z: 132.0, yaw: Math.PI,     colorHex: "#8b1e24" });
+  spawnRealVehicle({ kind: "sedan",  name: "Sedan Clássico",    x: -120.0, z: 147.0, yaw: Math.PI / 2, colorHex: "#294f7a" });
 
   let driving = null;
   let camMode = 0; // 0 = 3ª Pessoa, 1 = Vista Aérea 3D, 2 = Voo Livre
@@ -190,6 +188,10 @@
     const r = 0.44;
     for (let i = 0; i < mp.colliders.length; i++) {
       const c = mp.colliders[i];
+      if (c.poly && window.PinkStreetMasterplan?.resolveCircleAgainstPoly) {
+        window.PinkStreetMasterplan.resolveCircleAgainstPoly(pos, r, c.poly);
+        continue;
+      }
       const nx = Math.max(c.minX, Math.min(pos.x, c.maxX));
       const nz = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
       const dx = pos.x - nx, dz = pos.z - nz;
@@ -238,11 +240,11 @@
 
   function teleportTo(id) {
     const spots = {
-      hero:  { x: toX(0.074), z: toZ(0.56) },
-      pink:  { x: toX(0.55),  z: toZ(0.47) },
-      patio: { x: toX(0.75),  z: toZ(0.32) },
-      cais:  { x: toX(0.48),  z: toZ(0.82) },
-      park:  { x: toX(0.615), z: toZ(0.656) }
+      hero:  { x: -383.5, z: 50.0 },
+      pink:  { x: 98.0,   z: -6.6 },
+      patio: { x: 215.0,  z: -100.0 },
+      cais:  { x: 20.0,   z: 220.0 },
+      park:  { x: 102.0,  z: 123.4 }
     };
     const s = spots[id];
     if (!s) return;
@@ -415,8 +417,8 @@
 
     // Câmara
     if (camMode === 1) {
-      camera.position.set(0, 760, 70);
-      camera.lookAt(0, 0, 20);
+      camera.position.set(0, 680, 12);
+      camera.lookAt(0, 0, 0);
     } else if (camMode === 0) {
       const target = driving ? driving.pos : player.pos;
       const dist = driving ? 8.2 : 4.8;
