@@ -52,8 +52,9 @@
     { id: 19, gender: "f", style: "Indie",       label: "Casaco Comprido",   height: 1.74 }
   ];
 
-  // Deslocamento Z do Prédio do 1.º Direito no mapa centrado da Pink Street
-  const HOME_OZ = 28;
+  // Deslocamento (X, Z) da Casa de Nero (1.º Direito) no Novo Mapa Principal 3D (840m × 860m)
+  const HOME_OX = -350;
+  const HOME_OZ = 55;
 
   const state = {
     started: false,
@@ -135,7 +136,7 @@
     walkAction: null,
     armatureNode: null,
     loco: window.PlayerLocomotion.createController(0.4),
-    pos: new THREE.Vector3(-24.8, 4.2, 6.4 + HOME_OZ),
+    pos: new THREE.Vector3(-24.8 + HOME_OX, 4.2, 6.4 + HOME_OZ),
     vel: new THREE.Vector3(),
     yaw: 0.4,
     grounded: true,
@@ -170,7 +171,7 @@
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     if (isColor) t.encoding = THREE.sRGBEncoding;
-    t.anisotropy = 4;
+    t.anisotropy = 2;
     texCache[key] = t;
     return t;
   }
@@ -284,8 +285,8 @@
     return diffuseHaloTex;
   }
 
-  function addCollider(minX, maxX, minZ, maxZ, minY = -2, maxY = 30) {
-    const c = { minX, maxX, minZ, maxZ, minY, maxY };
+  function addCollider(minX, maxX, minZ, maxZ, minY = -2, maxY = 30, poly = null) {
+    const c = { minX, maxX, minZ, maxZ, minY, maxY, poly };
     colliders.push(c);
     const gx0 = Math.floor(minX / COLLIDER_CELL), gx1 = Math.floor(maxX / COLLIDER_CELL);
     const gz0 = Math.floor(minZ / COLLIDER_CELL), gz1 = Math.floor(maxZ / COLLIDER_CELL);
@@ -385,581 +386,91 @@
     return m;
   }
 
-  // ---------- CÉU NOTURNO DE LISBOA + ZONA RIBEIRINHA DA PINK STREET & CAIS DO SODRÉ ----------
-  function buildSkyAndPinkStreetBase() {
-    // Cúpula celeste noturna de Lisboa (degradê suave sem quadrados desfocados + campo real THREE.Points de estrelas!)
+  // ---------- CÉU NOTURNO DE LISBOA + NOVO MAPA PRINCIPAL 3D OFICIAL (840m × 860m · 60 FPS!) ----------
+  function buildSkyAndMasterplan() {
+    // 1. Cúpula celeste noturna de Lisboa (cobre todo o mapa 840m × 860m)
     const skyCanvas = document.createElement("canvas");
-    skyCanvas.width = 512; skyCanvas.height = 256;
+    skyCanvas.width = 256; skyCanvas.height = 128;
     const sc = skyCanvas.getContext("2d");
-    const sg = sc.createLinearGradient(0, 0, 0, 256);
+    const sg = sc.createLinearGradient(0, 0, 0, 128);
     sg.addColorStop(0.0, "#050814");
     sg.addColorStop(0.45, "#0d142b");
-    sg.addColorStop(0.72, "#1d182d");
-    sg.addColorStop(0.88, "#341d26");
+    sg.addColorStop(0.74, "#1d182d");
+    sg.addColorStop(0.90, "#341d26");
     sg.addColorStop(1.0, "#100c14");
     sc.fillStyle = sg;
-    sc.fillRect(0, 0, 512, 256);
+    sc.fillRect(0, 0, 256, 128);
     const skyTex = new THREE.CanvasTexture(skyCanvas);
     skyTex.encoding = THREE.sRGBEncoding;
     const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(1250, 28, 16),
+      new THREE.SphereGeometry(1480, 24, 14),
       new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
     );
-    skyDome.position.set(0, 0, 20);
     scene.add(skyDome);
 
-    // 420 Estrelas pontuais nítidas estritamente acima do horizonte (ZERO estrelas atrás da encosta de Almada!)
-    const starCoords = new Float32Array(420 * 3);
-    for (let i = 0; i < 420; i++) {
+    // 320 Estrelas pontuais nítidas acima do horizonte
+    const starCoords = new Float32Array(320 * 3);
+    for (let i = 0; i < 320; i++) {
       const th = Math.random() * Math.PI * 2;
-      const ph = Math.acos(0.26 + Math.random() * 0.74);
-      const r = 1120;
+      const ph = Math.acos(0.28 + Math.random() * 0.72);
+      const r = 1320;
       starCoords[i * 3]     = r * Math.sin(ph) * Math.cos(th);
       starCoords[i * 3 + 1] = r * Math.cos(ph);
-      starCoords[i * 3 + 2] = 20 + r * Math.sin(ph) * Math.sin(th);
+      starCoords[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute("position", new THREE.BufferAttribute(starCoords, 3));
-    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfff6e5, size: 2.2, sizeAttenuation: false, fog: false, depthTest: true, depthWrite: false })));
+    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfff6e5, size: 2.0, sizeAttenuation: false, fog: false, depthTest: true, depthWrite: false })));
 
-    // Lua luminosa sobre o Tejo
+    // Lua sobre o Rio Tejo (Sul)
     const moon = new THREE.Mesh(
-      new THREE.SphereGeometry(14, 16, 16),
+      new THREE.SphereGeometry(18, 14, 14),
       new THREE.MeshBasicMaterial({ color: 0xfff1d6, fog: false })
     );
-    moon.position.set(220, 240, 440);
+    moon.position.set(220, 280, 620);
     scene.add(moon);
 
-    // Estuário do Tejo a Sul do Cais do Sodré com brilho noturno azul-prata legível
-    const waterGeo = new THREE.PlaneGeometry(3200, 3200, 24, 24);
-    waterGeo.rotateX(-Math.PI / 2);
-    const waterMat = makePBR(PBR_BASE + "P1140080E_Water.jpg", null, 110, 110, {
-      color: 0x1d456f,
-      roughness: 0.22,
-      metalness: 0.58
-    });
-    waterMat.emissive = new THREE.Color(0x0d2644);
-    waterMat.emissiveIntensity = 0.55;
-    waterMesh = new THREE.Mesh(waterGeo, waterMat);
-    waterMesh.position.set(0, -2.2, 520);
-    scene.add(waterMesh);
+    if (window.SurfaceLayers) window.SurfaceLayers.reset();
 
-    // Registo anti-sobreposição (Zero Z-Fighting) de TODOS os edifícios heróis & artérias da Pink Street
-    const SL = window.SurfaceLayers;
-    const SY = SL ? SL.Y : { PENINSULA_TOP: 0, BUILDING_BASE: 0.02, ROAD_MAIN: 0.04, ROTUNDA_TOP: 0.065, ROAD_MARKINGS: 0.08, SIDEWALK_TOP: 0.18, KERB_TOP: 0.20 };
-    if (SL) {
-      SL.reset();
-      // 6 Edifícios Heróis / Visitáveis da Pink Street
-      SL.addReservedFootprint(-39.0, -21.0, 17.0, 53.0, "Predio 1 Direito Pink Street");
-      SL.addReservedFootprint(17.0,  39.0,  -3.0, 17.0, "Bar Music Box + Esplanada");
-      SL.addReservedFootprint(-57.0, -27.0, -57.0, -29.0, "Discoteca Elecuente + Praca");
-      SL.addReservedFootprint(45.0,  67.0,  53.0, 82.0, "Garagem Videoclip + Acesso");
-      SL.addReservedFootprint(-19.0, -1.0,  -27.0, -10.0, "Bar Pensao Amor");
-      SL.addReservedFootprint(-73.0, -55.0, 57.0, 82.0, "Tasca do Cais");
-      SL.addReservedFootprint(-54.8, -21.2, 53.5, 82.0, "Parque de Estacionamento Cais do Sodre");
-      // Praça do Duque da Terceira
-      SL.addReservedCircle(12, 70, 15.8, "Praca Duque da Terceira");
-      // Artérias principais e frente ribeirinha
-      SL.addReservedFootprint(-170, 170, 74, 134, "Av 24 de Julho e Frente Tejo");
-      SL.addReservedFootprint(5.5, 18.5, -106, 82, "Rua do Alecrim");
-      SL.addReservedFootprint(-35.5, 168, -48.5, -37.5, "Rua de Sao Paulo Este");
-      SL.addReservedFootprint(-168, -57.0, -48.5, -37.5, "Rua de Sao Paulo Oeste");
-      SL.addReservedFootprint(-35.5, -26.5, -48.0, -10.0, "Travessa de Sao Paulo");
-      SL.addReservedFootprint(-21.0, -9.8, 14.0, 82.0, "Travessa do Corpo Santo");
-    }
-
-    // ---------- 1. PENÍNSULA NATURAL DA PINK STREET / CAIS DO SODRÉ (RODEADA PELO TEJO A SUL, ESTE E OESTE!) ----------
-    const landMat = makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 64, 48, { roughness: 0.88, color: 0xb4b6bc });
-    const landMesh = new THREE.Mesh(new THREE.PlaneGeometry(316, 238), landMat);
-    landMesh.rotation.x = -Math.PI / 2;
-    landMesh.position.set(0, SY.PENINSULA_TOP, 13); // Península real: x ∈ [-158..+158], z ∈ [-106..+132]
-    landMesh.receiveShadow = true;
-    scene.add(landMesh);
-
-    // Muralhas de pedra do Cais a descer até ao Rio Tejo nos 3 lados costeiros da Península (Sul, Oeste e Este!)
-    const quayStone = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 24, 2, { color: 0x6f6c65, roughness: 0.92 });
-    const seawallS = new THREE.Mesh(new THREE.BoxGeometry(318, 6.6, 1.4), quayStone); seawallS.position.set(0, -3.3, 132.4); scene.add(seawallS);
-    const seawallW = new THREE.Mesh(new THREE.BoxGeometry(1.4, 6.6, 240), quayStone); seawallW.position.set(-158.4, -3.3, 13); scene.add(seawallW);
-    const seawallE = new THREE.Mesh(new THREE.BoxGeometry(1.4, 6.6, 240), quayStone); seawallE.position.set(158.4, -3.3, 13); scene.add(seawallE);
-
-    // Parapeitos físicos em pedra + gradeamento ribeirinho em ferro forjado (ZERO barreiras invisíveis na orla!)
-    const curbStone = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 16, 1, { color: 0x868178, roughness: 0.88 });
-    const railIron = new THREE.MeshStandardMaterial({ color: 0x1a1e26, metalness: 0.78, roughness: 0.34 });
-    // Frente Sul (Tejo): muretes sólidos + gradeamento em ferro forjado entre as 2 colunas da escadaria (x = 4.8..19.2)
-    makeBox(162.8, 0.82, 0.65, curbStone, -76.6, 0.41, 131.5, true, "Murete Cais Poente");
-    makeBox(138.8, 0.82, 0.65, curbStone, 88.6,  0.41, 131.5, true, "Murete Cais Nascente");
-    makeBox(14.4, 0.08, 0.10, railIron, 12.0, 1.02, 131.5, true, "Gradeamento Cais das Colunas");
-    makeBox(14.4, 0.06, 0.08, railIron, 12.0, 0.56, 131.5, false);
-    for (let rx = 5.4; rx <= 18.6; rx += 0.88) {
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.02, 6), railIron);
-      bar.position.set(rx, 0.51, 131.5); scene.add(bar);
-    }
-
-    // Muretes físicos costeiros nas frentes Oeste (x = -157.4) e Este (x = +157.4) sobre o Tejo (fora dos túneis viários)
-    [-157.4, 157.4].forEach((cx, si) => {
-      const lbl = si === 0 ? "Poente" : "Nascente";
-      // Frente ribeirinha Sul da península (z = 106..131.5)
-      makeBox(0.68, 0.84, 25.5, curbStone, cx, 0.42, 118.75, true, `Murete Península ${lbl} Sul`);
-      // Troço médio (z = -37.5..81.5) com muros de cais e fachadas contínuas
-      makeBox(0.68, 0.84, 119.0, curbStone, cx, 0.42, 22.0, true, `Murete Península ${lbl} Centro`);
-      // Troço Norte (z = -104..-48.5)
-      makeBox(0.68, 0.84, 55.5, curbStone, cx, 0.42, -76.25, true, `Murete Península ${lbl} Norte`);
-    });
-
-    // Encosta urbana física contínua a Norte (z = -104) — muro de contenção em pedra + fachadas pombalinas + portão no topo da Rua do Alecrim!
-    const northWallStone = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 24, 2, { color: 0x5c5852, roughness: 0.92 });
-    makeBox(163.0, 4.6, 1.6, northWallStone, -76.5, 2.3, -104.2, true, "Muralha Encosta Norte Oeste");
-    makeBox(139.0, 4.6, 1.6, northWallStone, 88.5,  2.3, -104.2, true, "Muralha Encosta Norte Este");
-    // Portão lisboeta em ferro forjado com grades verticais abertas + pilares de pedra com capitéis no topo da Rua do Alecrim (z = -103.6)
-    makeBox(1.2, 3.6, 1.2, curbStone, 5.4, 1.8, -103.6, true);
-    makeBox(1.44, 0.26, 1.44, curbStone, 5.4, 3.73, -103.6, false);
-    makeBox(1.2, 3.6, 1.2, curbStone, 18.6, 1.8, -103.6, true);
-    makeBox(1.44, 0.26, 1.44, curbStone, 18.6, 3.73, -103.6, false);
-    // Barras horizontais + grades verticais abertas + colisor sólido do portão (ZERO muro preto maciço!)
-    makeBox(12.2, 0.12, 0.12, railIron, 12.0, 2.45, -103.6, false);
-    makeBox(12.2, 0.10, 0.10, railIron, 12.0, 1.32, -103.6, false);
-    makeBox(12.2, 0.14, 0.14, railIron, 12.0, 0.16, -103.6, false);
-    for (let gx = 6.2; gx <= 17.8; gx += 0.48) {
-      const picket = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 2.52, 6), railIron);
-      picket.position.set(gx, 1.32, -103.6); scene.add(picket);
-      const spear = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.18, 5), railIron);
-      spear.position.set(gx, 2.64, -103.6); scene.add(spear);
-    }
-    addCollider(5.9, 18.1, -103.9, -103.3, 0, 3.2);
-
-    const hillMat = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 3, 2, { color: 0x2c3035, roughness: 0.96 });
-    const hillMesh = new THREE.Mesh(new THREE.BoxGeometry(360, 22, 60), hillMat);
-    hillMesh.position.set(0, 9.5, -138);
-    hillMesh.rotation.x = 0.24;
-    scene.add(hillMesh);
-    const northSkyline = [
-      { x: -140, z: -124, w: 30, d: 20, h: 42, st: 0 }, { x: -98,  z: -128, w: 32, d: 20, h: 48, st: 1 },
-      { x: -54,  z: -125, w: 28, d: 20, h: 44, st: 2 }, { x: -8,   z: -128, w: 30, d: 20, h: 52, st: 3 },
-      { x: 42,   z: -126, w: 32, d: 20, h: 46, st: 0 }, { x: 92,   z: -128, w: 30, d: 20, h: 50, st: 1 },
-      { x: 138,  z: -124, w: 30, d: 20, h: 40, st: 2 }
-    ];
-    northSkyline.forEach((b, i) => {
-      const mat = makePBR(TEX_BASE + `facade_${b.st}.png`, TEX_BASE + `facade_${b.st}_normal.png`, Math.max(2, Math.round(b.w / 7)), Math.max(3, Math.round(b.h / 8)), {
-        emissiveMap: TEX_BASE + `facade_${b.st}_emission.png`, emissiveColor: 0xffc97a, emissiveIntensity: 0.68
+    // 2. Construção 1-para-1 do Novo Mapa Principal 3D (53 estruturas exatas da planta 2D!)
+    //    Os 4 edifícios heróis visitáveis (Casa de Nero, Music Box R/C, Elecuente e Garagem)
+    //    têm interiores mobiliados reais construídos logo abaixo sem caixas sólidas a tapar portas!
+    if (window.PinkStreetMasterplan) {
+      const mp = window.PinkStreetMasterplan.buildMasterplan3D(THREE, scene, {
+        isNight: true,
+        propsFX,
+        skipIds: ["hero_house", "bar_musicbox", "bar_elecuente", "garage_main"]
       });
-      makeBox(b.w, b.h, b.d, mat, b.x, b.h / 2 + 6, b.z, false, `Skyline Encosta Norte ${i + 1}`);
-    });
+      waterMesh = mp.waterMesh || null;
+      for (let i = 0; i < mp.colliders.length; i++) {
+        const c = mp.colliders[i];
+        addCollider(c.minX, c.maxX, c.minZ, c.maxZ, c.minY, c.maxY, c.poly || null);
+      }
+      // Guardar centro 2D de cada prédio para filtragem rápida do raycast da câmara (10x mais leve!)
+      for (let i = 0; i < (mp.buildingMeshes || []).length; i++) {
+        const bm = mp.buildingMeshes[i];
+        bm.geometry.computeBoundingBox();
+        const bb = bm.geometry.boundingBox;
+        if (bb) {
+          bm.userData._cx = (bb.min.x + bb.max.x) * 0.5;
+          bm.userData._cz = (bb.min.z + bb.max.z) * 0.5;
+          bm.userData._rad = Math.hypot(bb.max.x - bb.min.x, bb.max.z - bb.min.z) * 0.5 + 8;
+        }
+        cameraWallMeshes.push(bm);
+      }
+    }
 
-    // Portais de Túnel Viário nas pontas Este/Oeste da Av. 24 de Julho e Rua de São Paulo (trânsito AI entra/sai suavemente!)
-    // + Grupo de visualização de barreiras invisíveis em VERMELHO TRANSPARENTE!
+    // Passeio em calçada portuguesa à porta da Casa de Nero (1.º Direito, X ∈ [-372.0..-366.2], Z ∈ [44.5..79.5])
+    const swHomeMat = makePBR(TEX_BASE + "calcada_lisbon.png", null, 2, 10, { roughness: 0.88, color: 0xbcb8ae });
+    const swHome = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.10, 35.0), swHomeMat);
+    swHome.position.set(-369.1, 0.05, 62.0);
+    swHome.receiveShadow = true;
+    scene.add(swHome);
+
+    // Grupo de visualização opcional de limites periféricos do mapa (toggle em Gráficos)
     invisibleBarrierGroup = new THREE.Group();
     invisibleBarrierGroup.visible = showInvisibleBarriers;
     scene.add(invisibleBarrierGroup);
-    const redBarrierMat = new THREE.MeshBasicMaterial({
-      color: 0xff1e2d, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false
-    });
-    const redEdgeMat = new THREE.LineBasicMaterial({ color: 0xff4d5a, transparent: true, opacity: 0.78 });
-    const addVisibleInvisibleBarrier = (w, h, d, x, y, z) => {
-      const geo = new THREE.BoxGeometry(w, h, d);
-      const m = new THREE.Mesh(geo, redBarrierMat);
-      m.position.set(x, y, z);
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), redEdgeMat);
-      m.add(edges);
-      invisibleBarrierGroup.add(m);
-      addCollider(x - w / 2, x + w / 2, z - d / 2, z + d / 2, y - h / 2, y + h / 2);
-    };
-
-    const tunnelStone = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 4, 2, { color: 0x3b3e45, roughness: 0.92 });
-    const buildTunnelPortal = (tx, tz, spanZ, hClear = 5.4) => {
-      // Pilares laterais + verga superior sólida em pedra do túnel rodoviário
-      makeBox(4.2, hClear + 2.2, 1.8, tunnelStone, tx, (hClear + 2.2) / 2, tz - spanZ / 2 - 0.9, true);
-      makeBox(4.2, hClear + 2.2, 1.8, tunnelStone, tx, (hClear + 2.2) / 2, tz + spanZ / 2 + 0.9, true);
-      makeBox(4.4, 2.2, spanZ + 3.6, tunnelStone, tx, hClear + 1.1, tz, false);
-      // Fundo escuro de profundidade visual do túnel (fora da via jogável)
-      const darkOut = tx < 0 ? tx - 2.0 : tx + 2.0;
-      const back = new THREE.Mesh(new THREE.PlaneGeometry(spanZ, hClear), new THREE.MeshBasicMaterial({ color: 0x05060a, side: THREE.DoubleSide }));
-      back.rotation.y = Math.PI / 2;
-      back.position.set(darkOut, hClear / 2, tz);
-      scene.add(back);
-      // Única barreira invisível restante (impede o jogador/carro de sair pelo túnel do trânsito AI) -> VISÍVEL A VERMELHO TRANSPARENTE!
-      addVisibleInvisibleBarrier(0.45, hClear, spanZ, tx, hClear / 2, tz);
-    };
-    buildTunnelPortal(-156.5, 94.0, 24.0, 5.8);  // Túnel Oeste Av. 24 de Julho (Alcântara)
-    buildTunnelPortal(156.5,  94.0, 24.0, 5.8);  // Túnel Este Av. 24 de Julho (Terreiro do Paço)
-    buildTunnelPortal(-156.5, -43.0, 10.2, 4.8); // Túnel Oeste Rua de São Paulo (Santos)
-    buildTunnelPortal(156.5,  -43.0, 10.2, 4.8); // Túnel Este Rua de São Paulo (Baixa)
-
-    // Blocos urbanos costeiros de fecho a Oeste (x=-151) e Este (x=+151) com vista sobre o Tejo a Sul!
-    for (let z = -88; z <= 56; z += 34) {
-      if (Math.abs(z + 43) < 16) continue;
-      [-151, 151].forEach((bx, si) => {
-        const st = (Math.abs(z) + si) % 4;
-        const mat = makePBR(TEX_BASE + `facade_${st}.png`, TEX_BASE + `facade_${st}_normal.png`, 3, 3, {
-          emissiveMap: TEX_BASE + `facade_${st}_emission.png`, emissiveColor: 0xffc97a, emissiveIntensity: 0.65
-        });
-        makeBox(11, 20 + (st * 3), 26, mat, bx, 10 + st * 1.5, z, true);
-      });
-    }
-
-    // ---------- 2. REDE RODOVIÁRIA DA PINK STREET & AV. 24 DE JULHO (4 FAIXAS + PASSADEIRAS + CALÇADA!) ----------
-    const asph24 = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 32, 4, { roughness: 0.66, metalness: 0.14, color: 0xc5cad2 });
-    const av24 = new THREE.Mesh(new THREE.PlaneGeometry(314, 24.0), asph24);
-    av24.rotation.x = -Math.PI / 2;
-    av24.position.set(0, SY.ROAD_MAIN, 94.0); // z: 82..106 dentro da península (-157..+157)
-    av24.receiveShadow = true;
-    scene.add(av24);
-
-    // Rua do Alecrim (N-S, x = 6..18, z = -104..59) + anel viário à volta da Praça Duque da Terceira (12, 70)
-    const asphNS = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 2, 24, { roughness: 0.68, color: 0xc2c7cf });
-    const alecrim = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 162), asphNS);
-    alecrim.rotation.x = -Math.PI / 2;
-    alecrim.position.set(12.0, SY.ROAD_MAIN, -22.0); // z: -103..+59
-    alecrim.receiveShadow = true;
-    scene.add(alecrim);
-
-    const pracaAsph = new THREE.Mesh(
-      new THREE.CylinderGeometry(15.4, 15.4, 0.04, 36),
-      makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 5, 5, { roughness: 0.68, color: 0xc2c7cf })
-    );
-    pracaAsph.position.set(12.0, SY.ROAD_MAIN + 0.005, 70.0);
-    pracaAsph.receiveShadow = true;
-    scene.add(pracaAsph);
-
-    // Travessa do Corpo Santo (x = -16..-9, z = 6..82 — frente ao Prédio 1.º Direito até à Av. 24 de Julho!)
-    const corpoSanto = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 76), makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 1.5, 12, { roughness: 0.70, color: 0xbec3cb }));
-    corpoSanto.rotation.x = -Math.PI / 2;
-    corpoSanto.position.set(-12.5, SY.ROAD_MAIN, 44.0);
-    corpoSanto.receiveShadow = true;
-    scene.add(corpoSanto);
-
-    // Rua de São Paulo Este (x = -35..+156, z = -48..-38) e Oeste (x = -156..-57, z = -48..-38) + Travessa de São Paulo
-    const asphEW = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 20, 2, { roughness: 0.68, color: 0xc0c5cd });
-    const spEast = new THREE.Mesh(new THREE.PlaneGeometry(191, 10.0), asphEW);
-    spEast.rotation.x = -Math.PI / 2; spEast.position.set(60.5, SY.ROAD_MAIN, -43.0); spEast.receiveShadow = true; scene.add(spEast);
-    const spWest = new THREE.Mesh(new THREE.PlaneGeometry(99, 10.0), asphEW);
-    spWest.rotation.x = -Math.PI / 2; spWest.position.set(-106.5, SY.ROAD_MAIN, -43.0); spWest.receiveShadow = true; scene.add(spWest);
-    const travSP = new THREE.Mesh(new THREE.PlaneGeometry(8.0, 34.0), makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 1.5, 6, { roughness: 0.70, color: 0xc0c5cd }));
-    travSP.rotation.x = -Math.PI / 2; travSP.position.set(-31.0, SY.ROAD_MAIN, -26.0); travSP.receiveShadow = true; scene.add(travSP);
-
-    // Marcações das 4 faixas + Passadeiras na Av. 24 de Julho
-    const lineWhite = new THREE.MeshBasicMaterial({ color: 0xd9dee6 });
-    const lineYellow = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
-    for (let x = -156; x <= 156; x += 9) {
-      const mid = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.28), lineYellow);
-      mid.rotation.x = -Math.PI / 2; mid.position.set(x, SY.ROAD_MARKINGS, 94.0); scene.add(mid);
-      [88.0, 100.0].forEach(lz => {
-        const dash = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.18), lineWhite);
-        dash.rotation.x = -Math.PI / 2; dash.position.set(x, SY.ROAD_MARKINGS, lz); scene.add(dash);
-      });
-    }
-    const crossTex = loadImgTex(PBR_BASE + "road_marking_crossing.png", 6, 1, true);
-    const zebraMat = new THREE.MeshBasicMaterial({ map: crossTex, transparent: true, opacity: 0.85, depthWrite: false });
-    [-64, -14, 24, 56].forEach(zx => {
-      const zm = new THREE.Mesh(new THREE.PlaneGeometry(22.6, 3.6), zebraMat);
-      zm.rotation.x = -Math.PI / 2; zm.rotation.z = Math.PI / 2;
-      zm.position.set(zx, SY.ROAD_MARKINGS, 94.0);
-      scene.add(zm);
-    });
-
-    // Passeios elevados de Calçada Portuguesa na Av. 24 de Julho (Norte z=74..82 com aberturas de ruas; Sul z=106..131) + lancil granito!
-    const calcadaLong = makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 64, 5, { roughness: 0.88 });
-    const kerbMat = new THREE.MeshStandardMaterial({ color: 0x7c7e85, roughness: 0.85 });
-    // Passeio Sul contínuo dentro da península (x = -157..+157, z = 106..131)
-    const swSouth = new THREE.Mesh(new THREE.BoxGeometry(314, 0.17, 25.0), calcadaLong);
-    swSouth.position.set(0, SY.SIDEWALK_TOP - 0.085, 118.5); swSouth.receiveShadow = true; scene.add(swSouth);
-    const kerbS = new THREE.Mesh(new THREE.BoxGeometry(314, 0.19, 0.24), kerbMat);
-    kerbS.position.set(0, SY.KERB_TOP - 0.095, 106.1); scene.add(kerbS);
-
-    // Passeio Norte da Av. 24 de Julho (z = 74..82) com acesso direto de 11m para o Parque de Estacionamento (-43.5..-32.5)!
-    [
-      { x0: -156.5, x1: -54.0, zC: 78.2, d: 7.6 },
-      { x0: -54.0,  x1: -43.5, zC: 80.7, d: 2.6 },
-      { x0: -32.5,  x1: -16.5, zC: 80.7, d: 2.6 },
-      { x0: -8.5,   x1: -1.5,  zC: 78.2, d: 7.6 },
-      { x0: 25.5,   x1: 51.5,  zC: 78.2, d: 7.6 },
-      { x0: 60.5,   x1: 156.5, zC: 78.2, d: 7.6 }
-    ].forEach(seg => {
-      const w = seg.x1 - seg.x0, cx = (seg.x0 + seg.x1) * 0.5;
-      const sw = new THREE.Mesh(new THREE.BoxGeometry(w, 0.17, seg.d), makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", Math.max(2, Math.round(w / 4)), Math.max(1, Math.round(seg.d / 3.8)), { roughness: 0.88 }));
-      sw.position.set(cx, SY.SIDEWALK_TOP - 0.085, seg.zC); sw.receiveShadow = true; scene.add(sw);
-      const kb = new THREE.Mesh(new THREE.BoxGeometry(w, 0.19, 0.24), kerbMat);
-      kb.position.set(cx, SY.KERB_TOP - 0.095, 81.9); scene.add(kb);
-    });
-
-    // Passeio dedicado em frente ao Prédio do 1.º Direito (x = -22..-16.2, z = 18..52)
-    const swHome = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.16, 34.0), makePBR(TEX_BASE + "calcada_lisbon.png", TEX_BASE + "calcada_lisbon_normal.png", 2, 10, { roughness: 0.88 }));
-    swHome.position.set(-19.1, SY.SIDEWALK_TOP - 0.08, 35.0); swHome.receiveShadow = true; scene.add(swHome);
-
-    // Árvores 3D volumétricas lisboetas ao longo da Av. 24 de Julho, Cais do Sodré e Praça Duque da Terceira (ZERO planos com raízes a flutuar!)
-    const trunkMat = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 1, 3, { color: 0x5c4635, roughness: 0.95 });
-    const canopyMatA = new THREE.MeshStandardMaterial({ color: 0x244a2a, roughness: 0.90 });
-    const canopyMatB = new THREE.MeshStandardMaterial({ color: 0x2e5b31, roughness: 0.88 });
-    const canopyMatC = new THREE.MeshStandardMaterial({ color: 0x1d3d23, roughness: 0.92 });
-    const placeTree = (tx, tz) => {
-      const tg = new THREE.Group();
-      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, 3.2, 8), trunkMat);
-      tr.position.y = 1.6; tg.add(tr);
-      const crownOffsets = [
-        [0.0, 4.15, 0.0, 1.55, canopyMatA],
-        [-0.85, 3.65, 0.55, 1.15, canopyMatB],
-        [0.82, 3.70, -0.48, 1.18, canopyMatB],
-        [0.25, 3.55, 0.88, 1.05, canopyMatC],
-        [-0.35, 4.65, -0.35, 1.10, canopyMatC]
-      ];
-      crownOffsets.forEach(([cx, cy, cz, rad, mat]) => {
-        const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 1), mat);
-        puff.position.set(cx, cy, cz);
-        puff.scale.set(1.05, 0.82, 1.05);
-        tg.add(puff);
-      });
-      tg.position.set(tx, 0.16, tz);
-      scene.add(tg);
-      addCollider(tx - 0.35, tx + 0.35, tz - 0.35, tz + 0.35, 0, 4.2);
-    };
-    [-125, -92, -76, -55, 34, 78, 114].forEach(ax => placeTree(ax, 78.2));
-    [-118, -78, -48, -2, 42, 74, 114].forEach(ax => placeTree(ax, 113.5));
-    [6.5, 17.5].forEach(px => [64.5, 75.5].forEach(pz => placeTree(px, pz)));
-  }
-
-  // ---------- CARREGAMENTO REAL OSM DA PINK STREET / CAIS DO SODRÉ (98 EDIFÍCIOS + RUA ROSA + BARES) ----------
-  async function loadPinkStreetOSM() {
-    try {
-      const res = await fetch("../assets/maps/pink_street_osm.json?v=1");
-      if (!res.ok) return;
-      const data = await res.json();
-
-      const facadeMats = [0, 1, 2, 3].map(st =>
-        makePBR(TEX_BASE + `facade_${st}.png`, TEX_BASE + `facade_${st}_normal.png`, 0.14, 0.14, {
-          emissiveMap: TEX_BASE + `facade_${st}_emission.png`, emissiveColor: 0xffc876, emissiveIntensity: 0.78
-        })
-      );
-      const roofMat = makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 0.22, 0.22, { roughness: 0.9 });
-
-      const SL = window.SurfaceLayers;
-      const SECTOR_SIZE = 80;
-      const sectorBuckets = new Map();
-      const getBucket = (bx, bz) => {
-        const sx = Math.floor(bx / SECTOR_SIZE), sz = Math.floor(bz / SECTOR_SIZE);
-        const key = `${sx},${sz}`;
-        let bk = sectorBuckets.get(key);
-        if (!bk) {
-          bk = { cx: (sx + 0.5) * SECTOR_SIZE, cz: (sz + 0.5) * SECTOR_SIZE, walls: [[], [], [], []], roofs: [] };
-          sectorBuckets.set(key, bk);
-        }
-        return bk;
-      };
-
-      const splitExtrudeInto = (geom, wallList, roofList) => {
-        const pos = geom.getAttribute("position");
-        const norm = geom.getAttribute("normal");
-        const uv = geom.getAttribute("uv");
-        for (const grp of geom.groups) {
-          const cnt = grp.count;
-          if (cnt <= 0) continue;
-          const start = grp.start;
-          const sub = new THREE.BufferGeometry();
-          sub.setAttribute("position", new THREE.BufferAttribute(pos.array.slice(start * 3, (start + cnt) * 3), 3));
-          sub.setAttribute("normal", new THREE.BufferAttribute(norm.array.slice(start * 3, (start + cnt) * 3), 3));
-          sub.setAttribute("uv", new THREE.BufferAttribute(uv.array.slice(start * 2, (start + cnt) * 2), 2));
-          if (grp.materialIndex === 0) roofList.push(sub);
-          else wallList.push(sub);
-        }
-        geom.dispose();
-      };
-
-      const acceptedBuildings = [];
-      for (const b of data.buildings || []) {
-        const ring = b.r || b.ring;
-        if (!ring || ring.length < 3) continue;
-        let minX = 999, maxX = -999, minZ = 999, maxZ = -999;
-        for (const pt of ring) {
-          if (pt[0] < minX) minX = pt[0]; if (pt[0] > maxX) maxX = pt[0];
-          if (pt[1] < minZ) minZ = pt[1]; if (pt[1] > maxZ) maxZ = pt[1];
-        }
-        const x0 = b.x + minX, x1 = b.x + maxX, z0 = b.z + minZ, z1 = b.z + maxZ;
-        if (SL && !SL.isFootprintClear(x0, x1, z0, z1, 0.25)) continue;
-
-        const shape = new THREE.Shape();
-        ring.forEach((pt, idx) => idx === 0 ? shape.moveTo(pt[0], -pt[1]) : shape.lineTo(pt[0], -pt[1]));
-        shape.closePath();
-
-        const height = Math.max(8.5, Math.min(34, b.h || 13)) + 0.16;
-        const geom = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
-        geom.rotateX(-Math.PI / 2);
-        geom.translate(b.x, -0.14, b.z);
-
-        const bk = getBucket(b.x, b.z);
-        const st = (b.s !== undefined ? b.s : (b.style || 0)) % 4;
-        splitExtrudeInto(geom, bk.walls[st], bk.roofs);
-
-        addCollider(x0, x1, z0, z1, -1, height);
-        acceptedBuildings.push({ x: b.x, z: b.z, groundY: 0, height: height - 0.16, district: "pink_street", ring });
-      }
-
-      sectorBuckets.forEach(bk => {
-        const grp = new THREE.Group();
-        const sectorMeshes = [];
-        for (let st = 0; st < 4; st++) {
-          if (bk.walls[st].length === 0) continue;
-          const merged = mergeNonIndexedGeos(bk.walls[st]);
-          if (!merged) continue;
-          const m = new THREE.Mesh(merged, facadeMats[st]);
-          m.receiveShadow = true;
-          grp.add(m);
-          sectorMeshes.push(m);
-        }
-        if (bk.roofs.length > 0) {
-          const mergedR = mergeNonIndexedGeos(bk.roofs);
-          if (mergedR) {
-            const mr = new THREE.Mesh(mergedR, roofMat);
-            mr.receiveShadow = true;
-            grp.add(mr);
-          }
-        }
-        if (grp.children.length > 0) {
-          scene.add(grp);
-          osmSectorGroups.push({ group: grp, cx: bk.cx, cz: bk.cz, meshes: sectorMeshes });
-        }
-      });
-
-      // Superfícies OSM reais de pavimento: RUA ROSA (Pink Street!) + Asfalto envolvente com winding CCW +Y garantido!
-      const buildFlatTriSurface = (flatCoords, yOff, mat, uvScale = 0.22) => {
-        if (!flatCoords || flatCoords.length < 6) return;
-        const triCount = Math.floor(flatCoords.length / 6);
-        const positions = new Float32Array(triCount * 9);
-        const normals = new Float32Array(triCount * 9);
-        const uvs = new Float32Array(triCount * 6);
-        for (let t = 0; t < triCount; t++) {
-          const b = t * 6;
-          let x0 = flatCoords[b],     z0 = flatCoords[b + 1];
-          let x1 = flatCoords[b + 2], z1 = flatCoords[b + 3];
-          let x2 = flatCoords[b + 4], z2 = flatCoords[b + 5];
-          const ny = (z1 - z0) * (x2 - x0) - (x1 - x0) * (z2 - z0);
-          if (ny < 0) {
-            const tx = x1, tz = z1; x1 = x2; z1 = z2; x2 = tx; z2 = tz;
-          }
-          const verts = [[x0, z0], [x1, z1], [x2, z2]];
-          for (let k = 0; k < 3; k++) {
-            const wx = verts[k][0], wz = verts[k][1];
-            const vi = t * 3 + k;
-            positions[vi * 3] = wx; positions[vi * 3 + 1] = yOff; positions[vi * 3 + 2] = wz;
-            normals[vi * 3] = 0; normals[vi * 3 + 1] = 1; normals[vi * 3 + 2] = 0;
-            uvs[vi * 2] = wx * uvScale; uvs[vi * 2 + 1] = wz * uvScale;
-          }
-        }
-        const g = new THREE.BufferGeometry();
-        g.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-        g.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
-        g.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
-        const mesh = new THREE.Mesh(g, mat);
-        mesh.receiveShadow = true;
-        scene.add(mesh);
-      };
-
-      const pinkPavingMat = makePBR(TEX_BASE + "pink_paving.png", TEX_BASE + "pink_paving_normal.png", 1, 1, {
-        color: 0xe684ad, roughness: 0.76, metalness: 0.06
-      });
-      pinkPavingMat.emissive = new THREE.Color(0x3a0f24);
-      pinkPavingMat.emissiveIntensity = 0.15;
-      pinkPavingMat.polygonOffset = true; pinkPavingMat.polygonOffsetFactor = -2;
-      buildFlatTriSurface(data.pinkTris, 0.072, pinkPavingMat, 0.28);
-      // Continuidade suave do pavimento rosa no cruzamento da Rua do Alecrim até à esplanada do Music Box (sem brilho excessivo nem costura!)
-      const pinkCrossMat = makePBR(TEX_BASE + "pink_paving.png", TEX_BASE + "pink_paving_normal.png", 3.6, 1.8, {
-        color: 0xe684ad, roughness: 0.76, metalness: 0.06
-      });
-      pinkCrossMat.emissive = new THREE.Color(0x3a0f24);
-      pinkCrossMat.emissiveIntensity = 0.15;
-      pinkCrossMat.polygonOffset = true; pinkCrossMat.polygonOffsetFactor = -1;
-      const pinkCross = new THREE.Mesh(new THREE.PlaneGeometry(14.0, 6.2), pinkCrossMat);
-      pinkCross.rotation.x = -Math.PI / 2;
-      pinkCross.position.set(13.2, 0.070, 6.8); pinkCross.receiveShadow = true; scene.add(pinkCross);
-
-      const osmAsphMat = makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 1, 1, {
-        roughness: 0.70, metalness: 0.12, color: 0xbec3cb
-      });
-      osmAsphMat.polygonOffset = true; osmAsphMat.polygonOffsetFactor = -1;
-      buildFlatTriSurface(data.asphaltTris, 0.052, osmAsphMat, 0.18);
-
-      // Pormenor arquitetónico 3D + Guarda-chuvas 8 gomos + Esplanadas + Aquecedores + Letreiros de todos os bares reais!
-      if (window.PinkStreetDetails) {
-        window.PinkStreetDetails.buildFromOSM(getDetailsCtx(), acceptedBuildings, data.venues || []);
-      }
-
-      // Candeeiros de vapor de sódio com luz volumétrica difusa na Pink Street, Alecrim e Av. 24 de Julho!
-      const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e222a, metalness: 0.72, roughness: 0.35 });
-      const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffd599 });
-      const beamTex = getDiffuseBeamTex();
-      const haloTex = getDiffuseHaloTex();
-      const beamMat = new THREE.MeshBasicMaterial({
-        color: 0xffb35c, map: beamTex, transparent: true, opacity: 0.22,
-        depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
-      });
-      const lampHaloMat = new THREE.SpriteMaterial({
-        map: haloTex, color: 0xffbe6b, transparent: true, opacity: 0.38,
-        depthWrite: false, blending: THREE.AdditiveBlending
-      });
-      const lampPoolMat = new THREE.MeshBasicMaterial({
-        map: haloTex, color: 0xffae52, transparent: true, opacity: 0.14,
-        depthWrite: false, blending: THREE.AdditiveBlending
-      });
-
-      let idx = 0;
-      const addStreetLamp = (lx, lz, armDirX = 0, withPointLight = false) => {
-        // Evitar pôr candeeiro dentro de edifícios heróis
-        if (lx >= -38.5 && lx <= -21.5 && lz >= 17.5 && lz <= 52.5) return;
-        if (lx >= 21.5 && lx <= 38.5 && lz >= -2.5 && lz <= 16.5) return;
-        if (lx >= -56.5 && lx <= -35.5 && lz >= -56.5 && lz <= -29.5) return;
-        if (lx >= 45.5 && lx <= 66.5 && lz >= 53.5 && lz <= 74.5) return;
-        if (lx >= -18.5 && lx <= -1.5 && lz >= -26.5 && lz <= -11.5) return;
-        if (lx >= -72.5 && lx <= -55.5 && lz >= 57.5 && lz <= 72.5) return;
-        if (lx >= -54.5 && lx <= -21.5 && lz >= 53.5 && lz <= 81.5) return;
-        let g = null;
-        if (propsFX) {
-          const built = propsFX.createModularLampPost({
-            x: lx, y: 0.0, z: lz,
-            height: 7.0,
-            armDirX,
-            poleMat,
-            bulbMat,
-            haloMat: lampHaloMat,
-            beamMat,
-            poolMat: lampPoolMat,
-            withPointLight,
-            glareColor: 0xffc070,
-            haloScale: 3.6,
-            streakWidth: 6.8,
-            streakHeight: 1.55
-          });
-          g = built.root;
-        } else {
-          g = new THREE.Group();
-          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 7.0, 8), poleMat);
-          pole.position.y = 3.5; g.add(pole);
-          const bx = armDirX * 1.4;
-          if (armDirX !== 0) {
-            const arm = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.1, 0.1), poleMat);
-            arm.position.set(armDirX * 0.75, 6.85, 0); g.add(arm);
-          }
-          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.20, 8, 8), bulbMat);
-          bulb.position.set(bx, 6.72, 0); g.add(bulb);
-          g.position.set(lx, 0.0, lz);
-          scene.add(g);
-        }
-        if (idx < 14) registerEditable(g, `Candeeiro Sódio ${idx + 1}`, "luz", "#ffa445");
-        else osmBuildingMeshes.push(g);
-        idx++;
-      };
-
-      // Candeeiros na Av. 24 de Julho (passeios Norte z=79 e Sul z=109 — nunca no meio das faixas!)
-      for (let x = -135; x <= 135; x += 30) {
-        if (Math.abs(x - 12) > 14 && Math.abs(x - 56) > 8 && Math.abs(x + 12.5) > 6) {
-          addStreetLamp(x, 79.2, 0, Math.abs(x) % 60 === 15);
-        }
-        addStreetLamp(x, 108.5, 0, Math.abs(x) % 60 === 45);
-      }
-      // Candeeiros na Rua do Alecrim e frente ao Prédio 1.º Direito
-      [-82, -56, -24, 24, 48].forEach((z, i) => addStreetLamp(5.2, z, 1, i % 2 === 0));
-      [20, 44, 62].forEach((z, i) => addStreetLamp(-17.4, z, 1, i === 0));
-      // Candeeiros reais OSM da Pink Street
-      (data.lamps || []).forEach((lp, li) => addStreetLamp(lp[0], lp[1], 0, li % 5 === 0));
-    } catch (err) {
-      console.warn("OSM Pink Street aviso:", err);
-    }
   }
 
   // ---------- HERÓI 1: PRÉDIO DA PINK STREET + 1.º DIREITO T7 (OZ = +28!) ----------

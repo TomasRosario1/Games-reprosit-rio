@@ -853,6 +853,7 @@ window.UIShell = (() => {
   }
 
   // Radar circular acompanha SEMPRE a orientação do CORPO da personagem (bodyYaw), não a câmara!
+  // Desenha diretamente a planta real 2D→3D (PinkStreetMasterplan: 840m × 860m) com estética clássica!
   function drawRadar(playerPos, bodyYaw, targetPos, vehicles = [], npcs = []) {
     const canvas = document.getElementById("radar-canvas");
     if (!canvas) return;
@@ -861,13 +862,12 @@ window.UIShell = (() => {
     const h = canvas.height;
     const cx = w / 2;
     const cy = h / 2;
-    const scale = 0.72; // px por metro
-    // Em Three.js forward = (sin(yaw), cos(yaw)); rotação (bodyYaw + PI) alinha a frente do corpo sempre para CIMA!
+    const mp = window.PinkStreetMasterplan;
+    const scale = mp ? 0.30 : 0.72; // px por metro (0.30 mostra ~220m de raio na nova cidade 840x860m!)
     const rot = bodyYaw + Math.PI;
 
     ctx.clearRect(0, 0, w, h);
-    // Água da península do Tejo (envolve Sul, Este e Oeste da Pink Street!)
-    ctx.fillStyle = "#223447";
+    ctx.fillStyle = "#223447"; // Rio Tejo envolvente
     ctx.fillRect(0, 0, w, h);
 
     ctx.save();
@@ -879,85 +879,63 @@ window.UIShell = (() => {
       y: (wz - playerPos.z) * scale
     });
 
-    // Península da Pink Street / Cais do Sodré rodeada pelo Tejo a Sul, Este e Oeste!
-    const pTL = toLocal(-158, -104);
-    ctx.fillStyle = "#3c4046";
-    ctx.fillRect(pTL.x, pTL.y, 316 * scale, 236 * scale);
-    ctx.strokeStyle = "#181a1e";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(pTL.x, pTL.y, 316 * scale, 236 * scale);
-
-    // Quarteirões reais da zona da Pink Street (Norte, Centro e Cais do Sodré)
-    ctx.fillStyle = "#30343a";
-    [
-      [-150, -92, 138, 42], [22, -92, 128, 42],
-      [-150, -40, 146, 30], [22, -40, 128, 30],
-      [-150, 14, 146, 58],  [22, 14, 128, 58]
-    ].forEach(([bx, bz, bw, bd]) => {
-      const b = toLocal(bx, bz);
-      ctx.fillRect(b.x, b.y, bw * scale, bd * scale);
-    });
-
-    const drawRadarRoad = (x0, z0, wRoad, dRoad, fill = "#5c616a") => {
-      const o = toLocal(x0 - 1.1, z0 - 1.1);
-      ctx.fillStyle = "#181a1e";
-      ctx.fillRect(o.x, o.y, (wRoad + 2.2) * scale, (dRoad + 2.2) * scale);
-      const r = toLocal(x0, z0);
-      ctx.fillStyle = fill;
-      ctx.fillRect(r.x, r.y, wRoad * scale, dRoad * scale);
+    const fillPoly = (poly, fill, stroke = null, lw = 1) => {
+      if (!poly || poly.length < 3) return;
+      ctx.beginPath();
+      const p0 = toLocal(poly[0][0], poly[0][1]);
+      ctx.moveTo(p0.x, p0.y);
+      for (let i = 1; i < poly.length; i++) {
+        const pt = toLocal(poly[i][0], poly[i][1]);
+        ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
     };
 
-    // Rua de São Paulo (Norte), Rua do Alecrim (vertical central), Rua da Ribeira Nova (Oeste), Av. 24 de Julho (Sul - 4 faixas!)
-    drawRadarRoad(-162, -48, 324, 10);
-    drawRadarRoad(-162, -100, 324, 10);
-    drawRadarRoad(-158, -100, 10, 198);
-    drawRadarRoad(148, -100, 10, 198);
-    drawRadarRoad(6, -100, 12, 186);      // Rua do Alecrim!
-    drawRadarRoad(-22, -10, 10, 96);      // Travessa do Corpo Santo / Casa 1.º Direito!
-    drawRadarRoad(-162, 82, 324, 22, "#626770"); // Avenida 24 de Julho / Cais do Sodré!
+    if (mp) {
+      // Mancha urbana principal do novo mapa (840m × 860m)
+      const landTL = toLocal(-mp.WORLD_W * 0.5, -mp.WORLD_D * 0.5);
+      ctx.fillStyle = "#353942";
+      ctx.fillRect(landTL.x, landTL.y, mp.WORLD_W * scale, mp.WORLD_D * 0.99 * scale);
 
-    // Linha tracejada da Av. 24 de Julho
-    ctx.strokeStyle = "rgba(255,255,255,0.34)";
-    ctx.lineWidth = 1;
-    ctx.setLineDash([4, 4]);
-    const av1 = toLocal(-160, 93), av2 = toLocal(160, 93);
-    ctx.beginPath(); ctx.moveTo(av1.x, av1.y); ctx.lineTo(av2.x, av2.y); ctx.stroke();
-    ctx.setLineDash([]);
+      // Grande Passadiço ribeirinho junto ao Tejo
+      fillPoly(mp.BOARDWALK_POLY, "#4c463d", "#181a1e", 1.2);
 
-    // Parque de Estacionamento do Cais do Sodré (x: -54..-22, z: 54..82) ligado à Av. 24 de Julho!
-    drawRadarRoad(-54, 54, 32, 26, "#4d525c");
-    drawRadarRoad(-43.5, 78, 11, 5, "#626770");
-    ctx.strokeStyle = "rgba(255,255,255,0.28)";
-    ctx.lineWidth = 0.8;
-    for (let bx = -50; bx <= -26; bx += 4) {
-      const a = toLocal(bx, 55), b = toLocal(bx, 60.5);
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      // Passagens pedonais em calçada
+      for (let i = 0; i < mp.PED_POLYS.length; i++) {
+        fillPoly(mp.PED_POLYS[i], "#5a5748", null);
+      }
+
+      // Rede fechada de estradas para carros
+      for (let i = 0; i < mp.ROAD_POLYS.length; i++) {
+        fillPoly(mp.ROAD_POLYS[i], "#646972", "#181a1e", 1.3);
+      }
+
+      // PINK STREET (destaque rosa real no coração do radar!)
+      fillPoly(mp.PINK_POLY, "#ec4899", "#181a1e", 1.5);
+
+      // Edifícios, Parques de Estacionamento e Barracas do Passadiço (silhuetas subtis estilo clássico)
+      for (let i = 0; i < mp.BUILDINGS.length; i++) {
+        const b = mp.BUILDINGS[i];
+        if (b.type === "parking") {
+          fillPoly(b.poly, "#3a4d60", "#181a1e", 1.0);
+        } else if (b.type === "kiosk") {
+          fillPoly(b.poly, "#314b70", "#181a1e", 0.8);
+        } else if (b.type === "hero_house") {
+          fillPoly(b.poly, "#3d4670", "#12151a", 1.1);
+        } else if (b.type === "bar") {
+          fillPoly(b.poly, "#5c3b36", "#12151a", 1.0);
+        } else if (b.type === "garage_only") {
+          fillPoly(b.poly, "#395240", "#12151a", 1.0);
+        } else {
+          fillPoly(b.poly, "#2a2e35", "#181a1e", 0.8);
+        }
+      }
     }
 
-    // Jardim da Praça do Duque da Terceira
-    const pr = toLocal(12, 74);
-    ctx.beginPath();
-    ctx.arc(pr.x, pr.y, 11 * scale, 0, Math.PI * 2);
-    ctx.fillStyle = "#364f3b";
-    ctx.fill();
-    ctx.strokeStyle = "#181a1e";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // RUA NOVA DO CARVALHO — PINK STREET (destaque rosa real no coração do radar!)
-    const p1 = toLocal(-80, -32), p2 = toLocal(12, 8), p3 = toLocal(66, -6);
-    ctx.save();
-    ctx.lineCap = "round"; ctx.lineJoin = "round";
-    ctx.strokeStyle = "#181a1e";
-    ctx.lineWidth = 11.5 * scale;
-    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.stroke();
-    ctx.strokeStyle = "#ec4899";
-    ctx.lineWidth = 8.2 * scale;
-    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.stroke();
-    ctx.restore();
-
     // Veículos próximos (discretos em cinzento-claro)
-    ctx.fillStyle = "rgba(225,230,238,0.55)";
+    ctx.fillStyle = "rgba(225,230,238,0.62)";
     for (const v of vehicles) {
       const p = toLocal(v.x, v.z);
       if (p.x * p.x + p.y * p.y > 68 * 68) continue;
