@@ -43,10 +43,15 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **08/12/2026 03:13** (branch `main`)_
+_Atualizado em: **08/12/2026 03:59** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 08/12 03:56 | `85bf4ea` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:56) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Editor/AlbumExperimentalSetup.cs, unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs (+2)` |
+| 08/12 03:51 | `507e420` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:51) — `web/versao-a/game_a.js` |
+| 08/12 03:46 | `1e2af95` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:46) — `web/mapa-3d/index.html, web/mapa-3d/mapa3d.js, web/shared/audio_engine.js (+4)` |
+| 08/12 03:41 | `2cdec57` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:41) — `web/shared/pink_street_masterplan.js` |
+| 08/12 03:13 | `9f03fa0` | Jogo + Código | Novo mapa 2D->3D promovido a mapa principal oficial (3 missoes, interiores, NPCs, trafego AI e 60 FPS em PCs fracos) |
 | 08/12 03:06 | `c46ac8f` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:06) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Editor/AlbumExperimentalSetup.cs, unity/Assets/Scripts/Missions/PinkStreetMissionManager.cs (+1)` |
 | 08/12 03:01 | `9eab429` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:01) — `web/versao-a/game_a.js` |
 | 08/12 02:56 | `3ca257a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 02:56) — `web/shared/npc_traffic_ai.js, web/shared/ui_shell.js, web/versao-a/game_a.js` |
@@ -54,11 +59,6 @@ _Atualizado em: **08/12/2026 03:13** (branch `main`)_
 | 08/12 02:29 | `049102d` | Código / Docs | Ligar Nero Dancho (.glb), carros reais (.glb), locomocao, audio, filtros e postes destrutiveis ao Novo Mapa 3D |
 | 08/12 02:26 | `2b74b2f` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 02:26) — `web/mapa-3d/index.html, web/mapa-3d/mapa3d.js, web/shared/pink_street_masterplan.js` |
 | 08/12 02:22 | `cec7d02` | Código / Docs | Calibrar escala real do novo mapa 3D (840m x 860m) pelo Parque Sul 30x10 carros (Web e Unity) |
-| 08/12 02:21 | `3fc630e` | Código / Docs | Passar estudo 2D oficial para 3D jogavel (Web mapa-3d e Unity PinkStreetMasterplanBuilder) |
-| 07/12 17:24 | `b73d44a` | Jogo + Código | Adicionar coordenadas X Y Z e nome do local ao HUD (Jogo, Sandbox e Unity) |
-| 07/12 15:07 | `98d663a` | Jogo + Código | Manter velocidade constante nos circulos de chao (elevador e portas) ao correr |
-| 07/12 15:05 | `d0fb684` | Código / Docs | Otimizar desempenho para PCs portateis: pool de 4 luzes, sombras leves, antialias off e LOD de animacao (Web e Unity) |
-| 04/12 00:54 | `dca78c9` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-04 00:54) — `web/sandbox/index.html, web/sandbox/sandbox_test.js, web/shared/car_physics_fx.js (+3)` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
