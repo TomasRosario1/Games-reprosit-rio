@@ -116,6 +116,7 @@
   let hemiLight, moonLight, waterMesh, carHeadlight;
   let masterplanDoors = [];
   let masterplanUpdateWaterfront = null;
+  let masterplanGetSidewalkY = null;
   const texCache = {};
   const colliders = [];
   const colliderGrid = new Map();
@@ -460,6 +461,7 @@
       waterMesh = mp.waterMesh || null;
       masterplanDoors = mp.doors || [];
       masterplanUpdateWaterfront = mp.updateWaterfront || null;
+      masterplanGetSidewalkY = mp.getSidewalkY || null;
       for (let i = 0; i < mp.colliders.length; i++) {
         const c = mp.colliders[i];
         addCollider(c.minX, c.maxX, c.minZ, c.maxZ, c.minY, c.maxY, c.poly || null);
@@ -477,13 +479,6 @@
         cameraWallMeshes.push(bm);
       }
     }
-
-    // Passeio em calçada portuguesa encostado à fachada da Casa de Nero (X ∈ [-387.5..-384.9], Z ∈ [39.9..74.1], livre da estrada!)
-    const swHomeMat = makePBR(TEX_BASE + "calcada_lisbon.png", null, 2, 10, { roughness: 0.88, color: 0xbcb8ae });
-    const swHome = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.10, 34.2), swHomeMat);
-    swHome.position.set(-386.2, 0.05, 57.0);
-    swHome.receiveShadow = true;
-    scene.add(swHome);
 
     // Grupo de visualização opcional de limites periféricos do mapa (toggle em Gráficos)
     invisibleBarrierGroup = new THREE.Group();
@@ -1420,8 +1415,8 @@
     if (el.x >= -23.8 && el.x <= 3.9 && Math.abs(el.z) <= 13.8) return 0.22; // Interior Elecuente (rodada 33.75°)
     const gr = worldToGar(x, z);
     if (gr.x >= 6.0 && gr.x <= 32.3 && gr.z >= -22.0 && gr.z <= -0.7) return 0.16; // Interior Garagem (Pátio NE)
-    if (x >= -387.5 && x <= -384.8 && z >= 39.9 && z <= 74.1) return 0.10; // Passeio Casa de Nero
-    if (x >= -59.0 && x <= 244.0 && z >= -20.5 && z <= 7.5) return 0.08;   // Pink Street
+    if (masterplanGetSidewalkY) { const swy = masterplanGetSidewalkY(x, z); if (swy > 0) return swy; }
+    if (x >= -59.0 && x <= 244.0 && z >= -20.5 && z <= 7.5) return 0.05;   // Pink Street
     if (z >= 164.3) return 0.03; // Grande Passadiço Ribeirinho
     return 0.05;
   }
@@ -1803,16 +1798,16 @@
       return npc;
     };
 
-    // 8 Carros vivos com condutores reais em mão direita portuguesa (4 vias no Cais Sul + 2 vias no resto!)
+    // 8 Carros vivos com condutores reais em mão direita portuguesa (4 vias no Cais Sul livres dos estacionamentos + 2 vias no resto!)
     const driverSpecs = [
-      { kind: "monza",   name: "Monza Azul Parque Sul",    color: "#294f7a", modelId: 1,  startMode: "parking_in",       parkBayId: "park_s_2", startX: 122.0, startZ: 143.2 },
+      { kind: "monza",   name: "Monza Azul Parque Sul",    color: "#294f7a", modelId: 1,  startMode: "parking_in",       parkBayId: "park_s_2", startX: 122.0, startZ: 146.3 },
       { kind: "sedan",   name: "Sedan Clássico Noite",     color: "#2c4c7e", modelId: 14, startMode: "walking_city",     parkBayId: "park_n_2", walkStayTime: 22 },
-      { kind: "taxi",    name: "Táxi Avenida Sul (Via 3)", color: "#121418", modelId: 0,  startMode: "cruising", startNode: "av_e_mid",    x: -110,   z: 155.5, yaw: Math.PI * 0.5,  wantParkDelay: 18 },
+      { kind: "taxi",    name: "Táxi Avenida Sul (Via 3)", color: "#121418", modelId: 0,  startMode: "cruising", startNode: "av_e_mid",    x: -110,   z: 157.0, yaw: Math.PI * 0.5,  wantParkDelay: 18 },
       { kind: "compact", name: "Compacto Casa de Nero",    color: "#c83834", modelId: 12, startMode: "cruising", startNode: "west_s_home", x: -377.4, z: 10.0,  yaw: 0,              wantParkDelay: 22 },
       { kind: "suv",     name: "SUV Rua Centro-Sul",       color: "#223452", modelId: 15, startMode: "cruising", startNode: "cs_w_diag",   x: 110,    z: 62.9,  yaw: -Math.PI * 0.5, wantParkDelay: 18 },
       { kind: "pickup",  name: "Pickup Rua Norte",         color: "#7c1f28", modelId: 4,  startMode: "cruising", startNode: "north_e_mid", x: -95,    z: -66.0, yaw: Math.PI * 0.5,  wantParkDelay: 30 },
-      { kind: "police",  name: "Patrulha PSP Cais (Via 2)",color: "#f2f4f8", modelId: 2,  startMode: "cruising", startNode: "av_w2_mid",   x: 155,    z: 149.2, yaw: -Math.PI * 0.5, wantParkDelay: 42 },
-      { kind: "hatch",   name: "Hatchback Cais (Via 4)",   color: "#d49a1a", modelId: 10, startMode: "cruising", startNode: "av_e2_mid",   x: -180,   z: 161.5, yaw: Math.PI * 0.5,  wantParkDelay: 25 }
+      { kind: "police",  name: "Patrulha PSP Cais (Via 2)",color: "#f2f4f8", modelId: 2,  startMode: "cruising", startNode: "av_w2_mid",   x: 155,    z: 151.6, yaw: -Math.PI * 0.5, wantParkDelay: 42 },
+      { kind: "hatch",   name: "Hatchback Cais (Via 4)",   color: "#d49a1a", modelId: 10, startMode: "cruising", startNode: "av_e2_mid",   x: -180,   z: 162.2, yaw: Math.PI * 0.5,  wantParkDelay: 25 }
     ];
 
     driverSpecs.forEach(sp => {
@@ -2190,8 +2185,8 @@
     if (x >= -27.9 && x <= -10.1 && z >= -36.0 && z <= -20.5) return 0.20;
     const gr = worldToGar(x, z);
     if (gr.x >= 6.0 && gr.x <= 32.3 && gr.z >= -22.0 && gr.z <= -0.7) return 0.16;
-    if (x >= -387.5 && x <= -384.8 && z >= 39.9 && z <= 74.1) return 0.10;
-    if (x >= -59.0 && x <= 244.0 && z >= -20.5 && z <= 7.5) return 0.08;
+    if (masterplanGetSidewalkY) { const swy = masterplanGetSidewalkY(x, z); if (swy > 0) return swy; }
+    if (x >= -59.0 && x <= 244.0 && z >= -20.5 && z <= 7.5) return 0.05;
     if (z >= 164.3) return 0.03;
     return 0.06;
   }

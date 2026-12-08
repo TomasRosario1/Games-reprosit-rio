@@ -365,46 +365,47 @@ window.PinkStreetMasterplan = (function () {
     };
 
     if (lanes === 4) {
-      // Faixas subtis de rodagem de pneus nas 4 vias
+      // Faixa Norte (x: 0..94 = 5.15m) reservada ao passeio (2.80m) + estacionamento à frente das casas (2.35m)!
+      // As 4 vias de rodagem ocupam x: 96..488 (5.36m cada via — largo e sem sobrepor estacionamentos!)
       ctx.fillStyle = "rgba(0,0,0,0.11)";
-      [83, 195, 317, 429].forEach(lx => ctx.fillRect(lx - 26, 0, 52, H));
+      [145, 243, 341, 439].forEach(lx => ctx.fillRect(lx - 22, 0, 44, H));
 
-      // Linhas guia laterais brancas contínuas (±12.6m)
+      // Linhas guia laterais brancas contínuas das 4 vias (Norte x=96 junto ao estacionamento; Sul x=486 junto ao Passadiço)
       ctx.fillStyle = "rgba(236, 240, 246, 0.88)";
-      ctx.fillRect(22, 0, 7, H);
-      ctx.fillRect(W - 29, 0, 7, H);
+      ctx.fillRect(96, 0, 6, H);
+      ctx.fillRect(484, 0, 6, H);
 
-      // Dupla linha contínua amarela ao centro separando os 2 sentidos opostos!
+      // Dupla linha contínua amarela ao centro das 4 vias (x = 292) separando os 2 sentidos opostos!
       ctx.fillStyle = "#e8b828";
-      ctx.fillRect(248, 0, 5, H);
-      ctx.fillRect(259, 0, 5, H);
+      ctx.fillRect(286, 0, 5, H);
+      ctx.fillRect(296, 0, 5, H);
 
-      // Linhas descontínuas brancas separando as 2 faixas de cada sentido (±6.35m)
+      // Linhas descontínuas brancas separando as 2 faixas de cada sentido
       ctx.fillStyle = "rgba(236, 240, 246, 0.86)";
       for (let y = 16; y < H; y += 128) {
-        ctx.fillRect(137, y, 6, 70);
-        ctx.fillRect(369, y, 6, 70);
+        ctx.fillRect(191, y, 5, 70);
+        ctx.fillRect(387, y, 5, 70);
       }
 
-      // Setas pintadas em mão direita portuguesa (u < 0.5 sentido inverso B->A; u > 0.5 sentido A->B!)
-      drawRoadArrow(83,  256, false);
-      drawRoadArrow(195, 256, false);
-      drawRoadArrow(317, 256, true);
-      drawRoadArrow(429, 256, true);
+      // Setas pintadas em mão direita portuguesa nas 4 vias
+      drawRoadArrow(145, 256, false);
+      drawRoadArrow(243, 256, false);
+      drawRoadArrow(341, 256, true);
+      drawRoadArrow(439, 256, true);
     } else {
-      // Bermas subtis mais claras fora das 2 vias (X ±10.3m..14m)
-      ctx.fillStyle = "rgba(255,255,255,0.03)";
-      ctx.fillRect(0, 0, 66, H);
-      ctx.fillRect(W - 66, 0, 66, H);
+      // Faixas exteriores (±8.75m..±14m) reservadas ao passeio (2.80m) + estacionamento paralelo à frente das casas (2.35m)!
+      ctx.fillStyle = "rgba(255,255,255,0.025)";
+      ctx.fillRect(0, 0, 96, H);
+      ctx.fillRect(W - 96, 0, 96, H);
 
-      // Faixas subtis de rodagem nas 2 vias
+      // Faixas subtis de rodagem nas 2 vias (centradas a ±4.38m)
       ctx.fillStyle = "rgba(0,0,0,0.11)";
-      [162, 350].forEach(lx => ctx.fillRect(lx - 32, 0, 64, H));
+      [176, 336].forEach(lx => ctx.fillRect(lx - 28, 0, 56, H));
 
-      // Linhas guia laterais brancas contínuas (±10.3m)
-      ctx.fillStyle = "rgba(236, 240, 246, 0.86)";
-      ctx.fillRect(66, 0, 7, H);
-      ctx.fillRect(W - 73, 0, 7, H);
+      // Linhas guia laterais brancas contínuas (±8.75m — encostam limpas ao limite dos estacionamentos!)
+      ctx.fillStyle = "rgba(236, 240, 246, 0.88)";
+      ctx.fillRect(96, 0, 6, H);
+      ctx.fillRect(W - 102, 0, 6, H);
 
       // Linha divisória central amarela descontínua separando os 2 sentidos!
       ctx.fillStyle = "#e8b828";
@@ -413,8 +414,8 @@ window.PinkStreetMasterplan = (function () {
       }
 
       // Setas pintadas em mão direita portuguesa nas 2 vias
-      drawRoadArrow(162, 256, false);
-      drawRoadArrow(350, 256, true);
+      drawRoadArrow(176, 256, false);
+      drawRoadArrow(336, 256, true);
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -1096,6 +1097,248 @@ window.PinkStreetMasterplan = (function () {
     makeMeshFromBuf(streetBuf, streetMat, "Masterplan_StreetSigns");
 
     return doorInfos;
+  }
+
+  // ============================================================================
+  // PASSEIOS (PEAL = 2.80m = 4 BONECOS DE LARGURA) + LANCIL DE GRANITO +
+  // LINHAS DE ESTACIONAMENTO PARALELO À FRENTE DAS CASAS (APENAS 3 DRAW CALLS!)
+  // ============================================================================
+  function makeSidewalkCalcadaTexture(THREE) {
+    const c = document.createElement("canvas");
+    c.width = 64; c.height = 64;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#cbc6ba";
+    ctx.fillRect(0, 0, 64, 64);
+    for (let y = 0; y < 64; y += 8) {
+      for (let x = 0; x < 64; x += 8) {
+        const alt = ((x / 8 + y / 8) % 2 === 0);
+        ctx.fillStyle = alt ? "#d7d2c6" : "#b5b0a4";
+        ctx.fillRect(x, y, 7, 7);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 2;
+    return tex;
+  }
+
+  function buildSidewalksAndStreetParking(THREE, root, isNight) {
+    const SIDEWALK_W = 2.80; // Exatamente 4 bonecos lado a lado (~4 × 0.70m)!
+    const CURB_W = 0.24;     // Lancil de granito no bordo exterior do passeio
+    const SIDEWALK_H = 0.14; // Passeio elevado 14cm (alinhado com as soleiras das portas!)
+    const PARK_W = 2.35;     // Largura das vagas de estacionamento paralelo logo após o lancil!
+    const PARK_BAY_LEN = 6.2; // Comprimento de cada lugar de estacionamento paralelo à frente de casa
+    const LINE_W = 0.14;
+    const LINE_Y = 0.058;    // Acima das estradas (0.048) e cruzamentos (0.052) -> zero z-fighting!
+
+    const newBuf = () => ({ pos: [], norm: [], uv: [], idx: [] });
+    const swBuf = newBuf();    // Passeio em calçada portuguesa (1 draw call)
+    const curbBuf = newBuf();  // Lancis de granito (1 draw call)
+    const parkBuf = newBuf();  // Linhas brancas de estacionamento à frente das casas (1 draw call)
+    const sidewalkZones = [];  // Registos ligeiros para os pés do jogador/NPCs subirem ao passeio (y = 0.14)
+
+    const pushTopQuad = (buf, p0, p1, p2, p3, y, uvScale = 0.35) => {
+      // p0..p3 em XZ: verificar orientação para normal +Y!
+      const ux = p1[0] - p0[0], uz = p1[1] - p0[1];
+      const vx = p3[0] - p0[0], vz = p3[1] - p0[1];
+      const crossY = uz * vx - ux * vz; // (u × v).y = uz*vx - ux*vz
+      const a = p0, b = crossY >= 0 ? p1 : p3, c = p2, d = crossY >= 0 ? p3 : p1;
+      const base = buf.pos.length / 3;
+      buf.pos.push(a[0], y, a[1], b[0], y, b[1], c[0], y, c[1], d[0], y, d[1]);
+      buf.norm.push(0, 1, 0,  0, 1, 0,  0, 1, 0,  0, 1, 0);
+      buf.uv.push(a[0] * uvScale, a[1] * uvScale, b[0] * uvScale, b[1] * uvScale, c[0] * uvScale, c[1] * uvScale, d[0] * uvScale, d[1] * uvScale);
+      buf.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    };
+
+    const pushStripBox = (buf, ax, az, bx, bz, nx, nz, d0, d1, yBot, yTop, uvScale = 0.35) => {
+      const q0 = [ax + nx * d0, az + nz * d0];
+      const q1 = [bx + nx * d0, bz + nz * d0];
+      const q2 = [bx + nx * d1, bz + nz * d1];
+      const q3 = [ax + nx * d1, az + nz * d1];
+      pushTopQuad(buf, q0, q1, q2, q3, yTop, uvScale);
+
+      // Face vertical exterior (voltada para a rua ao longo de +N) + topos laterais
+      const addSide = (pA, pB, fnx, fnz) => {
+        const base = buf.pos.length / 3;
+        const dx = pB[0] - pA[0], dz = pB[1] - pA[1];
+        const l = Math.hypot(dx, dz) || 1;
+        // Verificar se (pB - pA) × (0,1,0) aponta para (fnx, fnz): (pB-pA)×U = (-dz, 0, dx)
+        const dot = (-dz) * fnx + dx * fnz;
+        const s0 = dot >= 0 ? pA : pB;
+        const s1 = dot >= 0 ? pB : pA;
+        buf.pos.push(s0[0], yBot, s0[1], s1[0], yBot, s1[1], s1[0], yTop, s1[1], s0[0], yTop, s0[1]);
+        buf.norm.push(fnx, 0, fnz, fnx, 0, fnz, fnx, 0, fnz, fnx, 0, fnz);
+        buf.uv.push(0, 0, l * uvScale, 0, l * uvScale, (yTop - yBot) * uvScale, 0, (yTop - yBot) * uvScale);
+        buf.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      };
+      addSide(q3, q2, nx, nz);
+      const tx = (bx - ax) / (Math.hypot(bx - ax, bz - az) || 1);
+      const tz = (bz - az) / (Math.hypot(bx - ax, bz - az) || 1);
+      addSide(q0, q3, -tx, -tz);
+      addSide(q1, q2, tx, tz);
+      return [q0, q1, q2, q3];
+    };
+
+    const pushFlatRect = (buf, ax, az, bx, bz, nx, nz, d0, d1, y) => {
+      const q0 = [ax + nx * d0, az + nz * d0];
+      const q1 = [bx + nx * d0, bz + nz * d0];
+      const q2 = [bx + nx * d1, bz + nz * d1];
+      const q3 = [ax + nx * d1, az + nz * d1];
+      pushTopQuad(buf, q0, q1, q2, q3, y, 1.0);
+    };
+
+    // Testa se o ponto (px, pz) está livre de qualquer outro prédio sólido
+    const solidPolys = BUILDINGS.filter(b => b.type !== "parking" && b.type !== "kiosk").map(b => ({ id: b.id, poly: b.poly }));
+    const isClearOfBuildings = (px, pz, ignoreId) => {
+      for (let i = 0; i < solidPolys.length; i++) {
+        if (solidPolys[i].id === ignoreId) continue;
+        if (pointInPolygon2D(px, pz, solidPolys[i].poly)) return false;
+      }
+      return true;
+    };
+
+    const addFrontage = (b, edgeIdx, t0, t1, withParking) => {
+      const n = b.poly.length;
+      const pA = b.poly[edgeIdx % n];
+      const pB = b.poly[(edgeIdx + 1) % n];
+      const dx = pB[0] - pA[0], dz = pB[1] - pA[1];
+      const fullLen = Math.hypot(dx, dz);
+      if (fullLen < 6.0) return;
+      const tx = dx / fullLen, tz = dz / fullLen;
+      let nx = -tz, nz = tx;
+      const midX = pA[0] + dx * ((t0 + t1) * 0.5);
+      const midZ = pA[1] + dz * ((t0 + t1) * 0.5);
+      if (pointInPolygon2D(midX + nx * 0.25, midZ + nz * 0.25, b.poly)) { nx = -nx; nz = -nz; }
+
+      // Verifica se há espaço aberto à frente da fachada (não colide com outro prédio!)
+      if (!isClearOfBuildings(midX + nx * 1.5, midZ + nz * 1.5, b.id)) return;
+
+      const s0 = Math.max(0.35, t0 * fullLen);
+      const s1 = Math.min(fullLen - 0.35, t1 * fullLen);
+      const segLen = s1 - s0;
+      if (segLen < 5.0) return;
+
+      const ax = pA[0] + tx * s0, az = pA[1] + tz * s0;
+      const bx = pA[0] + tx * s1, bz = pA[1] + tz * s1;
+
+      // 1. Passeio elevado em calçada portuguesa (largura útil 2.56m + lancil 0.24m = 2.80m exatos = 4 bonecos!)
+      pushStripBox(swBuf, ax, az, bx, bz, nx, nz, 0.0, SIDEWALK_W - CURB_W, 0.02, SIDEWALK_H, 0.42);
+      // 2. Lancil de granito no bordo do passeio (d = 2.56m .. 2.80m, ligeiramente destacado 1.5cm)
+      pushStripBox(curbBuf, ax, az, bx, bz, nx, nz, SIDEWALK_W - CURB_W, SIDEWALK_W, 0.02, SIDEWALK_H + 0.015, 0.35);
+
+      const zonePoly = [
+        [ax, az], [bx, bz],
+        [bx + nx * SIDEWALK_W, bz + nz * SIDEWALK_W],
+        [ax + nx * SIDEWALK_W, az + nz * SIDEWALK_W]
+      ];
+      const zb = polyCenterAndBounds(zonePoly);
+      sidewalkZones.push({ minX: zb.minX, maxX: zb.maxX, minZ: zb.minZ, maxZ: zb.maxZ, poly: zonePoly });
+
+      // 3. Linhas de estacionamento paralelo à frente de casa (logo após o passeio: d = 2.80m .. 5.15m!)
+      if (!withParking || segLen < 8.5) return;
+      if (!isClearOfBuildings(midX + nx * (SIDEWALK_W + PARK_W + 0.5), midZ + nz * (SIDEWALK_W + PARK_W + 0.5), b.id)) return;
+
+      const parkPad = 2.2;
+      const pSpan = segLen - parkPad * 2;
+      const numBays = Math.floor(pSpan / PARK_BAY_LEN);
+      if (numBays < 1) return;
+      const bayLen = pSpan / numBays;
+      const dInner = SIDEWALK_W + 0.14;
+      const dOuter = SIDEWALK_W + PARK_W;
+
+      for (let bi = 0; bi < numBays; bi++) {
+        const u0 = s0 + parkPad + bi * bayLen;
+        const u1 = u0 + bayLen;
+        const bAx = pA[0] + tx * u0, bAz = pA[1] + tz * u0;
+        const bBx = pA[0] + tx * u1, bBz = pA[1] + tz * u1;
+
+        // Linha exterior paralela à estrada (em 2 traços limpos estilo marcação de estacionamento lisboeta!)
+        const m0 = u0 + 0.35, m1 = u0 + bayLen * 0.44;
+        const m2 = u0 + bayLen * 0.56, m3 = u1 - 0.35;
+        pushFlatRect(parkBuf, pA[0] + tx * m0, pA[1] + tz * m0, pA[0] + tx * m1, pA[1] + tz * m1, nx, nz, dOuter - LINE_W, dOuter, LINE_Y);
+        pushFlatRect(parkBuf, pA[0] + tx * m2, pA[1] + tz * m2, pA[0] + tx * m3, pA[1] + tz * m3, nx, nz, dOuter - LINE_W, dOuter, LINE_Y);
+
+        // Linha transversal inicial do lugar (perpendicular ao lancil do passeio!)
+        pushFlatRect(parkBuf, bAx - tx * (LINE_W * 0.5), bAz - tz * (LINE_W * 0.5), bAx + tx * (LINE_W * 0.5), bAz + tz * (LINE_W * 0.5), nx, nz, dInner, dOuter, LINE_Y);
+        // Linha transversal final no último lugar da fila
+        if (bi === numBays - 1) {
+          pushFlatRect(parkBuf, bBx - tx * (LINE_W * 0.5), bBz - tz * (LINE_W * 0.5), bBx + tx * (LINE_W * 0.5), bBz + tz * (LINE_W * 0.5), nx, nz, dInner, dOuter, LINE_Y);
+        }
+      }
+    };
+
+    const buildingById = new Map();
+    for (let i = 0; i < BUILDINGS.length; i++) {
+      const b = BUILDINGS[i];
+      buildingById.set(b.id, b);
+      if (b.type === "garage_only" || b.type === "parking" || b.type === "kiosk") continue;
+      if (b.doorEdge === undefined) continue;
+
+      // Na Pink Street (zona estritamente pedonal com pinos!), Travessa de São Paulo (pedonal NW) e h_west_corner (Parque Oeste):
+      // colocamos o passeio de 4 bonecos SEM lugares de estacionamento automóvel; em TODAS as outras ruas com carros: passeio + estacionamentos!
+      const isPedOnly = (
+        b.id === "h_west_corner" ||
+        b.id === "hg_31" || b.id === "hg_30" ||
+        (b.street === "RUA NOVA DO CARVALHO" && b.id !== "h_53" && b.id !== "h_52")
+      );
+      // Limite útil especial para hg_46 (t ∈ [0..0.55] livre de hg_39) e hg_45 (t ∈ [0.46..1.0] livre de hg_44)
+      const tStart = b.id === "hg_45" ? 0.46 : 0.0;
+      const tEnd   = b.id === "hg_46" ? 0.55 : 1.0;
+      addFrontage(b, b.doorEdge, tStart, tEnd, !isPedOnly);
+    }
+
+    // Fachadas secundárias voltadas a estradas de carros nos quarteirões da Pink Street (também ganham passeio 2.80m + estacionamentos!)
+    const extraRoadFronts = [
+      { id: "h_12",         edge: 0, t0: 0.0, t1: 1.0 }, // Rua da Boavista (Z = 53.8)
+      { id: "h_11",         edge: 0, t0: 0.0, t1: 0.85 }, // Rua da Boavista (Z = 53.8)
+      { id: "bar_pensao",   edge: 3, t0: 0.0, t1: 0.90 }, // Rua da Boavista (Z = 53.8)
+      { id: "h_13",         edge: 2, t0: 0.0, t1: 1.0 }, // Rua de São Paulo (Z = -57.0)
+      { id: "bar_musicbox", edge: 0, t0: 0.0, t1: 0.88 }, // Rua de São Paulo (Z = -57.0)
+      { id: "h_53",         edge: 2, t0: 0.0, t1: 0.90 }, // Rua de São Paulo (Z = -57.0)
+      { id: "h_52",         edge: 1, t0: 0.0, t1: 0.90 }  // Rua de São Paulo (Z = -57.0)
+    ];
+    for (let i = 0; i < extraRoadFronts.length; i++) {
+      const ef = extraRoadFronts[i];
+      const b = buildingById.get(ef.id);
+      if (b) addFrontage(b, ef.edge, ef.t0, ef.t1, true);
+    }
+
+    const buildMerged = (buf, mat, name) => {
+      if (buf.idx.length === 0) return;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(buf.pos, 3));
+      geo.setAttribute("normal", new THREE.Float32BufferAttribute(buf.norm, 3));
+      geo.setAttribute("uv", new THREE.Float32BufferAttribute(buf.uv, 2));
+      geo.setIndex(buf.idx);
+      const m = new THREE.Mesh(geo, mat);
+      m.name = name;
+      m.receiveShadow = true;
+      root.add(m);
+    };
+
+    const swMat = new THREE.MeshStandardMaterial({
+      map: makeSidewalkCalcadaTexture(THREE),
+      color: isNight ? 0x9ea0a6 : 0xdad6cc,
+      roughness: 0.88
+    });
+    const curbMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x7a7c82 : 0x9fa1a6, roughness: 0.82 });
+    const parkLineMat = new THREE.MeshBasicMaterial({ color: 0xeaf0f7 });
+
+    buildMerged(swBuf, swMat, "Masterplan_Sidewalks");
+    buildMerged(curbBuf, curbMat, "Masterplan_SidewalkCurbs");
+    buildMerged(parkBuf, parkLineMat, "Masterplan_StreetParkingLines");
+
+    const getSidewalkY = (px, pz) => {
+      for (let i = 0; i < sidewalkZones.length; i++) {
+        const z = sidewalkZones[i];
+        if (px < z.minX || px > z.maxX || pz < z.minZ || pz > z.maxZ) continue;
+        if (pointInPolygon2D(px, pz, z.poly)) return SIDEWALK_H;
+      }
+      return 0;
+    };
+
+    return { getSidewalkY, sidewalkCount: sidewalkZones.length };
   }
 
   function createExtrudedPolygonMesh(THREE, polyXZ, height, y0, mat) {
@@ -1827,6 +2070,10 @@ window.PinkStreetMasterplan = (function () {
     // 6C. Sinais rodoviários quadrados azuis com "P" nas entradas dos parques de estacionamento (Sul e Oeste!)
     buildParkingSigns(THREE, root, colliders, isNight);
 
+    // 6D. Passeios (peal = 2.80m = 4 bonecos) em calçada com lancil + linhas de estacionamento à frente das casas (3 draw calls!)
+    const swInfo = buildSidewalksAndStreetParking(THREE, root, isNight);
+    const getSidewalkY = swInfo.getSidewalkY;
+
     // 7. Candeeiros urbanos destrutíveis nas bermas das estradas principais e passadiço
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x1f242e, roughness: 0.5, metalness: 0.7 });
     const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe09e });
@@ -1858,6 +2105,7 @@ window.PinkStreetMasterplan = (function () {
       root,
       waterMesh,
       updateWaterfront,
+      getSidewalkY,
       colliders,
       landmarks,
       buildingMeshes,

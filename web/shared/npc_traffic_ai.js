@@ -25,18 +25,18 @@ window.NPCTrafficAI = (() => {
   // 1. REDE RODOVIÁRIA DE DOIS SENTIDOS EM MÃO DIREITA PORTUGUESA (4 VIAS CAIS SUL / 2 VIAS RESTO!)
   // ============================================================================
   const ROAD_NODES = {
-    // Avenida Sul (4 VIAS · Z = 152.35) — Sentido Este (+X · metade Sul: via interior Z=155.5 + via exterior Z=161.5!)
-    av_e_w0:      { x: -308, z: 155.5, spd: 13.0, next: ["av_e_w1"] },
-    av_e_w1:      { x: -155, z: 155.5, spd: 13.5, next: ["av_e_mid"] },
-    av_e_mid:     { x: -10,  z: 155.5, spd: 13.0, next: ["av_e_e1"] },
-    av_e_e1:      { x: 115,  z: 155.5, spd: 12.5, next: ["av_e_end"] },
-    av_e_end:     { x: 249.8,z: 155.5, spd: 9.5,  next: ["east_n_mid"] },
+    // Avenida Sul (4 VIAS · Z = 152.35) — Sentido Este (+X · metade Sul: via interior Z=157.0 + via exterior Z=162.2!)
+    av_e_w0:      { x: -308, z: 157.0, spd: 13.0, next: ["av_e_w1"] },
+    av_e_w1:      { x: -155, z: 157.0, spd: 13.5, next: ["av_e_mid"] },
+    av_e_mid:     { x: -10,  z: 157.0, spd: 13.0, next: ["av_e_e1"] },
+    av_e_e1:      { x: 115,  z: 157.0, spd: 12.5, next: ["av_e_end"] },
+    av_e_end:     { x: 249.8,z: 157.0, spd: 9.5,  next: ["east_n_mid"] },
 
-    av_e2_w0:     { x: -308, z: 161.5, spd: 11.5, next: ["av_e2_w1"] },
-    av_e2_w1:     { x: -155, z: 161.5, spd: 12.0, next: ["av_e2_mid"] },
-    av_e2_mid:    { x: 15,   z: 161.5, spd: 11.8, next: ["av_e2_e1"] },
-    av_e2_e1:     { x: 145,  z: 161.5, spd: 11.2, next: ["av_e2_end"] },
-    av_e2_end:    { x: 249.8,z: 161.5, spd: 9.2,  next: ["east_n_mid"] },
+    av_e2_w0:     { x: -308, z: 162.2, spd: 11.5, next: ["av_e2_w1"] },
+    av_e2_w1:     { x: -155, z: 162.2, spd: 12.0, next: ["av_e2_mid"] },
+    av_e2_mid:    { x: 15,   z: 162.2, spd: 11.8, next: ["av_e2_e1"] },
+    av_e2_e1:     { x: 145,  z: 162.2, spd: 11.2, next: ["av_e2_end"] },
+    av_e2_end:    { x: 249.8,z: 162.2, spd: 9.2,  next: ["east_n_mid"] },
 
     // Ligação Vertical Este (2 VIAS · X = 244.84) — Sentido Norte (mão direita: X = +249.8)
     east_n_mid:   { x: 249.8,z: 110.0, spd: 10.5, next: ["east_n_top"] },
@@ -65,7 +65,7 @@ window.NPCTrafficAI = (() => {
     west_s_turn:  { x: -377.4, z: 117.2, spd: 9.0,  next: ["west_join_e"] },
     west_join_e:  { x: -323.9, z: 117.2, spd: 9.2,  next: ["west_inner_s2"] },
     west_inner_s: { x: -323.9, z: 117.2, spd: 9.8,  next: ["west_inner_s2"] },
-    west_inner_s2:{ x: -323.9, z: 155.5, spd: 9.2,  next: ["av_e_w0", "av_e2_w0"] },
+    west_inner_s2:{ x: -323.9, z: 157.0, spd: 9.2,  next: ["av_e_w0", "av_e2_w0"] },
 
     // Ligação Vertical Oeste Interior & Casa de Nero (2 VIAS) — Sentido Norte (mão direita: X = -313.9 / -367.4)
     west_n_s:     { x: -313.9, z: 136.0, spd: 10.5, next: ["west_n_split"] },
@@ -96,17 +96,17 @@ window.NPCTrafficAI = (() => {
     // Ligação Vertical Este (2 VIAS · X = 244.84) — Sentido Sul (mão direita: X = +239.8)
     east_s_mid:   { x: 239.8,z: 118.0, spd: 10.5, next: ["av_w_e0", "av_w2_e0"] },
 
-    // Avenida Sul (4 VIAS · Z = 152.35) — Sentido Oeste (-X · metade Norte: via exterior Z=143.2 + via interior Z=149.2!)
-    av_w_e0:      { x: 230,  z: 143.2, spd: 11.2, next: ["av_w_park"] },
-    av_w_park:    { x: 122,  z: 143.2, spd: 10.2, next: ["av_w_mid"], isParkGateApproachW: true },
-    av_w_mid:     { x: -40,  z: 143.2, spd: 12.0, next: ["av_w_w1"] },
-    av_w_w1:      { x: -195, z: 143.2, spd: 12.0, next: ["av_w_end"] },
-    av_w_end:     { x: -313.9,z: 143.2,spd: 9.5,  next: ["west_n_s"] },
+    // Avenida Sul (4 VIAS · Z = 152.35) — Sentido Oeste (-X · metade Norte livre do estacionamento: via exterior Z=146.3 + via interior Z=151.6!)
+    av_w_e0:      { x: 230,  z: 146.3, spd: 11.2, next: ["av_w_park"] },
+    av_w_park:    { x: 122,  z: 146.3, spd: 10.2, next: ["av_w_mid"], isParkGateApproachW: true },
+    av_w_mid:     { x: -40,  z: 146.3, spd: 12.0, next: ["av_w_w1"] },
+    av_w_w1:      { x: -195, z: 146.3, spd: 12.0, next: ["av_w_end"] },
+    av_w_end:     { x: -313.9,z: 146.3,spd: 9.5,  next: ["west_n_s"] },
 
-    av_w2_e0:     { x: 230,  z: 149.2, spd: 13.0, next: ["av_w2_mid"] },
-    av_w2_mid:    { x: 10,   z: 149.2, spd: 13.5, next: ["av_w2_w1"] },
-    av_w2_w1:     { x: -195, z: 149.2, spd: 13.0, next: ["av_w2_end"] },
-    av_w2_end:    { x: -313.9,z: 149.2,spd: 9.5,  next: ["west_n_s"] }
+    av_w2_e0:     { x: 230,  z: 151.6, spd: 13.0, next: ["av_w2_mid"] },
+    av_w2_mid:    { x: 10,   z: 151.6, spd: 13.5, next: ["av_w2_w1"] },
+    av_w2_w1:     { x: -195, z: 151.6, spd: 13.0, next: ["av_w2_end"] },
+    av_w2_end:    { x: -313.9,z: 151.6,spd: 9.5,  next: ["west_n_s"] }
   };
 
   // ============================================================================
