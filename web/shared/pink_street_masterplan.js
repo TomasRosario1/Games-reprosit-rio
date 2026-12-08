@@ -21,125 +21,125 @@ window.PinkStreetMasterplan = (function () {
   const WORLD_W = 880.4;
   const WORLD_D = 644.0;
 
-  // Coordenadas compactadas: estradas de carros = 14m (metade!), pedonais/Pink Street = 7m (3 carros) + passeios 2.8m, prédios 100% do mesmo tamanho!
-  const BOARDWALK_POLY = [[-295.0, 148.7], [-415.0, 306.38], [395.0, 306.38], [266.8, 148.7]];
+  // Geometria Road-First (auditada com 0 invasões, 0 sobreposições, 0 rachas entre prédios e 0 obstáculos nas estradas!):
+  //   • Estradas de carros = 11.0 m de asfalto (5 carros lado a lado) + piais de 2.80 m de cada lado (= 16.60 m fachada-a-fachada)
+  //   • Ruas pedonais amarelas & Pink Street = 6.6 m (3 carros lado a lado) + piais de 2.80 m de cada lado (= 12.20 m fachada-a-fachada)
+  const BOARDWALK_POLY = [[-295.0, 141.0], [-415.0, 298.7], [395.0, 298.7], [260.96, 141.0]];
 
   const BUILDINGS = [
     // --- 9 BARRACAS DE BEBIDA E COMIDA NO PASSADIÇO (Azul) ---
-    { id: "k_1", type: "kiosk", floors: 1, label: "Barraca Cerveja Artesanal", poly: [[-327.8, 223.76], [-274.4, 223.76], [-274.4, 199.81], [-327.8, 199.81]] },
-    { id: "k_2", type: "kiosk", floors: 1, label: "Barraca Bifanas & Pregos",  poly: [[-202.43, 224.36], [-149.03, 224.36], [-149.03, 200.4], [-202.43, 200.4]] },
-    { id: "k_3", type: "kiosk", floors: 1, label: "Barraca Caipirinhas",       poly: [[-77.6, 203], [-24.21, 203], [-24.21, 179.05], [-77.6, 179.05]] },
-    { id: "k_4", type: "kiosk", floors: 1, label: "Barraca Petiscos do Rio",   poly: [[197.09, 210.19], [250.49, 210.19], [250.49, 186.23], [197.09, 186.23]] },
-    { id: "k_5", type: "kiosk", floors: 1, label: "Barraca Mojito & Sumos",    poly: [[125.22, 208.59], [178.62, 208.59], [178.62, 184.63], [125.22, 184.63]] },
-    { id: "k_6", type: "kiosk", floors: 1, label: "Quiosque Imperial",         poly: [[55.75, 208.59], [109.15, 208.59], [109.15, 184.63], [55.75, 184.63]] },
-    { id: "k_7", type: "kiosk", floors: 1, label: "Barraca do Tejo",           poly: [[-45.94, 254.11], [7.46, 254.11], [7.46, 230.15], [-45.94, 230.15]] },
-    { id: "k_8", type: "kiosk", floors: 1, label: "Barraca Gin & Tónica",      poly: [[-266.31, 224.36], [-212.91, 224.36], [-212.91, 200.4], [-266.31, 200.4]] },
-    { id: "k_9", type: "kiosk", floors: 1, label: "Quiosque do Cais (Sul)",    poly: [[-137.94, 282.21], [-113.99, 282.21], [-113.99, 228.81], [-137.94, 228.81]] },
+    { id: "k_1", type: "kiosk", floors: 1, label: "Barraca Cerveja Artesanal", poly: [[-327.8, 216.06], [-274.4, 216.06], [-274.4, 192.11], [-327.8, 192.11]] },
+    { id: "k_2", type: "kiosk", floors: 1, label: "Barraca Bifanas & Pregos",  poly: [[-202.43, 216.66], [-149.03, 216.66], [-149.03, 192.7], [-202.43, 192.7]] },
+    { id: "k_3", type: "kiosk", floors: 1, label: "Barraca Caipirinhas",       poly: [[-77.6, 195.3], [-24.21, 195.3], [-24.21, 171.35], [-77.6, 171.35]] },
+    { id: "k_4", type: "kiosk", floors: 1, label: "Barraca Petiscos do Rio",   poly: [[197.09, 202.49], [250.49, 202.49], [250.49, 178.53], [197.09, 178.53]] },
+    { id: "k_5", type: "kiosk", floors: 1, label: "Barraca Mojito & Sumos",    poly: [[125.22, 200.89], [178.62, 200.89], [178.62, 176.93], [125.22, 176.93]] },
+    { id: "k_6", type: "kiosk", floors: 1, label: "Quiosque Imperial",         poly: [[55.75, 200.89], [109.15, 200.89], [109.15, 176.93], [55.75, 176.93]] },
+    { id: "k_7", type: "kiosk", floors: 1, label: "Barraca do Tejo",           poly: [[-45.94, 246.41], [7.46, 246.41], [7.46, 222.45], [-45.94, 222.45]] },
+    { id: "k_8", type: "kiosk", floors: 1, label: "Barraca Gin & Tónica",      poly: [[-266.31, 216.66], [-212.91, 216.66], [-212.91, 192.7], [-266.31, 192.7]] },
+    { id: "k_9", type: "kiosk", floors: 1, label: "Quiosque do Cais (Sul)",    poly: [[-137.94, 274.51], [-113.99, 274.51], [-113.99, 221.11], [-137.94, 221.11]] },
 
     // --- 1 CASA DO PERSONAGEM PRINCIPAL (Azul-roxo Oeste, colada a Norte c/ Parque Oeste e a Sul c/ h_24!) ---
-    { id: "hero_house", type: "hero_house", floors: 4, label: "Casa de Nero (1.º Direito)", color: 0x3b4886, street: "RUA DO ALECRIM", doorEdge: 1, doorNums: [16, 14, 12], doorTs: [0.19, 0.512, 0.80], poly: [[-432.39, 126.5], [-379.68, 126.5], [-379.68, -13.17], [-432.39, -13.17]] },
+    { id: "hero_house", type: "hero_house", floors: 4, label: "Casa de Nero (1.º Direito)", color: 0x3b4886, street: "RUA DO ALECRIM", doorEdge: 1, doorNums: [16, 14, 12], doorTs: [0.19, 0.512, 0.80], poly: [[-429.31, 113.7], [-376.6, 113.7], [-376.6, -13.17], [-429.31, -13.17]] },
     // Casa de canto Oeste (fecha o canto da cidade atrás do Parque Oeste, encostada à Casa de Nero e a h_32!)
-    { id: "h_west_corner", type: "house", floors: 4, label: "Moradia Canto Oeste", color: 0xb85a48, street: "RUA DO ALECRIM", doorEdge: 1, doorNums: [2], doorTs: [0.50], poly: [[-468.2, -13.17], [-432.39, -13.17], [-432.39, -57], [-468.2, -57]] },
+    { id: "h_west_corner", type: "house", floors: 4, label: "Moradia Canto Oeste", color: 0xb85a48, street: "RUA DO ALECRIM", doorEdge: 1, doorNums: [2], doorTs: [0.50], poly: [[-465.12, -13.17], [-429.31, -13.17], [-429.31, -59.1], [-465.12, -59.1]] },
 
     // --- 2 PARQUES DE ESTACIONAMENTO (Turquesa) ---
-    { id: "park_west",  type: "parking", floors: 0, slanted: true, label: "Parque de Estacionamento Oeste", poly: [[-432.39, -57], [-432.39, -13.17], [-379.68, -13.17], [-311.08, -57]] },
-    { id: "park_south", type: "parking", floors: 0, label: "Parque de Estacionamento Sul (30×10)", poly: [[41.79, 129.7], [126.5, 129.7], [126.5, 101.6], [41.79, 101.6]] },
+    { id: "park_west",  type: "parking", floors: 0, slanted: true, label: "Parque de Estacionamento Oeste", poly: [[-429.31, -42.5], [-429.31, -13.17], [-376.6, -13.17], [-335.78, -42.5]] },
+    { id: "park_south", type: "parking", floors: 0, label: "Parque de Estacionamento Sul (30×10)", poly: [[41, 125.2], [125.71, 125.2], [125.71, 97.1], [41, 97.1]] },
 
     // --- 4 BARES E DISCOTECAS (Laranja — alinhados pelas fachadas das ruas e 0m de invasão nas estradas!) ---
-    { id: "bar_musicbox",  type: "bar", floors: 1, slanted: true, label: "Bar Music Box (R/C)",     color: 0xb8401e, street: "RUA NOVA DO CARVALHO", doorEdge: 2, doorNums: [24], doorTs: [0.478], poly: [[28.79, -41.5], [-111.4, -41.5], [-62.89, -5.1], [28.79, -5.1]] },
-    { id: "bar_pensao",    type: "bar", floors: 3, slanted: true, label: "Pensão Amor (3 Andares)", color: 0x9c2848, street: "RUA NOVA DO CARVALHO", doorEdge: 1, doorNums: [19], doorTs: [0.46], poly: [[-17.77, 53.8], [-79.6, 7.5], [-131.16, 7.5], [-131.16, 53.8]] },
-    { id: "bar_elecuente", type: "bar", floors: 2, slanted: true, label: "Discoteca Elecuente",     color: 0x6d28a8, street: "RUA NOVA DO CARVALHO", doorEdge: 2, doorNums: [58], doorTs: [0.483], poly: [[287.01, 28.67], [206.81, -91.35], [167, -64.75], [247.2, 55.27]] },
-    { id: "bar_tasca",     type: "bar", floors: 1, label: "Tasca do Cais (R/C)",                    color: 0x0f766e, street: "RUA BERNARDINO COSTA", doorEdge: 3, doorNums: [4], doorTs: [0.50], poly: [[214.12, 182.31], [266.75, 182.31], [266.75, 73.3], [214.12, 73.3]] },
+    { id: "bar_musicbox",  type: "bar", floors: 1, slanted: true, label: "Bar Music Box (R/C)",     color: 0xb8401e, street: "RUA NOVA DO CARVALHO", doorEdge: 2, doorNums: [24], doorTs: [0.478], poly: [[28.8, -42.5], [-117.19, -42.5], [-68.87, -6.1], [28.8, -6.1]] },
+    { id: "bar_pensao",    type: "bar", floors: 3, slanted: true, label: "Pensão Amor (3 Andares)", color: 0x9c2848, street: "RUA NOVA DO CARVALHO", doorEdge: 1, doorNums: [19], doorTs: [0.46], poly: [[-18.81, 52.4], [-80.27, 6.1], [-131, 6.1], [-131, 52.4]] },
+    { id: "bar_elecuente", type: "bar", floors: 2, slanted: true, label: "Discoteca Elecuente",     color: 0x6d28a8, street: "RUA NOVA DO CARVALHO", doorEdge: 2, doorNums: [58], doorTs: [0.483], poly: [[293.44, 35.64], [213.23, -84.39], [173.42, -57.79], [253.62, 62.24]] },
+    { id: "bar_tasca",     type: "bar", floors: 1, slanted: true, label: "Tasca do Cais (R/C)", color: 0x0f766e, street: "RUA BERNARDINO COSTA", doorEdge: 5, doorNums: [4], doorTs: [0.55], poly: [[208.33, 178], [260.96, 178], [260.96, 57.34], [253.62, 62.24], [247.05, 52.4], [208.33, 52.4]] },
 
     // --- 1 APENAS GARAGEM (Verde claro — SEM porta de prédio / SEM número, entrada automóvel pelo Pátio NE!) ---
-    { id: "garage_main", type: "garage_only", floors: 1, slanted: true, label: "Garagem do Videoclip", color: 0x5c7a62, poly: [[187.31, -123.3], [108.04, -241.93], [54.33, -206.04], [133.6, -87.41]] },
+    { id: "garage_main", type: "garage_only", floors: 1, slanted: true, label: "Garagem do Videoclip", color: 0x5c7a62, poly: [[204.01, -98.19], [124.74, -216.82], [71.03, -180.93], [150.3, -62.3]] },
 
     // --- 17 CASAS COM GARAGEM POR BAIXO (Verde escuro — TODAS encostadas parede-a-parede e alinhadas por fila!) ---
     // Fila Sul (5 blocos 100% alinhados entre Z = 82.00 e Z = 110.20, 0m invasão na Rua Centro-Sul!)
-    { id: "hg_20", type: "house_garage", floors: 4, label: "Moradia c/ Garagem Sul-1", color: 0x7c8a6b, street: "RUA DA BOAVISTA", doorEdge: 2, doorNums: [5, 3],     doorTs: [0.28, 0.72], poly: [[-267.89, 101.6], [-183.17, 101.6], [-183.17, 73.4], [-267.89, 73.4]] },
-    { id: "hg_18", type: "house_garage", floors: 3, label: "Moradia c/ Garagem Sul-2", color: 0x8b7e5c, street: "RUA DA BOAVISTA", doorEdge: 2, doorNums: [11, 9],    doorTs: [0.28, 0.72], poly: [[-170.57, 101.6], [-85.86, 101.6], [-85.86, 73.4], [-170.57, 73.4]] },
-    { id: "hg_16", type: "house_garage", floors: 4, label: "Moradia c/ Garagem Sul-3", color: 0x9c8b68, street: "RUA DA BOAVISTA", doorEdge: 2, doorNums: [19, 17, 15], doorTs: [0.20, 0.50, 0.80], poly: [[-73.26, 101.6], [27, 101.6], [27, 73.4], [-73.26, 73.4]] },
-    { id: "hg_14", type: "house_garage", floors: 5, label: "Moradia c/ Garagem Sul-4", color: 0x7c8a6b, street: "RUA DA BOAVISTA", doorEdge: 2, doorNums: [25, 23],   doorTs: [0.28, 0.72], poly: [[41.79, 101.6], [126.5, 101.6], [126.5, 73.4], [41.79, 73.4]] },
-    { id: "hg_22", type: "house_garage", floors: 3, label: "Moradia c/ Garagem Sul-5", color: 0x9c8b68, street: "RUA DA BOAVISTA", doorEdge: 2, doorNums: [29],       doorTs: [0.50], poly: [[140.7, 101.6], [194.52, 101.6], [194.52, 73.4], [140.7, 73.4]] },
+    { id: "hg_20", type: "house_garage", floors: 4, label: "Moradia c/ Garagem Sul-1", color: 0x7c8a6b, street: "RUA DA BOAVISTA", doorEdge: 2, doorNums: [5, 3],     doorTs: [0.28, 0.72], poly: [[-265.28, 97.1], [-180.57, 97.1], [-180.57, 69], [-265.28, 69]] },
+    { id: "hg_18", type: "house_garage", floors: 3, label: "Moradia c/ Garagem Sul-2", color: 0x8b7e5c, street: "RUA DA BOAVISTA", doorEdge: 2, doorNums: [11, 9],    doorTs: [0.28, 0.72], poly: [[-168.37, 97.1], [-83.66, 97.1], [-83.66, 69], [-168.37, 69]] },
+    { id: "hg_16", type: "house_garage", floors: 4, label: "Moradia c/ Garagem Sul-3", color: 0x9c8b68, street: "RUA DA BOAVISTA", doorEdge: 2, doorNums: [19, 17, 15], doorTs: [0.20, 0.50, 0.80], poly: [[-71.46, 97.1], [28.8, 97.1], [28.8, 69], [-71.46, 69]] },
+    { id: "hg_14", type: "house_garage", floors: 5, label: "Moradia c/ Garagem Sul-4", color: 0x7c8a6b, street: "RUA DA BOAVISTA", doorEdge: 2, doorNums: [25, 23],   doorTs: [0.28, 0.72], poly: [[41, 97.1], [125.71, 97.1], [125.71, 69], [41, 69]] },
+    { id: "hg_22", type: "house_garage", floors: 3, label: "Moradia c/ Garagem Sul-5", color: 0x9c8b68, street: "RUA DA BOAVISTA", doorEdge: 2, doorNums: [29],       doorTs: [0.50], poly: [[137.91, 97.1], [191.73, 97.1], [191.73, 69], [137.91, 69]] },
     // Bairro Noroeste (6 blocos 100% alinhados na fachada Sul Z = -86.50, sem degraus!)
-    { id: "hg_26", type: "house_garage", floors: 4, label: "Moradia c/ Garagem NW-1",  color: 0x7c8a6b, street: "RUA DE SÃO PAULO", doorEdge: 0, doorNums: [2],      doorTs: [0.50], poly: [[-415.5, -61.1], [-359.43, -61.1], [-359.43, -201.41], [-415.5, -201.41]] },
-    { id: "hg_31", type: "house_garage", floors: 5, label: "Moradia c/ Garagem NW-2",  color: 0x9c8b68, street: "TRAVESSA DE SÃO PAULO", doorEdge: 0, doorNums: [2, 4], doorTs: [0.28, 0.72], poly: [[-359.43, -144.33], [-253.4, -144.33], [-253.4, -212.16], [-359.43, -212.16]] },
-    { id: "hg_30", type: "house_garage", floors: 4, label: "Moradia c/ Garagem NW-3",  color: 0x8b7e5c, street: "TRAVESSA DE SÃO PAULO", doorEdge: 0, doorNums: [6, 8], doorTs: [0.28, 0.72], poly: [[-253.4, -144.33], [-147.4, -144.33], [-147.4, -212.16], [-253.4, -212.16]] },
-    { id: "hg_27", type: "house_garage", floors: 4, label: "Moradia c/ Garagem NW-4",  color: 0x8b7e5c, street: "RUA DE SÃO PAULO", doorEdge: 0, doorNums: [18],     doorTs: [0.50], poly: [[-147.4, -61.1], [-94.7, -61.1], [-94.7, -201.41], [-147.4, -201.41]] },
-    { id: "hg_29", type: "house_garage", floors: 3, label: "Moradia c/ Garagem NW-5",  color: 0x7c8a6b, street: "RUA DE SÃO PAULO", doorEdge: 0, doorNums: [6, 8],   doorTs: [0.28, 0.72], poly: [[-328.11, -61.1], [-254.8, -61.1], [-254.8, -131.73], [-328.11, -131.73]] },
-    { id: "hg_28", type: "house_garage", floors: 3, label: "Moradia c/ Garagem NW-6",  color: 0x9c8b68, street: "RUA DE SÃO PAULO", doorEdge: 0, doorNums: [12, 14], doorTs: [0.28, 0.72], poly: [[-254.8, -61.1], [-181.53, -61.1], [-181.53, -131.73], [-254.8, -131.73]] },
+    { id: "hg_26", type: "house_garage", floors: 4, label: "Moradia c/ Garagem NW-1",  color: 0x7c8a6b, street: "RUA DE SÃO PAULO", doorEdge: 0, doorNums: [2],      doorTs: [0.50], poly: [[-415, -59.1], [-359, -59.1], [-359, -209.76], [-415, -209.76]] },
+    { id: "hg_31", type: "house_garage", floors: 5, label: "Moradia c/ Garagem NW-2",  color: 0x9c8b68, street: "TRAVESSA DE SÃO PAULO", doorEdge: 0, doorNums: [2, 4], doorTs: [0.28, 0.72], poly: [[-359, -141.93], [-261, -141.93], [-261, -209.76], [-359, -209.76]] },
+    { id: "hg_30", type: "house_garage", floors: 4, label: "Moradia c/ Garagem NW-3",  color: 0x8b7e5c, street: "TRAVESSA DE SÃO PAULO", doorEdge: 0, doorNums: [6, 8], doorTs: [0.28, 0.72], poly: [[-261, -141.93], [-163, -141.93], [-163, -209.76], [-261, -209.76]] },
+    { id: "hg_27", type: "house_garage", floors: 4, label: "Moradia c/ Garagem NW-4",  color: 0x8b7e5c, street: "RUA DE SÃO PAULO", doorEdge: 0, doorNums: [18],     doorTs: [0.50], poly: [[-163, -59.1], [-110.3, -59.1], [-110.3, -209.76], [-163, -209.76]] },
+    { id: "hg_29", type: "house_garage", floors: 3, label: "Moradia c/ Garagem NW-5",  color: 0x7c8a6b, street: "RUA DE SÃO PAULO", doorEdge: 0, doorNums: [6, 8],   doorTs: [0.28, 0.72], poly: [[-346.8, -59.1], [-261, -59.1], [-261, -129.73], [-346.8, -129.73]] },
+    { id: "hg_28", type: "house_garage", floors: 3, label: "Moradia c/ Garagem NW-6",  color: 0x9c8b68, street: "RUA DE SÃO PAULO", doorEdge: 0, doorNums: [12, 14], doorTs: [0.28, 0.72], poly: [[-261, -59.1], [-175.2, -59.1], [-175.2, -129.73], [-261, -129.73]] },
     // Paredão Centro-Norte (encostado entre h_36 e h_38, EXATAMENTE na mesma linha Z = -86.50..-156.50!)
-    { id: "hg_37", type: "house_garage", floors: 4, label: "Prédio c/ Garagem Norte",  color: 0x9c8b68, street: "RUA DE SÃO PAULO", doorEdge: 0, doorNums: [28, 30], doorTs: [0.28, 0.72], poly: [[-19.2, -61.1], [57.74, -61.1], [57.74, -131.1], [-19.2, -131.1]] },
+    { id: "hg_37", type: "house_garage", floors: 4, label: "Prédio c/ Garagem Norte",  color: 0x9c8b68, street: "RUA DE SÃO PAULO", doorEdge: 0, doorNums: [28, 30], doorTs: [0.28, 0.72], poly: [[-34.8, -59.1], [42.14, -59.1], [42.14, -129.1], [-34.8, -129.1]] },
     // Pátio Nordeste (5 blocos exteriores inclinados 100% encostados uns aos outros!)
-    { id: "hg_46", type: "house_garage", floors: 4, slanted: true, label: "Casa c/ Garagem NE-1", color: 0x9c8b68, street: "PÁTIO DO CORPO SANTO", doorEdge: 3, doorNums: [2, 4], doorTs: [0.18, 0.44], poly: [[233.52, -262.2], [203.76, -306.26], [108.04, -241.93], [138.2, -199.37]] },
-    { id: "hg_39", type: "house_garage", floors: 5, slanted: true, label: "Casa c/ Garagem NE-2", color: 0x8b7e5c, street: "PÁTIO DO CORPO SANTO", doorEdge: 2, doorNums: [6, 8], doorTs: [0.30, 0.72], poly: [[267.96, -203.97], [224.78, -270.03], [184.97, -243.43], [228.15, -177.36]] },
-    { id: "hg_43", type: "house_garage", floors: 4, slanted: true, label: "Casa c/ Garagem NE-3", color: 0x9c8b68, street: "PÁTIO DO CORPO SANTO", doorEdge: 2, doorNums: [10, 12], doorTs: [0.30, 0.72], poly: [[310.9, -139.7], [267.96, -203.97], [228.15, -177.36], [271.09, -113.09]] },
-    { id: "hg_44", type: "house_garage", floors: 5, slanted: true, label: "Casa c/ Garagem NE-4", color: 0x7c8a6b, street: "PÁTIO DO CORPO SANTO", doorEdge: 2, doorNums: [14, 16], doorTs: [0.30, 0.72], poly: [[353.78, -73.83], [310.9, -139.7], [271.09, -113.09], [313.3, -49.94]] },
-    { id: "hg_45", type: "house_garage", floors: 3, slanted: true, label: "Casa c/ Garagem NE-5", color: 0x8b7e5c, street: "PÁTIO DO CORPO SANTO", doorEdge: 1, doorNums: [18], doorTs: [0.68], poly: [[392.41, -25.92], [363.28, -69.53], [268.58, -6.25], [297.71, 37.36]] },
+    { id: "hg_46", type: "house_garage", floors: 4, slanted: true, label: "Casa c/ Garagem NE-1", color: 0x9c8b68, street: "PÁTIO DO CORPO SANTO", doorEdge: 3, doorNums: [2, 4], doorTs: [0.18, 0.44], poly: [[249.95, -231.9], [218.27, -279.31], [124.74, -216.82], [156.43, -169.41]] },
+    { id: "hg_39", type: "house_garage", floors: 5, slanted: true, label: "Casa c/ Garagem NE-2", color: 0x8b7e5c, street: "PÁTIO DO CORPO SANTO", doorEdge: 2, doorNums: [6, 8], doorTs: [0.30, 0.72], poly: [[284.22, -180.61], [249.95, -231.9], [210.04, -205.23], [244.31, -153.94]] },
+    { id: "hg_43", type: "house_garage", floors: 4, slanted: true, label: "Casa c/ Garagem NE-3", color: 0x9c8b68, street: "PÁTIO DO CORPO SANTO", doorEdge: 2, doorNums: [10, 12], doorTs: [0.30, 0.72], poly: [[318.49, -129.32], [284.22, -180.61], [244.31, -153.94], [278.58, -102.65]] },
+    { id: "hg_44", type: "house_garage", floors: 5, slanted: true, label: "Casa c/ Garagem NE-4", color: 0x7c8a6b, street: "PÁTIO DO CORPO SANTO", doorEdge: 2, doorNums: [14, 16], doorTs: [0.30, 0.72], poly: [[352.76, -78.03], [318.49, -129.32], [278.58, -102.65], [312.85, -51.37]] },
+    { id: "hg_45", type: "house_garage", floors: 3, slanted: true, label: "Casa c/ Garagem NE-5", color: 0x8b7e5c, street: "PÁTIO DO CORPO SANTO", doorEdge: 1, doorNums: [18], doorTs: [0.68], poly: [[386.96, -26.85], [352.76, -78.03], [259.23, -15.54], [293.44, 35.64]] },
 
     // --- 20 CASAS / MORADIAS DE 2 A 5 ANDARES (Vermelho — 100% alinhadas por fila e 0m invasão em estradas!) ---
     // Extremidade Oeste (topo, fundo recortado fora da estrada e vertical estreito livre da Rua Oeste!)
-    { id: "h_32", type: "house", floors: 3, label: "Moradia Oeste-N",       color: 0xa64d3e, street: "RUA DO ALECRIM",       doorEdge: 0, doorNums: [4, 6],   doorTs: [0.28, 0.72], poly: [[-496.19, -57], [-415.73, -57], [-415.73, -86.5], [-496.19, -86.5]] },
-    { id: "h_24", type: "house", floors: 4, label: "Moradia Oeste-S",       color: 0xb85a48, street: "AV. RIBEIRA DAS NAUS", doorEdge: 1, doorNums: [1],      doorTs: [0.50], poly: [[-394.49, 164.31], [-287.5, 164.31], [-287.5, 126.5], [-394.49, 126.5]] },
-    { id: "h_33", type: "house", floors: 3, label: "Casa Estreita Oeste",   color: 0xb85a48, street: "RUA DO ALECRIM",       doorEdge: 3, doorNums: [11, 15], doorTs: [0.28, 0.72], poly: [[-360.1, 98.2], [-336.47, 98.2], [-336.47, 7.5], [-360.1, 7.5]] },
+    { id: "h_32", type: "house", floors: 3, label: "Moradia Oeste-N",       color: 0xa64d3e, street: "RUA DO ALECRIM",       doorEdge: 0, doorNums: [4, 6],   doorTs: [0.28, 0.72], poly: [[-496, -59.1], [-415, -59.1], [-415, -88.6], [-496, -88.6]] },
+    { id: "h_24", type: "house", floors: 4, label: "Moradia Oeste-S",       color: 0xb85a48, street: "AV. RIBEIRA DAS NAUS", doorEdge: 1, doorNums: [1],      doorTs: [0.50], poly: [[-429.31, 141], [-281.88, 141], [-281.88, 113.7], [-429.31, 113.7]] },
+    { id: "h_33", type: "house", floors: 3, label: "Casa Estreita Oeste",   color: 0xb85a48, street: "RUA DO ALECRIM",       doorEdge: 3, doorNums: [11, 15], doorTs: [0.28, 0.72], poly: [[-360, 97.1], [-336.4, 97.1], [-336.4, 6.1], [-360, 6.1]] },
     // Paredão Centro-Norte (h_36, hg_37 e h_38 na EXATA MESMA fachada Z = -86.50 e traseira Z = -156.50!)
-    { id: "h_36", type: "house", floors: 5, label: "Prédio Pombalino N-1",  color: 0xb85a48, street: "RUA DE SÃO PAULO",     doorEdge: 0, doorNums: [22, 24], doorTs: [0.28, 0.72], poly: [[-94.7, -61.1], [-19.2, -61.1], [-19.2, -131.1], [-94.7, -131.1]] },
-    { id: "h_38", type: "house", floors: 4, slanted: true, label: "Prédio Pombalino N-2", color: 0xa64d3e, street: "RUA DE SÃO PAULO", doorEdge: 0, doorNums: [34, 36], doorTs: [0.28, 0.72], poly: [[57.74, -61.1], [133.58, -61.1], [133.58, -64.01], [88.75, -131.1], [57.74, -131.1]] },
+    { id: "h_36", type: "house", floors: 5, label: "Prédio Pombalino N-1",  color: 0xb85a48, street: "RUA DE SÃO PAULO",     doorEdge: 0, doorNums: [22, 24], doorTs: [0.28, 0.72], poly: [[-110.3, -59.1], [-34.8, -59.1], [-34.8, -129.1], [-110.3, -129.1]] },
+    { id: "h_38", type: "house", floors: 4, slanted: true, label: "Prédio Pombalino N-2", color: 0xa64d3e, street: "RUA DE SÃO PAULO", doorEdge: 0, doorNums: [34, 36], doorTs: [0.28, 0.72], poly: [[42.14, -59.1], [145.51, -59.1], [150.3, -62.3], [105.66, -129.1], [42.14, -129.1]] },
     // Interior do Pátio Nordeste (recortados fora da estrada NE e encostados à Garagem e Elecuente!)
-    { id: "h_41", type: "house", floors: 3, slanted: true, label: "Casa Interior Pátio N", color: 0xa64d3e, street: "PÁTIO DO CORPO SANTO", doorEdge: 0, doorNums: [5, 3], doorTs: [0.30, 0.70], poly: [[225.6, -141.67], [186.61, -200.01], [151.66, -176.66], [190.64, -118.31]] },
-    { id: "h_40", type: "house", floors: 3, slanted: true, label: "Casa Interior Pátio S", color: 0xc46b50, street: "PÁTIO DO CORPO SANTO", doorEdge: 0, doorNums: [11, 9], doorTs: [0.30, 0.70], poly: [[285.32, -54.28], [246.15, -112.9], [206.34, -86.3], [245.51, -27.68]] },
+    { id: "h_41", type: "house", floors: 3, slanted: true, label: "Casa Interior Pátio N", color: 0xa64d3e, street: "PÁTIO DO CORPO SANTO", doorEdge: 0, doorNums: [5, 3], doorTs: [0.30, 0.70], poly: [[243.82, -124.79], [205.46, -182.2], [165.65, -155.6], [204.01, -98.19]] },
+    { id: "h_40", type: "house", floors: 3, slanted: true, label: "Casa Interior Pátio S", color: 0xc46b50, street: "PÁTIO DO CORPO SANTO", doorEdge: 0, doorNums: [11, 9], doorTs: [0.30, 0.70], poly: [[292.27, -52.29], [253.04, -110.99], [213.23, -84.39], [252.46, -25.69]] },
     // Faixa Central Norte (todas alinhadas Z = -57.00..-20.60, com cantos limpos nas curvas das estradas!)
-    { id: "h_53", type: "house", floors: 3, slanted: true, label: "Moradia Centro-NW",     color: 0xa64d3e, street: "RUA NOVA DO CARVALHO", doorEdge: 0, doorNums: [4, 6],   doorTs: [0.28, 0.72], poly: [[-307.5, -5.1], [-198.91, -5.1], [-198.91, -41.5], [-247, -41.5]] },
-    { id: "h_52", type: "house", floors: 4, slanted: true, label: "Moradia Diagonal-NW",   color: 0xc46b50, street: "RUA NOVA DO CARVALHO", doorEdge: 3, doorNums: [10, 12], doorTs: [0.28, 0.72], poly: [[-102.5, -5.1], [-148, -41.5], [-198.91, -41.5], [-198.91, -5.1]] },
-    { id: "h_13", type: "house", floors: 5, label: "Prédio Pink Street N1", color: 0xc46b50, street: "RUA NOVA DO CARVALHO", doorEdge: 0, doorNums: [32, 34], doorTs: [0.28, 0.72], poly: [[41.39, -5.1], [126.1, -5.1], [126.1, -41.5], [41.39, -41.5]] },
-    { id: "h_48", type: "house", floors: 3, slanted: true, label: "Casa Pink Street N2",   color: 0xb85a48, street: "RUA NOVA DO CARVALHO", doorEdge: 2, doorNums: [40],     doorTs: [0.46], poly: [[167, -49.25], [140.86, -41.5], [139.1, -5.1], [196.5, -5.1]] },
+    { id: "h_53", type: "house", floors: 3, slanted: true, label: "Moradia Centro-NW",     color: 0xa64d3e, street: "RUA NOVA DO CARVALHO", doorEdge: 0, doorNums: [4, 6],   doorTs: [0.28, 0.72], poly: [[-357.99, -6.1], [-199, -6.1], [-199, -42.5], [-307.33, -42.5]] },
+    { id: "h_52", type: "house", floors: 4, slanted: true, label: "Moradia Diagonal-NW",   color: 0xc46b50, street: "RUA NOVA DO CARVALHO", doorEdge: 3, doorNums: [10, 12], doorTs: [0.28, 0.72], poly: [[-96.46, -6.1], [-144.78, -42.5], [-199, -42.5], [-199, -6.1]] },
+    { id: "h_13", type: "house", floors: 5, label: "Prédio Pink Street N1", color: 0xc46b50, street: "RUA NOVA DO CARVALHO", doorEdge: 0, doorNums: [32, 34], doorTs: [0.28, 0.72], poly: [[41, -6.1], [125.71, -6.1], [125.71, -42.5], [41, -42.5]] },
+    { id: "h_48", type: "house", floors: 3, slanted: true, label: "Casa Pink Street N2",   color: 0xb85a48, street: "RUA NOVA DO CARVALHO", doorEdge: 0, doorNums: [40],     doorTs: [0.46], poly: [[137.91, -6.1], [207.96, -6.1], [173.42, -57.79], [150.54, -42.5], [137.91, -42.5]] },
     // Faixa Central Sul (todas alinhadas Z = 7.50..53.80, com cantos limpos fora das estradas!)
-    { id: "h_34", type: "house", floors: 4, label: "Prédio Centro-SW1",     color: 0xc46b50, street: "RUA DA BOAVISTA",      doorEdge: 0, doorNums: [2, 4, 6], doorTs: [0.20, 0.50, 0.80], poly: [[-336.47, 53.8], [-205.1, 53.8], [-205.1, 7.5], [-336.47, 7.5]] },
-    { id: "h_35", type: "house", floors: 2, label: "Moradia Centro-SW2",    color: 0xa64d3e, street: "RUA DA BOAVISTA",      doorEdge: 0, doorNums: [8, 10],   doorTs: [0.28, 0.72], poly: [[-205.1, 53.8], [-131.16, 53.8], [-131.16, 7.5], [-205.1, 7.5]] },
-    { id: "h_50", type: "house", floors: 3, slanted: true, label: "Casa Triângulo Sul",    color: 0xa64d3e, street: "RUA NOVA DO CARVALHO", doorEdge: 1, doorNums: [25], doorTs: [0.45], poly: [[28.79, 49], [28.79, 7.5], [-20, 7.5]] },
-    { id: "h_12", type: "house", floors: 4, label: "Prédio Pink Street S1", color: 0xb85a48, street: "RUA NOVA DO CARVALHO", doorEdge: 2, doorNums: [33, 31],  doorTs: [0.28, 0.72], poly: [[41.39, 53.8], [126.1, 53.8], [126.1, 7.5], [41.39, 7.5]] },
-    { id: "h_11", type: "house", floors: 5, slanted: true, label: "Prédio Pink Street S2", color: 0xa64d3e, street: "RUA NOVA DO CARVALHO", doorEdge: 2, doorNums: [41, 39], doorTs: [0.28, 0.72], poly: [[139.1, 53.8], [246.22, 53.8], [215.28, 7.5], [139.1, 7.5]] },
+    { id: "h_34", type: "house", floors: 4, label: "Prédio Centro-SW1",     color: 0xc46b50, street: "RUA DA BOAVISTA",      doorEdge: 0, doorNums: [2, 4, 6], doorTs: [0.20, 0.50, 0.80], poly: [[-336.4, 52.4], [-205, 52.4], [-205, 6.1], [-336.4, 6.1]] },
+    { id: "h_35", type: "house", floors: 2, label: "Moradia Centro-SW2",    color: 0xa64d3e, street: "RUA DA BOAVISTA",      doorEdge: 0, doorNums: [8, 10],   doorTs: [0.28, 0.72], poly: [[-205, 52.4], [-131, 52.4], [-131, 6.1], [-205, 6.1]] },
+    { id: "h_50", type: "house", floors: 3, slanted: true, label: "Casa Triângulo Sul",    color: 0xa64d3e, street: "RUA NOVA DO CARVALHO", doorEdge: 1, doorNums: [25], doorTs: [0.45], poly: [[28.8, 52.4], [28.8, 6.1], [-52.68, 6.1], [8.78, 52.4]] },
+    { id: "h_12", type: "house", floors: 4, label: "Prédio Pink Street S1", color: 0xb85a48, street: "RUA NOVA DO CARVALHO", doorEdge: 2, doorNums: [33, 31],  doorTs: [0.28, 0.72], poly: [[41, 52.4], [125.71, 52.4], [125.71, 6.1], [41, 6.1]] },
+    { id: "h_11", type: "house", floors: 5, slanted: true, label: "Prédio Pink Street S2", color: 0xa64d3e, street: "RUA NOVA DO CARVALHO", doorEdge: 2, doorNums: [41, 39], doorTs: [0.28, 0.72], poly: [[137.91, 52.4], [247.05, 52.4], [216.11, 6.1], [137.91, 6.1]] },
     // Fila Sul (4 blocos vermelhos 100% alinhados Z = 110.20..138.30, colados às costas das casas com garagem!)
-    { id: "h_21", type: "house", floors: 4, label: "Prédio Cais-1",         color: 0xb85a48, street: "AV. RIBEIRA DAS NAUS", doorEdge: 0, doorNums: [5, 7],       doorTs: [0.28, 0.72], poly: [[-267.89, 129.7], [-183.17, 129.7], [-183.17, 101.6], [-267.89, 101.6]] },
-    { id: "h_19", type: "house", floors: 3, label: "Prédio Cais-2",         color: 0xc46b50, street: "AV. RIBEIRA DAS NAUS", doorEdge: 0, doorNums: [11, 13],     doorTs: [0.28, 0.72], poly: [[-170.57, 129.7], [-85.86, 129.7], [-85.86, 101.6], [-170.57, 101.6]] },
-    { id: "h_17", type: "house", floors: 5, label: "Prédio Cais-3",         color: 0xa64d3e, street: "AV. RIBEIRA DAS NAUS", doorEdge: 0, doorNums: [17, 19, 21], doorTs: [0.20, 0.50, 0.80], poly: [[-73.26, 129.7], [27, 129.7], [27, 101.6], [-73.26, 101.6]] },
-    { id: "h_23", type: "house", floors: 2, label: "Moradia Cais-5",        color: 0xa64d3e, street: "AV. RIBEIRA DAS NAUS", doorEdge: 0, doorNums: [31],         doorTs: [0.50], poly: [[140.7, 129.7], [194.52, 129.7], [194.52, 101.6], [140.7, 101.6]] }
+    { id: "h_21", type: "house", floors: 4, label: "Prédio Cais-1",         color: 0xb85a48, street: "AV. RIBEIRA DAS NAUS", doorEdge: 0, doorNums: [5, 7],       doorTs: [0.28, 0.72], poly: [[-265.28, 125.2], [-180.57, 125.2], [-180.57, 97.1], [-265.28, 97.1]] },
+    { id: "h_19", type: "house", floors: 3, label: "Prédio Cais-2",         color: 0xc46b50, street: "AV. RIBEIRA DAS NAUS", doorEdge: 0, doorNums: [11, 13],     doorTs: [0.28, 0.72], poly: [[-168.37, 125.2], [-83.66, 125.2], [-83.66, 97.1], [-168.37, 97.1]] },
+    { id: "h_17", type: "house", floors: 5, label: "Prédio Cais-3",         color: 0xa64d3e, street: "AV. RIBEIRA DAS NAUS", doorEdge: 0, doorNums: [17, 19, 21], doorTs: [0.20, 0.50, 0.80], poly: [[-71.46, 125.2], [28.8, 125.2], [28.8, 97.1], [-71.46, 97.1]] },
+    { id: "h_23", type: "house", floors: 2, label: "Moradia Cais-5",        color: 0xa64d3e, street: "AV. RIBEIRA DAS NAUS", doorEdge: 0, doorNums: [31],         doorTs: [0.50], poly: [[137.91, 125.2], [191.73, 125.2], [191.73, 97.1], [137.91, 97.1]] }
   ];
 
-  // Traçados compactados:
-  //   • Estradas Principais para Carros = 14m de largura (exatamente METADE de 28m!) + passeios 2.80m dos dois lados!
-  //   • Avenida Sul junto ao Cais (ROAD_STROKES[3] seg 0) = 4 VIAS (4 × 3.5m = 14m exatos!); restantes = 2 VIAS!
-  //   • segY mantém hierarquia de altura estrita por segmento (0 z-fighting / 0 piscar nos cruzamentos!)
+  // Traçados Road-First (0 obstáculos, 0 becos sem sentido, 0 invasões!):
+  //   • Estradas Principais para Carros = 11.0 m de asfalto (5 carros lado a lado!) + piais de 2.80 m de cada lado (= 16.60 m!)
+  //   • Av. Ribeira das Naus (ROAD_STROKES[2] seg 0) = 4 VIAS (4 × 2.75 m = 11.0 m) + faixa de estacionamento 2.0 m a Norte!
+  //   • Rua de São Paulo liga continuamente à Calçada do Ferragial -> Pátio NE -> entrada direta da Garagem do Videoclip!
+  //   • segY mantém hierarquia estrita por segmento (0 z-fighting nos cruzamentos!)
   const ROAD_STROKES = [
-    { width: 14, closed: false, segLanes: [2],          segY: [0.046],                       pts: [[-141.0, -51.30], [13.0, 63.60]] },
-    { width: 7,  closed: false, segLanes: [2],          segY: [0.041],                       pts: [[-310.0, 1.20], [-72.0, 1.20]] },
-    { width: 14, closed: false, segLanes: [2, 2],       segY: [0.046, 0.058],                pts: [[224.0, -118.0], [134.0, -51.30], [-395.0, -51.30]] },
-    { width: 14, closed: true,  segLanes: [4, 2, 2, 2], segY: [0.058, 0.052, 0.058, 0.052],  pts: [[-277.69, 141.70], [204.32, 141.70], [204.32, 63.60], [-277.69, 63.60]] },
-    { width: 14, closed: false, segLanes: [2, 2, 2],    segY: [0.046, 0.052, 0.046],         pts: [[-312.0, -51.30], [-369.90, -10.0], [-369.90, 112.41], [-277.69, 112.41]] }
+    { width: 11, closed: false, segLanes: [2],          segY: [0.046],                       pts: [[-142.0, -50.80], [6.0, 60.70]] },
+    { width: 11, closed: false, segLanes: [2, 2, 2, 2], segY: [0.058, 0.046, 0.052, 0.046],  pts: [[-421.0, -50.80], [148.03, -50.80], [255.33, -122.50], [207.75, -193.72], [167.94, -167.12]] },
+    { width: 11, closed: true,  segLanes: [4, 2, 2, 2], segY: [0.058, 0.052, 0.058, 0.052],  pts: [[-273.58, 135.50], [200.03, 135.50], [200.03, 60.70], [-273.58, 60.70]] },
+    { width: 11, closed: false, segLanes: [2, 2, 2],    segY: [0.046, 0.052, 0.046],         pts: [[-310.0, -50.80], [-368.30, -8.91], [-368.30, 105.40], [-273.58, 105.40]] }
   ];
 
-  // Tampas lisas de asfalto nos 7 cantos/curvas reais de 90°/dobra (raio = 7.0m = metade da estrada de 14m!)
+  // Tampas lisas de asfalto nos 9 cantos/curvas reais de 90°/dobra (raio = 5.5 m = metade da estrada de 11.0 m!)
   const ROAD_JUNCTIONS = [
-    [-277.69, 141.70], [204.32, 141.70], [204.32, 63.60], [-277.69, 63.60],
-    [-369.90, 112.41], [-369.90, -10.0], [134.0, -51.30]
+    [-273.58, 135.50], [200.03, 135.50], [200.03, 60.70], [-273.58, 60.70],
+    [-368.30, 105.40], [-368.30, -8.91], [148.03, -50.80], [255.33, -122.50], [207.75, -193.72]
   ];
 
-  // Estradas para Pedestres = 7.0m (largura exata de 3 carros!) + passeios elevados (piais) de 2.80m dos dois lados (= 12.6m entre fachadas!)
+  // Estradas para Pedestres (linhas amarelas) = 6.6 m (largura exata de 3 carros lado a lado!) + piais de 2.80 m (= 12.20 m!)
   const PED_STROKES = [
-    { width: 7, closed: false, pts: [[147.1, -183.4], [190.0, -212.0], [295.0, -52.0], [254.0, -20.0]] },
-    { width: 7, closed: false, pts: [[-344.8, -58.0], [-344.8, -138.0], [-165.2, -138.0], [-165.2, -58.0]] },
-    { width: 7, closed: false, pts: [[-310.0, 1.20], [-369.9, 1.20]] },
-    { width: 7, closed: false, pts: [[-176.87, 63.60], [-176.87, 141.70]] },
-    { width: 7, closed: false, pts: [[-79.56, 63.60], [-79.56, 141.70]] },
-    { width: 7, closed: false, pts: [[35.09, 63.60], [35.09, 141.70]] },
-    { width: 7, closed: false, pts: [[132.80, 63.60], [132.80, 141.70]] },
-    { width: 7, closed: false, pts: [[132.80, -51.30], [132.80, 63.60]] },
-    { width: 7, closed: false, pts: [[35.09, -51.30], [35.09, 63.60]] }
+    { width: 6.6, closed: false, pts: [[255.33, -122.50], [302.56, -51.83], [260.92, -24.00]] },
+    { width: 6.6, closed: false, pts: [[-352.90, -50.80], [-352.90, -135.83], [-169.10, -135.83], [-169.10, -50.80]] },
+    { width: 6.6, closed: false, pts: [[-368.30, 0.0], [-74.57, 0.0]] },
+    { width: 6.6, closed: false, pts: [[-174.47, 60.70], [-174.47, 135.50]] },
+    { width: 6.6, closed: false, pts: [[-77.56, 60.70], [-77.56, 135.50]] },
+    { width: 6.6, closed: false, pts: [[34.90, -50.80], [34.90, 135.50]] },
+    { width: 6.6, closed: false, pts: [[131.81, -50.80], [131.81, 135.50]] }
   ];
 
   const PINK_STROKES = [
-    // Pink Street pedonal = 7.0m (3 carros!) + passeios (piais) de 2.80m nos dois lados, por baixo da estrada diagonal (y = 0.034 < 0.046)!
-    { width: 7, closed: false, pts: [[-75.0, 1.20], [212.0, 1.20]] }
+    // Pink Street pedonal = 6.6 m (3 carros lado a lado!) + piais de 2.80 m dos dois lados, por baixo da estrada diagonal (y = 0.034 < 0.046)!
+    { width: 6.6, closed: false, pts: [[-74.57, 0.0], [212.03, 0.0]] }
   ];
 
   // ============================================================================
@@ -187,11 +187,11 @@ window.PinkStreetMasterplan = (function () {
     { streetId: "boavista",    buildingId: "h_34",         edge: 0, t: 0.06 },
     { streetId: "boavista",    buildingId: "hg_20",        edge: 2, t: 0.92 },
     { streetId: "boavista",    buildingId: "hg_16",        edge: 2, t: 0.06 },
-    { streetId: "boavista",    buildingId: "h_11",         edge: 0, t: 0.72 },
+    { streetId: "boavista",    buildingId: "h_11",         edge: 0, t: 0.35 },
     { streetId: "boavista",    buildingId: "hg_22",        edge: 2, t: 0.12 },
     // Rua Bernardino Costa (Estrada Este)
-    { streetId: "bernardino",  buildingId: "bar_tasca",    edge: 3, t: 0.08 },
-    { streetId: "bernardino",  buildingId: "bar_tasca",    edge: 3, t: 0.88 },
+    { streetId: "bernardino",  buildingId: "bar_tasca",    edge: 5, t: 0.18 },
+    { streetId: "bernardino",  buildingId: "bar_tasca",    edge: 5, t: 0.85 },
     { streetId: "bernardino",  buildingId: "hg_22",        edge: 1, t: 0.78 },
     // Rua dos Remolares (Estrada Oeste Interior)
     { streetId: "remolares",   buildingId: "hg_20",        edge: 3, t: 0.22 },
@@ -201,7 +201,7 @@ window.PinkStreetMasterplan = (function () {
     { streetId: "corpo_santo", buildingId: "h_50",         edge: 2, t: 0.70 },
     // Calçada do Ferragial (Estrada Diagonal NE)
     { streetId: "ferragial",   buildingId: "h_40",         edge: 1, t: 0.50 },
-    { streetId: "ferragial",   buildingId: "h_48",         edge: 0, t: 0.50 },
+    { streetId: "ferragial",   buildingId: "h_48",         edge: 2, t: 0.50 },
     // Pátio do Corpo Santo (Pátio NE)
     { streetId: "patio_ne",    buildingId: "h_41",         edge: 0, t: 0.12 },
     { streetId: "patio_ne",    buildingId: "hg_44",        edge: 2, t: 0.86 },
@@ -213,30 +213,30 @@ window.PinkStreetMasterplan = (function () {
   ];
 
   function getStreetName(px, pz) {
-    if (px >= 41.5 && px <= 126.8 && pz >= 101.2 && pz <= 130.0) return "Parque de Estacionamento Sul (30×10)";
-    if (px >= -432.5 && px <= -310.5 && pz >= -57 && pz <= -13) return "Parque de Estacionamento Oeste";
-    if (pz >= 148.7) return "Largo do Cais do Sodré · Passadiço & Tejo";
-    if (pz >= 129.5 && pz <= 149.0 && px >= -292 && px <= 216) return "Av. Ribeira das Naus (4 Vias) · Cais do Sodré";
-    if (px >= -65 && px <= 214 && pz >= -5.5 && pz <= 8.0) return "Rua Nova do Carvalho · Pink Street";
-    if (px >= -382 && px <= -357 && pz >= -14 && pz <= 126) return "Rua do Alecrim · Casa de Nero";
-    if (px >= -289 && px <= -266 && pz >= 53 && pz <= 148) return "Rua dos Remolares · Cais do Sodré";
-    if (px >= 193 && px <= 216 && pz >= 53 && pz <= 148) return "Rua Bernardino Costa · Cais do Sodré";
-    if (pz >= 53 && pz <= 74 && px >= -290 && px <= 216) return "Rua da Boavista · Centro-Sul";
-    if (pz >= -61.5 && pz <= -41 && px >= -398 && px <= 148) return "Rua de São Paulo · Bairro Norte";
-    if (px >= -360 && px <= -147 && pz >= -145 && pz <= -128) return "Travessa de São Paulo · Pedonal";
-    if (px >= 125 && pz <= -48) {
-      const dDiag = Math.abs((pz - (-51.30)) + 0.74 * (px - 134.0));
-      if (dDiag < 15 && px <= 232 && pz >= -124) return "Calçada do Ferragial · Acesso NE";
+    if (px >= 40.8 && px <= 126.0 && pz >= 96.8 && pz <= 125.5) return "Parque de Estacionamento Sul (30×10)";
+    if (px >= -430.0 && px <= -335.0 && pz >= -42.8 && pz <= -13.0) return "Parque de Estacionamento Oeste";
+    if (pz >= 141.0) return "Largo do Cais do Sodré · Passadiço & Tejo";
+    if (pz >= 125.0 && pz <= 141.2 && px >= -285 && px <= 210) return "Av. Ribeira das Naus (4 Vias) · Cais do Sodré";
+    if (px >= -72 && px <= 214 && pz >= -6.3 && pz <= 6.3) return "Rua Nova do Carvalho · Pink Street";
+    if (px >= -378 && px <= -358 && pz >= -14 && pz <= 115) return "Rua do Alecrim · Casa de Nero";
+    if (px >= -283 && px <= -264 && pz >= 52 && pz <= 141) return "Rua dos Remolares · Cais do Sodré";
+    if (px >= 191 && px <= 210 && pz >= 52 && pz <= 141) return "Rua Bernardino Costa · Cais do Sodré";
+    if (pz >= 52 && pz <= 69.5 && px >= -283 && px <= 210) return "Rua da Boavista · Centro-Sul";
+    if (pz >= -59.5 && pz <= -42.0 && px >= -426 && px <= 156) return "Rua de São Paulo · Bairro Norte";
+    if (px >= -360 && px <= -162 && pz >= -142.5 && pz <= -129.0) return "Travessa de São Paulo · Pedonal";
+    if (px >= 140 && pz <= -42) {
+      const v = px * 0.555570 + pz * 0.831470;
+      if (Math.abs(v - 40.0) <= 9.5) return "Calçada do Ferragial · Acesso NE";
       return "Pátio do Corpo Santo · Garagem NE";
     }
-    if (px >= -152 && px <= 24 && pz >= -52 && pz <= 64) {
-      const t = ((px + 141.0) * 154.0 + (pz + 51.30) * 114.9) / (154.0 * 154.0 + 114.9 * 114.9);
+    if (px >= -150 && px <= 16 && pz >= -52 && pz <= 62) {
+      const t = ((px + 142.0) * 148.0 + (pz + 50.80) * 111.5) / (148.0 * 148.0 + 111.5 * 111.5);
       if (t >= 0 && t <= 1) {
-        const cx = -141.0 + t * 154.0, cz = -51.30 + t * 114.9;
-        if (Math.hypot(px - cx, pz - cz) <= 15) return "Travessa do Corpo Santo";
+        const cx = -142.0 + t * 148.0, cz = -50.80 + t * 111.5;
+        if (Math.hypot(px - cx, pz - cz) <= 10.5) return "Travessa do Corpo Santo";
       }
     }
-    if (pz >= -5.5 && pz <= 8.0 && px >= -370 && px < -65) return "Rua Nova do Carvalho (Oeste)";
+    if (pz >= -6.3 && pz <= 6.3 && px >= -370 && px < -72) return "Rua Nova do Carvalho (Oeste · Pedonal)";
     return "Pink Street & Cais do Sodré · Lisboa";
   }
 
@@ -365,16 +365,16 @@ window.PinkStreetMasterplan = (function () {
     };
 
     if (lanes === 4) {
-      // Avenida Sul compactada para 14.0m (4 vias reais × 3.50m cada — passeio 2.8m e estacionamento 2.2m ficam fora a Norte!)
+      // Av. Ribeira das Naus = 11.0 m (4 vias reais × 2.75 m + faixa de estacionamento 2.0 m fora a Norte = 5 carros!)
       ctx.fillStyle = "rgba(0,0,0,0.11)";
-      [70, 194, 318, 442].forEach(lx => ctx.fillRect(lx - 26, 0, 52, H));
+      [64, 192, 320, 448].forEach(lx => ctx.fillRect(lx - 24, 0, 48, H));
 
       // Linhas guia laterais brancas contínuas das 4 vias
       ctx.fillStyle = "rgba(236, 240, 246, 0.88)";
-      ctx.fillRect(10, 0, 7, H);
-      ctx.fillRect(W - 17, 0, 7, H);
+      ctx.fillRect(8, 0, 7, H);
+      ctx.fillRect(W - 15, 0, 7, H);
 
-      // Dupla linha contínua amarela ao centro das 4 vias (x = 256) separando os 2 sentidos opostos!
+      // Dupla linha contínua amarela ao centro (x = 256) separando os 2 sentidos opostos!
       ctx.fillStyle = "#e8b828";
       ctx.fillRect(247, 0, 6, H);
       ctx.fillRect(259, 0, 6, H);
@@ -382,30 +382,30 @@ window.PinkStreetMasterplan = (function () {
       // Linhas descontínuas brancas separando as 2 faixas de cada sentido
       ctx.fillStyle = "rgba(236, 240, 246, 0.86)";
       for (let y = 16; y < H; y += 128) {
-        ctx.fillRect(131, y, 6, 70);
-        ctx.fillRect(375, y, 6, 70);
+        ctx.fillRect(126, y, 6, 70);
+        ctx.fillRect(380, y, 6, 70);
       }
 
       // Setas pintadas em mão direita portuguesa nas 4 vias
-      drawRoadArrow(70,  256, false);
-      drawRoadArrow(194, 256, false);
-      drawRoadArrow(318, 256, true);
-      drawRoadArrow(442, 256, true);
+      drawRoadArrow(64,  256, false);
+      drawRoadArrow(192, 256, false);
+      drawRoadArrow(320, 256, true);
+      drawRoadArrow(448, 256, true);
     } else {
-      // Estradas de 2 vias compactadas para 14.0m:
-      //   • Faixas exteriores (±4.85m..±7.0m = 2.15m) para o estacionamento paralelo logo após o passeio (2.80m)!
-      //   • 2 vias de rodagem largas (4.85m cada via, centradas em ±2.43m)!
+      // Estradas de 2 vias = 11.0 m (EXATAMENTE 5 carros lado a lado!):
+      //   • Bermas exteriores de estacionamento paralelo = 1.95 m cada lado (0..91 px e 421..512 px) logo após o pial (2.80 m)!
+      //   • 2 vias de rodagem nítidas = 3.55 m cada (centradas em 173 px / 339 px -> ±1.78 m do eixo)!
       ctx.fillStyle = "rgba(255,255,255,0.025)";
-      ctx.fillRect(0, 0, 80, H);
-      ctx.fillRect(W - 80, 0, 80, H);
+      ctx.fillRect(0, 0, 91, H);
+      ctx.fillRect(W - 91, 0, 91, H);
 
       ctx.fillStyle = "rgba(0,0,0,0.11)";
-      [167, 345].forEach(lx => ctx.fillRect(lx - 32, 0, 64, H));
+      [173, 339].forEach(lx => ctx.fillRect(lx - 28, 0, 56, H));
 
-      // Linhas guia laterais brancas contínuas (x = 80 / 432 -> encostam limpas ao estacionamento paralelo!)
+      // Linhas guia laterais brancas contínuas (x = 91 / 421 -> alinhadas ao milímetro com as linhas de estacionamento!)
       ctx.fillStyle = "rgba(236, 240, 246, 0.88)";
-      ctx.fillRect(80, 0, 7, H);
-      ctx.fillRect(W - 87, 0, 7, H);
+      ctx.fillRect(91, 0, 7, H);
+      ctx.fillRect(W - 98, 0, 7, H);
 
       // Linha divisória central amarela descontínua separando os 2 sentidos!
       ctx.fillStyle = "#e8b828";
@@ -414,8 +414,8 @@ window.PinkStreetMasterplan = (function () {
       }
 
       // Setas pintadas em mão direita portuguesa nas 2 vias
-      drawRoadArrow(167, 256, false);
-      drawRoadArrow(345, 256, true);
+      drawRoadArrow(173, 256, false);
+      drawRoadArrow(339, 256, true);
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -683,13 +683,13 @@ window.PinkStreetMasterplan = (function () {
     const poleGeo = new THREE.CylinderGeometry(0.055, 0.065, 3.65, 8);
     const baseGeo = new THREE.CylinderGeometry(0.16, 0.19, 0.16, 8);
 
-    // 5 sinais quadrados "P" (3 no Parque Sul compactado em X=41.8..126.5, Z=129.7 + 2 no Parque Oeste +7.8m!)
+    // 5 sinais quadrados "P" auditados 100% fora das estradas (3 no Parque Sul + 2 no Parque Oeste!)
     const placements = [
-      { x: 44.6,   z: 130.4, ry: 0.0 },            // Parque Sul — Entrada Oeste
-      { x: 76.6,   z: 130.4, ry: 0.0 },            // Parque Sul — Entrada Principal (lado esquerdo de X=84.1)
-      { x: 123.6,  z: 130.4, ry: 0.0 },            // Parque Sul — Entrada Este
-      { x: -376.4, z: -14.2, ry: Math.PI * 0.38 }, // Parque Oeste — Entrada Sul (Rua do Alecrim)
-      { x: -316.7, z: -55.8, ry: Math.PI * 0.62 }  // Parque Oeste — Entrada Norte (Rua de São Paulo)
+      { x: 44.0,   z: 126.2, ry: 0.0 },            // Parque Sul — Entrada Oeste
+      { x: 75.8,   z: 126.2, ry: 0.0 },            // Parque Sul — Entrada Principal (lado esquerdo de X=83.35)
+      { x: 122.8,  z: 126.2, ry: 0.0 },            // Parque Sul — Entrada Este
+      { x: -376.0, z: -14.0, ry: Math.PI * 0.38 }, // Parque Oeste — Entrada Sul (Rua do Alecrim)
+      { x: -339.8, z: -42.0, ry: Math.PI * 0.62 }  // Parque Oeste — Entrada Norte (Rua de São Paulo)
     ];
 
     for (let i = 0; i < placements.length; i++) {
@@ -864,20 +864,20 @@ window.PinkStreetMasterplan = (function () {
       makeOneBarrier(+1, true);
     };
 
-    // === 1. MURO E CANCELAS DO PARQUE DE ESTACIONAMENTO SUL (compactado: X: 41.79..126.50, Z: 101.60..129.70) ===
-    addParkWall(41.79, 101.60, 41.79, 129.70);   // Muro Oeste
-    addParkWall(126.50, 101.60, 126.50, 129.70); // Muro Este
-    addParkWall(41.79, 129.70, 77.70, 129.70);   // Muro Sul (troço Poente)
-    addParkWall(90.50, 129.70, 126.50, 129.70);  // Muro Sul (troço Nascente)
-    // Portão central (X = 77.70..90.50): SAÍDA à esquerda (X ≈ 80.5) e ENTRADA à direita (X ≈ 87.7)!
-    addDualBarrierGate(77.70, 129.70, 90.50, 129.70, "Cancela_ParqueSul");
+    // === 1. MURO E CANCELAS DO PARQUE DE ESTACIONAMENTO SUL (Road-First: X: 41.00..125.71, Z: 97.10..125.20) ===
+    addParkWall(41.00, 97.10, 41.00, 125.20);   // Muro Oeste
+    addParkWall(125.71, 97.10, 125.71, 125.20); // Muro Este
+    addParkWall(41.00, 125.20, 77.00, 125.20);  // Muro Sul (troço Poente)
+    addParkWall(89.80, 125.20, 125.71, 125.20); // Muro Sul (troço Nascente)
+    // Portão central (X = 77.00..89.80): SAÍDA à esquerda (X ≈ 79.8) e ENTRADA à direita (X ≈ 87.0)!
+    addDualBarrierGate(77.00, 125.20, 89.80, 125.20, "Cancela_ParqueSul");
 
-    // === 2. MURO E CANCELAS DO PARQUE DE ESTACIONAMENTO OESTE (deslocado +7.80m em X) ===
-    addParkWall(-351.93, -57.0, -311.08, -57.0);
-    const wA = [-379.68, -13.17], wB = [-311.08, -57.0];
+    // === 2. MURO E CANCELAS DO PARQUE DE ESTACIONAMENTO OESTE (X=-429.31..-335.78, Z=-42.50..-13.17) ===
+    addParkWall(-429.31, -42.50, -335.78, -42.50); // Muro Norte ao longo da Rua de São Paulo
+    const wA = [-376.60, -13.17], wB = [-335.78, -42.50];
     const wLerp = (t) => [wA[0] + (wB[0] - wA[0]) * t, wA[1] + (wB[1] - wA[1]) * t];
-    const gStart = wLerp(0.41);
-    const gEnd   = wLerp(0.57);
+    const gStart = wLerp(0.36);
+    const gEnd   = wLerp(0.62);
     addParkWall(wA[0], wA[1], gStart[0], gStart[1]);
     addParkWall(gEnd[0], gEnd[1], wB[0], wB[1]);
     addDualBarrierGate(gStart[0], gStart[1], gEnd[0], gEnd[1], "Cancela_ParqueOeste");
@@ -1317,7 +1317,7 @@ window.PinkStreetMasterplan = (function () {
     const SIDEWALK_W = 2.80; // Exatamente 4 bonecos lado a lado (~4 × 0.70m)!
     const CURB_W = 0.24;     // Lancil de granito no bordo exterior do passeio
     const SIDEWALK_H = 0.14; // Passeio elevado 14cm (alinhado com as soleiras das portas!)
-    const PARK_W = 2.10;     // Largura das vagas de estacionamento paralelo logo após o lancil (encaixa nas estradas de 14m!)
+    const PARK_W = 1.95;     // Largura das vagas paralelas logo após o pial (encaixa à medida nas estradas de 11.0 m = 5 carros!)
     const PARK_BAY_LEN = 6.2; // Comprimento de cada lugar de estacionamento paralelo à frente de casa
     const LINE_W = 0.14;
     const LINE_Y = 0.072;    // Acima de todas as estradas (0.041..0.058) e cantos (0.064) -> zero z-fighting!
@@ -1478,15 +1478,24 @@ window.PinkStreetMasterplan = (function () {
       addFrontage(b, b.doorEdge, tStart, tEnd, !isPedOnly);
     }
 
-    // Fachadas secundárias voltadas a estradas de carros de 14m (ganham passeio 2.80m + estacionamentos!)
+    // Fachadas secundárias voltadas a estradas de carros de 11.0 m (ganham passeio 2.80 m + estacionamentos paralelos!)
     const extraRoadFronts = [
-      { id: "h_12",         edge: 0, t0: 0.0, t1: 1.0 }, // Rua da Boavista
-      { id: "h_11",         edge: 0, t0: 0.0, t1: 0.85 }, // Rua da Boavista
+      { id: "h_12",         edge: 0, t0: 0.0, t1: 1.0 },  // Rua da Boavista
+      { id: "h_11",         edge: 0, t0: 0.0, t1: 0.62 }, // Rua da Boavista (até ao encontro com bar_tasca)
       { id: "bar_pensao",   edge: 3, t0: 0.0, t1: 0.90 }, // Rua da Boavista
-      { id: "h_13",         edge: 2, t0: 0.0, t1: 1.0 }, // Rua de São Paulo
+      { id: "h_50",         edge: 3, t0: 0.0, t1: 1.0 },  // Rua da Boavista
+      { id: "h_13",         edge: 2, t0: 0.0, t1: 1.0 },  // Rua de São Paulo
       { id: "bar_musicbox", edge: 0, t0: 0.0, t1: 0.88 }, // Rua de São Paulo
       { id: "h_53",         edge: 2, t0: 0.0, t1: 0.90 }, // Rua de São Paulo
-      { id: "h_52",         edge: 1, t0: 0.0, t1: 0.90 }  // Rua de São Paulo
+      { id: "h_52",         edge: 1, t0: 0.0, t1: 0.90 }, // Rua de São Paulo
+      { id: "bar_musicbox", edge: 1, t0: 0.0, t1: 1.0 },  // Travessa do Corpo Santo
+      { id: "h_50",         edge: 2, t0: 0.0, t1: 1.0 },  // Travessa do Corpo Santo
+      { id: "h_52",         edge: 0, t0: 0.0, t1: 1.0 },  // Travessa do Corpo Santo
+      { id: "bar_pensao",   edge: 0, t0: 0.0, t1: 1.0 },  // Travessa do Corpo Santo
+      { id: "h_24",         edge: 2, t0: 0.36, t1: 1.0 }, // Ligação Oeste (Rua Alecrim -> Remolares)
+      { id: "h_40",         edge: 1, t0: 0.0, t1: 1.0 },  // Calçada do Ferragial
+      { id: "h_41",         edge: 3, t0: 0.0, t1: 1.0 },  // Calçada do Ferragial
+      { id: "h_41",         edge: 1, t0: 0.0, t1: 1.0 }   // Acesso Garagem do Videoclip
     ];
     for (let i = 0; i < extraRoadFronts.length; i++) {
       const ef = extraRoadFronts[i];
@@ -1494,20 +1503,24 @@ window.PinkStreetMasterplan = (function () {
       if (b) addFrontage(b, ef.edge, ef.t0, ef.t1, true);
     }
 
-    // Passeios (piais de 2.80m) dos DOIS LADOS de todas as ruas de pedestres verticais (7m = 3 carros entre os piais!)
+    // Passeios (piais de 2.80 m) dos DOIS LADOS de todas as ruas de pedestres (6.6 m = 3 carros entre os piais!)
     const extraPedFronts = [
-      // Travessa Pedonal Sul 1 (X = -176.87)
+      // Travessa Pedonal Sul 1 (X = -174.47)
       { id: "hg_20", edge: 1 }, { id: "h_21", edge: 1 }, { id: "hg_18", edge: 3 }, { id: "h_19", edge: 3 },
-      // Travessa Pedonal Sul 2 (X = -79.56)
+      // Travessa Pedonal Sul 2 (X = -77.56)
       { id: "hg_18", edge: 1 }, { id: "h_19", edge: 1 }, { id: "hg_16", edge: 3 }, { id: "h_17", edge: 3 },
-      // Travessa Pedonal Central/Sul 1 (X = +35.09)
+      // Travessa Pedonal C1 (X = +34.90)
       { id: "hg_16", edge: 1 }, { id: "h_17", edge: 1 }, { id: "hg_14", edge: 3 },
       { id: "bar_musicbox", edge: 3 }, { id: "h_50", edge: 0 }, { id: "h_13", edge: 3 }, { id: "h_12", edge: 3 },
-      // Travessa Pedonal Central/Sul 2 (X = +132.80)
+      // Travessa Pedonal C2 (X = +131.81)
       { id: "hg_14", edge: 1 }, { id: "hg_22", edge: 3 }, { id: "h_23", edge: 3 },
-      { id: "h_13", edge: 1 }, { id: "h_12", edge: 1 }, { id: "h_48", edge: 1 }, { id: "h_11", edge: 3 },
-      // Travessa de São Paulo (NW U-pedonal: trás de hg_29/hg_28 + interiores de hg_26/hg_27)
-      { id: "hg_29", edge: 2 }, { id: "hg_28", edge: 2 }
+      { id: "h_13", edge: 1 }, { id: "h_12", edge: 1 }, { id: "h_48", edge: 4 }, { id: "h_11", edge: 3 },
+      // Pink Street Oeste (pedonal contínua até Rua do Alecrim)
+      { id: "h_34", edge: 2 }, { id: "h_35", edge: 2 },
+      // Travessa de São Paulo (NW U-pedonal completa!)
+      { id: "hg_29", edge: 2 }, { id: "hg_28", edge: 2 }, { id: "hg_29", edge: 3 }, { id: "hg_28", edge: 1 },
+      // Pátio NE Pedonal SE
+      { id: "h_40", edge: 3 }
     ];
     for (let i = 0; i < extraPedFronts.length; i++) {
       const pf = extraPedFronts[i];
