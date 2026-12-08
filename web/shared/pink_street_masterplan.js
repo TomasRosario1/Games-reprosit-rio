@@ -71,7 +71,7 @@ window.PinkStreetMasterplan = (function () {
     // Paredão Centro-Norte (encostado entre h_36 e h_38, EXATAMENTE na mesma linha Z = -86.50..-156.50!)
     { id: "hg_37", type: "house_garage", floors: 4, label: "Prédio c/ Garagem Norte",  color: 0x9c8b68, street: "RUA DE SÃO PAULO", doorEdge: 0, doorNums: [28, 30], doorTs: [0.28, 0.72], poly: [[16.8, -86.5], [93.74, -86.5], [93.74, -156.5], [16.8, -156.5]] },
     // Pátio Nordeste (5 blocos exteriores inclinados 100% encostados uns aos outros!)
-    { id: "hg_46", type: "house_garage", floors: 4, slanted: true, label: "Casa c/ Garagem NE-1", color: 0x9c8b68, street: "PÁTIO DO CORPO SANTO", doorEdge: 3, doorNums: [2, 4], doorTs: [0.28, 0.68], poly: [[269.5, -264.2], [239.74, -308.26], [144.02, -243.93], [174.18, -201.37]] },
+    { id: "hg_46", type: "house_garage", floors: 4, slanted: true, label: "Casa c/ Garagem NE-1", color: 0x9c8b68, street: "PÁTIO DO CORPO SANTO", doorEdge: 3, doorNums: [2, 4], doorTs: [0.18, 0.44], poly: [[269.5, -264.2], [239.74, -308.26], [144.02, -243.93], [174.18, -201.37]] },
     { id: "hg_39", type: "house_garage", floors: 5, slanted: true, label: "Casa c/ Garagem NE-2", color: 0x8b7e5c, street: "PÁTIO DO CORPO SANTO", doorEdge: 2, doorNums: [6, 8], doorTs: [0.30, 0.72], poly: [[313.44, -199.67], [270.26, -265.73], [230.45, -239.13], [273.63, -173.06]] },
     { id: "hg_43", type: "house_garage", floors: 4, slanted: true, label: "Casa c/ Garagem NE-3", color: 0x9c8b68, street: "PÁTIO DO CORPO SANTO", doorEdge: 2, doorNums: [10, 12], doorTs: [0.30, 0.72], poly: [[356.38, -135.4], [313.44, -199.67], [273.63, -173.06], [316.57, -108.79]] },
     { id: "hg_44", type: "house_garage", floors: 5, slanted: true, label: "Casa c/ Garagem NE-4", color: 0x7c8a6b, street: "PÁTIO DO CORPO SANTO", doorEdge: 2, doorNums: [14, 16], doorTs: [0.30, 0.72], poly: [[399.26, -69.53], [356.38, -135.4], [316.57, -108.79], [358.78, -45.64]] },
@@ -197,7 +197,7 @@ window.PinkStreetMasterplan = (function () {
     { streetId: "corpo_santo", buildingId: "bar_musicbox", edge: 1, t: 0.30 },
     { streetId: "corpo_santo", buildingId: "h_50",         edge: 2, t: 0.70 },
     // Calçada do Ferragial (Estrada Diagonal NE)
-    { streetId: "ferragial",   buildingId: "h_38",         edge: 2, t: 0.22 },
+    { streetId: "ferragial",   buildingId: "h_40",         edge: 1, t: 0.50 },
     { streetId: "ferragial",   buildingId: "h_48",         edge: 0, t: 0.50 },
     // Pátio do Corpo Santo (Pátio NE)
     { streetId: "patio_ne",    buildingId: "h_41",         edge: 0, t: 0.12 },
@@ -766,7 +766,7 @@ window.PinkStreetMasterplan = (function () {
 
         if (isWalkableOpening) {
           // Deslocamento lateral limpo para a parede sólida mesmo ao lado do vão aberto (sem tocar nas placas existentes!)
-          const sideShift = b.id === "hero_house" ? -2.35 : (b.id === "bar_musicbox" ? -3.10 : 3.45);
+          const sideShift = b.id === "hero_house" ? -2.35 : (b.id === "bar_musicbox" ? -3.10 : -3.65);
           const offOut = b.id === "bar_musicbox" ? 0.24 : 0.14;
           const qx = pose.px + rx * sideShift + pose.nx * offOut;
           const qz = pose.pz + rz * sideShift + pose.nz * offOut;

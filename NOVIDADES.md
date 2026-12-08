@@ -8,6 +8,10 @@
 ## 🗓️ 2 de Dezembro de 2026 — Física Automóvel & Suspensão Centrífuga, Concerto 1:00–2:30, Arranque Direto WebGL e Edição Unity 6 LTS Paralela (`unity/`)
 
 ### 🎮 O que mudou dentro do jogo
+- **Portas em Todos os Prédios (Exceto a Garagem), Números de Polícia e Nomes das 12 Ruas de Lisboa (Web & Unity):**
+  - **77 portas lisboetas nos 43 prédios da cidade** (todas as moradias, casas com garagem, Casa de Nero e bares/discotecas — excluindo a Garagem do Videoclip), com ombreiras/padieira/degrau em cantaria, folha dupla de madeira com bandeira envidraçada e puxadores de latão, mantendo 100% livres os vãos visitáveis da Casa de Nero, Music Box e Elecuente.
+  - **77 placas de número de polícia em azulejo lisboeta** (branco e azul-cobalto) por cima/ao lado de cada porta, com numeração par/ímpar sequencial por rua.
+  - **36 placas toponímicas lisboetas nas esquinas das 12 ruas oficiais** (*Av. Ribeira das Naus*, *Rua Nova do Carvalho / Pink Street*, *Rua do Alecrim*, *Rua de São Paulo*, *Rua da Boavista*, *Rua Bernardino Costa*, *Rua dos Remolares*, *Travessa do Corpo Santo*, *Calçada do Ferragial*, *Pátio do Corpo Santo*, *Travessa de São Paulo* e *Largo do Cais do Sodré*), ligadas ao HUD (`getStreetName` + número da porta mais próxima) e fundidas em apenas **4 draw calls** na Web para manter 60 FPS — espelhado 1-para-1 na Unity 6 (`PinkStreetMasterplanBuilder.cs`).
 - **Estradas de Dois Sentidos com Marcações Rodoviárias — 4 Vias no Cais Sul e 2 Vias nas Restantes Estradas (Web & Unity):**
   - **Avenida Sul junto ao cais (4 vias, 2 por sentido):** dupla linha amarela contínua ao centro, duas linhas brancas tracejadas a separar as faixas do mesmo sentido, linhas brancas laterais contínuas e 4 setas brancas de sentido em mão direita portuguesa.
   - **Restantes estradas para carros (2 vias, 1 por sentido):** linha central amarela tracejada, linhas brancas laterais e setas brancas de sentido oposto em cada via, com os 12 cruzamentos rematados em asfalto escuro limpo sem sobreposição de traços.

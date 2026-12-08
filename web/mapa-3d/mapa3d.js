@@ -447,7 +447,21 @@
       const d = Math.hypot(l.x - cp.x, l.z - cp.z);
       if (d < nearD) { nearD = d; nearL = l; }
     }
-    if (nearL) document.getElementById("m-place").textContent = `${nearL.label}${nearL.floors > 0 ? ` (${nearL.floors}F)` : ""}`;
+    const stName = window.PinkStreetMasterplan.getStreetName
+      ? window.PinkStreetMasterplan.getStreetName(cp.x, cp.z)
+      : "";
+    let nearDoor = null, nearDD = 18.0;
+    if (mp.doors) {
+      for (let i = 0; i < mp.doors.length; i++) {
+        const d = Math.hypot(mp.doors[i].x - cp.x, mp.doors[i].z - cp.z);
+        if (d < nearDD) { nearDD = d; nearDoor = mp.doors[i]; }
+      }
+    }
+    if (stName) {
+      document.getElementById("m-place").textContent = nearDoor ? `${stName} · N.º ${nearDoor.num}` : stName;
+    } else if (nearL) {
+      document.getElementById("m-place").textContent = `${nearL.label}${nearL.floors > 0 ? ` (${nearL.floors}F)` : ""}`;
+    }
 
     const pr = document.getElementById("prompt");
     if (!driving) {

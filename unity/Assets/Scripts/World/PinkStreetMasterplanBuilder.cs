@@ -28,6 +28,19 @@ namespace AlbumExperimental.World
             public int Floors;
             public Vector2[] Poly;
             public Color Color;
+            public string Street;
+            public int DoorEdge;
+            public int[] DoorNums;
+            public float[] DoorTs;
+        }
+
+        private struct StreetSignDef
+        {
+            public string Title;
+            public string Sub;
+            public string BuildingId;
+            public int Edge;
+            public float T;
         }
 
         private struct StrokeDef
@@ -140,58 +153,58 @@ namespace AlbumExperimental.World
                 new BlockDef { Name = "k_9", Kind = "kiosk", Floors = 1, Poly = new[] { new Vector2(-137.94f, 297.82f), new Vector2(-113.99f, 297.82f), new Vector2(-113.99f, 244.42f), new Vector2(-137.94f, 244.42f) }, Color = kioskMat.color },
 
                 // 1 Casa do Personagem Principal + Casa Canto Oeste + 2 Parques
-                new BlockDef { Name = "hero_house", Kind = "hero_house", Floors = 4, Poly = new[] { new Vector2(-440.19f, 126.5f), new Vector2(-387.48f, 126.5f), new Vector2(-387.48f, -13.17f), new Vector2(-440.19f, -13.17f) }, Color = new Color(0.23f, 0.28f, 0.53f) },
-                new BlockDef { Name = "h_west_corner", Kind = "house", Floors = 4, Poly = new[] { new Vector2(-476.0f, -13.17f), new Vector2(-440.19f, -13.17f), new Vector2(-440.19f, -57.0f), new Vector2(-476.0f, -57.0f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
+                new BlockDef { Name = "hero_house", Kind = "hero_house", Floors = 4, Street = "RUA DO ALECRIM", DoorEdge = 1, DoorNums = new[] { 16, 14, 12 }, DoorTs = new[] { 0.19f, 0.512f, 0.80f }, Poly = new[] { new Vector2(-440.19f, 126.5f), new Vector2(-387.48f, 126.5f), new Vector2(-387.48f, -13.17f), new Vector2(-440.19f, -13.17f) }, Color = new Color(0.23f, 0.28f, 0.53f) },
+                new BlockDef { Name = "h_west_corner", Kind = "house", Floors = 4, Street = "RUA DO ALECRIM", DoorEdge = 1, DoorNums = new[] { 2 }, DoorTs = new[] { 0.50f }, Poly = new[] { new Vector2(-476.0f, -13.17f), new Vector2(-440.19f, -13.17f), new Vector2(-440.19f, -57.0f), new Vector2(-476.0f, -57.0f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
                 new BlockDef { Name = "park_west", Kind = "parking", Floors = 0, Poly = new[] { new Vector2(-440.19f, -57.0f), new Vector2(-440.19f, -13.17f), new Vector2(-387.48f, -13.17f), new Vector2(-318.88f, -57.0f) }, Color = parkMat.color },
                 new BlockDef { Name = "park_south", Kind = "parking", Floors = 0, Poly = new[] { new Vector2(59.69f, 138.3f), new Vector2(144.4f, 138.3f), new Vector2(144.4f, 110.2f), new Vector2(59.69f, 110.2f) }, Color = parkMat.color },
 
-                // 4 Bares e Discotecas + 1 Garagem do Videoclip (recortada fora da estrada NE, entrada pelo Patio NE)
-                new BlockDef { Name = "bar_musicbox", Kind = "bar", Floors = 1, Poly = new[] { new Vector2(28.79f, -57.0f), new Vector2(-111.4f, -57.0f), new Vector2(-62.89f, -20.6f), new Vector2(28.79f, -20.6f) }, Color = new Color(0.72f, 0.25f, 0.12f) },
-                new BlockDef { Name = "bar_pensao", Kind = "bar", Floors = 3, Poly = new[] { new Vector2(-15.77f, 53.8f), new Vector2(-77.6f, 7.5f), new Vector2(-129.16f, 7.5f), new Vector2(-129.16f, 53.8f) }, Color = new Color(0.61f, 0.16f, 0.28f) },
-                new BlockDef { Name = "bar_elecuente", Kind = "bar", Floors = 2, Poly = new[] { new Vector2(322.99f, 28.67f), new Vector2(242.79f, -91.35f), new Vector2(202.98f, -64.75f), new Vector2(283.18f, 55.27f) }, Color = new Color(0.43f, 0.16f, 0.66f) },
-                new BlockDef { Name = "bar_tasca", Kind = "bar", Floors = 1, Poly = new[] { new Vector2(259.0f, 164.31f), new Vector2(311.63f, 164.31f), new Vector2(311.63f, 55.3f), new Vector2(259.0f, 55.3f) }, Color = new Color(0.06f, 0.46f, 0.43f) },
+                // 4 Bares e Discotecas + 1 Garagem do Videoclip (SEM porta de predio / SEM numero, entrada automovel pelo Patio NE)
+                new BlockDef { Name = "bar_musicbox", Kind = "bar", Floors = 1, Street = "RUA NOVA DO CARVALHO", DoorEdge = 2, DoorNums = new[] { 24 }, DoorTs = new[] { 0.478f }, Poly = new[] { new Vector2(28.79f, -57.0f), new Vector2(-111.4f, -57.0f), new Vector2(-62.89f, -20.6f), new Vector2(28.79f, -20.6f) }, Color = new Color(0.72f, 0.25f, 0.12f) },
+                new BlockDef { Name = "bar_pensao", Kind = "bar", Floors = 3, Street = "RUA NOVA DO CARVALHO", DoorEdge = 1, DoorNums = new[] { 19 }, DoorTs = new[] { 0.46f }, Poly = new[] { new Vector2(-15.77f, 53.8f), new Vector2(-77.6f, 7.5f), new Vector2(-129.16f, 7.5f), new Vector2(-129.16f, 53.8f) }, Color = new Color(0.61f, 0.16f, 0.28f) },
+                new BlockDef { Name = "bar_elecuente", Kind = "bar", Floors = 2, Street = "RUA NOVA DO CARVALHO", DoorEdge = 2, DoorNums = new[] { 58 }, DoorTs = new[] { 0.483f }, Poly = new[] { new Vector2(322.99f, 28.67f), new Vector2(242.79f, -91.35f), new Vector2(202.98f, -64.75f), new Vector2(283.18f, 55.27f) }, Color = new Color(0.43f, 0.16f, 0.66f) },
+                new BlockDef { Name = "bar_tasca", Kind = "bar", Floors = 1, Street = "RUA BERNARDINO COSTA", DoorEdge = 3, DoorNums = new[] { 4 }, DoorTs = new[] { 0.50f }, Poly = new[] { new Vector2(259.0f, 164.31f), new Vector2(311.63f, 164.31f), new Vector2(311.63f, 55.3f), new Vector2(259.0f, 55.3f) }, Color = new Color(0.06f, 0.46f, 0.43f) },
                 new BlockDef { Name = "garage_main", Kind = "garage_only", Floors = 1, Poly = new[] { new Vector2(223.29f, -125.3f), new Vector2(144.02f, -243.93f), new Vector2(90.31f, -208.04f), new Vector2(169.58f, -89.41f) }, Color = new Color(0.36f, 0.48f, 0.38f) },
 
                 // 17 Casas com Garagem por baixo (alinhadas por fila sem degraus nem invasoes!)
-                new BlockDef { Name = "hg_20", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(-303.63f, 110.2f), new Vector2(-218.91f, 110.2f), new Vector2(-218.91f, 82.0f), new Vector2(-303.63f, 82.0f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
-                new BlockDef { Name = "hg_18", Kind = "house_garage", Floors = 3, Poly = new[] { new Vector2(-191.11f, 110.2f), new Vector2(-106.4f, 110.2f), new Vector2(-106.4f, 82.0f), new Vector2(-191.11f, 82.0f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
-                new BlockDef { Name = "hg_16", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(-73.26f, 110.2f), new Vector2(27.0f, 110.2f), new Vector2(27.0f, 82.0f), new Vector2(-73.26f, 82.0f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
-                new BlockDef { Name = "hg_14", Kind = "house_garage", Floors = 5, Poly = new[] { new Vector2(59.69f, 110.2f), new Vector2(144.4f, 110.2f), new Vector2(144.4f, 82.0f), new Vector2(59.69f, 82.0f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
-                new BlockDef { Name = "hg_22", Kind = "house_garage", Floors = 3, Poly = new[] { new Vector2(176.68f, 110.2f), new Vector2(230.5f, 110.2f), new Vector2(230.5f, 82.0f), new Vector2(176.68f, 82.0f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
-                new BlockDef { Name = "hg_26", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(-379.5f, -86.5f), new Vector2(-323.43f, -86.5f), new Vector2(-323.43f, -226.81f), new Vector2(-379.5f, -226.81f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
-                new BlockDef { Name = "hg_31", Kind = "house_garage", Floors = 5, Poly = new[] { new Vector2(-323.43f, -192.67f), new Vector2(-217.4f, -192.67f), new Vector2(-217.4f, -260.5f), new Vector2(-323.43f, -260.5f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
-                new BlockDef { Name = "hg_30", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(-217.4f, -192.67f), new Vector2(-111.4f, -192.67f), new Vector2(-111.4f, -260.5f), new Vector2(-217.4f, -260.5f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
-                new BlockDef { Name = "hg_27", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(-111.4f, -86.5f), new Vector2(-58.7f, -86.5f), new Vector2(-58.7f, -226.81f), new Vector2(-111.4f, -226.81f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
-                new BlockDef { Name = "hg_29", Kind = "house_garage", Floors = 3, Poly = new[] { new Vector2(-292.11f, -86.5f), new Vector2(-218.8f, -86.5f), new Vector2(-218.8f, -157.13f), new Vector2(-292.11f, -157.13f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
-                new BlockDef { Name = "hg_28", Kind = "house_garage", Floors = 3, Poly = new[] { new Vector2(-218.8f, -86.5f), new Vector2(-145.53f, -86.5f), new Vector2(-145.53f, -157.13f), new Vector2(-218.8f, -157.13f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
-                new BlockDef { Name = "hg_37", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(16.8f, -86.5f), new Vector2(93.74f, -86.5f), new Vector2(93.74f, -156.5f), new Vector2(16.8f, -156.5f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
-                new BlockDef { Name = "hg_46", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(269.5f, -264.2f), new Vector2(239.74f, -308.26f), new Vector2(144.02f, -243.93f), new Vector2(174.18f, -201.37f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
-                new BlockDef { Name = "hg_39", Kind = "house_garage", Floors = 5, Poly = new[] { new Vector2(313.44f, -199.67f), new Vector2(270.26f, -265.73f), new Vector2(230.45f, -239.13f), new Vector2(273.63f, -173.06f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
-                new BlockDef { Name = "hg_43", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(356.38f, -135.4f), new Vector2(313.44f, -199.67f), new Vector2(273.63f, -173.06f), new Vector2(316.57f, -108.79f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
-                new BlockDef { Name = "hg_44", Kind = "house_garage", Floors = 5, Poly = new[] { new Vector2(399.26f, -69.53f), new Vector2(356.38f, -135.4f), new Vector2(316.57f, -108.79f), new Vector2(358.78f, -45.64f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
-                new BlockDef { Name = "hg_45", Kind = "house_garage", Floors = 3, Poly = new[] { new Vector2(428.39f, -25.92f), new Vector2(399.26f, -69.53f), new Vector2(304.56f, -6.25f), new Vector2(333.69f, 37.36f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
+                new BlockDef { Name = "hg_20", Kind = "house_garage", Floors = 4, Street = "RUA DA BOAVISTA", DoorEdge = 2, DoorNums = new[] { 5, 3 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-303.63f, 110.2f), new Vector2(-218.91f, 110.2f), new Vector2(-218.91f, 82.0f), new Vector2(-303.63f, 82.0f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
+                new BlockDef { Name = "hg_18", Kind = "house_garage", Floors = 3, Street = "RUA DA BOAVISTA", DoorEdge = 2, DoorNums = new[] { 11, 9 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-191.11f, 110.2f), new Vector2(-106.4f, 110.2f), new Vector2(-106.4f, 82.0f), new Vector2(-191.11f, 82.0f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
+                new BlockDef { Name = "hg_16", Kind = "house_garage", Floors = 4, Street = "RUA DA BOAVISTA", DoorEdge = 2, DoorNums = new[] { 19, 17, 15 }, DoorTs = new[] { 0.20f, 0.50f, 0.80f }, Poly = new[] { new Vector2(-73.26f, 110.2f), new Vector2(27.0f, 110.2f), new Vector2(27.0f, 82.0f), new Vector2(-73.26f, 82.0f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
+                new BlockDef { Name = "hg_14", Kind = "house_garage", Floors = 5, Street = "RUA DA BOAVISTA", DoorEdge = 2, DoorNums = new[] { 25, 23 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(59.69f, 110.2f), new Vector2(144.4f, 110.2f), new Vector2(144.4f, 82.0f), new Vector2(59.69f, 82.0f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
+                new BlockDef { Name = "hg_22", Kind = "house_garage", Floors = 3, Street = "RUA DA BOAVISTA", DoorEdge = 2, DoorNums = new[] { 29 }, DoorTs = new[] { 0.50f }, Poly = new[] { new Vector2(176.68f, 110.2f), new Vector2(230.5f, 110.2f), new Vector2(230.5f, 82.0f), new Vector2(176.68f, 82.0f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
+                new BlockDef { Name = "hg_26", Kind = "house_garage", Floors = 4, Street = "RUA DE SÃO PAULO", DoorEdge = 0, DoorNums = new[] { 2 }, DoorTs = new[] { 0.50f }, Poly = new[] { new Vector2(-379.5f, -86.5f), new Vector2(-323.43f, -86.5f), new Vector2(-323.43f, -226.81f), new Vector2(-379.5f, -226.81f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
+                new BlockDef { Name = "hg_31", Kind = "house_garage", Floors = 5, Street = "TRAVESSA DE SÃO PAULO", DoorEdge = 0, DoorNums = new[] { 2, 4 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-323.43f, -192.67f), new Vector2(-217.4f, -192.67f), new Vector2(-217.4f, -260.5f), new Vector2(-323.43f, -260.5f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
+                new BlockDef { Name = "hg_30", Kind = "house_garage", Floors = 4, Street = "TRAVESSA DE SÃO PAULO", DoorEdge = 0, DoorNums = new[] { 6, 8 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-217.4f, -192.67f), new Vector2(-111.4f, -192.67f), new Vector2(-111.4f, -260.5f), new Vector2(-217.4f, -260.5f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
+                new BlockDef { Name = "hg_27", Kind = "house_garage", Floors = 4, Street = "RUA DE SÃO PAULO", DoorEdge = 0, DoorNums = new[] { 18 }, DoorTs = new[] { 0.50f }, Poly = new[] { new Vector2(-111.4f, -86.5f), new Vector2(-58.7f, -86.5f), new Vector2(-58.7f, -226.81f), new Vector2(-111.4f, -226.81f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
+                new BlockDef { Name = "hg_29", Kind = "house_garage", Floors = 3, Street = "RUA DE SÃO PAULO", DoorEdge = 0, DoorNums = new[] { 6, 8 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-292.11f, -86.5f), new Vector2(-218.8f, -86.5f), new Vector2(-218.8f, -157.13f), new Vector2(-292.11f, -157.13f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
+                new BlockDef { Name = "hg_28", Kind = "house_garage", Floors = 3, Street = "RUA DE SÃO PAULO", DoorEdge = 0, DoorNums = new[] { 12, 14 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-218.8f, -86.5f), new Vector2(-145.53f, -86.5f), new Vector2(-145.53f, -157.13f), new Vector2(-218.8f, -157.13f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
+                new BlockDef { Name = "hg_37", Kind = "house_garage", Floors = 4, Street = "RUA DE SÃO PAULO", DoorEdge = 0, DoorNums = new[] { 28, 30 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(16.8f, -86.5f), new Vector2(93.74f, -86.5f), new Vector2(93.74f, -156.5f), new Vector2(16.8f, -156.5f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
+                new BlockDef { Name = "hg_46", Kind = "house_garage", Floors = 4, Street = "PÁTIO DO CORPO SANTO", DoorEdge = 3, DoorNums = new[] { 2, 4 }, DoorTs = new[] { 0.18f, 0.44f }, Poly = new[] { new Vector2(269.5f, -264.2f), new Vector2(239.74f, -308.26f), new Vector2(144.02f, -243.93f), new Vector2(174.18f, -201.37f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
+                new BlockDef { Name = "hg_39", Kind = "house_garage", Floors = 5, Street = "PÁTIO DO CORPO SANTO", DoorEdge = 2, DoorNums = new[] { 6, 8 }, DoorTs = new[] { 0.30f, 0.72f }, Poly = new[] { new Vector2(313.44f, -199.67f), new Vector2(270.26f, -265.73f), new Vector2(230.45f, -239.13f), new Vector2(273.63f, -173.06f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
+                new BlockDef { Name = "hg_43", Kind = "house_garage", Floors = 4, Street = "PÁTIO DO CORPO SANTO", DoorEdge = 2, DoorNums = new[] { 10, 12 }, DoorTs = new[] { 0.30f, 0.72f }, Poly = new[] { new Vector2(356.38f, -135.4f), new Vector2(313.44f, -199.67f), new Vector2(273.63f, -173.06f), new Vector2(316.57f, -108.79f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
+                new BlockDef { Name = "hg_44", Kind = "house_garage", Floors = 5, Street = "PÁTIO DO CORPO SANTO", DoorEdge = 2, DoorNums = new[] { 14, 16 }, DoorTs = new[] { 0.30f, 0.72f }, Poly = new[] { new Vector2(399.26f, -69.53f), new Vector2(356.38f, -135.4f), new Vector2(316.57f, -108.79f), new Vector2(358.78f, -45.64f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
+                new BlockDef { Name = "hg_45", Kind = "house_garage", Floors = 3, Street = "PÁTIO DO CORPO SANTO", DoorEdge = 1, DoorNums = new[] { 18 }, DoorTs = new[] { 0.68f }, Poly = new[] { new Vector2(428.39f, -25.92f), new Vector2(399.26f, -69.53f), new Vector2(304.56f, -6.25f), new Vector2(333.69f, 37.36f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
 
                 // 20 Moradias de 2 a 5 andares (alinhadas por fila e com cantos limpos fora das estradas!)
-                new BlockDef { Name = "h_32", Kind = "house", Floors = 3, Poly = new[] { new Vector2(-440.19f, -57.0f), new Vector2(-359.73f, -57.0f), new Vector2(-359.73f, -86.5f), new Vector2(-440.19f, -86.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_24", Kind = "house", Floors = 4, Poly = new[] { new Vector2(-440.19f, 164.31f), new Vector2(-333.2f, 164.31f), new Vector2(-333.2f, 126.5f), new Vector2(-440.19f, 126.5f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
-                new BlockDef { Name = "h_33", Kind = "house", Floors = 3, Poly = new[] { new Vector2(-358.1f, 98.2f), new Vector2(-334.47f, 98.2f), new Vector2(-334.47f, 7.5f), new Vector2(-358.1f, 7.5f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
-                new BlockDef { Name = "h_36", Kind = "house", Floors = 5, Poly = new[] { new Vector2(-58.7f, -86.5f), new Vector2(16.8f, -86.5f), new Vector2(16.8f, -156.5f), new Vector2(-58.7f, -156.5f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
-                new BlockDef { Name = "h_38", Kind = "house", Floors = 4, Poly = new[] { new Vector2(93.74f, -86.5f), new Vector2(169.58f, -86.5f), new Vector2(169.58f, -89.41f), new Vector2(124.75f, -156.5f), new Vector2(93.74f, -156.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_41", Kind = "house", Floors = 3, Poly = new[] { new Vector2(261.58f, -143.67f), new Vector2(222.59f, -202.01f), new Vector2(187.64f, -178.66f), new Vector2(226.62f, -120.31f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_40", Kind = "house", Floors = 3, Poly = new[] { new Vector2(321.3f, -54.28f), new Vector2(282.13f, -112.9f), new Vector2(242.32f, -86.3f), new Vector2(281.49f, -27.68f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
-                new BlockDef { Name = "h_53", Kind = "house", Floors = 3, Poly = new[] { new Vector2(-321.5f, -20.6f), new Vector2(-212.91f, -20.6f), new Vector2(-212.91f, -57.0f), new Vector2(-261.0f, -57.0f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_52", Kind = "house", Floors = 4, Poly = new[] { new Vector2(-116.5f, -20.6f), new Vector2(-162.0f, -57.0f), new Vector2(-212.91f, -57.0f), new Vector2(-212.91f, -20.6f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
-                new BlockDef { Name = "h_13", Kind = "house", Floors = 5, Poly = new[] { new Vector2(59.29f, -20.6f), new Vector2(144.0f, -20.6f), new Vector2(144.0f, -57.0f), new Vector2(59.29f, -57.0f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
-                new BlockDef { Name = "h_48", Kind = "house", Floors = 3, Poly = new[] { new Vector2(202.98f, -64.75f), new Vector2(176.84f, -57.0f), new Vector2(175.08f, -20.6f), new Vector2(232.48f, -20.6f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
-                new BlockDef { Name = "h_34", Kind = "house", Floors = 4, Poly = new[] { new Vector2(-334.47f, 53.8f), new Vector2(-203.1f, 53.8f), new Vector2(-203.1f, 7.5f), new Vector2(-334.47f, 7.5f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
-                new BlockDef { Name = "h_35", Kind = "house", Floors = 2, Poly = new[] { new Vector2(-203.1f, 53.8f), new Vector2(-129.16f, 53.8f), new Vector2(-129.16f, 7.5f), new Vector2(-203.1f, 7.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_50", Kind = "house", Floors = 3, Poly = new[] { new Vector2(28.79f, 49.0f), new Vector2(28.79f, 7.5f), new Vector2(-20.0f, 7.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_12", Kind = "house", Floors = 4, Poly = new[] { new Vector2(59.29f, 53.8f), new Vector2(144.0f, 53.8f), new Vector2(144.0f, 7.5f), new Vector2(59.29f, 7.5f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
-                new BlockDef { Name = "h_11", Kind = "house", Floors = 5, Poly = new[] { new Vector2(175.08f, 53.8f), new Vector2(282.2f, 53.8f), new Vector2(251.26f, 7.5f), new Vector2(175.08f, 7.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_21", Kind = "house", Floors = 4, Poly = new[] { new Vector2(-303.63f, 138.3f), new Vector2(-218.91f, 138.3f), new Vector2(-218.91f, 110.2f), new Vector2(-303.63f, 110.2f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
-                new BlockDef { Name = "h_19", Kind = "house", Floors = 3, Poly = new[] { new Vector2(-191.11f, 138.3f), new Vector2(-106.4f, 138.3f), new Vector2(-106.4f, 110.2f), new Vector2(-191.11f, 110.2f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
-                new BlockDef { Name = "h_17", Kind = "house", Floors = 5, Poly = new[] { new Vector2(-73.26f, 138.3f), new Vector2(27.0f, 138.3f), new Vector2(27.0f, 110.2f), new Vector2(-73.26f, 110.2f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_23", Kind = "house", Floors = 2, Poly = new[] { new Vector2(176.68f, 138.3f), new Vector2(230.5f, 138.3f), new Vector2(230.5f, 110.2f), new Vector2(176.68f, 110.2f) }, Color = new Color(0.65f, 0.30f, 0.24f) }
+                new BlockDef { Name = "h_32", Kind = "house", Floors = 3, Street = "RUA DO ALECRIM", DoorEdge = 0, DoorNums = new[] { 4, 6 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-440.19f, -57.0f), new Vector2(-359.73f, -57.0f), new Vector2(-359.73f, -86.5f), new Vector2(-440.19f, -86.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_24", Kind = "house", Floors = 4, Street = "AV. RIBEIRA DAS NAUS", DoorEdge = 1, DoorNums = new[] { 1 }, DoorTs = new[] { 0.50f }, Poly = new[] { new Vector2(-440.19f, 164.31f), new Vector2(-333.2f, 164.31f), new Vector2(-333.2f, 126.5f), new Vector2(-440.19f, 126.5f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
+                new BlockDef { Name = "h_33", Kind = "house", Floors = 3, Street = "RUA DO ALECRIM", DoorEdge = 3, DoorNums = new[] { 11, 15 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-358.1f, 98.2f), new Vector2(-334.47f, 98.2f), new Vector2(-334.47f, 7.5f), new Vector2(-358.1f, 7.5f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
+                new BlockDef { Name = "h_36", Kind = "house", Floors = 5, Street = "RUA DE SÃO PAULO", DoorEdge = 0, DoorNums = new[] { 22, 24 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-58.7f, -86.5f), new Vector2(16.8f, -86.5f), new Vector2(16.8f, -156.5f), new Vector2(-58.7f, -156.5f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
+                new BlockDef { Name = "h_38", Kind = "house", Floors = 4, Street = "RUA DE SÃO PAULO", DoorEdge = 0, DoorNums = new[] { 34, 36 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(93.74f, -86.5f), new Vector2(169.58f, -86.5f), new Vector2(169.58f, -89.41f), new Vector2(124.75f, -156.5f), new Vector2(93.74f, -156.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_41", Kind = "house", Floors = 3, Street = "PÁTIO DO CORPO SANTO", DoorEdge = 0, DoorNums = new[] { 5, 3 }, DoorTs = new[] { 0.30f, 0.70f }, Poly = new[] { new Vector2(261.58f, -143.67f), new Vector2(222.59f, -202.01f), new Vector2(187.64f, -178.66f), new Vector2(226.62f, -120.31f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_40", Kind = "house", Floors = 3, Street = "PÁTIO DO CORPO SANTO", DoorEdge = 0, DoorNums = new[] { 11, 9 }, DoorTs = new[] { 0.30f, 0.70f }, Poly = new[] { new Vector2(321.3f, -54.28f), new Vector2(282.13f, -112.9f), new Vector2(242.32f, -86.3f), new Vector2(281.49f, -27.68f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
+                new BlockDef { Name = "h_53", Kind = "house", Floors = 3, Street = "RUA NOVA DO CARVALHO", DoorEdge = 0, DoorNums = new[] { 4, 6 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-321.5f, -20.6f), new Vector2(-212.91f, -20.6f), new Vector2(-212.91f, -57.0f), new Vector2(-261.0f, -57.0f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_52", Kind = "house", Floors = 4, Street = "RUA NOVA DO CARVALHO", DoorEdge = 3, DoorNums = new[] { 10, 12 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-116.5f, -20.6f), new Vector2(-162.0f, -57.0f), new Vector2(-212.91f, -57.0f), new Vector2(-212.91f, -20.6f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
+                new BlockDef { Name = "h_13", Kind = "house", Floors = 5, Street = "RUA NOVA DO CARVALHO", DoorEdge = 0, DoorNums = new[] { 32, 34 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(59.29f, -20.6f), new Vector2(144.0f, -20.6f), new Vector2(144.0f, -57.0f), new Vector2(59.29f, -57.0f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
+                new BlockDef { Name = "h_48", Kind = "house", Floors = 3, Street = "RUA NOVA DO CARVALHO", DoorEdge = 2, DoorNums = new[] { 40 }, DoorTs = new[] { 0.46f }, Poly = new[] { new Vector2(202.98f, -64.75f), new Vector2(176.84f, -57.0f), new Vector2(175.08f, -20.6f), new Vector2(232.48f, -20.6f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
+                new BlockDef { Name = "h_34", Kind = "house", Floors = 4, Street = "RUA DA BOAVISTA", DoorEdge = 0, DoorNums = new[] { 2, 4, 6 }, DoorTs = new[] { 0.20f, 0.50f, 0.80f }, Poly = new[] { new Vector2(-334.47f, 53.8f), new Vector2(-203.1f, 53.8f), new Vector2(-203.1f, 7.5f), new Vector2(-334.47f, 7.5f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
+                new BlockDef { Name = "h_35", Kind = "house", Floors = 2, Street = "RUA DA BOAVISTA", DoorEdge = 0, DoorNums = new[] { 8, 10 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-203.1f, 53.8f), new Vector2(-129.16f, 53.8f), new Vector2(-129.16f, 7.5f), new Vector2(-203.1f, 7.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_50", Kind = "house", Floors = 3, Street = "RUA NOVA DO CARVALHO", DoorEdge = 1, DoorNums = new[] { 25 }, DoorTs = new[] { 0.45f }, Poly = new[] { new Vector2(28.79f, 49.0f), new Vector2(28.79f, 7.5f), new Vector2(-20.0f, 7.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_12", Kind = "house", Floors = 4, Street = "RUA NOVA DO CARVALHO", DoorEdge = 2, DoorNums = new[] { 33, 31 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(59.29f, 53.8f), new Vector2(144.0f, 53.8f), new Vector2(144.0f, 7.5f), new Vector2(59.29f, 7.5f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
+                new BlockDef { Name = "h_11", Kind = "house", Floors = 5, Street = "RUA NOVA DO CARVALHO", DoorEdge = 2, DoorNums = new[] { 41, 39 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(175.08f, 53.8f), new Vector2(282.2f, 53.8f), new Vector2(251.26f, 7.5f), new Vector2(175.08f, 7.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_21", Kind = "house", Floors = 4, Street = "AV. RIBEIRA DAS NAUS", DoorEdge = 0, DoorNums = new[] { 5, 7 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-303.63f, 138.3f), new Vector2(-218.91f, 138.3f), new Vector2(-218.91f, 110.2f), new Vector2(-303.63f, 110.2f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
+                new BlockDef { Name = "h_19", Kind = "house", Floors = 3, Street = "AV. RIBEIRA DAS NAUS", DoorEdge = 0, DoorNums = new[] { 11, 13 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-191.11f, 138.3f), new Vector2(-106.4f, 138.3f), new Vector2(-106.4f, 110.2f), new Vector2(-191.11f, 110.2f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
+                new BlockDef { Name = "h_17", Kind = "house", Floors = 5, Street = "AV. RIBEIRA DAS NAUS", DoorEdge = 0, DoorNums = new[] { 17, 19, 21 }, DoorTs = new[] { 0.20f, 0.50f, 0.80f }, Poly = new[] { new Vector2(-73.26f, 138.3f), new Vector2(27.0f, 138.3f), new Vector2(27.0f, 110.2f), new Vector2(-73.26f, 110.2f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_23", Kind = "house", Floors = 2, Street = "AV. RIBEIRA DAS NAUS", DoorEdge = 0, DoorNums = new[] { 31 }, DoorTs = new[] { 0.50f }, Poly = new[] { new Vector2(176.68f, 138.3f), new Vector2(230.5f, 138.3f), new Vector2(230.5f, 110.2f), new Vector2(176.68f, 110.2f) }, Color = new Color(0.65f, 0.30f, 0.24f) }
             };
 
             Dictionary<Color, Material> matCache = new Dictionary<Color, Material>();
@@ -217,6 +230,9 @@ namespace AlbumExperimental.World
                     BuildExtruded(b.Name, b.Poly, h, 0f, mat, true);
                 }
             }
+
+            // 5. Portas 3D em TODOS os predios (exceto a garagem), numeros de policia e placas toponimicas das ruas!
+            BuildDoorsNumbersAndStreets(lit, blocks);
         }
 
         private void BuildStrokeRibbon(string prefix, StrokeDef st, float height, float y0, Material mat)
@@ -438,6 +454,212 @@ namespace AlbumExperimental.World
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
             if (m.HasProperty("_Color")) m.SetColor("_Color", col);
             return m;
+        }
+
+        private static bool PointInPoly2D(float px, float pz, Vector2[] poly)
+        {
+            bool inside = false;
+            int n = poly.Length;
+            for (int i = 0, j = n - 1; i < n; j = i++)
+            {
+                float xi = poly[i].x, zi = poly[i].y;
+                float xj = poly[j].x, zj = poly[j].y;
+                bool intersect = ((zi > pz) != (zj > pz)) && (px < (xj - xi) * (pz - zi) / ((zj - zi) != 0f ? (zj - zi) : 1e-6f) + xi);
+                if (intersect) inside = !inside;
+            }
+            return inside;
+        }
+
+        private static void GetEdgePose(Vector2[] poly, int edgeIdx, float t, out Vector2 pos, out Vector2 normal)
+        {
+            int n = poly.Length;
+            Vector2 a = poly[edgeIdx % n];
+            Vector2 b = poly[(edgeIdx + 1) % n];
+            Vector2 d = b - a;
+            float len = Mathf.Max(0.001f, d.magnitude);
+            pos = a + d * t;
+            normal = new Vector2(-d.y / len, d.x / len);
+            if (PointInPoly2D(pos.x + normal.x * 0.25f, pos.y + normal.y * 0.25f, poly)) normal = -normal;
+        }
+
+        private void BuildDoorsNumbersAndStreets(Shader lit, List<BlockDef> blocks)
+        {
+            GameObject root = new GameObject("Masterplan_PortasNumerosRuas");
+            root.transform.SetParent(transform, false);
+
+            Material stoneMat = MakeMat(lit, new Color(0.81f, 0.78f, 0.72f));
+            Material woodDoorMat = MakeMat(lit, new Color(0.29f, 0.17f, 0.11f));
+            Material plaqueWhiteMat = MakeMat(lit, new Color(0.95f, 0.93f, 0.88f));
+            Material streetPlaqueMat = MakeMat(lit, new Color(0.94f, 0.91f, 0.85f));
+            Material azulejoBorderMat = MakeMat(lit, new Color(0.09f, 0.25f, 0.56f));
+
+            Dictionary<string, BlockDef> blockMap = new Dictionary<string, BlockDef>();
+
+            for (int i = 0; i < blocks.Count; i++)
+            {
+                BlockDef b = blocks[i];
+                blockMap[b.Name] = b;
+                // Portas e numeros em TODOS os predios exceto a garagem (garage_only), parques e barracas
+                if (b.Kind == "garage_only" || b.Kind == "parking" || b.Kind == "kiosk") continue;
+                if (b.DoorNums == null || b.DoorTs == null) continue;
+
+                bool isBar = (b.Kind == "bar");
+                float doorW = isBar ? 2.30f : 1.78f;
+                float doorH = isBar ? 2.82f : 2.66f;
+
+                for (int di = 0; di < b.DoorNums.Length && di < b.DoorTs.Length; di++)
+                {
+                    GetEdgePose(b.Poly, b.DoorEdge, b.DoorTs[di], out Vector2 ep, out Vector2 en);
+                    Quaternion rot = Quaternion.LookRotation(new Vector3(-en.x, 0f, -en.y), Vector3.up);
+                    Vector3 basePos = new Vector3(ep.x, 0f, ep.y);
+                    Vector3 n3 = new Vector3(en.x, 0f, en.y);
+
+                    GameObject portal = new GameObject($"Porta_{b.Name}_N{b.DoorNums[di]}");
+                    portal.transform.SetParent(root.transform, false);
+                    portal.transform.position = basePos;
+                    portal.transform.rotation = rot;
+
+                    // Degrau + moldura em cantaria + folha de madeira
+                    GameObject frame = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    frame.transform.SetParent(portal.transform, false);
+                    frame.transform.localPosition = new Vector3(0f, 0.14f + doorH * 0.5f, -0.06f);
+                    frame.transform.localScale = new Vector3(doorW + 0.36f, doorH + 0.22f, 0.12f);
+                    DestroyImmediate(frame.GetComponent<Collider>());
+                    frame.GetComponent<MeshRenderer>().sharedMaterial = stoneMat;
+
+                    GameObject leaf = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    leaf.transform.SetParent(portal.transform, false);
+                    leaf.transform.localPosition = new Vector3(0f, 0.14f + doorH * 0.5f, -0.10f);
+                    leaf.transform.localScale = new Vector3(doorW, doorH, 0.08f);
+                    DestroyImmediate(leaf.GetComponent<Collider>());
+                    leaf.GetComponent<MeshRenderer>().sharedMaterial = woodDoorMat;
+
+                    // Placa de numero de policia em azulejo lisboeta acima da porta
+                    float numY = 0.14f + doorH + 0.44f;
+                    GameObject numBg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    numBg.transform.SetParent(portal.transform, false);
+                    numBg.transform.localPosition = new Vector3(0f, numY, -0.07f);
+                    numBg.transform.localScale = new Vector3(0.72f, 0.42f, 0.05f);
+                    DestroyImmediate(numBg.GetComponent<Collider>());
+                    numBg.GetComponent<MeshRenderer>().sharedMaterial = azulejoBorderMat;
+
+                    GameObject numInner = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    numInner.transform.SetParent(portal.transform, false);
+                    numInner.transform.localPosition = new Vector3(0f, numY, -0.085f);
+                    numInner.transform.localScale = new Vector3(0.64f, 0.34f, 0.04f);
+                    DestroyImmediate(numInner.GetComponent<Collider>());
+                    numInner.GetComponent<MeshRenderer>().sharedMaterial = plaqueWhiteMat;
+
+                    GameObject txtGo = new GameObject("NumeroTexto");
+                    txtGo.transform.SetParent(portal.transform, false);
+                    txtGo.transform.localPosition = new Vector3(0f, numY, -0.115f);
+                    TextMesh tm = txtGo.AddComponent<TextMesh>();
+                    tm.text = b.DoorNums[di].ToString();
+                    tm.fontSize = 36;
+                    tm.characterSize = 0.06f;
+                    tm.anchor = TextAnchor.MiddleCenter;
+                    tm.alignment = TextAlignment.Center;
+                    tm.fontStyle = FontStyle.Bold;
+                    tm.color = new Color(0.06f, 0.16f, 0.36f);
+                }
+            }
+
+            // Placas Toponimicas das 12 Ruas nas esquinas dos predios (espelho 1-para-1 da Web!)
+            StreetSignDef[] signs =
+            {
+                new StreetSignDef { Title = "AV. RIBEIRA DAS NAUS", Sub = "4 VIAS · CAIS DO SODRÉ", BuildingId = "h_24", Edge = 1, T = 0.30f },
+                new StreetSignDef { Title = "AV. RIBEIRA DAS NAUS", Sub = "4 VIAS · CAIS DO SODRÉ", BuildingId = "h_21", Edge = 0, T = 0.08f },
+                new StreetSignDef { Title = "AV. RIBEIRA DAS NAUS", Sub = "4 VIAS · CAIS DO SODRÉ", BuildingId = "h_17", Edge = 0, T = 0.07f },
+                new StreetSignDef { Title = "AV. RIBEIRA DAS NAUS", Sub = "4 VIAS · CAIS DO SODRÉ", BuildingId = "h_17", Edge = 0, T = 0.93f },
+                new StreetSignDef { Title = "AV. RIBEIRA DAS NAUS", Sub = "4 VIAS · CAIS DO SODRÉ", BuildingId = "h_23", Edge = 0, T = 0.88f },
+                new StreetSignDef { Title = "RUA NOVA DO CARVALHO", Sub = "PINK STREET · PEDONAL", BuildingId = "h_52", Edge = 3, T = 0.92f },
+                new StreetSignDef { Title = "RUA NOVA DO CARVALHO", Sub = "PINK STREET · PEDONAL", BuildingId = "bar_pensao", Edge = 1, T = 0.12f },
+                new StreetSignDef { Title = "RUA NOVA DO CARVALHO", Sub = "PINK STREET · PEDONAL", BuildingId = "h_13", Edge = 0, T = 0.08f },
+                new StreetSignDef { Title = "RUA NOVA DO CARVALHO", Sub = "PINK STREET · PEDONAL", BuildingId = "h_12", Edge = 2, T = 0.08f },
+                new StreetSignDef { Title = "RUA NOVA DO CARVALHO", Sub = "PINK STREET · PEDONAL", BuildingId = "h_11", Edge = 2, T = 0.10f },
+                new StreetSignDef { Title = "RUA DO ALECRIM", Sub = "CAIS DO SODRÉ", BuildingId = "h_32", Edge = 0, T = 0.90f },
+                new StreetSignDef { Title = "RUA DO ALECRIM", Sub = "CAIS DO SODRÉ", BuildingId = "hero_house", Edge = 1, T = 0.65f },
+                new StreetSignDef { Title = "RUA DO ALECRIM", Sub = "CAIS DO SODRÉ", BuildingId = "h_33", Edge = 3, T = 0.08f },
+                new StreetSignDef { Title = "RUA DE SÃO PAULO", Sub = "BAIRRO NORTE", BuildingId = "hg_26", Edge = 0, T = 0.88f },
+                new StreetSignDef { Title = "RUA DE SÃO PAULO", Sub = "BAIRRO NORTE", BuildingId = "hg_28", Edge = 0, T = 0.90f },
+                new StreetSignDef { Title = "RUA DE SÃO PAULO", Sub = "BAIRRO NORTE", BuildingId = "h_36", Edge = 0, T = 0.08f },
+                new StreetSignDef { Title = "RUA DE SÃO PAULO", Sub = "BAIRRO NORTE", BuildingId = "h_38", Edge = 0, T = 0.90f },
+                new StreetSignDef { Title = "RUA DA BOAVISTA", Sub = "CENTRO-SUL", BuildingId = "h_34", Edge = 0, T = 0.06f },
+                new StreetSignDef { Title = "RUA DA BOAVISTA", Sub = "CENTRO-SUL", BuildingId = "hg_20", Edge = 2, T = 0.92f },
+                new StreetSignDef { Title = "RUA DA BOAVISTA", Sub = "CENTRO-SUL", BuildingId = "hg_16", Edge = 2, T = 0.06f },
+                new StreetSignDef { Title = "RUA DA BOAVISTA", Sub = "CENTRO-SUL", BuildingId = "h_11", Edge = 0, T = 0.72f },
+                new StreetSignDef { Title = "RUA DA BOAVISTA", Sub = "CENTRO-SUL", BuildingId = "hg_22", Edge = 2, T = 0.12f },
+                new StreetSignDef { Title = "RUA BERNARDINO COSTA", Sub = "CAIS DO SODRÉ", BuildingId = "bar_tasca", Edge = 3, T = 0.08f },
+                new StreetSignDef { Title = "RUA BERNARDINO COSTA", Sub = "CAIS DO SODRÉ", BuildingId = "bar_tasca", Edge = 3, T = 0.88f },
+                new StreetSignDef { Title = "RUA BERNARDINO COSTA", Sub = "CAIS DO SODRÉ", BuildingId = "hg_22", Edge = 1, T = 0.78f },
+                new StreetSignDef { Title = "RUA DOS REMOLARES", Sub = "ZONA OESTE", BuildingId = "hg_20", Edge = 3, T = 0.22f },
+                new StreetSignDef { Title = "RUA DOS REMOLARES", Sub = "ZONA OESTE", BuildingId = "h_21", Edge = 3, T = 0.78f },
+                new StreetSignDef { Title = "TRAVESSA DO CORPO SANTO", Sub = "LIGAÇÃO CENTRAL", BuildingId = "bar_musicbox", Edge = 1, T = 0.30f },
+                new StreetSignDef { Title = "TRAVESSA DO CORPO SANTO", Sub = "LIGAÇÃO CENTRAL", BuildingId = "h_50", Edge = 2, T = 0.70f },
+                new StreetSignDef { Title = "CALÇADA DO FERRAGIAL", Sub = "ACESSO PÁTIO NE", BuildingId = "h_40", Edge = 1, T = 0.50f },
+                new StreetSignDef { Title = "CALÇADA DO FERRAGIAL", Sub = "ACESSO PÁTIO NE", BuildingId = "h_48", Edge = 0, T = 0.50f },
+                new StreetSignDef { Title = "PÁTIO DO CORPO SANTO", Sub = "PÁTIO NORDESTE", BuildingId = "h_41", Edge = 0, T = 0.12f },
+                new StreetSignDef { Title = "PÁTIO DO CORPO SANTO", Sub = "PÁTIO NORDESTE", BuildingId = "hg_44", Edge = 2, T = 0.86f },
+                new StreetSignDef { Title = "TRAVESSA DE SÃO PAULO", Sub = "ZONA PEDONAL NORTE", BuildingId = "hg_31", Edge = 0, T = 0.10f },
+                new StreetSignDef { Title = "TRAVESSA DE SÃO PAULO", Sub = "ZONA PEDONAL NORTE", BuildingId = "hg_30", Edge = 0, T = 0.90f },
+                new StreetSignDef { Title = "LARGO DO CAIS DO SODRÉ", Sub = "PASSADIÇO · RIO TEJO", BuildingId = "h_19", Edge = 0, T = 0.90f }
+            };
+
+            for (int si = 0; si < signs.Length; si++)
+            {
+                StreetSignDef sd = signs[si];
+                if (!blockMap.TryGetValue(sd.BuildingId, out BlockDef b)) continue;
+                GetEdgePose(b.Poly, sd.Edge, sd.T, out Vector2 ep, out Vector2 en);
+                float signY = b.Floors <= 1 ? 3.25f : 3.65f;
+                Quaternion rot = Quaternion.LookRotation(new Vector3(-en.x, 0f, -en.y), Vector3.up);
+
+                GameObject sg = new GameObject($"PlacaRua_{si + 1:00}_{sd.Title}");
+                sg.transform.SetParent(root.transform, false);
+                sg.transform.position = new Vector3(ep.x, signY, ep.y);
+                sg.transform.rotation = rot;
+
+                GameObject plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                plate.transform.SetParent(sg.transform, false);
+                plate.transform.localPosition = new Vector3(0f, 0f, -0.06f);
+                plate.transform.localScale = new Vector3(2.20f, 0.84f, 0.06f);
+                DestroyImmediate(plate.GetComponent<Collider>());
+                plate.GetComponent<MeshRenderer>().sharedMaterial = streetPlaqueMat;
+
+                GameObject txtGo = new GameObject("RuaTexto");
+                txtGo.transform.SetParent(sg.transform, false);
+                txtGo.transform.localPosition = new Vector3(0f, 0f, -0.10f);
+                TextMesh tm = txtGo.AddComponent<TextMesh>();
+                tm.text = $"{sd.Title}\n{sd.Sub}";
+                tm.fontSize = 26;
+                tm.characterSize = 0.055f;
+                tm.anchor = TextAnchor.MiddleCenter;
+                tm.alignment = TextAlignment.Center;
+                tm.fontStyle = FontStyle.Bold;
+                tm.color = new Color(0.08f, 0.11f, 0.17f);
+            }
+        }
+
+        public static string GetStreetName(float px, float pz)
+        {
+            if (px >= 59.5f && px <= 144.5f && pz >= 109.5f && pz <= 138.3f) return "Parque de Estacionamento Sul (30x10)";
+            if (px >= -440f && px <= -318f && pz >= -57f && pz <= -13f) return "Parque de Estacionamento Oeste";
+            if (pz >= 164.3f) return "Largo do Cais do Sodré · Passadiço & Tejo";
+            if (pz >= 138f && pz <= 165f && px >= -334f && px <= 262f) return "Av. Ribeira das Naus (4 Vias) · Cais do Sodré";
+            if (px >= -59f && px <= 245f && pz >= -21f && pz <= 8f) return "Rua Nova do Carvalho · Pink Street";
+            if (px >= -388f && px <= -356f && pz >= -14f && pz <= 126f) return "Rua do Alecrim · Casa de Nero";
+            if (px >= -334f && px <= -303f && pz >= 53f && pz <= 152f) return "Rua dos Remolares · Cais do Sodré";
+            if (px >= 230f && px <= 260f && pz >= 53f && pz <= 164f) return "Rua Bernardino Costa · Cais do Sodré";
+            if (pz >= 53f && pz <= 82f && px >= -334f && px <= 260f) return "Rua da Boavista · Centro-Sul";
+            if (pz >= -86.5f && pz <= -56f && px >= -375f && px <= 185f) return "Rua de São Paulo · Bairro Norte";
+            if (px >= -323f && px <= -112f && pz >= -193f && pz <= -157f) return "Travessa de São Paulo · Pedonal";
+            if (px >= 165f && pz <= -65f)
+            {
+                float dDiag = Mathf.Abs((pz - (-70.96f)) + 0.553f * (px - 172.22f));
+                if (dDiag < 20f && px <= 278f && pz >= -135f) return "Calçada do Ferragial · Acesso NE";
+                return "Pátio do Corpo Santo · Garagem NE";
+            }
+            if (pz >= -21f && pz <= 8f && px >= -360f && px < -59f) return "Rua Nova do Carvalho (Oeste)";
+            return "Pink Street & Cais do Sodré · Lisboa";
         }
     }
 }

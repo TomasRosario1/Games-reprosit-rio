@@ -43,10 +43,12 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **08/12/2026 14:33** (branch `main`)_
+_Atualizado em: **08/12/2026 14:46** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 08/12 14:41 | `fe2c92a` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:41) — `web/shared/pink_street_masterplan.js` |
+| 08/12 14:34 | `6a6e373` | Código / Docs | Estradas 2 sentidos marcadas: 4 vias Cais Sul, 2 vias restantes, mao direita e Unity 6 |
 | 08/12 14:26 | `89f2cfa` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:26) — `unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs` |
 | 08/12 14:21 | `a95784a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:21) — `web/mapa-3d/index.html, web/shared/npc_traffic_ai.js, web/shared/pink_street_masterplan.js (+3)` |
 | 08/12 14:18 | `96c8bfe` | Jogo + Código | Mapa principal: canto Oeste, fachadas alinhadas, 0 invasoes estradas, entrada Garagem Patio NE e pinos Pink Street (Web & Unity) |
@@ -57,8 +59,6 @@ _Atualizado em: **08/12/2026 14:33** (branch `main`)_
 | 08/12 03:51 | `507e420` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:51) — `web/versao-a/game_a.js` |
 | 08/12 03:46 | `1e2af95` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:46) — `web/mapa-3d/index.html, web/mapa-3d/mapa3d.js, web/shared/audio_engine.js (+4)` |
 | 08/12 03:41 | `2cdec57` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:41) — `web/shared/pink_street_masterplan.js` |
-| 08/12 03:13 | `9f03fa0` | Jogo + Código | Novo mapa 2D->3D promovido a mapa principal oficial (3 missoes, interiores, NPCs, trafego AI e 60 FPS em PCs fracos) |
-| 08/12 03:06 | `c46ac8f` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:06) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Editor/AlbumExperimentalSetup.cs, unity/Assets/Scripts/Missions/PinkStreetMissionManager.cs (+1)` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

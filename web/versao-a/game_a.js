@@ -114,6 +114,7 @@
 
   let renderer, scene, camera, gltfLoader, texLoader;
   let hemiLight, moonLight, waterMesh, carHeadlight;
+  let masterplanDoors = [];
   const texCache = {};
   const colliders = [];
   const colliderGrid = new Map();
@@ -456,6 +457,7 @@
         skipIds: ["hero_house", "bar_musicbox", "bar_elecuente", "garage_main"]
       });
       waterMesh = mp.waterMesh || null;
+      masterplanDoors = mp.doors || [];
       for (let i = 0; i < mp.colliders.length; i++) {
         const c = mp.colliders[i];
         addCollider(c.minX, c.maxX, c.minZ, c.maxZ, c.minY, c.maxY, c.poly || null);
@@ -2876,20 +2878,27 @@
     const zEl = document.getElementById("hud-zone");
     if (zEl) {
       const pz = player.pos.z, px = player.pos.x;
-      zEl.textContent = inApt ? "1.º Direito · Casa de Nero"
-        : inMB ? "Bar «Music Box» (R/C) · Pink Street"
-        : inEL ? "Discoteca «Elecuente» · Pink Street"
-        : inG  ? "Garagem do Videoclip · Pátio NE"
-        : (px >= 59.5 && px <= 144.5 && pz >= 108.5 && pz <= 138.2) ? "Parque de Estacionamento Sul (30×10)"
-        : (px >= -440 && px <= -318 && pz >= -57 && pz <= -13) ? "Parque de Estacionamento Oeste"
-        : pz >= 164.3 ? "Grande Passadiço · 9 Barracas & Rio Tejo"
-        : (pz >= 138 && pz <= 165) ? "Avenida Sul · Cais do Sodré"
-        : (px >= -59 && px <= 245 && pz >= -21 && pz <= 8) ? "Pink Street · Zona Pedonal"
-        : (px >= -388 && px <= -358 && pz >= -14 && pz <= 126) ? "Rua Oeste · Casa de Nero"
-        : (px >= 145 && pz <= -75) ? "Pátio Nordeste · Garagem"
-        : (pz >= -86 && pz <= -56) ? "Rua Norte · Ligação Principal"
-        : (pz >= 53 && pz <= 82) ? "Rua Centro-Sul · Pensão Amor"
-        : "Pink Street & Cais do Sodré · Lisboa";
+      if (inApt) {
+        zEl.textContent = "1.º Direito · Rua do Alecrim, N.º 14";
+      } else if (inMB) {
+        zEl.textContent = "Bar «Music Box» (R/C) · Rua Nova do Carvalho, N.º 24";
+      } else if (inEL) {
+        zEl.textContent = "Discoteca «Elecuente» · Rua Nova do Carvalho, N.º 58";
+      } else if (inG) {
+        zEl.textContent = "Garagem do Videoclip · Pátio do Corpo Santo";
+      } else {
+        const stName = (window.PinkStreetMasterplan && window.PinkStreetMasterplan.getStreetName)
+          ? window.PinkStreetMasterplan.getStreetName(px, pz)
+          : "Pink Street & Cais do Sodré · Lisboa";
+        let nearDoor = null, nearDD = 16.0;
+        if (masterplanDoors && masterplanDoors.length) {
+          for (let di = 0; di < masterplanDoors.length; di++) {
+            const d = Math.hypot(masterplanDoors[di].x - px, masterplanDoors[di].z - pz);
+            if (d < nearDD) { nearDD = d; nearDoor = masterplanDoors[di]; }
+          }
+        }
+        zEl.textContent = nearDoor ? `${stName} · N.º ${nearDoor.num}` : stName;
+      }
     }
 
     if (ceilingFanBlades) ceilingFanBlades.rotation.y += dt * 3.4;
