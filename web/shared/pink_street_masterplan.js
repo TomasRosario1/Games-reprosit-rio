@@ -81,7 +81,7 @@ window.PinkStreetMasterplan = (function () {
 
     // --- 20 CASAS / MORADIAS DE 2 A 5 ANDARES (Vermelho — 100% alinhadas por fila e 0m invasão em estradas!) ---
     // Extremidade Oeste (topo, fundo recortado fora da estrada e vertical estreito livre da Rua Oeste!)
-    { id: "h_32", type: "house", floors: 3, label: "Moradia Oeste-N",       color: 0xa64d3e, street: "RUA DO ALECRIM",       doorEdge: 0, doorNums: [4, 6],   doorTs: [0.28, 0.72], poly: [[-496, -59.1], [-415, -59.1], [-415, -88.6], [-496, -88.6]] },
+    { id: "h_32", type: "house", floors: 3, label: "Moradia Oeste-N",       color: 0xa64d3e, street: "RUA DO ALECRIM",       doorEdge: 0, doorNums: [4, 6],   doorTs: [0.20, 0.90], poly: [[-496, -59.1], [-415, -59.1], [-415, -88.6], [-496, -88.6]] },
     { id: "h_24", type: "house", floors: 4, label: "Moradia Oeste-S",       color: 0xb85a48, street: "AV. RIBEIRA DAS NAUS", doorEdge: 1, doorNums: [1],      doorTs: [0.50], poly: [[-429.31, 141], [-281.88, 141], [-281.88, 113.7], [-429.31, 113.7]] },
     { id: "h_33", type: "house", floors: 3, label: "Casa Estreita Oeste",   color: 0xb85a48, street: "RUA DO ALECRIM",       doorEdge: 3, doorNums: [11, 15], doorTs: [0.28, 0.72], poly: [[-360, 97.1], [-336.4, 97.1], [-336.4, 6.1], [-360, 6.1]] },
     // Paredão Centro-Norte (h_36, hg_37 e h_38 na EXATA MESMA fachada Z = -86.50 e traseira Z = -156.50!)
@@ -1740,13 +1740,13 @@ window.PinkStreetMasterplan = (function () {
     const benchWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.80 });
     const northWallMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x4b4844 : 0x6b6760, roughness: 0.94 });
 
-    // 1. Plataforma urbana exata da Península compactada (X ∈ [-496..+396], Z ∈ [-302..+149] — NUNCA tapa o Rio Tejo!)
+    // 1. Plataforma urbana exata da Península Road-First (X ∈ [-496..+396], Z ∈ [-302..+141.0] — NUNCA tapa o Rio Tejo!)
     const baseGround = new THREE.Mesh(
-      new THREE.PlaneGeometry(894, 452),
+      new THREE.PlaneGeometry(894, 444),
       new THREE.MeshStandardMaterial({ color: isNight ? 0x262b36 : 0x3b404c, roughness: 0.94 })
     );
     baseGround.rotation.x = -Math.PI / 2;
-    baseGround.position.set(-50.0, -0.05, -76.5);
+    baseGround.position.set(-50.0, -0.05, -80.5);
     baseGround.receiveShadow = true;
     root.add(baseGround);
 
@@ -1797,53 +1797,53 @@ window.PinkStreetMasterplan = (function () {
     const boardwalkMat = new THREE.MeshStandardMaterial({ map: boardwalkTex, roughness: 0.88 });
     root.add(createFlatPolygonMesh(THREE, BOARDWALK_POLY, 0.02, boardwalkMat));
 
-    // Muralha do Cais Sul (Z = 306.0) com Cais das Colunas no centro (X ∈ [-12..+12])!
-    addCoastalEdge(-415.0, 306.0, -12.0, 306.0, true);
-    addCoastalEdge(12.0, 306.0, 395.0, 306.0, true);
+    // Muralha do Cais Sul (Z = 298.7) com Cais das Colunas no centro (X ∈ [-12..+12])!
+    addCoastalEdge(-415.0, 298.7, -12.0, 298.7, true);
+    addCoastalEdge(12.0, 298.7, 395.0, 298.7, true);
     // Muralha submersa contínua sob o Cais das Colunas
     const colSeawall = new THREE.Mesh(new THREE.BoxGeometry(26.0, 4.4, 1.4), quayStoneMat);
-    colSeawall.position.set(0, -2.2, 306.4);
+    colSeawall.position.set(0, -2.2, 299.1);
     root.add(colSeawall);
 
     // Gradeamento em ferro forjado + 2 Colunas monumentais + escadaria de pedra do Cais das Colunas (X = -12..+12)
     const topRail = new THREE.Mesh(new THREE.BoxGeometry(24.0, 0.10, 0.12), railIronMat);
-    topRail.position.set(0, 1.06, 306.0); root.add(topRail);
+    topRail.position.set(0, 1.06, 298.7); root.add(topRail);
     const midRail = new THREE.Mesh(new THREE.BoxGeometry(24.0, 0.07, 0.09), railIronMat);
-    midRail.position.set(0, 0.58, 306.0); root.add(midRail);
+    midRail.position.set(0, 0.58, 298.7); root.add(midRail);
     const railBarGeo = new THREE.CylinderGeometry(0.03, 0.03, 1.06, 6);
     for (let rx = -11.0; rx <= 11.0; rx += 1.0) {
       const bar = new THREE.Mesh(railBarGeo, railIronMat);
-      bar.position.set(rx, 0.53, 306.0);
+      bar.position.set(rx, 0.53, 298.7);
       root.add(bar);
     }
-    colliders.push({ minX: -12.4, maxX: 12.4, minZ: 305.3, maxZ: 307.4, minY: 0, maxY: 4.0 });
+    colliders.push({ minX: -12.4, maxX: 12.4, minZ: 298.0, maxZ: 300.1, minY: 0, maxY: 4.0 });
     // 2 Colunas clássicas do Cais das Colunas + 5 degraus a descer para o Rio Tejo!
     const colGeo = new THREE.CylinderGeometry(0.50, 0.58, 4.6, 12);
     const colCapGeo = new THREE.BoxGeometry(1.45, 0.36, 1.45);
     [-11.8, 11.8].forEach(cx => {
-      const col = new THREE.Mesh(colGeo, parapetMat); col.position.set(cx, 2.3, 306.6); root.add(col);
-      const cap = new THREE.Mesh(colCapGeo, parapetMat); cap.position.set(cx, 4.72, 306.6); root.add(cap);
+      const col = new THREE.Mesh(colGeo, parapetMat); col.position.set(cx, 2.3, 299.3); root.add(col);
+      const cap = new THREE.Mesh(colCapGeo, parapetMat); cap.position.set(cx, 4.72, 299.3); root.add(cap);
     });
     for (let st = 0; st < 5; st++) {
       const step = new THREE.Mesh(new THREE.BoxGeometry(22.4, 0.42, 1.1), quayStoneMat);
-      step.position.set(0, -0.18 - st * 0.40, 307.0 + st * 1.0);
+      step.position.set(0, -0.18 - st * 0.40, 299.7 + st * 1.0);
       root.add(step);
     }
 
-    // Cabeços de amarração em ferro fundido + bancos ribeirinhos ao longo do Cais (Z = 304.5 / 300.5)
+    // Cabeços de amarração em ferro fundido + bancos ribeirinhos ao longo do Cais (Z = 297.2 / 292.9)
     const moorGeo = new THREE.CylinderGeometry(0.24, 0.30, 0.62, 8);
     const moorCapGeo = new THREE.CylinderGeometry(0.32, 0.25, 0.14, 8);
     for (let mx = -360; mx <= 350; mx += 60) {
       if (Math.abs(mx) < 18) continue;
-      const b1 = new THREE.Mesh(moorGeo, railIronMat); b1.position.set(mx, 0.32, 304.5); root.add(b1);
-      const b2 = new THREE.Mesh(moorCapGeo, railIronMat); b2.position.set(mx, 0.66, 304.5); root.add(b2);
+      const b1 = new THREE.Mesh(moorGeo, railIronMat); b1.position.set(mx, 0.32, 297.2); root.add(b1);
+      const b2 = new THREE.Mesh(moorCapGeo, railIronMat); b2.position.set(mx, 0.66, 297.2); root.add(b2);
     }
     const benchSeatGeo = new THREE.BoxGeometry(2.4, 0.10, 0.56);
     const benchBackGeo = new THREE.BoxGeometry(2.4, 0.46, 0.08);
     const benchLegGeo = new THREE.BoxGeometry(0.10, 0.48, 0.52);
     [-300, -220, -140, -70, -30, 30, 70, 140, 220, 300].forEach(bx => {
       const bg = new THREE.Group();
-      bg.position.set(bx, 0.04, 300.2);
+      bg.position.set(bx, 0.04, 292.9);
       const seat = new THREE.Mesh(benchSeatGeo, benchWoodMat); seat.position.y = 0.48; bg.add(seat);
       const back = new THREE.Mesh(benchBackGeo, benchWoodMat); back.position.set(0, 0.74, -0.24); back.rotation.x = -0.15; bg.add(back);
       [-0.95, 0.95].forEach(lx => { const lg = new THREE.Mesh(benchLegGeo, railIronMat); lg.position.set(lx, 0.24, 0); bg.add(lg); });
@@ -1851,25 +1851,25 @@ window.PinkStreetMasterplan = (function () {
     });
 
     // Flancos costeiros diagonais do Passadiço + fecho costeiro Oeste/Este da Península sobre o Tejo!
-    addCoastalEdge(-295.0, 148.7, -415.0, 306.0, true); // Flanco Oeste Passadiço
-    addCoastalEdge(266.8,  148.7,  395.0, 306.0, true); // Flanco Este Passadiço
-    addCoastalEdge(-496.0, 149.0, -295.0, 149.0, true); // Fecho Sul-Oeste
-    addCoastalEdge(266.8,  149.0,  396.0, 149.0, true); // Fecho Sul-Este
-    addCoastalEdge(-496.0, -302.0, -496.0, 149.0, true); // Orla costeira Poente da Península
-    addCoastalEdge(396.0,  -302.0,  396.0, 149.0, true); // Orla costeira Nascente da Península
+    addCoastalEdge(-295.0, 141.0, -415.0, 298.7, true); // Flanco Oeste Passadiço
+    addCoastalEdge(260.96, 141.0,  395.0, 298.7, true); // Flanco Este Passadiço
+    addCoastalEdge(-496.0, 141.2, -295.0, 141.2, true); // Fecho Sul-Oeste
+    addCoastalEdge(260.96, 141.2,  396.0, 141.2, true); // Fecho Sul-Este
+    addCoastalEdge(-496.0, -302.0, -496.0, 141.2, true); // Orla costeira Poente da Península
+    addCoastalEdge(396.0,  -302.0,  396.0, 141.2, true); // Orla costeira Nascente da Península
 
-    // 4. Fecho Urbano da Encosta Norte (Chiado / Bairro Alto — fecha a península a Norte em Z = -302!)
+    // 4. Fecho Urbano da Encosta Norte (Chiado / Alcântara — recebe a extremidade Norte da Ponte 25 de Abril!)
     const northWall = new THREE.Mesh(new THREE.BoxGeometry(896, 5.2, 1.8), northWallMat);
     northWall.position.set(-50.0, 2.6, -302.0);
     root.add(northWall);
     colliders.push({ minX: -500, maxX: 400, minZ: -308.0, maxZ: -300.6, minY: 0, maxY: 6.0 });
 
     const northHill = new THREE.Mesh(
-      new THREE.BoxGeometry(1020, 34, 95),
-      new THREE.MeshStandardMaterial({ color: isNight ? 0x1b2029 : 0x3b443b, roughness: 0.96 })
+      new THREE.BoxGeometry(1320, 54, 120),
+      new THREE.MeshStandardMaterial({ color: isNight ? 0x1b2029 : 0x3b443b, roughness: 0.96, fog: false })
     );
-    northHill.position.set(-15, 13, -368);
-    northHill.rotation.x = 0.22;
+    northHill.position.set(-80, 22, -372);
+    northHill.rotation.x = 0.16;
     root.add(northHill);
 
     // 5. CACILHEIRO LARANJA ILUMINADO NO RIO TEJO (desliza suavemente em frente ao Cais!)
@@ -1894,7 +1894,8 @@ window.PinkStreetMasterplan = (function () {
     cacilheiroGroup.position.set(-140, -1.7, 412);
     root.add(cacilheiroGroup);
 
-    // 6. PONTE 25 DE ABRIL MONUMENTAL SOBRE O RIO TEJO (a Sudoeste do Cais, com torres, cabos parabólicos e balizas!)
+    // 6. PONTE 25 DE ABRIL COMPLETA (MARGEM SUL ALMADA -> TORRES SOBRE O TEJO -> VIADUTO SOBRE OS PRÉDIOS -> ENCOSTA NORTE!)
+    //    Unicamente cénica a y = 34 m (+15 m acima de todos os telhados, 100% inacessível ao jogador mas completa de ponta a ponta!)
     const bridgeRed = new THREE.MeshStandardMaterial({
       color: 0x992820,
       emissive: isNight ? new THREE.Color(0x3a0d0a) : new THREE.Color(0x000000),
@@ -1903,62 +1904,86 @@ window.PinkStreetMasterplan = (function () {
       roughness: 0.46,
       fog: false
     });
-    const brPierMat = new THREE.MeshStandardMaterial({ color: 0x62666e, roughness: 0.90, fog: false });
+    const bridgeTrussMat = new THREE.MeshStandardMaterial({
+      color: 0x6f1c16,
+      emissive: isNight ? new THREE.Color(0x280806) : new THREE.Color(0x000000),
+      emissiveIntensity: isNight ? 0.35 : 0.0,
+      metalness: 0.55,
+      roughness: 0.52,
+      fog: false
+    });
+    const brPierMat = new THREE.MeshStandardMaterial({ color: 0x6c7078, roughness: 0.90, fog: false });
     const brLightMat = new THREE.MeshBasicMaterial({ color: 0xffd280, fog: false });
     const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff2233, fog: false });
 
+    // Linha contínua exata: Norte (-485, -390) -> Sul Almada (-240, +940) | Centro (-362.5, +275.0), comprimento 1360 m!
     const brGroup = new THREE.Group();
     brGroup.name = "Ponte_25_de_Abril";
-    brGroup.position.set(-245, 0, 625);
-    brGroup.rotation.y = 0.36; // Perspetiva panorâmica icónica sobre o Tejo vista do Cais do Sodré!
+    brGroup.position.set(-362.5, 0, 275.0);
+    brGroup.rotation.y = Math.atan2(245.0, 1330.0); // +0.18218 rad (+10.44°)
 
-    const deckLen = 680;
-    const deckY = 28.0;
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(16.0, 3.6, deckLen), bridgeRed);
-    deck.position.set(0, deckY, 0);
+    const deckLen = 1360;
+    const deckY = 34.0;
+    // Tabuleiro principal superior (rodoviário) + viga metálica inferior (ferroviária) + guardas laterais
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(16.0, 2.2, deckLen), bridgeRed);
+    deck.position.set(0, deckY + 1.1, 0);
     brGroup.add(deck);
+    const trussDeck = new THREE.Mesh(new THREE.BoxGeometry(14.2, 3.8, deckLen), bridgeTrussMat);
+    trussDeck.position.set(0, deckY - 1.9, 0);
+    brGroup.add(trussDeck);
+    [-7.8, 7.8].forEach(gx => {
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, deckLen), bridgeRed);
+      guard.position.set(gx, deckY + 2.6, 0);
+      brGroup.add(guard);
+    });
 
-    // Luzes de sódio ao longo do tabuleiro da Ponte 25 de Abril
+    // Luzes de sódio ao longo de TODO o tabuleiro (da Margem Sul sobre o Tejo e sobre os prédios até ao Norte!)
     const deckLightGeo = new THREE.BoxGeometry(1.1, 0.9, 2.8);
-    for (let lz = -310; lz <= 310; lz += 28) {
+    for (let lz = -650; lz <= 650; lz += 32) {
       const lm = new THREE.Mesh(deckLightGeo, brLightMat);
-      lm.position.set(0, deckY + 2.4, lz);
+      lm.position.set(0, deckY + 3.4, lz);
       brGroup.add(lm);
     }
 
-    // 2 Torres Monumentais Vermelhas (z = ±145, 114m altura!) com 3 travessas horizontais e balizas vermelhas no topo
-    const towerZ = 145;
-    const towerTopY = 114;
-    [-towerZ, towerZ].forEach(tz => {
+    // 2 Torres Monumentais Vermelhas sobre o Rio Tejo (local Z = +168 [Norte] e +473 [Sul], 124 m de altura!)
+    const tNorthZ = 168.0;
+    const tSouthZ = 473.0;
+    const towerMidZ = (tNorthZ + tSouthZ) * 0.5;
+    const towerHalfSpan = (tSouthZ - tNorthZ) * 0.5;
+    const towerTopY = 124.0;
+    [tNorthZ, tSouthZ].forEach(tz => {
       [-9.2, 9.2].forEach(tx => {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(3.4, towerTopY + 8, 3.6), bridgeRed);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(3.5, towerTopY + 8, 3.8), bridgeRed);
         leg.position.set(tx, (towerTopY - 6) * 0.5, tz);
         brGroup.add(leg);
-        const bc = new THREE.Mesh(new THREE.SphereGeometry(1.5, 8, 8), beaconMat);
-        bc.position.set(tx, towerTopY + 2.0, tz);
+        const bc = new THREE.Mesh(new THREE.SphereGeometry(1.6, 8, 8), beaconMat);
+        bc.position.set(tx, towerTopY + 2.2, tz);
         brGroup.add(bc);
       });
-      [48, 78, 108].forEach(ty => {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(21.4, 3.0, 2.8), bridgeRed);
+      [54, 86, 118].forEach(ty => {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(21.4, 3.2, 2.8), bridgeRed);
         bar.position.set(0, ty, tz);
         brGroup.add(bar);
       });
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(28.0, 12.0, 14.0), brPierMat);
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(28.0, 14.0, 14.0), brPierMat);
       pier.position.set(0, -1.5, tz);
       brGroup.add(pier);
     });
 
-    // Cabos parabólicos de suspensão + pendurais verticais
+    // Cabos parabólicos de suspensão + pendurais verticais no vão sobre o Tejo (local Z = +46 .. +670!)
+    const anchorNorthZ = 46.0;  // Amarração Norte junto ao bordo do Rio Tejo (antes do Viaduto de Alcântara)
+    const anchorSouthZ = 670.0; // Amarração Sul na encosta de Almada
     const cableY = (z) => {
-      if (z < -towerZ) {
-        const t = Math.max(0, Math.min(1, (z - (-330)) / (330 - towerZ)));
-        return deckY + 2 + (towerTopY - deckY - 4) * Math.pow(t, 1.45);
+      if (z < tNorthZ) {
+        const t = Math.max(0, Math.min(1, (z - anchorNorthZ) / (tNorthZ - anchorNorthZ)));
+        return deckY + 2.5 + (towerTopY - deckY - 4.5) * Math.pow(t, 1.45);
       }
-      if (z > towerZ) {
-        const t = Math.max(0, Math.min(1, (330 - z) / (330 - towerZ)));
-        return deckY + 2 + (towerTopY - deckY - 4) * Math.pow(t, 1.45);
+      if (z > tSouthZ) {
+        const t = Math.max(0, Math.min(1, (anchorSouthZ - z) / (anchorSouthZ - tSouthZ)));
+        return deckY + 2.5 + (towerTopY - deckY - 4.5) * Math.pow(t, 1.45);
       }
-      return (deckY + 11) + (towerTopY - deckY - 13) * Math.pow(z / towerZ, 2.0);
+      const norm = (z - towerMidZ) / towerHalfSpan;
+      return (deckY + 12.0) + (towerTopY - deckY - 14.0) * (norm * norm);
     };
     const addBridgeBeam = (ax, ay, az, bx, by, bz, r) => {
       const vA = new THREE.Vector3(ax, ay, az), vB = new THREE.Vector3(bx, by, bz);
@@ -1970,18 +1995,43 @@ window.PinkStreetMasterplan = (function () {
       brGroup.add(m);
     };
     for (const side of [-9.0, 9.0]) {
-      for (let z = -330; z < 330; z += 22) {
-        const zN = Math.min(330, z + 22);
+      for (let z = anchorNorthZ; z < anchorSouthZ; z += 22) {
+        const zN = Math.min(anchorSouthZ, z + 22);
         addBridgeBeam(side, cableY(z), z, side, cableY(zN), zN, 1.05);
         const cy = cableY(z);
         const drop = cy - deckY;
-        if (drop > 2.0 && Math.abs(Math.abs(z) - towerZ) > 8) {
+        if (drop > 2.2 && Math.abs(z - tNorthZ) > 9 && Math.abs(z - tSouthZ) > 9) {
           const susp = new THREE.Mesh(new THREE.BoxGeometry(0.32, drop, 0.32), bridgeRed);
           susp.position.set(side, deckY + drop * 0.5, z);
           brGroup.add(susp);
         }
       }
     }
+
+    // Pilares monumentais de betão do Viaduto Norte (estilo Alcântara — auditados 100% fora das estradas!)
+    // + Encontros de betão nas encostas Sul (Almada) e Norte (Lisboa) para a ponte parecer 100% completa!
+    const anchorBlockN = new THREE.Mesh(new THREE.BoxGeometry(22.0, 38.0, 14.0), brPierMat);
+    anchorBlockN.position.set(0, 16.0, anchorNorthZ);
+    brGroup.add(anchorBlockN);
+
+    const viaductPierZs = [-149.0, -244.0, -356.0, -447.0, -549.0, -641.0];
+    viaductPierZs.forEach(pz => {
+      [-5.6, 5.6].forEach(px => {
+        const col = new THREE.Mesh(new THREE.BoxGeometry(2.6, deckY - 1.5, 4.2), brPierMat);
+        col.position.set(px, (deckY - 1.5) * 0.5 - 1.0, pz);
+        brGroup.add(col);
+      });
+      const capBeam = new THREE.Mesh(new THREE.BoxGeometry(16.2, 2.8, 4.6), brPierMat);
+      capBeam.position.set(0, deckY - 3.6, pz);
+      brGroup.add(capBeam);
+    });
+
+    // Encontros maciços de betão nas extremidades Norte (-676) e Sul (+676) embutidos nas encostas!
+    [-676.0, 676.0].forEach(az => {
+      const abut = new THREE.Mesh(new THREE.BoxGeometry(24.0, 42.0, 18.0), brPierMat);
+      abut.position.set(0, 18.0, az);
+      brGroup.add(abut);
+    });
     root.add(brGroup);
 
     // 7. MARGEM SUL (ALMADA) + COLINA & CRISTO REI ILUMINADO EM FRENTE AO CAIS!
@@ -1998,9 +2048,9 @@ window.PinkStreetMasterplan = (function () {
       fog: false
     });
 
-    // Encosta contínua da Margem Sul ao fundo do estuário + luzinhas da ribeira de Almada
-    const southBank = new THREE.Mesh(new THREE.BoxGeometry(2400, 42, 160), almadaMat);
-    southBank.position.set(0, 14, 920);
+    // Encosta contínua da Margem Sul ao fundo do estuário (recebe a Ponte 25 de Abril a Sul!) + luzinhas de Almada
+    const southBank = new THREE.Mesh(new THREE.BoxGeometry(2400, 56, 180), almadaMat);
+    southBank.position.set(0, 22, 920);
     root.add(southBank);
     const almadaDotGeo = new THREE.BoxGeometry(2.6, 1.6, 1.6);
     for (let ax = -760; ax <= 760; ax += 38) {
@@ -2090,13 +2140,21 @@ window.PinkStreetMasterplan = (function () {
     const pedMat = new THREE.MeshStandardMaterial({ map: yellowPedTex, roughness: 0.86 });
     PED_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.026, pedMat));
 
-    // 4. Estradas Principais para Carros com MARCAÇÕES DE DOIS SENTIDOS e HIERARQUIA DE ALTURA (0 z-fighting!)
+    // 4. Estradas Principais para Carros (11.0 m = 5 carros!) com MARCAÇÕES DE DOIS SENTIDOS e HIERARQUIA DE ALTURA (0 z-fighting!)
     const road2Mat = new THREE.MeshStandardMaterial({ map: makeMarkedRoadTexture(THREE, 2), roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     const road4Mat = new THREE.MeshStandardMaterial({ map: makeMarkedRoadTexture(THREE, 4), roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     const junctionMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.90, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     ROAD_STROKES.forEach(s => addMarkedRoadRibbon(THREE, root, s, 0.052, road2Mat, road4Mat));
-    // Tampas lisas de asfalto apenas nos 7 cantos/curvas reais (raio 7.0m = metade da estrada de 14m, y = 0.064!)
-    const jCapGeo = new THREE.CircleGeometry(7.0, 16);
+    // Berma asfaltada de 2.0 m a Norte da Av. Ribeira das Naus (estacionamento paralelo fora das 4 vias!)
+    const avParkApron = new THREE.Mesh(new THREE.PlaneGeometry(474.0, 2.2), junctionMat);
+    avParkApron.rotation.x = -Math.PI / 2;
+    avParkApron.position.set(-36.78, 0.044, 129.0);
+    avParkApron.receiveShadow = true;
+    root.add(avParkApron);
+    // Rampa asfaltada de entrada direta na Garagem do Videoclip (liga a estrada de 11 m à porta automática!)
+    addStrokeRibbon(THREE, root, { width: 11.0, closed: false, pts: [[167.94, -167.12], [160.87, -162.39]] }, 0.044, junctionMat);
+    // Tampas lisas de asfalto nos 9 cantos/curvas reais (raio 5.5 m = metade da estrada de 11.0 m, y = 0.064!)
+    const jCapGeo = new THREE.CircleGeometry(5.5, 16);
     jCapGeo.rotateX(-Math.PI / 2);
     for (let ji = 0; ji < ROAD_JUNCTIONS.length; ji++) {
       const [jx, jz] = ROAD_JUNCTIONS[ji];
@@ -2106,7 +2164,7 @@ window.PinkStreetMasterplan = (function () {
       root.add(jc);
     }
 
-    // 5. PINK STREET para Pedestres (7.0m = 3 carros + passeios 2.80m dos dois lados, y = 0.034 < estradas 0.041..0.058!)
+    // 5. PINK STREET para Pedestres (6.6 m = 3 carros + passeios 2.80 m dos dois lados, y = 0.034 < estradas 0.046..0.058!)
     const pinkMat = new THREE.MeshStandardMaterial({
       map: pinkTex,
       roughness: 0.78,
@@ -2126,31 +2184,28 @@ window.PinkStreetMasterplan = (function () {
     const umbGeo = new THREE.ConeGeometry(1.15, 0.46, 8);
     for (let u = 0; u < 18; u++) {
       const ux = -48.0 + u * 14.2;
-      const uz = 1.20 + (u % 2 === 0 ? -2.2 : 2.2);
+      const uz = 0.0 + (u % 2 === 0 ? -2.0 : 2.0);
       const um = new THREE.Mesh(umbGeo, umbMats[u % umbMats.length]);
       um.position.set(ux, 5.4 + (u % 3) * 0.22, uz);
       root.add(um);
     }
 
-    // Pinos físicos anti-carros (pilaretes de ferro c/ faixa refletora) em TODAS as entradas da Pink Street compactada!
+    // Pinos físicos anti-carros auditados 100% fora de todas as estradas de carros!
     const bollardCoords = [];
-    // 1. Entrada Oeste da Pink Street — acompanha o bordo diagonal Este da Travessa do Corpo Santo (14m -> 0 pinos na estrada!)
-    const westPinSteps = 12;
-    for (let wi = 0; wi <= westPinSteps; wi++) {
-      const wt = wi / westPinSteps;
-      bollardCoords.push([-63.5 + wt * 15.0, -4.6 + wt * 11.5]);
+    // 1. Entrada Oeste da Pink Street — rente ao bordo Este do passeio da Travessa do Corpo Santo (>= 7.7 m do eixo!)
+    for (let wi = 0; wi <= 10; wi++) {
+      const wt = wi / 10;
+      bollardCoords.push([-69.34 + wt * 15.13, -5.7 + wt * 11.4]);
     }
-    // Fecho Sul junto a h_50 (-47..-21, Z = 7.0)
-    for (let bx = -47.0; bx <= -20.8; bx += 1.55) bollardCoords.push([bx, 7.0]);
-    // 2 & 3. Travessa Pedonal C1 (X = 29.8..40.4, Norte Z = -4.8 e Sul Z = +7.2)
-    for (let bx = 29.8; bx <= 40.4; bx += 1.50) {
-      bollardCoords.push([bx, -4.8]);
-      bollardCoords.push([bx,  7.2]);
+    // 2 & 3. Travessa Pedonal C1 (X = 29.8..40.2, Norte Z = -5.8 e Sul Z = +5.8)
+    for (let bx = 29.8; bx <= 40.2; bx += 1.55) {
+      bollardCoords.push([bx, -5.8]);
+      bollardCoords.push([bx,  5.8]);
     }
-    // 4 & 5. Travessa Pedonal C2 (X = 127.0..138.4, Norte Z = -4.8 e Sul Z = +7.2)
-    for (let bx = 127.0; bx <= 138.4; bx += 1.50) {
-      bollardCoords.push([bx, -4.8]);
-      bollardCoords.push([bx,  7.2]);
+    // 4 & 5. Travessa Pedonal C2 (X = 126.7..137.1, Norte Z = -5.8 e Sul Z = +5.8)
+    for (let bx = 126.7; bx <= 137.1; bx += 1.55) {
+      bollardCoords.push([bx, -5.8]);
+      bollardCoords.push([bx,  5.8]);
     }
     const bollardGeo = new THREE.CylinderGeometry(0.18, 0.21, 0.96, 8);
     const bollardBandGeo = new THREE.CylinderGeometry(0.195, 0.195, 0.12, 8);
@@ -2213,14 +2268,14 @@ window.PinkStreetMasterplan = (function () {
       }
 
       if (skipSet.has(b.id)) {
-        // Alas laterais 100% coladas à silhueta compactada à volta dos interiores visitáveis!
+        // Alas laterais 100% coladas à silhueta Road-First à volta dos interiores visitáveis (0 rachas!)
         if (b.id === "hero_house") {
           const heroMat = getFacadeMat(0x3b4886, false);
-          // Interior 1.º Direito deslocado +7.8m em X: ocupa X ∈ [-395.7..-379.7], Z ∈ [39.9..74.1]
+          // Interior 1.º Direito (HOME_OX = -354.62, HOME_OZ = 50.0): ocupa X ∈ [-392.62..-376.60], Z ∈ [39.9..74.1]
           const wings = [
-            [[-432.39, 39.9], [-379.68, 39.9], [-379.68, -13.17], [-432.39, -13.17]],
-            [[-432.39, 126.5], [-379.68, 126.5], [-379.68, 74.1], [-432.39, 74.1]],
-            [[-432.39, 74.1], [-395.7, 74.1], [-395.7, 39.9], [-432.39, 39.9]]
+            [[-429.31, 39.9], [-376.60, 39.9], [-376.60, -13.17], [-429.31, -13.17]],
+            [[-429.31, 113.7], [-376.60, 113.7], [-376.60, 74.1], [-429.31, 74.1]],
+            [[-429.31, 74.1], [-392.62, 74.1], [-392.62, 39.9], [-429.31, 39.9]]
           ];
           wings.forEach(wp => {
             const wm = createExtrudedPolygonMesh(THREE, wp, 13.6, 0.0, [roofMat, heroMat]);
@@ -2230,12 +2285,12 @@ window.PinkStreetMasterplan = (function () {
             colliders.push({ minX: wi.minX, maxX: wi.maxX, minZ: wi.minZ, maxZ: wi.maxZ, minY: 0, maxY: 14.5 });
           });
         } else if (b.id === "bar_musicbox") {
-          // Alas R/C apenas (4.4m) deslocadas +15.5m em Z à volta do interior visitável (-28..-10, -20.6..-5.1)!
+          // Alas R/C apenas (4.4 m) à volta do interior visitável (-28..-10, -21.6..-6.1)!
           const mbMat = getFacadeMat(0xb8401e, false);
           const wings = [
-            [[-62.89, -5.1], [-28.0, -5.1], [-28.0, -41.5], [-111.4, -41.5]],
-            [[-10.0, -5.1], [28.79, -5.1], [28.79, -41.5], [-10.0, -41.5]],
-            [[-28.0, -20.6], [-10.0, -20.6], [-10.0, -41.5], [-28.0, -41.5]]
+            [[-68.87, -6.1], [-28.0, -6.1], [-28.0, -42.5], [-117.19, -42.5]],
+            [[-10.0, -6.1], [28.80, -6.1], [28.80, -42.5], [-10.0, -42.5]],
+            [[-28.0, -21.6], [-10.0, -21.6], [-10.0, -42.5], [-28.0, -42.5]]
           ];
           wings.forEach((wp, wiIdx) => {
             const wm = createExtrudedPolygonMesh(THREE, wp, 4.4, 0.0, [roofMat, mbMat]);
@@ -2304,20 +2359,20 @@ window.PinkStreetMasterplan = (function () {
     const swInfo = buildSidewalksAndStreetParking(THREE, root, isNight);
     const getSidewalkY = swInfo.getSidewalkY;
 
-    // 7. Candeeiros urbanos destrutíveis nas bermas das estradas principais e passadiço
+    // 7. Candeeiros urbanos destrutíveis auditados 100% sobre os passeios/passadiço (0 obstáculos nas estradas!)
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x1f242e, roughness: 0.5, metalness: 0.7 });
     const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe09e });
     const lampCoords = [
-      // Berma da Avenida Sul (Z = 150.2, junto ao Passadiço)
-      [-240, 150.2], [-140, 150.2], [-30, 150.2], [85, 150.2], [185, 150.2],
-      // Passeio Norte da Rua de São Paulo (Z = -59.5)
-      [-260, -59.5], [-130, -59.5], [0, -59.5], [115, -59.5],
-      // Passeio Norte da Rua da Boavista (Z = 55.2)
-      [-240, 55.2], [-130, 55.2], [80, 55.2], [180, 55.2],
-      // Passeio da Casa de Nero na Rua do Alecrim (X = -378.0)
-      [-378.0, 10], [-378.0, 36], [-378.0, 80], [-378.0, 118],
+      // Berma da Av. Ribeira das Naus (no Passadiço a Z = 142.8 -> 7.3 m do eixo da estrada!)
+      [-235, 142.8], [-130, 142.8], [-25, 142.8], [85, 142.8], [180, 142.8],
+      // Passeio Norte da Rua de São Paulo (Z = -57.7 -> 6.9 m do eixo!)
+      [-260, -57.7], [-120, -57.7], [0, -57.7], [105, -57.7],
+      // Passeio Norte da Rua da Boavista (Z = 53.8 -> 6.9 m do eixo!)
+      [-235, 53.8], [-120, 53.8], [85, 53.8], [170, 53.8],
+      // Passeio da Casa de Nero na Rua do Alecrim (X = -375.2 -> 6.9 m do eixo!)
+      [-375.2, 12], [-375.2, 36], [-375.2, 74], [-375.2, 102],
       // Passadiço Ribeirinho
-      [-210, 245], [0, 265], [200, 245]
+      [-210, 238], [0, 258], [195, 238]
     ];
     for (let i = 0; i < lampCoords.length; i++) {
       const [lx, lz] = lampCoords[i];
@@ -2343,14 +2398,14 @@ window.PinkStreetMasterplan = (function () {
       doors,
       streets: STREET_DEFS,
       spawnPlayer: skipSet.has("hero_house")
-        ? { x: -382.5, y: 4.2, z: 56.4 }
-        : { x: -376.5, y: 0.14, z: 50.0 },
+        ? { x: -379.42, y: 4.2, z: 56.4 }
+        : { x: -374.8, y: 0.14, z: 50.0 },
       spawnCars: [
-        { kind: "monza",  name: "Monza SL/E 84",  x: -375.5, z: 58.0,  yaw: 0,           colorHex: "#8b1e24" },
-        { kind: "police", name: "Polícia PSP",    x: 84.0,   z: 122.0, yaw: Math.PI,     colorHex: "#f2f4f8" },
-        { kind: "sedan",  name: "Sedan Clássico", x: -110.0, z: 136.5, yaw: Math.PI / 2, colorHex: "#294f7a" }
+        { kind: "monza",  name: "Monza SL/E 84",  x: -372.8, z: 58.0,  yaw: 0,           colorHex: "#8b1e24" },
+        { kind: "police", name: "Polícia PSP",    x: 68.0,   z: 118.8, yaw: Math.PI,     colorHex: "#f2f4f8" },
+        { kind: "sedan",  name: "Sedan Clássico", x: -110.0, z: 129.0, yaw: Math.PI / 2, colorHex: "#294f7a" }
       ],
-      bounds: { minX: -494, maxX: 394, minZ: -300, maxZ: 305 }
+      bounds: { minX: -494, maxX: 394, minZ: -300, maxZ: 298 }
     };
   }
 
