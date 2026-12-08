@@ -925,17 +925,17 @@ window.UIShell = (() => {
       // Grande Passadiço ribeirinho junto ao Tejo
       fillPoly(mp.BOARDWALK_POLY, "#4c463d", "#181a1e", 1.2);
 
-      // Rede fechada de estradas principais para carros (traçados exatos 28m do PDF!)
-      if (mp.ROAD_STROKES) {
-        for (let i = 0; i < mp.ROAD_STROKES.length; i++) {
-          drawStrokeRibbon(mp.ROAD_STROKES[i], "#646972", "#181a1e");
-        }
-      }
-
-      // Passagens pedonais em calçada amarela
+      // Passagens pedonais em calçada amarela (por baixo das estradas principais)
       if (mp.PED_STROKES) {
         for (let i = 0; i < mp.PED_STROKES.length; i++) {
           drawStrokeRibbon(mp.PED_STROKES[i], "#7d7452", null);
+        }
+      }
+
+      // Rede fechada de estradas principais para carros (traçados exatos 28m contínuos do PDF!)
+      if (mp.ROAD_STROKES) {
+        for (let i = 0; i < mp.ROAD_STROKES.length; i++) {
+          drawStrokeRibbon(mp.ROAD_STROKES[i], "#646972", "#181a1e");
         }
       }
 

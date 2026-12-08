@@ -69,7 +69,7 @@ namespace AlbumExperimental.EditorTools
             moon.shadows = LightShadows.Soft;
             moonGo.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
 
-            // Novo Mapa Principal 3D Oficial (Planta 2D -> 3D · 840m x 860m · 53 estruturas · Parque Sul 30x10!)
+            // Mapa Principal 3D Oficial Exato do PDF (880.4m x 644.0m · 54 estruturas juntas · Parque Sul 30x10!)
             GameObject worldGo = new GameObject("PinkStreet_Masterplan_World");
             PinkStreetMasterplanBuilder builder = worldGo.AddComponent<PinkStreetMasterplanBuilder>();
             builder.BuildMasterplan();
@@ -86,17 +86,20 @@ namespace AlbumExperimental.EditorTools
             AnimationPackLibrary animLib = AnimationPackLibrary.LoadDefault();
             neroCtrl.animationLibrary = animLib;
 
-            // Publico da Discoteca Elecuente no extremo Este da Pink Street (12 dancarinos otimizados!)
+            // Publico da Discoteca Elecuente rodada a +33.75 deg no extremo Este da Pink Street (12 dancarinos!)
             GameObject crowdRoot = new GameObject("Elecuente_PartyDancers");
+            const float elCos = 0.831470f, elSin = 0.555570f;
             for (int d = 0; d < 12; d++)
             {
                 GameObject dGo = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 dGo.name = $"Dancer_Elecuente_{d + 1:00}";
                 dGo.transform.SetParent(crowdRoot.transform, false);
-                float sx = 238.8f + (d % 4) * 2.4f;
-                float sz = -35.5f + (d / 4) * 4.2f;
+                float lx = -14.5f + (d % 4) * 3.0f;
+                float lz = -6.5f + (d / 4) * 4.5f;
+                float sx = 261.50f + lx * elCos + lz * elSin;
+                float sz = -20.27f - lx * elSin + lz * elCos;
                 dGo.transform.position = new Vector3(sx, GameConfig.SurfaceY.RoadMain + 1.0f, sz);
-                dGo.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+                dGo.transform.rotation = Quaternion.Euler(0f, 123.75f, 0f);
                 UrbanNpcAgent agent = dGo.AddComponent<UrbanNpcAgent>();
                 agent.displayName = $"Público Elecuente #{d + 1}";
                 agent.group = (UrbanGroup)(d % 6);

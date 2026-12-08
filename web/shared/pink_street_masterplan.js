@@ -442,22 +442,22 @@ window.PinkStreetMasterplan = (function () {
     root.add(railWall);
     colliders.push({ minX: -450, maxX: 450, minZ: 320.8, maxZ: 326.0, minY: 0, maxY: 4 });
 
-    // 3. Estradas Principais para Carros (Cinzento escuro — y = 0.04, traçados exatos do PDF!)
-    const roadMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.90 });
-    ROAD_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.04, roadMat));
-
-    // 4. Passagens para Pedestres em Calçada (Amarelo — y = 0.062, traçados exatos do PDF!)
+    // 3. Passagens para Pedestres em Calçada (Amarelo — y = 0.032, por baixo das estradas principais para as respeitar 100%!)
     const pedMat = new THREE.MeshStandardMaterial({ map: yellowPedTex, roughness: 0.86 });
-    PED_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.062, pedMat));
+    PED_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.032, pedMat));
 
-    // 5. PINK STREET para Pedestres (Rosa — y = 0.078, com guarda-chuvas e pilaretes!)
+    // 4. Estradas Principais para Carros (Cinzento escuro — y = 0.048, contínuas sem interrupções tal como no PDF!)
+    const roadMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.90 });
+    ROAD_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.048, roadMat));
+
+    // 5. PINK STREET para Pedestres (Rosa — y = 0.068, contínua com guarda-chuvas e pilaretes!)
     const pinkMat = new THREE.MeshStandardMaterial({
       map: pinkTex,
       roughness: 0.78,
       emissive: isNight ? new THREE.Color(0x3a0f24) : new THREE.Color(0x000000),
       emissiveIntensity: isNight ? 0.22 : 0
     });
-    PINK_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.078, pinkMat));
+    PINK_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.068, pinkMat));
 
     const umbColors = [0xffd23f, 0x38bdf8, 0xf472b6, 0x4ade80, 0xfb923c, 0xc084fc];
     const umbMats = umbColors.map(col => new THREE.MeshStandardMaterial({
@@ -488,7 +488,12 @@ window.PinkStreetMasterplan = (function () {
     });
 
     // 6. Todas as 54 estruturas 3D (Edifícios encostados parede-a-parede, Parques, Barracas!)
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0x5c362c, roughness: 0.88 });
+    const roofHouseMat = new THREE.MeshStandardMaterial({ color: 0x7a3d2d, roughness: 0.88 });
+    const roofGarageHouseMat = new THREE.MeshStandardMaterial({ color: 0x5f553c, roughness: 0.88 });
+    const roofBarMat = new THREE.MeshStandardMaterial({ color: 0x5c362c, roughness: 0.86 });
+    const roofHeroMat = new THREE.MeshStandardMaterial({ color: 0x3b446e, roughness: 0.85 });
+    const roofGarageOnlyMat = new THREE.MeshStandardMaterial({ color: 0x4b6351, roughness: 0.86 });
+    const roofMat = roofBarMat;
     const parkWestMat = new THREE.MeshStandardMaterial({ color: 0x242e3f, roughness: 0.90 });
     const kioskBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.65 });
     const awningMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.55 });
@@ -566,7 +571,12 @@ window.PinkStreetMasterplan = (function () {
       const h = b.type === "garage_only" ? 4.8 : (b.floors <= 1 ? 4.4 : (0.8 + b.floors * 3.2));
       const hasGarage = (b.type === "house_garage" || b.type === "garage_only");
       const wallMat = getFacadeMat(b.color || 0xb85a48, hasGarage);
-      const bMesh = createExtrudedPolygonMesh(THREE, b.poly, h, 0.0, [roofMat, wallMat]);
+      const topMat = b.type === "hero_house" ? roofHeroMat
+        : b.type === "garage_only" ? roofGarageOnlyMat
+        : b.type === "house_garage" ? roofGarageHouseMat
+        : b.type === "bar" ? roofBarMat
+        : roofHouseMat;
+      const bMesh = createExtrudedPolygonMesh(THREE, b.poly, h, 0.0, [topMat, wallMat]);
       root.add(bMesh);
       buildingMeshes.push(bMesh);
 
