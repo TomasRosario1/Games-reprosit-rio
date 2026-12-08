@@ -8,12 +8,14 @@
 window.PinkStreetMasterplan = (function () {
   "use strict";
 
-  // Conversão de coordenadas normalizadas da planta 2D (nx 0..1, ny 0..1) -> mundo 3D em metros
-  // X: -120..+120 (240m Oeste->Este), Z: -90..+90 (180m Norte->Sul)
-  const WORLD_W = 240;
-  const WORLD_D = 180;
-  const toX = (nx) => -120 + nx * WORLD_W;
-  const toZ = (ny) => -90 + ny * WORLD_D;
+  // Escala real urbana calibrada pelo Parque de Estacionamento Sul:
+  //   Parque Sul (Δnx=0.094, Δny=0.052) -> ~79m largura (30 carros lado a lado x 2.63m)
+  //   x ~45m profundidade (10 carros verticalmente x 4.5m)!
+  // X: -420..+420 (840m Oeste->Este), Z: -430..+430 (860m Norte->Sul)
+  const WORLD_W = 840;
+  const WORLD_D = 860;
+  const toX = (nx) => -WORLD_W * 0.5 + nx * WORLD_W;
+  const toZ = (ny) => -WORLD_D * 0.5 + ny * WORLD_D;
 
   // Helpers para construir polígonos 2D (em metros [x, z]) a partir de retângulos ou polígonos normalizados
   const rectN = (x1, y1, x2, y2) => [
@@ -54,7 +56,7 @@ window.PinkStreetMasterplan = (function () {
 
     // --- 2. PARQUES DE ESTACIONAMENTO (Turquesa · 2 parques) ---
     { id: "park_west",  type: "parking", floors: 0, label: "Parque de Estacionamento (Oeste)", poly: polyN([[0.005, 0.392], [0.132, 0.392], [0.068, 0.450], [0.005, 0.450]]) },
-    { id: "park_south", type: "parking", floors: 0, label: "Parque de Estacionamento (Cais)",  poly: rectN(0.568, 0.635, 0.662, 0.680) },
+    { id: "park_south", type: "parking", floors: 0, label: "Parque de Estacionamento Sul (30×10 carros)", poly: rectN(0.568, 0.630, 0.662, 0.682) },
 
     // --- 3. CASAS COM GARAGEM POR BAIXO (Verde escuro · 16 blocos) ---
     // Canto Noroeste (6 blocos à volta do U amarelo pedonal)
@@ -302,9 +304,9 @@ window.PinkStreetMasterplan = (function () {
     const yellowPedTex = makeCalcadaTexture(THREE, "#d4c37a");
     const pinkTex = makeCalcadaTexture(THREE, "#cc4b89");
 
-    // 1. Base geral urbana + Rio Tejo a Sul
+    // 1. Base geral urbana + Rio Tejo a Sul (escala real 840m x 860m)
     const baseGround = new THREE.Mesh(
-      new THREE.PlaneGeometry(420, 360),
+      new THREE.PlaneGeometry(1400, 1400),
       new THREE.MeshStandardMaterial({ color: 0x3b404c, roughness: 0.94 })
     );
     baseGround.rotation.x = -Math.PI / 2;
@@ -312,11 +314,11 @@ window.PinkStreetMasterplan = (function () {
     root.add(baseGround);
 
     const waterMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(460, 180),
+      new THREE.PlaneGeometry(1600, 520),
       new THREE.MeshStandardMaterial({ color: 0x16446e, roughness: 0.28, metalness: 0.35 })
     );
     waterMesh.rotation.x = -Math.PI / 2;
-    waterMesh.position.set(0, -0.85, toZ(1.0) + 75);
+    waterMesh.position.set(0, -0.85, toZ(1.0) + 240);
     root.add(waterMesh);
 
     // 2. Grande Passadiço ao pé do Rio (Bege — toda a frente Sul!)
@@ -325,12 +327,12 @@ window.PinkStreetMasterplan = (function () {
     root.add(createFlatPolygonMesh(THREE, boardwalkPoly, 0.02, boardwalkMat));
     // Muro baixo / guarda ribeirinha junto à água
     const railWall = new THREE.Mesh(
-      new THREE.BoxGeometry(WORLD_W, 0.85, 0.55),
+      new THREE.BoxGeometry(WORLD_W, 0.95, 0.85),
       new THREE.MeshStandardMaterial({ color: 0x9aa3b2, roughness: 0.82 })
     );
-    railWall.position.set(0, 0.42, toZ(0.985));
+    railWall.position.set(0, 0.48, toZ(0.985));
     root.add(railWall);
-    colliders.push({ minX: -125, maxX: 125, minZ: toZ(0.975), maxZ: toZ(1.02), minY: 0, maxY: 4 });
+    colliders.push({ minX: -WORLD_W * 0.52, maxX: WORLD_W * 0.52, minZ: toZ(0.975), maxZ: toZ(1.02), minY: 0, maxY: 4 });
 
     // 3. Sistema Fechado de Estradas para Carros (Cinzento escuro — y = 0.04)
     const roadMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.90 });
@@ -397,15 +399,27 @@ window.PinkStreetMasterplan = (function () {
       landmarks.push({ id: b.id, type: b.type, label: b.label, floors: b.floors, x: info.cx, z: info.cz, w: info.w, d: info.d });
 
       if (b.type === "parking") {
-        // Parque de estacionamento plano com lugares marcados a branco!
+        // Parque de estacionamento com grelha real de lugares (no Parque Sul: 30 lateralmente x 10 verticalmente!)
         root.add(createFlatPolygonMesh(THREE, b.poly, 0.055, parkMat));
-        const bays = Math.max(3, Math.floor(info.w / 3.4));
-        for (let k = 0; k < bays; k++) {
-          const bx = info.minX + 1.8 + k * ((info.w - 3.6) / Math.max(1, bays - 1));
-          const line = new THREE.Mesh(new THREE.PlaneGeometry(0.14, Math.min(4.8, info.d * 0.65)), stripeMat);
+        const cols = (b.id === "park_south") ? 30 : Math.max(4, Math.floor(info.w / 2.8));
+        const rows = (b.id === "park_south") ? 10 : Math.max(3, Math.floor(info.d / 4.8));
+        const colStep = info.w / cols;
+        const rowStep = info.d / rows;
+        // Linhas verticais (30 colunas = 30 carros lado a lado lateralmente!)
+        for (let k = 0; k <= cols; k++) {
+          const bx = info.minX + k * colStep;
+          const line = new THREE.Mesh(new THREE.PlaneGeometry(0.14, info.d * 0.96), stripeMat);
           line.rotation.x = -Math.PI / 2;
           line.position.set(bx, 0.068, info.cz);
           root.add(line);
+        }
+        // Linhas horizontais (10 filas = 10 carros verticalmente!)
+        for (let r = 0; r <= rows; r++) {
+          const bz = info.minZ + r * rowStep;
+          const hLine = new THREE.Mesh(new THREE.PlaneGeometry(info.w * 0.98, 0.14), stripeMat);
+          hLine.rotation.x = -Math.PI / 2;
+          hLine.position.set(info.cx, 0.068, bz);
+          root.add(hLine);
         }
         continue;
       }
@@ -475,7 +489,7 @@ window.PinkStreetMasterplan = (function () {
         { kind: "police", name: "Polícia PSP",      x: toX(0.615), z: toZ(0.658), yaw: Math.PI,     colorHex: "#f2f4f8" },
         { kind: "sedan",  name: "Sedan Clássico",   x: toX(0.320), z: toZ(0.702), yaw: Math.PI / 2, colorHex: "#294f7a" }
       ],
-      bounds: { minX: -119, maxX: 119, minZ: -89, maxZ: 88 }
+      bounds: { minX: -WORLD_W * 0.495, maxX: WORLD_W * 0.495, minZ: -WORLD_D * 0.495, maxZ: WORLD_D * 0.49 }
     };
   }
 

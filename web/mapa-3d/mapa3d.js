@@ -14,9 +14,9 @@
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x6d8eb5);
-  scene.fog = new THREE.Fog(0x7c9bc0, 95, 290);
+  scene.fog = new THREE.Fog(0x7c9bc0, 260, 1150);
 
-  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 420);
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 1600);
 
   const hemi = new THREE.HemisphereLight(0xdce8ff, 0x3b332c, 0.82);
   scene.add(hemi);
@@ -126,7 +126,8 @@
       hero:  { x: window.PinkStreetMasterplan.toX(0.074), z: window.PinkStreetMasterplan.toZ(0.56) },
       pink:  { x: window.PinkStreetMasterplan.toX(0.55),  z: window.PinkStreetMasterplan.toZ(0.47) },
       patio: { x: window.PinkStreetMasterplan.toX(0.75),  z: window.PinkStreetMasterplan.toZ(0.32) },
-      cais:  { x: window.PinkStreetMasterplan.toX(0.48),  z: window.PinkStreetMasterplan.toZ(0.82) }
+      cais:  { x: window.PinkStreetMasterplan.toX(0.48),  z: window.PinkStreetMasterplan.toZ(0.82) },
+      park:  { x: window.PinkStreetMasterplan.toX(0.615), z: window.PinkStreetMasterplan.toZ(0.656) }
     };
     const s = spots[id];
     if (!s) return;
@@ -170,6 +171,7 @@
     if (e.code === "Digit2") teleportTo("pink");
     if (e.code === "Digit3") teleportTo("patio");
     if (e.code === "Digit4") teleportTo("cais");
+    if (e.code === "Digit5") teleportTo("park");
   });
   window.addEventListener("keyup", (e) => { keys[e.code] = false; });
   canvas.addEventListener("mousedown", (e) => { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
@@ -201,8 +203,8 @@
     }
 
     if (camMode === 2) {
-      // Voo livre
-      const spd = (keys.ShiftLeft ? 55 : 26) * dt;
+      // Voo livre (velocidade adaptada à escala real de 840m x 860m)
+      const spd = (keys.ShiftLeft ? 150 : 65) * dt;
       const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
       const rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
       if (keys.KeyW) { freeCamPos.x += fx * spd; freeCamPos.z += fz * spd; }
@@ -258,8 +260,8 @@
 
     // Atualizar câmara (3.ª pessoa ou Vista Aérea 3D tipo planta!)
     if (camMode === 1) {
-      camera.position.set(0, 195, 22);
-      camera.lookAt(0, 0, 5);
+      camera.position.set(0, 760, 70);
+      camera.lookAt(0, 0, 20);
     } else if (camMode === 0) {
       const target = driving ? driving.pos : player.pos;
       const dist = driving ? 8.5 : 5.6;

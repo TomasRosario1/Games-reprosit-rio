@@ -15,11 +15,11 @@ namespace AlbumExperimental.World
     /// </summary>
     public class PinkStreetMasterplanBuilder : MonoBehaviour
     {
-        private const float WorldW = 240f;
-        private const float WorldD = 180f;
+        private const float WorldW = 840f;
+        private const float WorldD = 860f;
 
-        private static float ToX(float nx) => -120f + nx * WorldW;
-        private static float ToZ(float ny) => -90f + ny * WorldD;
+        private static float ToX(float nx) => -WorldW * 0.5f + nx * WorldW;
+        private static float ToZ(float ny) => -WorldD * 0.5f + ny * WorldD;
 
         private struct BlockDef
         {
@@ -83,14 +83,14 @@ namespace AlbumExperimental.World
             ground.name = "Masterplan_BaseChao";
             ground.transform.SetParent(transform, false);
             ground.transform.position = new Vector3(0f, -0.56f, 0f);
-            ground.transform.localScale = new Vector3(420f, 1f, 360f);
+            ground.transform.localScale = new Vector3(1400f, 1f, 1400f);
             ground.GetComponent<MeshRenderer>().sharedMaterial = baseMat;
 
             GameObject water = GameObject.CreatePrimitive(PrimitiveType.Cube);
             water.name = "Masterplan_RioTejo";
             water.transform.SetParent(transform, false);
-            water.transform.position = new Vector3(0f, -1.35f, ToZ(1f) + 75f);
-            water.transform.localScale = new Vector3(460f, 1f, 180f);
+            water.transform.position = new Vector3(0f, -1.35f, ToZ(1f) + 240f);
+            water.transform.localScale = new Vector3(1600f, 1f, 520f);
             water.GetComponent<MeshRenderer>().sharedMaterial = waterMat;
 
             BuildExtruded("Masterplan_Passadico", PolyN(0f, 0.725f, 0.86f, 0.725f, 1f, 0.99f, 0f, 0.99f), 0.04f, 0f, boardMat, true);
