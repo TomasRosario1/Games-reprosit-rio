@@ -2913,7 +2913,9 @@
         if (window.AudioEngine && dg < 26) window.AudioEngine.playDoorMotor();
       }
       state.garageOpenAmt += ((wantOpen ? 1 : 0) - state.garageOpenAmt) * Math.min(1, dt * 4.6);
-      garageDoorMesh.position.y = 1.92 + state.garageOpenAmt * 3.92;
+      const shutterRemain = Math.max(0.06, 1 - state.garageOpenAmt * 0.94);
+      garageDoorMesh.scale.y = shutterRemain;
+      garageDoorMesh.position.y = 3.84 - 1.92 * shutterRemain;
     }
 
     if (waterMesh) waterMesh.position.y = -0.85 + Math.sin(elapsed * 1.1) * 0.08;

@@ -43,10 +43,13 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **08/12/2026 03:59** (branch `main`)_
+_Atualizado em: **08/12/2026 14:18** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 08/12 14:16 | `9d17b18` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:16) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs, web/mapa-3d/index.html (+5)` |
+| 08/12 14:11 | `b0364a7` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:11) — `web/shared/pink_street_masterplan.js` |
+| 08/12 03:59 | `edbf73a` | Código / Docs | Docs: registar reconstrucao vetorial exata do mapa 2D PDF (Web & Unity) |
 | 08/12 03:56 | `85bf4ea` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:56) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Editor/AlbumExperimentalSetup.cs, unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs (+2)` |
 | 08/12 03:51 | `507e420` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:51) — `web/versao-a/game_a.js` |
 | 08/12 03:46 | `1e2af95` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:46) — `web/mapa-3d/index.html, web/mapa-3d/mapa3d.js, web/shared/audio_engine.js (+4)` |
@@ -56,9 +59,6 @@ _Atualizado em: **08/12/2026 03:59** (branch `main`)_
 | 08/12 03:01 | `9eab429` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:01) — `web/versao-a/game_a.js` |
 | 08/12 02:56 | `3ca257a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 02:56) — `web/shared/npc_traffic_ai.js, web/shared/ui_shell.js, web/versao-a/game_a.js` |
 | 08/12 02:51 | `32a4b06` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 02:51) — `web/shared/audio_engine.js, web/shared/car_physics_fx.js, web/shared/missions_data.js (+2)` |
-| 08/12 02:29 | `049102d` | Código / Docs | Ligar Nero Dancho (.glb), carros reais (.glb), locomocao, audio, filtros e postes destrutiveis ao Novo Mapa 3D |
-| 08/12 02:26 | `2b74b2f` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 02:26) — `web/mapa-3d/index.html, web/mapa-3d/mapa3d.js, web/shared/pink_street_masterplan.js` |
-| 08/12 02:22 | `cec7d02` | Código / Docs | Calibrar escala real do novo mapa 3D (840m x 860m) pelo Parque Sul 30x10 carros (Web e Unity) |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
