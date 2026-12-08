@@ -8,6 +8,10 @@
 ## 🗓️ 2 de Dezembro de 2026 — Física Automóvel & Suspensão Centrífuga, Concerto 1:00–2:30, Arranque Direto WebGL e Edição Unity 6 LTS Paralela (`unity/`)
 
 ### 🎮 O que mudou dentro do jogo
+- **Estradas de Dois Sentidos com Marcações Rodoviárias — 4 Vias no Cais Sul e 2 Vias nas Restantes Estradas (Web & Unity):**
+  - **Avenida Sul junto ao cais (4 vias, 2 por sentido):** dupla linha amarela contínua ao centro, duas linhas brancas tracejadas a separar as faixas do mesmo sentido, linhas brancas laterais contínuas e 4 setas brancas de sentido em mão direita portuguesa.
+  - **Restantes estradas para carros (2 vias, 1 por sentido):** linha central amarela tracejada, linhas brancas laterais e setas brancas de sentido oposto em cada via, com os 12 cruzamentos rematados em asfalto escuro limpo sem sobreposição de traços.
+  - **Trânsito AI em mão direita e radar circular:** toda a rede de nós de tráfego AI (`npc_traffic_ai.js` e `game_a.js`) foi alinhada à mão direita portuguesa em harmonia com as setas pintadas (incluindo circulação nas 4 faixas da Avenida Sul e entrada/saída do Parque Sul), com marcações amarelas contínuas/tracejadas no radar circular (`ui_shell.js`) e espelho 1-para-1 na Unity 6 (`PinkStreetMasterplanBuilder.cs`) — verificado ao vivo a **58–60 FPS e 0 erros**.
 - **Alinhamento Fino de Fachadas, Zero Invasões nas Estradas, Canto Oeste, Nova Entrada da Garagem no Pátio NE e Pinos na Pink Street (Web & Unity):**
   - **Casa de canto Oeste (`h_west_corner`):** adicionado prédio residencial de 4 andares encostado atrás do Parque Oeste, fechando o canto Oeste entre a Casa de Nero e `h_32`.
   - **Alinhamento perfeito por fila (`0 m` de degrau):** todas as fachadas da Rua Norte (`h_36`, `hg_37`, `h_38` e bloco NW em `Z = -86,5`), Pink Street (`Z = -20,6` e `Z = +7,5`) e fila Sul (`Z = 82,0..138,3`) ficam com a mesma profundidade e linha de rua.

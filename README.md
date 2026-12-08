@@ -43,10 +43,13 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **08/12/2026 14:18** (branch `main`)_
+_Atualizado em: **08/12/2026 14:33** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 08/12 14:26 | `89f2cfa` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:26) — `unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs` |
+| 08/12 14:21 | `a95784a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:21) — `web/mapa-3d/index.html, web/shared/npc_traffic_ai.js, web/shared/pink_street_masterplan.js (+3)` |
+| 08/12 14:18 | `96c8bfe` | Jogo + Código | Mapa principal: canto Oeste, fachadas alinhadas, 0 invasoes estradas, entrada Garagem Patio NE e pinos Pink Street (Web & Unity) |
 | 08/12 14:16 | `9d17b18` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:16) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs, web/mapa-3d/index.html (+5)` |
 | 08/12 14:11 | `b0364a7` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:11) — `web/shared/pink_street_masterplan.js` |
 | 08/12 03:59 | `edbf73a` | Código / Docs | Docs: registar reconstrucao vetorial exata do mapa 2D PDF (Web & Unity) |
@@ -56,9 +59,6 @@ _Atualizado em: **08/12/2026 14:18** (branch `main`)_
 | 08/12 03:41 | `2cdec57` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:41) — `web/shared/pink_street_masterplan.js` |
 | 08/12 03:13 | `9f03fa0` | Jogo + Código | Novo mapa 2D->3D promovido a mapa principal oficial (3 missoes, interiores, NPCs, trafego AI e 60 FPS em PCs fracos) |
 | 08/12 03:06 | `c46ac8f` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:06) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Editor/AlbumExperimentalSetup.cs, unity/Assets/Scripts/Missions/PinkStreetMissionManager.cs (+1)` |
-| 08/12 03:01 | `9eab429` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:01) — `web/versao-a/game_a.js` |
-| 08/12 02:56 | `3ca257a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 02:56) — `web/shared/npc_traffic_ai.js, web/shared/ui_shell.js, web/versao-a/game_a.js` |
-| 08/12 02:51 | `32a4b06` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 02:51) — `web/shared/audio_engine.js, web/shared/car_physics_fx.js, web/shared/missions_data.js (+2)` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
