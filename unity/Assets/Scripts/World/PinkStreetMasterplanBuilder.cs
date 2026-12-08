@@ -240,6 +240,9 @@ namespace AlbumExperimental.World
 
             // 6. Sinais rodoviarios quadrados azuis com "P" nas entradas dos parques de estacionamento!
             BuildParkingSigns(lit);
+
+            // 7. Passeios elevados (peal = 2.80m = 4 bonecos) com lancil + linhas de estacionamento a frente das casas!
+            BuildSidewalksAndStreetParking(lit, blocks);
         }
 
         private void BuildStrokeRibbon(string prefix, StrokeDef st, float height, float y0, Material mat)
@@ -430,16 +433,18 @@ namespace AlbumExperimental.World
             };
             if (lanes == 4)
             {
-                fillRect(11, 0, 4, H, whiteLine);
-                fillRect(W - 15, 0, 4, H, whiteLine);
-                fillRect(123, 0, 3, H, yellowLine);
-                fillRect(130, 0, 3, H, yellowLine);
-                for (int y = 8; y < H; y += 64) { fillRect(68, y, 3, 35, whiteLine); fillRect(184, y, 3, 35, whiteLine); }
+                // Faixa Norte reservada ao passeio (2.80m) + estacionamento a frente das casas (2.35m); 4 vias ocupam x=48..244!
+                fillRect(48, 0, 3, H, whiteLine);
+                fillRect(242, 0, 3, H, whiteLine);
+                fillRect(143, 0, 3, H, yellowLine);
+                fillRect(148, 0, 3, H, yellowLine);
+                for (int y = 8; y < H; y += 64) { fillRect(95, y, 3, 35, whiteLine); fillRect(193, y, 3, 35, whiteLine); }
             }
             else
             {
-                fillRect(33, 0, 4, H, whiteLine);
-                fillRect(W - 37, 0, 4, H, whiteLine);
+                // Faixas exteriores livres para passeio (2.80m) + estacionamento paralelo a frente das casas!
+                fillRect(48, 0, 3, H, whiteLine);
+                fillRect(W - 51, 0, 3, H, whiteLine);
                 for (int y = 8; y < H; y += 64) fillRect(126, y, 4, 36, yellowLine);
             }
             tex.SetPixels(px);
@@ -957,6 +962,140 @@ namespace AlbumExperimental.World
             head.transform.localScale = new Vector3(5.8f, 5.8f, 5.8f);
             DestroyImmediate(head.GetComponent<Collider>());
             head.GetComponent<MeshRenderer>().sharedMaterial = crMat;
+        }
+
+        private void BuildSidewalksAndStreetParking(Shader lit, List<BlockDef> blocks)
+        {
+            const float SidewalkW = 2.80f; // 4 bonecos de largura (~4 x 0.70m)
+            const float CurbW = 0.24f;
+            const float SidewalkH = 0.14f;
+            const float ParkW = 2.35f;
+            const float ParkBayLen = 6.2f;
+            const float LineW = 0.14f;
+            const float LineY = 0.062f;
+
+            GameObject root = new GameObject("Masterplan_Passeios_EstacionamentoCasas");
+            root.transform.SetParent(transform, false);
+            Material swMat = MakeMat(lit, new Color(0.79f, 0.77f, 0.72f));
+            Material curbMat = MakeMat(lit, new Color(0.58f, 0.59f, 0.62f));
+            Material lineMat = MakeMat(lit, new Color(0.92f, 0.94f, 0.97f));
+
+            List<BlockDef> solidBlocks = new List<BlockDef>();
+            Dictionary<string, BlockDef> blockMap = new Dictionary<string, BlockDef>();
+            for (int i = 0; i < blocks.Count; i++)
+            {
+                blockMap[blocks[i].Name] = blocks[i];
+                if (blocks[i].Kind != "parking" && blocks[i].Kind != "kiosk") solidBlocks.Add(blocks[i]);
+            }
+
+            System.Func<float, float, string, bool> isClear = (px, pz, ignore) =>
+            {
+                for (int i = 0; i < solidBlocks.Count; i++)
+                {
+                    if (solidBlocks[i].Name == ignore) continue;
+                    if (PointInPoly2D(px, pz, solidBlocks[i].Poly)) return false;
+                }
+                return true;
+            };
+
+            System.Action<BlockDef, int, float, float, bool> addFront = (b, edgeIdx, t0, t1, withPark) =>
+            {
+                int n = b.Poly.Length;
+                Vector2 pA = b.Poly[edgeIdx % n];
+                Vector2 pB = b.Poly[(edgeIdx + 1) % n];
+                Vector2 d = pB - pA;
+                float fullLen = d.magnitude;
+                if (fullLen < 6f) return;
+                Vector2 tDir = d / fullLen;
+                Vector2 nDir = new Vector2(-tDir.y, tDir.x);
+                Vector2 mid = pA + d * ((t0 + t1) * 0.5f);
+                if (PointInPoly2D(mid.x + nDir.x * 0.25f, mid.y + nDir.y * 0.25f, b.Poly)) nDir = -nDir;
+                if (!isClear(mid.x + nDir.x * 1.5f, mid.y + nDir.y * 1.5f, b.Name)) return;
+
+                float s0 = Mathf.Max(0.35f, t0 * fullLen);
+                float s1 = Mathf.Min(fullLen - 0.35f, t1 * fullLen);
+                float segLen = s1 - s0;
+                if (segLen < 5f) return;
+
+                Vector2 cMid = pA + tDir * ((s0 + s1) * 0.5f);
+                float yaw = Mathf.Atan2(tDir.x, tDir.y) * Mathf.Rad2Deg;
+
+                // Passeio elevado (2.56m calcada + 0.24m lancil = 2.80m exatos!)
+                GameObject sw = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                sw.name = $"Passeio_{b.Name}_E{edgeIdx}";
+                sw.transform.SetParent(root.transform, false);
+                Vector2 swC = cMid + nDir * ((SidewalkW - CurbW) * 0.5f);
+                sw.transform.position = new Vector3(swC.x, SidewalkH * 0.5f, swC.y);
+                sw.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                sw.transform.localScale = new Vector3(SidewalkW - CurbW, SidewalkH, segLen);
+                sw.GetComponent<MeshRenderer>().sharedMaterial = swMat;
+
+                GameObject cb = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cb.name = $"Lancil_{b.Name}_E{edgeIdx}";
+                cb.transform.SetParent(root.transform, false);
+                Vector2 cbC = cMid + nDir * (SidewalkW - CurbW * 0.5f);
+                cb.transform.position = new Vector3(cbC.x, (SidewalkH + 0.015f) * 0.5f, cbC.y);
+                cb.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                cb.transform.localScale = new Vector3(CurbW, SidewalkH + 0.015f, segLen);
+                DestroyImmediate(cb.GetComponent<Collider>());
+                cb.GetComponent<MeshRenderer>().sharedMaterial = curbMat;
+
+                if (!withPark || segLen < 8.5f) return;
+                if (!isClear(mid.x + nDir.x * (SidewalkW + ParkW + 0.5f), mid.y + nDir.y * (SidewalkW + ParkW + 0.5f), b.Name)) return;
+
+                float pad = 2.2f;
+                float pSpan = segLen - pad * 2f;
+                int numBays = Mathf.FloorToInt(pSpan / ParkBayLen);
+                if (numBays < 1) return;
+                float bayLen = pSpan / numBays;
+                float dOuter = SidewalkW + ParkW;
+
+                // Linha longitudinal exterior das vagas + divisores transversais de cada lugar!
+                GameObject outLine = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                outLine.transform.SetParent(root.transform, false);
+                Vector2 olC = cMid + nDir * (dOuter - LineW * 0.5f);
+                outLine.transform.position = new Vector3(olC.x, LineY, olC.y);
+                outLine.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                outLine.transform.localScale = new Vector3(LineW, 0.01f, pSpan);
+                DestroyImmediate(outLine.GetComponent<Collider>());
+                outLine.GetComponent<MeshRenderer>().sharedMaterial = lineMat;
+
+                for (int bi = 0; bi <= numBays; bi++)
+                {
+                    float u = s0 + pad + bi * bayLen;
+                    Vector2 tc = pA + tDir * u + nDir * (SidewalkW + ParkW * 0.5f);
+                    GameObject div = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    div.transform.SetParent(root.transform, false);
+                    div.transform.position = new Vector3(tc.x, LineY, tc.y);
+                    div.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                    div.transform.localScale = new Vector3(ParkW, 0.01f, LineW);
+                    DestroyImmediate(div.GetComponent<Collider>());
+                    div.GetComponent<MeshRenderer>().sharedMaterial = lineMat;
+                }
+            };
+
+            for (int i = 0; i < blocks.Count; i++)
+            {
+                BlockDef b = blocks[i];
+                if (b.Kind == "garage_only" || b.Kind == "parking" || b.Kind == "kiosk") continue;
+                if (b.DoorNums == null) continue;
+                bool isPedOnly = b.Name == "h_west_corner" || b.Name == "hg_31" || b.Name == "hg_30" ||
+                                 (b.Street == "RUA NOVA DO CARVALHO" && b.Name != "h_53" && b.Name != "h_52");
+                float ts = b.Name == "hg_45" ? 0.46f : 0f;
+                float te = b.Name == "hg_46" ? 0.55f : 1f;
+                addFront(b, b.DoorEdge, ts, te, !isPedOnly);
+            }
+
+            (string id, int edge, float t0, float t1)[] extraFronts =
+            {
+                ("h_12", 0, 0f, 1f), ("h_11", 0, 0f, 0.85f), ("bar_pensao", 3, 0f, 0.90f),
+                ("h_13", 2, 0f, 1f), ("bar_musicbox", 0, 0f, 0.88f), ("h_53", 2, 0f, 0.90f), ("h_52", 1, 0f, 0.90f)
+            };
+            for (int i = 0; i < extraFronts.Length; i++)
+            {
+                if (blockMap.TryGetValue(extraFronts[i].id, out BlockDef eb))
+                    addFront(eb, extraFronts[i].edge, extraFronts[i].t0, extraFronts[i].t1, true);
+            }
         }
 
         public static string GetStreetName(float px, float pz)

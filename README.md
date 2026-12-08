@@ -43,10 +43,12 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **08/12/2026 14:59** (branch `main`)_
+_Atualizado em: **08/12/2026 15:06** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 08/12 15:06 | `519467d` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:06) — `web/mapa-3d/index.html, web/shared/npc_traffic_ai.js, web/shared/pink_street_masterplan.js (+2)` |
+| 08/12 14:59 | `6675be0` | Jogo + Código | Peninsula cercada pelo Tejo, barreira do Cais, Cacilheiro, Ponte 25 de Abril e Cristo Rei (Web & Unity) |
 | 08/12 14:51 | `51d56b9` | Jogo + Código | Estradas sempre por cima da Pink Street e pinos alinhados a diagonal (Web, Radar e Unity) |
 | 08/12 14:49 | `c0b0c65` | Jogo + Código | Parques de estacionamento: sinais quadrados azuis P e lugares pintados no chao (Web & Unity) |
 | 08/12 14:46 | `f5e1d8f` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:46) — `NOVIDADES.md, README.md, unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs (+5)` |
@@ -57,8 +59,6 @@ _Atualizado em: **08/12/2026 14:59** (branch `main`)_
 | 08/12 14:18 | `96c8bfe` | Jogo + Código | Mapa principal: canto Oeste, fachadas alinhadas, 0 invasoes estradas, entrada Garagem Patio NE e pinos Pink Street (Web & Unity) |
 | 08/12 14:16 | `9d17b18` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:16) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs, web/mapa-3d/index.html (+5)` |
 | 08/12 14:11 | `b0364a7` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:11) — `web/shared/pink_street_masterplan.js` |
-| 08/12 03:59 | `edbf73a` | Código / Docs | Docs: registar reconstrucao vetorial exata do mapa 2D PDF (Web & Unity) |
-| 08/12 03:56 | `85bf4ea` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:56) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Editor/AlbumExperimentalSetup.cs, unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs (+2)` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

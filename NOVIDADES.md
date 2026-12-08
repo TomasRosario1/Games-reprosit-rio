@@ -8,6 +8,9 @@
 ## 🗓️ 2 de Dezembro de 2026 — Física Automóvel & Suspensão Centrífuga, Concerto 1:00–2:30, Arranque Direto WebGL e Edição Unity 6 LTS Paralela (`unity/`)
 
 ### 🎮 O que mudou dentro do jogo
+- **Passeio (Peal) de 4 Bonecos (`2,80 m`) à Frente de Todas as Casas + Linhas de Estacionamento à Frente de Casa (Web & Unity):**
+  - **Passeio elevado em calçada portuguesa (`2,80 m` = 4 personagens lado a lado, `y = 0,14 m`) com lancil de granito (`0,24 m`):** construído à frente de todos os prédios (incluindo frentes duplas nas ruas de carros e passeio pedonal na Pink Street), com suporte real à cota dos pés de Nero e NPCs (`getSidewalkY`).
+  - **Estacionamento paralelo marcado logo após o lancil (`2,35 m` × vagas de `6,2 m`):** pintado a branco em frente às casas nas ruas com circulação automóvel (excluindo zonas pedonais como a Pink Street), com as guias das estradas de 2 e 4 vias e o trânsito AI da Av. Ribeira das Naus ajustados para 0 sobreposições — tudo fundido em apenas **3 draw calls** na Web e espelhado 1-para-1 na Unity 6 (`PinkStreetMasterplanBuilder.cs`).
 - **Península Cercada pelo Rio Tejo, Barreira do Cais / Cais das Colunas, Cacilheiro Animado, Ponte 25 de Abril e Cristo Rei (Web, Radar & Unity):**
   - **Península real sobre o Tejo:** removida a plataforma cinzenta sobrante que tapava o estuário — o Rio Tejo (`3800×2800m`) rodeia agora todo o Sul, Oeste e Este da península, fechado a Norte pela muralha da encosta e cercado por muralhas/muretes de pedra em toda a orla (incluindo os flancos diagonais do Passadiço) e refletido no contorno do radar circular.
   - **Barreira do Cais e Cais das Colunas (`Z = 321,6`):** muretes sólidos em pedra, gradeamento em ferro forjado ao centro com as 2 colunas monumentais e escadaria a descer até ao rio, 14 cabeços de amarração e 10 bancos ribeirinhos.

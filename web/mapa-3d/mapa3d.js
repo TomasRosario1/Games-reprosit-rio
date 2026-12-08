@@ -27,10 +27,15 @@
   sun.position.set(120, 180, 95);
   scene.add(sun);
 
-  const groundY = () => 0.05;
+  let mpRef = null;
+  const groundY = (x, z) => {
+    const sw = (mpRef && mpRef.getSidewalkY && x !== undefined) ? mpRef.getSidewalkY(x, z) : 0;
+    return sw > 0 ? sw : 0.05;
+  };
   const carFX = window.CarPhysicsFX ? window.CarPhysicsFX.createWorldFX(THREE, scene, groundY) : null;
   const propsFX = window.DestructibleProps ? window.DestructibleProps.createSystem(THREE, scene, groundY, carFX) : null;
   const mp = window.PinkStreetMasterplan.buildMasterplan3D(THREE, scene, { isNight: false, propsFX });
+  mpRef = mp;
 
   // Helpers de carregamento GLB + normalização (idênticos ao Jogo Principal / Sandbox)
   function loadGLTFAsync(url) {
@@ -387,7 +392,8 @@
       if (res.jumpImpulse > 0) { player.vel.y = res.jumpImpulse; player.grounded = false; }
       player.vel.y -= 17.5 * dt;
       player.pos.y += player.vel.y * dt;
-      if (player.pos.y <= 0.05) { player.pos.y = 0.05; player.vel.y = 0; player.grounded = true; }
+      const gy = groundY(player.pos.x, player.pos.z);
+      if (player.pos.y <= gy) { player.pos.y = gy; player.vel.y = 0; player.grounded = true; }
       resolvePlayerCollisions(player.pos);
 
       if (player.rig) window.PlayerLocomotion.resetRigThree(player.rig);
