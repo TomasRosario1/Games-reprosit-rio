@@ -107,12 +107,20 @@ window.PinkStreetMasterplan = (function () {
   ];
 
   // Traçados exatos (28m largura!) das Estradas Principais para Carros, Passagens Pedonais e Pink Street!
+  // Avenida Sul junto ao Cais (ROAD_STROKES[3] segmento 0) = 4 VIAS (2 por sentido); restantes estradas = 2 VIAS (1 por sentido)!
   const ROAD_STROKES = [
-    { width: 28, closed: false, pts: [[-154.58, -70.96], [28.79, 67.93]] },
-    { width: 28, closed: false, pts: [[-258.52, -6.57], [-69.57, -6.57]] },
-    { width: 28, closed: false, pts: [[270.9, -125.55], [172.22, -70.96], [-359.73, -70.96]] },
-    { width: 28, closed: true,  pts: [[-318.88, 152.35], [244.84, 152.35], [244.84, 67.93], [-318.88, 67.93]] },
-    { width: 28, closed: false, pts: [[-274.4, -66.42], [-372.44, -8.32], [-372.44, 112.41], [-318.88, 112.41]] }
+    { width: 28, closed: false, segLanes: [2],          pts: [[-154.58, -70.96], [28.79, 67.93]] },
+    { width: 28, closed: false, segLanes: [2],          pts: [[-258.52, -6.57], [-69.57, -6.57]] },
+    { width: 28, closed: false, segLanes: [2, 2],       pts: [[270.9, -125.55], [172.22, -70.96], [-359.73, -70.96]] },
+    { width: 28, closed: true,  segLanes: [4, 2, 2, 2], pts: [[-318.88, 152.35], [244.84, 152.35], [244.84, 67.93], [-318.88, 67.93]] },
+    { width: 28, closed: false, segLanes: [2, 2, 2],    pts: [[-274.4, -66.42], [-372.44, -8.32], [-372.44, 112.41], [-318.88, 112.41]] }
+  ];
+
+  // Cruzamentos e curvas rodoviárias (tampas lisas de asfalto escuro para marcações nunca se cruzarem mal!)
+  const ROAD_JUNCTIONS = [
+    [-318.88, 152.35], [244.84, 152.35], [244.84, 67.93], [-318.88, 67.93],
+    [-318.88, 112.41], [-372.44, 112.41], [-372.44, -8.32], [-274.40, -66.42],
+    [-154.58, -70.96], [28.79, 67.93], [-69.57, -6.57], [172.22, -70.96]
   ];
 
   const PED_STROKES = [
@@ -206,10 +214,10 @@ window.PinkStreetMasterplan = (function () {
     const c = document.createElement("canvas");
     c.width = 128; c.height = 128;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#2b2f38";
+    ctx.fillStyle = "#292d36";
     ctx.fillRect(0, 0, 128, 128);
     for (let i = 0; i < 650; i++) {
-      const v = 32 + ((i * 37) % 28);
+      const v = 30 + ((i * 37) % 26);
       ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
       ctx.fillRect((i * 53) % 128, (i * 29) % 128, 2, 2);
     }
@@ -218,6 +226,101 @@ window.PinkStreetMasterplan = (function () {
     tex.repeat.set(0.12, 0.12);
     tex.encoding = THREE.sRGBEncoding;
     tex.anisotropy = 2;
+    return tex;
+  }
+
+  // Textura procedural de asfalto com marcações reais de DOIS SENTIDOS (4 vias no Cais Sul / 2 vias no resto!)
+  // UV: u ∈ [0..1] atravessa os 28m da estrada (u<0.5 esquerda / u>0.5 direita no sentido A->B); v repete ao longo da estrada!
+  function makeMarkedRoadTexture(THREE, lanes = 2) {
+    const W = 512, H = 512;
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+
+    // 1. Base de asfalto urbano clássico + grão determinístico
+    ctx.fillStyle = "#292d36";
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 4800; i++) {
+      const v = 30 + ((i * 37) % 24);
+      ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
+      ctx.fillRect((i * 73) % W, (i * 41) % H, 2, 2);
+    }
+
+    const drawRoadArrow = (cx, cy, pointUp) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (!pointUp) ctx.rotate(Math.PI);
+      ctx.fillStyle = "rgba(232, 238, 245, 0.78)";
+      // Haste
+      ctx.fillRect(-4.5, -8, 9, 44);
+      // Ponta da seta
+      ctx.beginPath();
+      ctx.moveTo(0, -34);
+      ctx.lineTo(16, -6);
+      ctx.lineTo(-16, -6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    if (lanes === 4) {
+      // Faixas subtis de rodagem de pneus nas 4 vias
+      ctx.fillStyle = "rgba(0,0,0,0.11)";
+      [83, 195, 317, 429].forEach(lx => ctx.fillRect(lx - 26, 0, 52, H));
+
+      // Linhas guia laterais brancas contínuas (±12.6m)
+      ctx.fillStyle = "rgba(236, 240, 246, 0.88)";
+      ctx.fillRect(22, 0, 7, H);
+      ctx.fillRect(W - 29, 0, 7, H);
+
+      // Dupla linha contínua amarela ao centro separando os 2 sentidos opostos!
+      ctx.fillStyle = "#e8b828";
+      ctx.fillRect(248, 0, 5, H);
+      ctx.fillRect(259, 0, 5, H);
+
+      // Linhas descontínuas brancas separando as 2 faixas de cada sentido (±6.35m)
+      ctx.fillStyle = "rgba(236, 240, 246, 0.86)";
+      for (let y = 16; y < H; y += 128) {
+        ctx.fillRect(137, y, 6, 70);
+        ctx.fillRect(369, y, 6, 70);
+      }
+
+      // Setas pintadas em mão direita portuguesa (u < 0.5 sentido inverso B->A; u > 0.5 sentido A->B!)
+      drawRoadArrow(83,  256, false);
+      drawRoadArrow(195, 256, false);
+      drawRoadArrow(317, 256, true);
+      drawRoadArrow(429, 256, true);
+    } else {
+      // Bermas subtis mais claras fora das 2 vias (X ±10.3m..14m)
+      ctx.fillStyle = "rgba(255,255,255,0.03)";
+      ctx.fillRect(0, 0, 66, H);
+      ctx.fillRect(W - 66, 0, 66, H);
+
+      // Faixas subtis de rodagem nas 2 vias
+      ctx.fillStyle = "rgba(0,0,0,0.11)";
+      [162, 350].forEach(lx => ctx.fillRect(lx - 32, 0, 64, H));
+
+      // Linhas guia laterais brancas contínuas (±10.3m)
+      ctx.fillStyle = "rgba(236, 240, 246, 0.86)";
+      ctx.fillRect(66, 0, 7, H);
+      ctx.fillRect(W - 73, 0, 7, H);
+
+      // Linha divisória central amarela descontínua separando os 2 sentidos!
+      ctx.fillStyle = "#e8b828";
+      for (let y = 16; y < H; y += 128) {
+        ctx.fillRect(252, y, 8, 72);
+      }
+
+      // Setas pintadas em mão direita portuguesa nas 2 vias
+      drawRoadArrow(162, 256, false);
+      drawRoadArrow(350, 256, true);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
     return tex;
   }
 
@@ -289,6 +392,55 @@ window.PinkStreetMasterplan = (function () {
     mesh.position.y = y;
     mesh.receiveShadow = true;
     return mesh;
+  }
+
+  // Segmento de estrada com UVs alinhados ao eixo real da via (u=0 esquerda, u=1 direita no sentido A->B; v repete a cada ~22m!)
+  function createMarkedRoadSegmentMesh(THREE, a, b, hw, y, mat, tileMeters = 22.0) {
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 0.01) return null;
+    // Vetor DIREITA de quem conduz de A para B em XZ: R = (-dz/len, +dx/len)
+    const rx = (-dz / len) * hw, rz = (dx / len) * hw;
+    const vRep = Math.max(0.5, len / tileMeters);
+
+    // Ordem v0(A+L), v1(A+R), v2(B+R), v3(B+L) -> triângulos (0,1,2) e (0,2,3) com normal +Y!
+    const positions = new Float32Array([
+      a[0] - rx, y, a[1] - rz,
+      a[0] + rx, y, a[1] + rz,
+      b[0] + rx, y, b[1] + rz,
+      b[0] - rx, y, b[1] - rz
+    ]);
+    const normals = new Float32Array([
+      0, 1, 0,  0, 1, 0,  0, 1, 0,  0, 1, 0
+    ]);
+    const uvs = new Float32Array([
+      0, 0,
+      1, 0,
+      1, vRep,
+      0, vRep
+    ]);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+    geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+    geo.setIndex([0, 1, 2, 0, 2, 3]);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  function addMarkedRoadRibbon(THREE, parent, stroke, y, mat2Lane, mat4Lane) {
+    const pts = stroke.pts;
+    const hw = stroke.width * 0.5;
+    const count = stroke.closed ? pts.length : pts.length - 1;
+    const segLanes = stroke.segLanes || [];
+    for (let i = 0; i < count; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      const lanes = segLanes[i] || 2;
+      const m = createMarkedRoadSegmentMesh(THREE, a, b, hw, y, lanes === 4 ? mat4Lane : mat2Lane, lanes === 4 ? 24.0 : 22.0);
+      if (m) parent.add(m);
+    }
   }
 
   // Converte cada linha vetorial do PDF (com largura 28m) em segmentos planos + junções redondas sem frestas!
@@ -448,9 +600,21 @@ window.PinkStreetMasterplan = (function () {
     const pedMat = new THREE.MeshStandardMaterial({ map: yellowPedTex, roughness: 0.86 });
     PED_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.032, pedMat));
 
-    // 4. Estradas Principais para Carros (Cinzento escuro — y = 0.048, contínuas sem interrupções tal como no PDF!)
-    const roadMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.90 });
-    ROAD_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.048, roadMat));
+    // 4. Estradas Principais para Carros com MARCAÇÕES DE DOIS SENTIDOS (4 vias no Cais Sul / 2 vias no resto!)
+    const road2Mat = new THREE.MeshStandardMaterial({ map: makeMarkedRoadTexture(THREE, 2), roughness: 0.88 });
+    const road4Mat = new THREE.MeshStandardMaterial({ map: makeMarkedRoadTexture(THREE, 4), roughness: 0.88 });
+    const junctionMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.90 });
+    ROAD_STROKES.forEach(s => addMarkedRoadRibbon(THREE, root, s, 0.048, road2Mat, road4Mat));
+    // Tampas lisas de asfalto nos 12 cruzamentos e curvas (evita faixas cruzadas nas intersecções!)
+    const jCapGeo = new THREE.CircleGeometry(14.0, 16);
+    jCapGeo.rotateX(-Math.PI / 2);
+    for (let ji = 0; ji < ROAD_JUNCTIONS.length; ji++) {
+      const [jx, jz] = ROAD_JUNCTIONS[ji];
+      const jc = new THREE.Mesh(jCapGeo, junctionMat);
+      jc.position.set(jx, 0.052, jz);
+      jc.receiveShadow = true;
+      root.add(jc);
+    }
 
     // 5. PINK STREET para Pedestres (Rosa — y = 0.068, contínua com guarda-chuvas e pilaretes!)
     const pinkMat = new THREE.MeshStandardMaterial({

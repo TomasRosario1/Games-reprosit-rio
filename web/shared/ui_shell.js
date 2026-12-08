@@ -932,11 +932,30 @@ window.UIShell = (() => {
         }
       }
 
-      // Rede fechada de estradas principais para carros (traçados exatos 28m contínuos do PDF!)
+      // Rede fechada de estradas principais para carros (4 vias no Cais Sul / 2 vias no resto com marcação central!)
       if (mp.ROAD_STROKES) {
         for (let i = 0; i < mp.ROAD_STROKES.length; i++) {
           drawStrokeRibbon(mp.ROAD_STROKES[i], "#646972", "#181a1e");
         }
+        ctx.save();
+        for (let i = 0; i < mp.ROAD_STROKES.length; i++) {
+          const st = mp.ROAD_STROKES[i];
+          const pts = st.pts || [];
+          const cnt = st.closed ? pts.length : pts.length - 1;
+          for (let k = 0; k < cnt; k++) {
+            const a = toLocal(pts[k][0], pts[k][1]);
+            const b = toLocal(pts[(k + 1) % pts.length][0], pts[(k + 1) % pts.length][1]);
+            const lanes = (st.segLanes && st.segLanes[k]) || 2;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.setLineDash(lanes === 4 ? [] : [2.5, 2.5]);
+            ctx.strokeStyle = lanes === 4 ? "rgba(232,184,40,0.85)" : "rgba(232,184,40,0.55)";
+            ctx.lineWidth = lanes === 4 ? 1.2 : 0.75;
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
       }
 
       // PINK STREET (destaque rosa real no coração do radar!)

@@ -1799,16 +1799,16 @@
       return npc;
     };
 
-    // 8 Carros vivos com condutores reais (2 no Parque Sul 30×10 + 6 em loop fechado nas estradas exatas!)
+    // 8 Carros vivos com condutores reais em mão direita portuguesa (4 vias no Cais Sul + 2 vias no resto!)
     const driverSpecs = [
-      { kind: "monza",   name: "Monza Azul Parque Sul",    color: "#294f7a", modelId: 1,  startMode: "parking_in",       parkBayId: "park_s_2", startX: 78.0,  startZ: 146.5 },
+      { kind: "monza",   name: "Monza Azul Parque Sul",    color: "#294f7a", modelId: 1,  startMode: "parking_in",       parkBayId: "park_s_2", startX: 122.0, startZ: 143.2 },
       { kind: "sedan",   name: "Sedan Clássico Noite",     color: "#2c4c7e", modelId: 14, startMode: "walking_city",     parkBayId: "park_n_2", walkStayTime: 22 },
-      { kind: "taxi",    name: "Táxi Avenida Sul",         color: "#121418", modelId: 0,  startMode: "cruising", startNode: "av_e_mid",    x: -110,   z: 146.5, yaw: Math.PI * 0.5,  wantParkDelay: 10 },
-      { kind: "compact", name: "Compacto Casa de Nero",    color: "#c83834", modelId: 12, startMode: "cruising", startNode: "west_s_home", x: -375.8, z: 10.0,  yaw: 0,              wantParkDelay: 22 },
-      { kind: "suv",     name: "SUV Rua Centro-Sul",       color: "#223452", modelId: 15, startMode: "cruising", startNode: "cs_w_diag",   x: 110,    z: 62.0,  yaw: -Math.PI * 0.5, wantParkDelay: 18 },
-      { kind: "pickup",  name: "Pickup Rua Norte",         color: "#7c1f28", modelId: 4,  startMode: "cruising", startNode: "north_e_mid", x: -95,    z: -65.5, yaw: Math.PI * 0.5,  wantParkDelay: 30 },
-      { kind: "police",  name: "Patrulha PSP Cais",        color: "#f2f4f8", modelId: 2,  startMode: "cruising", startNode: "av_w_mid",    x: 80,     z: 158.0, yaw: -Math.PI * 0.5, wantParkDelay: 42 },
-      { kind: "hatch",   name: "Hatchback Diagonal",       color: "#d49a1a", modelId: 10, startMode: "cruising", startNode: "cs_e_mid",    x: -120,   z: 73.5,  yaw: Math.PI * 0.5,  wantParkDelay: 25 }
+      { kind: "taxi",    name: "Táxi Avenida Sul (Via 3)", color: "#121418", modelId: 0,  startMode: "cruising", startNode: "av_e_mid",    x: -110,   z: 155.5, yaw: Math.PI * 0.5,  wantParkDelay: 18 },
+      { kind: "compact", name: "Compacto Casa de Nero",    color: "#c83834", modelId: 12, startMode: "cruising", startNode: "west_s_home", x: -377.4, z: 10.0,  yaw: 0,              wantParkDelay: 22 },
+      { kind: "suv",     name: "SUV Rua Centro-Sul",       color: "#223452", modelId: 15, startMode: "cruising", startNode: "cs_w_diag",   x: 110,    z: 62.9,  yaw: -Math.PI * 0.5, wantParkDelay: 18 },
+      { kind: "pickup",  name: "Pickup Rua Norte",         color: "#7c1f28", modelId: 4,  startMode: "cruising", startNode: "north_e_mid", x: -95,    z: -66.0, yaw: Math.PI * 0.5,  wantParkDelay: 30 },
+      { kind: "police",  name: "Patrulha PSP Cais (Via 2)",color: "#f2f4f8", modelId: 2,  startMode: "cruising", startNode: "av_w2_mid",   x: 155,    z: 149.2, yaw: -Math.PI * 0.5, wantParkDelay: 42 },
+      { kind: "hatch",   name: "Hatchback Cais (Via 4)",   color: "#d49a1a", modelId: 10, startMode: "cruising", startNode: "av_e2_mid",   x: -180,   z: 161.5, yaw: Math.PI * 0.5,  wantParkDelay: 25 }
     ];
 
     driverSpecs.forEach(sp => {

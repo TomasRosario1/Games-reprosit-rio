@@ -22,81 +22,91 @@ window.NPCTrafficAI = (() => {
   }
 
   // ============================================================================
-  // 1. REDE RODOVIÁRIA FECHADA EXATA DO PDF OFICIAL (880.4m × 644.0m, 28m largura!)
+  // 1. REDE RODOVIÁRIA DE DOIS SENTIDOS EM MÃO DIREITA PORTUGUESA (4 VIAS CAIS SUL / 2 VIAS RESTO!)
   // ============================================================================
   const ROAD_NODES = {
-    // Avenida Sul — Sentido Este (Z = +146.5, passa mesmo à entrada do Parque Sul 30×10!)
-    av_e_w0:      { x: -312, z: 146.5, spd: 12.5, next: ["av_e_w1"] },
-    av_e_w1:      { x: -155, z: 146.5, spd: 13.0, next: ["av_e_mid"] },
-    av_e_mid:     { x: -10,  z: 146.5, spd: 12.2, next: ["av_e_park"] },
-    av_e_park:    { x: 78,   z: 146.5, spd: 10.5, next: ["av_e_park2"], isParkGateApproach: true },
-    av_e_park2:   { x: 136,  z: 146.5, spd: 11.8, next: ["av_e_end"] },
-    av_e_end:     { x: 250.5,z: 146.5, spd: 9.5,  next: ["east_n_mid"] },
+    // Avenida Sul (4 VIAS · Z = 152.35) — Sentido Este (+X · metade Sul: via interior Z=155.5 + via exterior Z=161.5!)
+    av_e_w0:      { x: -308, z: 155.5, spd: 13.0, next: ["av_e_w1"] },
+    av_e_w1:      { x: -155, z: 155.5, spd: 13.5, next: ["av_e_mid"] },
+    av_e_mid:     { x: -10,  z: 155.5, spd: 13.0, next: ["av_e_e1"] },
+    av_e_e1:      { x: 115,  z: 155.5, spd: 12.5, next: ["av_e_end"] },
+    av_e_end:     { x: 249.8,z: 155.5, spd: 9.5,  next: ["east_n_mid"] },
 
-    // Ligação Vertical Este — Sentido Norte (X = +250.5, junto à Tasca do Cais)
-    east_n_mid:   { x: 250.5,z: 110.0, spd: 10.5, next: ["east_n_top"] },
-    east_n_top:   { x: 250.5,z: 62.0,  spd: 9.2,  next: ["cs_w_e0"] },
+    av_e2_w0:     { x: -308, z: 161.5, spd: 11.5, next: ["av_e2_w1"] },
+    av_e2_w1:     { x: -155, z: 161.5, spd: 12.0, next: ["av_e2_mid"] },
+    av_e2_mid:    { x: 15,   z: 161.5, spd: 11.8, next: ["av_e2_e1"] },
+    av_e2_e1:     { x: 145,  z: 161.5, spd: 11.2, next: ["av_e2_end"] },
+    av_e2_end:    { x: 249.8,z: 161.5, spd: 9.2,  next: ["east_n_mid"] },
 
-    // Rua Centro-Sul — Sentido Oeste (Z = +62.0)
-    cs_w_e0:      { x: 222,  z: 62.0,  spd: 11.5, next: ["cs_w_mid"] },
-    cs_w_mid:     { x: 102,  z: 62.0,  spd: 12.0, next: ["cs_w_diag"] },
-    cs_w_diag:    { x: 28,   z: 62.0,  spd: 10.5, next: ["cs_w_w1", "diag_nw_1"] },
-    cs_w_w1:      { x: -160, z: 62.0,  spd: 12.2, next: ["cs_w_end"] },
-    cs_w_end:     { x: -324.5,z: 62.0, spd: 9.5,  next: ["west_inner_s"] },
+    // Ligação Vertical Este (2 VIAS · X = 244.84) — Sentido Norte (mão direita: X = +249.8)
+    east_n_mid:   { x: 249.8,z: 110.0, spd: 10.5, next: ["east_n_top"] },
+    east_n_top:   { x: 249.8,z: 62.9,  spd: 9.2,  next: ["cs_w_e0"] },
 
-    // Rua Diagonal Interior — Sentido Noroeste (+28, +62.0 -> -154.6, -76.5)
-    diag_nw_1:    { x: -32,  z: 16.0,  spd: 10.2, next: ["diag_nw_2"] },
-    diag_nw_2:    { x: -96,  z: -33.0, spd: 9.8,  next: ["north_w_mid"] },
+    // Rua Centro-Sul (2 VIAS · Z = 67.93) — Sentido Oeste (mão direita: Z = +62.9)
+    cs_w_e0:      { x: 222,  z: 62.9,  spd: 11.5, next: ["cs_w_mid"] },
+    cs_w_mid:     { x: 102,  z: 62.9,  spd: 12.0, next: ["cs_w_diag"] },
+    cs_w_diag:    { x: 31,   z: 62.9,  spd: 10.5, next: ["cs_w_w1", "diag_nw_1"] },
+    cs_w_w1:      { x: -160, z: 62.9,  spd: 12.2, next: ["cs_w_end"] },
+    cs_w_end:     { x: -323.9,z: 62.9, spd: 9.5,  next: ["west_inner_s"] },
 
-    // Rua Norte — Sentido Oeste (Z = -76.5)
-    north_w_e0:   { x: 168,  z: -76.5, spd: 11.5, next: ["north_w_mid"] },
-    north_w_mid:  { x: -148, z: -76.5, spd: 12.2, next: ["north_w_w1"] },
-    north_w_w1:   { x: -278, z: -76.5, spd: 10.5, next: ["nw_curve_s"] },
-    nw_curve_s:   { x: -330, z: -38.0, spd: 8.8,  next: ["west_s_n"] },
+    // Rua Diagonal Interior (2 VIAS) — Sentido Noroeste (mão direita NE: +31, +62.9 -> -151.6, -76.0)
+    diag_nw_1:    { x: -30,  z: 16.0,  spd: 10.2, next: ["diag_nw_2"] },
+    diag_nw_2:    { x: -93,  z: -32.0, spd: 9.8,  next: ["north_w_mid"] },
 
-    // Ligação Vertical Oeste da Casa de Nero — Sentido Sul (X = -375.8, livre do Monza!)
-    west_s_n:     { x: -375.8, z: -8.0,  spd: 10.5, next: ["west_s_home"] },
-    west_s_home:  { x: -375.8, z: 54.0,  spd: 10.5, next: ["west_s_turn"] },
-    west_s_turn:  { x: -375.8, z: 115.5, spd: 9.0,  next: ["west_join_e"] },
-    west_join_e:  { x: -324.5, z: 115.5, spd: 9.2,  next: ["west_inner_s2"] },
-    west_inner_s: { x: -324.5, z: 115.5, spd: 9.8,  next: ["west_inner_s2"] },
-    west_inner_s2:{ x: -324.5, z: 146.5, spd: 9.2,  next: ["av_e_w0"] },
+    // Rua Norte (2 VIAS · Z = -70.96) — Sentido Oeste (mão direita: Z = -76.0)
+    north_w_e0:   { x: 168,  z: -76.0, spd: 11.5, next: ["north_w_mid"] },
+    north_w_mid:  { x: -151, z: -76.0, spd: 12.2, next: ["north_w_w1"] },
+    north_w_w1:   { x: -278, z: -76.0, spd: 10.5, next: ["nw_curve_s"] },
+    nw_curve_s:   { x: -332, z: -40.0, spd: 8.8,  next: ["west_s_n"] },
 
-    // Ligação Vertical Oeste Interior & Casa de Nero — Sentido Norte
-    west_n_s:     { x: -313.0, z: 138.0, spd: 10.5, next: ["west_n_split"] },
-    west_n_split: { x: -313.0, z: 108.0, spd: 9.8,  next: ["west_join_w", "west_inner_n"] },
-    west_inner_n: { x: -313.0, z: 73.5,  spd: 9.8,  next: ["cs_e_w0"] },
-    west_join_w:  { x: -367.2, z: 108.0, spd: 9.2,  next: ["west_n_home"] },
-    west_n_home:  { x: -367.2, z: 54.0,  spd: 10.5, next: ["west_n_0"] },
-    west_n_0:     { x: -367.2, z: -8.0,  spd: 10.5, next: ["nw_curve_n"] },
-    nw_curve_n:   { x: -318.0, z: -38.0, spd: 8.8,  next: ["north_e_w0"] },
+    // Ligação Vertical Oeste Casa de Nero (2 VIAS · X = -372.44) — Sentido Sul (mão direita: X = -377.4)
+    west_s_n:     { x: -377.4, z: -8.0,  spd: 10.5, next: ["west_s_home"] },
+    west_s_home:  { x: -377.4, z: 54.0,  spd: 10.5, next: ["west_s_turn"] },
+    west_s_turn:  { x: -377.4, z: 117.2, spd: 9.0,  next: ["west_join_e"] },
+    west_join_e:  { x: -323.9, z: 117.2, spd: 9.2,  next: ["west_inner_s2"] },
+    west_inner_s: { x: -323.9, z: 117.2, spd: 9.8,  next: ["west_inner_s2"] },
+    west_inner_s2:{ x: -323.9, z: 155.5, spd: 9.2,  next: ["av_e_w0", "av_e2_w0"] },
 
-    // Rua Norte — Sentido Este (Z = -65.5 -> Ramo Garagem Pátio NE)
-    north_e_w0:   { x: -268, z: -65.5, spd: 11.5, next: ["north_e_diag"] },
-    north_e_diag: { x: -158, z: -65.5, spd: 11.2, next: ["diag_se_1", "north_e_mid"] },
-    north_e_mid:  { x: 18,   z: -65.5, spd: 12.0, next: ["north_e_end"] },
-    north_e_end:  { x: 170,  z: -65.5, spd: 9.5,  next: ["north_ne_gar"] },
+    // Ligação Vertical Oeste Interior & Casa de Nero (2 VIAS) — Sentido Norte (mão direita: X = -313.9 / -367.4)
+    west_n_s:     { x: -313.9, z: 136.0, spd: 10.5, next: ["west_n_split"] },
+    west_n_split: { x: -313.9, z: 107.6, spd: 9.8,  next: ["west_join_w", "west_inner_n"] },
+    west_inner_n: { x: -313.9, z: 72.9,  spd: 9.8,  next: ["cs_e_w0"] },
+    west_join_w:  { x: -367.4, z: 107.6, spd: 9.2,  next: ["west_n_home"] },
+    west_n_home:  { x: -367.4, z: 54.0,  spd: 10.5, next: ["west_n_0"] },
+    west_n_0:     { x: -367.4, z: -8.0,  spd: 10.5, next: ["nw_curve_n"] },
+    nw_curve_n:   { x: -318.0, z: -36.0, spd: 8.8,  next: ["north_e_w0"] },
+
+    // Rua Norte (2 VIAS · Z = -70.96) — Sentido Este (mão direita: Z = -66.0 -> Ramo Garagem Pátio NE)
+    north_e_w0:   { x: -268, z: -66.0, spd: 11.5, next: ["north_e_diag"] },
+    north_e_diag: { x: -157, z: -66.0, spd: 11.2, next: ["diag_se_1", "north_e_mid"] },
+    north_e_mid:  { x: 18,   z: -66.0, spd: 12.0, next: ["north_e_end"] },
+    north_e_end:  { x: 170,  z: -66.0, spd: 9.5,  next: ["north_ne_gar"] },
     north_ne_gar: { x: 228,  z: -98.0, spd: 7.5,  next: ["north_ne_u"] },
     north_ne_u:   { x: 222,  z: -106.0,spd: 6.5,  next: ["north_w_e0"] },
 
-    // Rua Diagonal Interior — Sentido Sudeste (-158, -65.5 -> +22, +73.5)
-    diag_se_1:    { x: -96,  z: -18.0, spd: 10.5, next: ["diag_se_2"] },
-    diag_se_2:    { x: -24,  z: 37.0,  spd: 9.8,  next: ["cs_e_mid"] },
+    // Rua Diagonal Interior (2 VIAS) — Sentido Sudeste (mão direita SW: -157, -66 -> +25, +72.9)
+    diag_se_1:    { x: -96,  z: -20.0, spd: 10.5, next: ["diag_se_2"] },
+    diag_se_2:    { x: -26,  z: 33.0,  spd: 9.8,  next: ["cs_e_mid"] },
 
-    // Rua Centro-Sul — Sentido Este (Z = +73.5)
-    cs_e_w0:      { x: -180, z: 73.5,  spd: 12.2, next: ["cs_e_mid"] },
-    cs_e_mid:     { x: 24,   z: 73.5,  spd: 12.0, next: ["cs_e_end"] },
-    cs_e_end:     { x: 239.0,z: 73.5,  spd: 9.5,  next: ["east_s_mid"] },
+    // Rua Centro-Sul (2 VIAS · Z = 67.93) — Sentido Este (mão direita: Z = +72.9)
+    cs_e_w0:      { x: -180, z: 72.9,  spd: 12.2, next: ["cs_e_mid"] },
+    cs_e_mid:     { x: 25,   z: 72.9,  spd: 12.0, next: ["cs_e_end"] },
+    cs_e_end:     { x: 239.8,z: 72.9,  spd: 9.5,  next: ["east_s_mid"] },
 
-    // Ligação Vertical Este — Sentido Sul (X = +239.0)
-    east_s_mid:   { x: 239.0,z: 118.0, spd: 10.5, next: ["av_w_e0"] },
+    // Ligação Vertical Este (2 VIAS · X = 244.84) — Sentido Sul (mão direita: X = +239.8)
+    east_s_mid:   { x: 239.8,z: 118.0, spd: 10.5, next: ["av_w_e0", "av_w2_e0"] },
 
-    // Avenida Sul — Sentido Oeste (Z = +158.0)
-    av_w_e0:      { x: 234,  z: 158.0, spd: 11.5, next: ["av_w_park"] },
-    av_w_park:    { x: 118,  z: 158.0, spd: 11.0, next: ["av_w_mid"], isParkGateApproachW: true },
-    av_w_mid:     { x: -40,  z: 158.0, spd: 12.8, next: ["av_w_w1"] },
-    av_w_w1:      { x: -195, z: 158.0, spd: 12.8, next: ["av_w_end"] },
-    av_w_end:     { x: -313.0,z: 158.0,spd: 9.5,  next: ["west_n_s"] }
+    // Avenida Sul (4 VIAS · Z = 152.35) — Sentido Oeste (-X · metade Norte: via exterior Z=143.2 + via interior Z=149.2!)
+    av_w_e0:      { x: 230,  z: 143.2, spd: 11.2, next: ["av_w_park"] },
+    av_w_park:    { x: 122,  z: 143.2, spd: 10.2, next: ["av_w_mid"], isParkGateApproachW: true },
+    av_w_mid:     { x: -40,  z: 143.2, spd: 12.0, next: ["av_w_w1"] },
+    av_w_w1:      { x: -195, z: 143.2, spd: 12.0, next: ["av_w_end"] },
+    av_w_end:     { x: -313.9,z: 143.2,spd: 9.5,  next: ["west_n_s"] },
+
+    av_w2_e0:     { x: 230,  z: 149.2, spd: 13.0, next: ["av_w2_mid"] },
+    av_w2_mid:    { x: 10,   z: 149.2, spd: 13.5, next: ["av_w2_w1"] },
+    av_w2_w1:     { x: -195, z: 149.2, spd: 13.0, next: ["av_w2_end"] },
+    av_w2_end:    { x: -313.9,z: 149.2,spd: 9.5,  next: ["west_n_s"] }
   };
 
   // ============================================================================
@@ -105,79 +115,79 @@ window.NPCTrafficAI = (() => {
   function createParkingBays() {
     const bays = [];
 
-    // A. PARQUE DE ESTACIONAMENTO SUL (30×10 = 300 lugares · X: +59.7..+144.4, Z: +108.8..+138.1)
-    // Fila Sul (Z = 132.0, corredor central em Z = 123.4, entrada na Av. Sul em X = 102.0!)
+    // A. PARQUE DE ESTACIONAMENTO SUL (30×10 = 300 lugares · X: +59.7..+144.4, Z: +110.2..+138.3)
+    // Entrada e saída em mão direita pela via exterior Oeste da Av. Sul (Z = 143.2)!
     [72, 82, 92, 112, 122, 132].forEach((bx, i) => {
       bays.push({
         id: `park_s_${i + 1}`,
         lot: "south_park",
         x: bx, z: 132.0, yaw: 0,
-        approachTriggerNode: "av_e_park",
+        approachTriggerNode: "av_w_park",
         approachTriggerNodeW: "av_w_park",
         approachPath: [
-          { x: 102.0, z: 143.0, spd: 6.5 },
-          { x: 102.0, z: 134.0, spd: 5.5 },
-          { x: 102.0, z: 123.4, spd: 5.0 },
-          { x: bx,    z: 123.4, spd: 4.5 },
+          { x: 102.0, z: 142.0, spd: 6.2 },
+          { x: 102.0, z: 134.0, spd: 5.2 },
+          { x: 102.0, z: 124.2, spd: 4.8 },
+          { x: bx,    z: 124.2, spd: 4.5 },
           { x: bx,    z: 128.8, spd: 3.2 },
           { x: bx,    z: 132.0, spd: 2.2 }
         ],
-        unparkReversePt: { x: bx, z: 123.4 },
+        unparkReversePt: { x: bx, z: 124.2 },
         exitPath: [
-          { x: 102.0, z: 123.4, spd: 4.8 },
+          { x: 102.0, z: 124.2, spd: 4.8 },
           { x: 102.0, z: 136.0, spd: 5.5 },
-          { x: 114.0, z: 146.5, spd: 7.5 }
+          { x: 88.0,  z: 143.2, spd: 7.5 }
         ],
-        exitRoadNode: "av_e_park2",
+        exitRoadNode: "av_w_mid",
         pedExitNode: "park_s_gate",
         occupant: null
       });
     });
 
-    // Fila interior Norte do Parque Sul (Z = 115.0, frente para Norte)
+    // Fila interior Norte do Parque Sul (Z = 116.0, frente para Norte)
     [76, 92, 114, 128].forEach((bx, i) => {
       bays.push({
         id: `park_n_${i + 1}`,
         lot: "south_park",
-        x: bx, z: 115.0, yaw: Math.PI,
-        approachTriggerNode: "av_e_park",
+        x: bx, z: 116.0, yaw: Math.PI,
+        approachTriggerNode: "av_w_park",
         approachTriggerNodeW: "av_w_park",
         approachPath: [
-          { x: 102.0, z: 143.0, spd: 6.5 },
-          { x: 102.0, z: 123.4, spd: 5.2 },
-          { x: bx,    z: 123.4, spd: 4.5 },
-          { x: bx,    z: 118.2, spd: 3.2 },
-          { x: bx,    z: 115.0, spd: 2.2 }
+          { x: 102.0, z: 142.0, spd: 6.2 },
+          { x: 102.0, z: 124.2, spd: 5.0 },
+          { x: bx,    z: 124.2, spd: 4.5 },
+          { x: bx,    z: 119.2, spd: 3.2 },
+          { x: bx,    z: 116.0, spd: 2.2 }
         ],
-        unparkReversePt: { x: bx, z: 123.4 },
+        unparkReversePt: { x: bx, z: 124.2 },
         exitPath: [
-          { x: 102.0, z: 123.4, spd: 4.8 },
+          { x: 102.0, z: 124.2, spd: 4.8 },
           { x: 102.0, z: 136.0, spd: 5.5 },
-          { x: 114.0, z: 146.5, spd: 7.5 }
+          { x: 88.0,  z: 143.2, spd: 7.5 }
         ],
-        exitRoadNode: "av_e_park2",
+        exitRoadNode: "av_w_mid",
         pedExitNode: "park_s_gate",
         occupant: null
       });
     });
 
-    // B. Lugares de rua junto à Avenida Sul e Rua Centro-Sul
+    // B. Lugares de rua na berma em mão direita
     const streetBays = [
       {
-        id: "curb_av_w", lot: "street", x: -120.0, z: 141.0, yaw: Math.PI * 0.5,
-        approachTriggerNode: "av_e_w1",
-        approachPath: [{ x: -135.0, z: 145.0, spd: 6.0 }, { x: -126.0, z: 141.8, spd: 3.8 }, { x: -120.0, z: 141.0, spd: 2.2 }],
+        id: "curb_av_w", lot: "street", x: -120.0, z: 139.8, yaw: -Math.PI * 0.5,
+        approachTriggerNode: "av_w_mid",
+        approachPath: [{ x: -102.0, z: 142.4, spd: 6.0 }, { x: -112.0, z: 140.4, spd: 3.8 }, { x: -120.0, z: 139.8, spd: 2.2 }],
         unparkReversePt: null,
-        exitPath: [{ x: -108.0, z: 146.5, spd: 6.5 }],
-        exitRoadNode: "av_e_mid",
+        exitPath: [{ x: -134.0, z: 143.2, spd: 6.5 }],
+        exitRoadNode: "av_w_w1",
         pedExitNode: "passadico_w"
       },
       {
         id: "curb_cs_mid", lot: "street", x: 80.0, z: 56.5, yaw: -Math.PI * 0.5,
         approachTriggerNode: "cs_w_mid",
-        approachPath: [{ x: 96.0, z: 60.5, spd: 5.8 }, { x: 88.0, z: 57.2, spd: 3.6 }, { x: 80.0, z: 56.5, spd: 2.2 }],
+        approachPath: [{ x: 96.0, z: 61.5, spd: 5.8 }, { x: 88.0, z: 57.5, spd: 3.6 }, { x: 80.0, z: 56.5, spd: 2.2 }],
         unparkReversePt: null,
-        exitPath: [{ x: 66.0, z: 62.0, spd: 6.2 }],
+        exitPath: [{ x: 66.0, z: 62.9, spd: 6.2 }],
         exitRoadNode: "cs_w_diag",
         pedExitNode: "ps_mid"
       }
@@ -410,7 +420,7 @@ window.NPCTrafficAI = (() => {
           agent.pathQueue = bay.approachPath.slice();
           agent.pathIdx = 0;
           const p0 = agent.pathQueue[0];
-          car.pos.set(opts.startX !== undefined ? opts.startX : 78.0, getCarGroundY(p0.x, p0.z), opts.startZ !== undefined ? opts.startZ : 146.5);
+          car.pos.set(opts.startX !== undefined ? opts.startX : 122.0, getCarGroundY(p0.x, p0.z), opts.startZ !== undefined ? opts.startZ : 143.2);
           car.yaw = Math.atan2(p0.x - car.pos.x, p0.z - car.pos.z);
           car.speed = 6.5;
           car.group.rotation.y = car.yaw;
@@ -829,7 +839,7 @@ window.NPCTrafficAI = (() => {
               ag.state = "unparking";
             } else {
               ag.state = "cruising";
-              ag.nodeKey = "av_e_park2";
+              ag.nodeKey = "av_w_mid";
             }
           }
           continue;
@@ -848,7 +858,7 @@ window.NPCTrafficAI = (() => {
           const wp = ag.pathQueue[ag.pathIdx];
           if (!wp) {
             if (ag.bay && ag.bay.occupant === ag) ag.bay.occupant = null;
-            ag.nodeKey = (ag.bay && ag.bay.exitRoadNode) ? ag.bay.exitRoadNode : "av_e_park2";
+            ag.nodeKey = (ag.bay && ag.bay.exitRoadNode) ? ag.bay.exitRoadNode : "av_w_mid";
             ag.bay = null;
             ag.wantParkTimer = 28 + Math.random() * 40;
             ag.state = "cruising";
