@@ -101,7 +101,10 @@ namespace AlbumExperimental.World
             StrokeDef pinkStroke = new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(-58.89f, -6.57f), new Vector2(244.84f, -6.57f) } };
             BuildStrokeRibbon("PinkStreet_Pedonal", pinkStroke, 0.06f, 0.035f, pinkMat);
 
-            // 4. Todas as 54 estruturas exatas do PDF (espelho 1-para-1 de web/shared/pink_street_masterplan.js!)
+            // Pinos fisicos anti-carros (pilaretes de ferro c/ faixa dourada) nas 5 entradas da Pink Street
+            BuildPinkStreetBollards(lit);
+
+            // 4. Todas as 55 estruturas alinhadas por fila e com 0m invasao nas estradas (espelho 1-para-1 da Web!)
             List<BlockDef> blocks = new List<BlockDef>
             {
                 // 9 Barracas no Passadico
@@ -115,58 +118,59 @@ namespace AlbumExperimental.World
                 new BlockDef { Name = "k_8", Kind = "kiosk", Floors = 1, Poly = new[] { new Vector2(-266.31f, 239.97f), new Vector2(-212.91f, 239.97f), new Vector2(-212.91f, 216.01f), new Vector2(-266.31f, 216.01f) }, Color = kioskMat.color },
                 new BlockDef { Name = "k_9", Kind = "kiosk", Floors = 1, Poly = new[] { new Vector2(-137.94f, 297.82f), new Vector2(-113.99f, 297.82f), new Vector2(-113.99f, 244.42f), new Vector2(-137.94f, 244.42f) }, Color = kioskMat.color },
 
-                // 1 Casa do Personagem Principal + 2 Parques
-                new BlockDef { Name = "hero_house", Kind = "hero_house", Floors = 4, Poly = new[] { new Vector2(-440.19f, 126.19f), new Vector2(-387.48f, 126.19f), new Vector2(-387.48f, -13.17f), new Vector2(-440.19f, -13.17f) }, Color = new Color(0.23f, 0.28f, 0.53f) },
-                new BlockDef { Name = "park_west", Kind = "parking", Floors = 0, Poly = new[] { new Vector2(-440.19f, -56.99f), new Vector2(-440.19f, -13.17f), new Vector2(-387.48f, -13.17f), new Vector2(-318.88f, -56.99f) }, Color = parkMat.color },
-                new BlockDef { Name = "park_south", Kind = "parking", Floors = 0, Poly = new[] { new Vector2(59.69f, 138.06f), new Vector2(144.4f, 138.06f), new Vector2(144.4f, 108.77f), new Vector2(59.69f, 108.77f) }, Color = parkMat.color },
+                // 1 Casa do Personagem Principal + Casa Canto Oeste + 2 Parques
+                new BlockDef { Name = "hero_house", Kind = "hero_house", Floors = 4, Poly = new[] { new Vector2(-440.19f, 126.5f), new Vector2(-387.48f, 126.5f), new Vector2(-387.48f, -13.17f), new Vector2(-440.19f, -13.17f) }, Color = new Color(0.23f, 0.28f, 0.53f) },
+                new BlockDef { Name = "h_west_corner", Kind = "house", Floors = 4, Poly = new[] { new Vector2(-476.0f, -13.17f), new Vector2(-440.19f, -13.17f), new Vector2(-440.19f, -57.0f), new Vector2(-476.0f, -57.0f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
+                new BlockDef { Name = "park_west", Kind = "parking", Floors = 0, Poly = new[] { new Vector2(-440.19f, -57.0f), new Vector2(-440.19f, -13.17f), new Vector2(-387.48f, -13.17f), new Vector2(-318.88f, -57.0f) }, Color = parkMat.color },
+                new BlockDef { Name = "park_south", Kind = "parking", Floors = 0, Poly = new[] { new Vector2(59.69f, 138.3f), new Vector2(144.4f, 138.3f), new Vector2(144.4f, 110.2f), new Vector2(59.69f, 110.2f) }, Color = parkMat.color },
 
-                // 4 Bares e Discotecas + 1 Garagem do Videoclip
-                new BlockDef { Name = "bar_musicbox", Kind = "bar", Floors = 1, Poly = new[] { new Vector2(28.79f, -56.99f), new Vector2(-111.4f, -56.99f), new Vector2(-62.89f, -20.15f), new Vector2(28.79f, -20.15f) }, Color = new Color(0.72f, 0.25f, 0.12f) },
-                new BlockDef { Name = "bar_pensao", Kind = "bar", Floors = 3, Poly = new[] { new Vector2(-15.77f, 52.74f), new Vector2(-77.6f, 8.35f), new Vector2(-129.16f, 8.35f), new Vector2(-129.16f, 52.74f) }, Color = new Color(0.61f, 0.16f, 0.28f) },
-                new BlockDef { Name = "bar_elecuente", Kind = "bar", Floors = 2, Poly = new[] { new Vector2(322.99f, 28.67f), new Vector2(239.81f, -95.81f), new Vector2(200.0f, -69.21f), new Vector2(283.18f, 55.27f) }, Color = new Color(0.43f, 0.16f, 0.66f) },
-                new BlockDef { Name = "bar_tasca", Kind = "bar", Floors = 1, Poly = new[] { new Vector2(258.92f, 164.31f), new Vector2(311.63f, 164.31f), new Vector2(311.63f, 55.3f), new Vector2(258.92f, 55.3f) }, Color = new Color(0.06f, 0.46f, 0.43f) },
-                new BlockDef { Name = "garage_main", Kind = "garage_only", Floors = 1, Poly = new[] { new Vector2(229.22f, -116.42f), new Vector2(144.02f, -243.93f), new Vector2(90.31f, -208.04f), new Vector2(175.51f, -80.53f) }, Color = new Color(0.36f, 0.48f, 0.38f) },
+                // 4 Bares e Discotecas + 1 Garagem do Videoclip (recortada fora da estrada NE, entrada pelo Patio NE)
+                new BlockDef { Name = "bar_musicbox", Kind = "bar", Floors = 1, Poly = new[] { new Vector2(28.79f, -57.0f), new Vector2(-111.4f, -57.0f), new Vector2(-62.89f, -20.6f), new Vector2(28.79f, -20.6f) }, Color = new Color(0.72f, 0.25f, 0.12f) },
+                new BlockDef { Name = "bar_pensao", Kind = "bar", Floors = 3, Poly = new[] { new Vector2(-15.77f, 53.8f), new Vector2(-77.6f, 7.5f), new Vector2(-129.16f, 7.5f), new Vector2(-129.16f, 53.8f) }, Color = new Color(0.61f, 0.16f, 0.28f) },
+                new BlockDef { Name = "bar_elecuente", Kind = "bar", Floors = 2, Poly = new[] { new Vector2(322.99f, 28.67f), new Vector2(242.79f, -91.35f), new Vector2(202.98f, -64.75f), new Vector2(283.18f, 55.27f) }, Color = new Color(0.43f, 0.16f, 0.66f) },
+                new BlockDef { Name = "bar_tasca", Kind = "bar", Floors = 1, Poly = new[] { new Vector2(259.0f, 164.31f), new Vector2(311.63f, 164.31f), new Vector2(311.63f, 55.3f), new Vector2(259.0f, 55.3f) }, Color = new Color(0.06f, 0.46f, 0.43f) },
+                new BlockDef { Name = "garage_main", Kind = "garage_only", Floors = 1, Poly = new[] { new Vector2(223.29f, -125.3f), new Vector2(144.02f, -243.93f), new Vector2(90.31f, -208.04f), new Vector2(169.58f, -89.41f) }, Color = new Color(0.36f, 0.48f, 0.38f) },
 
-                // 17 Casas com Garagem por baixo (TODAS encostadas parede-a-parede!)
-                new BlockDef { Name = "hg_20", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(-303.63f, 111.0f), new Vector2(-218.91f, 111.0f), new Vector2(-218.91f, 81.71f), new Vector2(-303.63f, 81.71f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
-                new BlockDef { Name = "hg_18", Kind = "house_garage", Floors = 3, Poly = new[] { new Vector2(-191.11f, 109.95f), new Vector2(-106.4f, 109.95f), new Vector2(-106.4f, 80.66f), new Vector2(-191.11f, 80.66f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
-                new BlockDef { Name = "hg_16", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(-73.26f, 109.36f), new Vector2(26.97f, 109.36f), new Vector2(26.97f, 80.07f), new Vector2(-73.26f, 80.07f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
-                new BlockDef { Name = "hg_14", Kind = "house_garage", Floors = 5, Poly = new[] { new Vector2(59.42f, 109.95f), new Vector2(144.14f, 109.95f), new Vector2(144.14f, 80.66f), new Vector2(59.42f, 80.66f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
-                new BlockDef { Name = "hg_22", Kind = "house_garage", Floors = 3, Poly = new[] { new Vector2(176.68f, 108.54f), new Vector2(230.81f, 108.54f), new Vector2(230.81f, 79.25f), new Vector2(176.68f, 79.25f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
-                new BlockDef { Name = "hg_26", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(-379.5f, -87.45f), new Vector2(-323.43f, -87.45f), new Vector2(-323.43f, -226.81f), new Vector2(-379.5f, -226.81f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
-                new BlockDef { Name = "hg_31", Kind = "house_garage", Floors = 5, Poly = new[] { new Vector2(-323.43f, -192.67f), new Vector2(-217.17f, -192.67f), new Vector2(-217.17f, -260.5f), new Vector2(-323.43f, -260.5f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
-                new BlockDef { Name = "hg_30", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(-217.67f, -192.67f), new Vector2(-111.4f, -192.67f), new Vector2(-111.4f, -260.5f), new Vector2(-217.67f, -260.5f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
-                new BlockDef { Name = "hg_27", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(-111.4f, -87.45f), new Vector2(-58.7f, -87.45f), new Vector2(-58.7f, -226.81f), new Vector2(-111.4f, -226.81f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
-                new BlockDef { Name = "hg_29", Kind = "house_garage", Floors = 3, Poly = new[] { new Vector2(-292.11f, -85.63f), new Vector2(-218.65f, -85.63f), new Vector2(-218.65f, -157.13f), new Vector2(-292.11f, -157.13f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
-                new BlockDef { Name = "hg_28", Kind = "house_garage", Floors = 3, Poly = new[] { new Vector2(-218.99f, -85.63f), new Vector2(-145.53f, -85.63f), new Vector2(-145.53f, -157.13f), new Vector2(-218.99f, -157.13f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
-                new BlockDef { Name = "hg_37", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(16.8f, -86.39f), new Vector2(93.74f, -86.39f), new Vector2(93.74f, -156.36f), new Vector2(16.8f, -156.36f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
+                // 17 Casas com Garagem por baixo (alinhadas por fila sem degraus nem invasoes!)
+                new BlockDef { Name = "hg_20", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(-303.63f, 110.2f), new Vector2(-218.91f, 110.2f), new Vector2(-218.91f, 82.0f), new Vector2(-303.63f, 82.0f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
+                new BlockDef { Name = "hg_18", Kind = "house_garage", Floors = 3, Poly = new[] { new Vector2(-191.11f, 110.2f), new Vector2(-106.4f, 110.2f), new Vector2(-106.4f, 82.0f), new Vector2(-191.11f, 82.0f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
+                new BlockDef { Name = "hg_16", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(-73.26f, 110.2f), new Vector2(27.0f, 110.2f), new Vector2(27.0f, 82.0f), new Vector2(-73.26f, 82.0f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
+                new BlockDef { Name = "hg_14", Kind = "house_garage", Floors = 5, Poly = new[] { new Vector2(59.69f, 110.2f), new Vector2(144.4f, 110.2f), new Vector2(144.4f, 82.0f), new Vector2(59.69f, 82.0f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
+                new BlockDef { Name = "hg_22", Kind = "house_garage", Floors = 3, Poly = new[] { new Vector2(176.68f, 110.2f), new Vector2(230.5f, 110.2f), new Vector2(230.5f, 82.0f), new Vector2(176.68f, 82.0f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
+                new BlockDef { Name = "hg_26", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(-379.5f, -86.5f), new Vector2(-323.43f, -86.5f), new Vector2(-323.43f, -226.81f), new Vector2(-379.5f, -226.81f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
+                new BlockDef { Name = "hg_31", Kind = "house_garage", Floors = 5, Poly = new[] { new Vector2(-323.43f, -192.67f), new Vector2(-217.4f, -192.67f), new Vector2(-217.4f, -260.5f), new Vector2(-323.43f, -260.5f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
+                new BlockDef { Name = "hg_30", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(-217.4f, -192.67f), new Vector2(-111.4f, -192.67f), new Vector2(-111.4f, -260.5f), new Vector2(-217.4f, -260.5f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
+                new BlockDef { Name = "hg_27", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(-111.4f, -86.5f), new Vector2(-58.7f, -86.5f), new Vector2(-58.7f, -226.81f), new Vector2(-111.4f, -226.81f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
+                new BlockDef { Name = "hg_29", Kind = "house_garage", Floors = 3, Poly = new[] { new Vector2(-292.11f, -86.5f), new Vector2(-218.8f, -86.5f), new Vector2(-218.8f, -157.13f), new Vector2(-292.11f, -157.13f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
+                new BlockDef { Name = "hg_28", Kind = "house_garage", Floors = 3, Poly = new[] { new Vector2(-218.8f, -86.5f), new Vector2(-145.53f, -86.5f), new Vector2(-145.53f, -157.13f), new Vector2(-218.8f, -157.13f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
+                new BlockDef { Name = "hg_37", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(16.8f, -86.5f), new Vector2(93.74f, -86.5f), new Vector2(93.74f, -156.5f), new Vector2(16.8f, -156.5f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
                 new BlockDef { Name = "hg_46", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(269.5f, -264.2f), new Vector2(239.74f, -308.26f), new Vector2(144.02f, -243.93f), new Vector2(174.18f, -201.37f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
                 new BlockDef { Name = "hg_39", Kind = "house_garage", Floors = 5, Poly = new[] { new Vector2(313.44f, -199.67f), new Vector2(270.26f, -265.73f), new Vector2(230.45f, -239.13f), new Vector2(273.63f, -173.06f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
                 new BlockDef { Name = "hg_43", Kind = "house_garage", Floors = 4, Poly = new[] { new Vector2(356.38f, -135.4f), new Vector2(313.44f, -199.67f), new Vector2(273.63f, -173.06f), new Vector2(316.57f, -108.79f) }, Color = new Color(0.61f, 0.55f, 0.41f) },
                 new BlockDef { Name = "hg_44", Kind = "house_garage", Floors = 5, Poly = new[] { new Vector2(399.26f, -69.53f), new Vector2(356.38f, -135.4f), new Vector2(316.57f, -108.79f), new Vector2(358.78f, -45.64f) }, Color = new Color(0.49f, 0.54f, 0.42f) },
                 new BlockDef { Name = "hg_45", Kind = "house_garage", Floors = 3, Poly = new[] { new Vector2(428.39f, -25.92f), new Vector2(399.26f, -69.53f), new Vector2(304.56f, -6.25f), new Vector2(333.69f, 37.36f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
 
-                // 20 Moradias de 2 a 5 andares (inclui h_11 e h_38 recortadas limpas contra Elecuente e Garagem!)
-                new BlockDef { Name = "h_32", Kind = "house", Floors = 3, Poly = new[] { new Vector2(-440.19f, -56.99f), new Vector2(-359.73f, -56.99f), new Vector2(-359.73f, -88.13f), new Vector2(-440.19f, -88.13f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_24", Kind = "house", Floors = 4, Poly = new[] { new Vector2(-440.19f, 164.31f), new Vector2(-330.08f, 164.31f), new Vector2(-330.08f, 126.19f), new Vector2(-440.19f, 126.19f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
-                new BlockDef { Name = "h_33", Kind = "house", Floors = 3, Poly = new[] { new Vector2(-361.13f, 98.48f), new Vector2(-334.47f, 98.48f), new Vector2(-334.47f, 9.4f), new Vector2(-361.13f, 9.4f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
-                new BlockDef { Name = "h_36", Kind = "house", Floors = 5, Poly = new[] { new Vector2(-60.14f, -85.63f), new Vector2(16.8f, -85.63f), new Vector2(16.8f, -155.6f), new Vector2(-60.14f, -155.6f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
-                new BlockDef { Name = "h_38", Kind = "house", Floors = 4, Poly = new[] { new Vector2(92.55f, -86.53f), new Vector2(169.49f, -86.53f), new Vector2(124.75f, -156.5f), new Vector2(92.55f, -156.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_41", Kind = "house", Floors = 3, Poly = new[] { new Vector2(264.79f, -138.85f), new Vector2(222.59f, -202.01f), new Vector2(182.78f, -175.41f), new Vector2(224.98f, -112.25f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_40", Kind = "house", Floors = 3, Poly = new[] { new Vector2(321.3f, -54.28f), new Vector2(279.1f, -117.44f), new Vector2(239.29f, -90.84f), new Vector2(281.49f, -27.68f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
-                new BlockDef { Name = "h_53", Kind = "house", Floors = 3, Poly = new[] { new Vector2(-326.8f, -20.15f), new Vector2(-212.91f, -20.15f), new Vector2(-212.91f, -56.99f), new Vector2(-268.45f, -56.99f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_52", Kind = "house", Floors = 4, Poly = new[] { new Vector2(-113.99f, -20.15f), new Vector2(-159.5f, -56.99f), new Vector2(-212.91f, -56.99f), new Vector2(-212.91f, -20.15f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
-                new BlockDef { Name = "h_13", Kind = "house", Floors = 5, Poly = new[] { new Vector2(59.29f, -20.15f), new Vector2(144.0f, -20.15f), new Vector2(144.0f, -56.99f), new Vector2(59.29f, -56.99f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
-                new BlockDef { Name = "h_48", Kind = "house", Floors = 3, Poly = new[] { new Vector2(200.0f, -69.21f), new Vector2(176.84f, -56.99f), new Vector2(175.08f, -20.15f), new Vector2(232.78f, -20.15f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
-                new BlockDef { Name = "h_34", Kind = "house", Floors = 4, Poly = new[] { new Vector2(-334.47f, 52.74f), new Vector2(-202.43f, 52.74f), new Vector2(-202.43f, 8.35f), new Vector2(-334.47f, 8.35f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
-                new BlockDef { Name = "h_35", Kind = "house", Floors = 2, Poly = new[] { new Vector2(-203.77f, 52.74f), new Vector2(-129.16f, 52.74f), new Vector2(-129.16f, 8.35f), new Vector2(-203.77f, 8.35f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_50", Kind = "house", Floors = 3, Poly = new[] { new Vector2(28.79f, 52.74f), new Vector2(28.79f, 9.4f), new Vector2(-24.21f, 8.35f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_12", Kind = "house", Floors = 4, Poly = new[] { new Vector2(59.29f, 52.74f), new Vector2(144.0f, 52.74f), new Vector2(144.0f, 9.4f), new Vector2(59.29f, 9.4f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
-                new BlockDef { Name = "h_11", Kind = "house", Floors = 5, Poly = new[] { new Vector2(175.08f, 52.74f), new Vector2(281.49f, 52.74f), new Vector2(249.5f, 4.86f), new Vector2(175.08f, 4.86f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_21", Kind = "house", Floors = 4, Poly = new[] { new Vector2(-303.36f, 139.11f), new Vector2(-218.65f, 139.11f), new Vector2(-218.65f, 109.82f), new Vector2(-303.36f, 109.82f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
-                new BlockDef { Name = "h_19", Kind = "house", Floors = 3, Poly = new[] { new Vector2(-190.85f, 138.06f), new Vector2(-106.14f, 138.06f), new Vector2(-106.14f, 108.77f), new Vector2(-190.85f, 108.77f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
-                new BlockDef { Name = "h_17", Kind = "house", Floors = 5, Poly = new[] { new Vector2(-72.95f, 137.47f), new Vector2(27.28f, 137.47f), new Vector2(27.28f, 108.18f), new Vector2(-72.95f, 108.18f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
-                new BlockDef { Name = "h_23", Kind = "house", Floors = 2, Poly = new[] { new Vector2(176.85f, 136.65f), new Vector2(230.98f, 136.65f), new Vector2(230.98f, 107.36f), new Vector2(176.85f, 107.36f) }, Color = new Color(0.65f, 0.30f, 0.24f) }
+                // 20 Moradias de 2 a 5 andares (alinhadas por fila e com cantos limpos fora das estradas!)
+                new BlockDef { Name = "h_32", Kind = "house", Floors = 3, Poly = new[] { new Vector2(-440.19f, -57.0f), new Vector2(-359.73f, -57.0f), new Vector2(-359.73f, -86.5f), new Vector2(-440.19f, -86.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_24", Kind = "house", Floors = 4, Poly = new[] { new Vector2(-440.19f, 164.31f), new Vector2(-333.2f, 164.31f), new Vector2(-333.2f, 126.5f), new Vector2(-440.19f, 126.5f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
+                new BlockDef { Name = "h_33", Kind = "house", Floors = 3, Poly = new[] { new Vector2(-358.1f, 98.2f), new Vector2(-334.47f, 98.2f), new Vector2(-334.47f, 7.5f), new Vector2(-358.1f, 7.5f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
+                new BlockDef { Name = "h_36", Kind = "house", Floors = 5, Poly = new[] { new Vector2(-58.7f, -86.5f), new Vector2(16.8f, -86.5f), new Vector2(16.8f, -156.5f), new Vector2(-58.7f, -156.5f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
+                new BlockDef { Name = "h_38", Kind = "house", Floors = 4, Poly = new[] { new Vector2(93.74f, -86.5f), new Vector2(169.58f, -86.5f), new Vector2(169.58f, -89.41f), new Vector2(124.75f, -156.5f), new Vector2(93.74f, -156.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_41", Kind = "house", Floors = 3, Poly = new[] { new Vector2(261.58f, -143.67f), new Vector2(222.59f, -202.01f), new Vector2(187.64f, -178.66f), new Vector2(226.62f, -120.31f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_40", Kind = "house", Floors = 3, Poly = new[] { new Vector2(321.3f, -54.28f), new Vector2(282.13f, -112.9f), new Vector2(242.32f, -86.3f), new Vector2(281.49f, -27.68f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
+                new BlockDef { Name = "h_53", Kind = "house", Floors = 3, Poly = new[] { new Vector2(-321.5f, -20.6f), new Vector2(-212.91f, -20.6f), new Vector2(-212.91f, -57.0f), new Vector2(-261.0f, -57.0f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_52", Kind = "house", Floors = 4, Poly = new[] { new Vector2(-116.5f, -20.6f), new Vector2(-162.0f, -57.0f), new Vector2(-212.91f, -57.0f), new Vector2(-212.91f, -20.6f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
+                new BlockDef { Name = "h_13", Kind = "house", Floors = 5, Poly = new[] { new Vector2(59.29f, -20.6f), new Vector2(144.0f, -20.6f), new Vector2(144.0f, -57.0f), new Vector2(59.29f, -57.0f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
+                new BlockDef { Name = "h_48", Kind = "house", Floors = 3, Poly = new[] { new Vector2(202.98f, -64.75f), new Vector2(176.84f, -57.0f), new Vector2(175.08f, -20.6f), new Vector2(232.48f, -20.6f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
+                new BlockDef { Name = "h_34", Kind = "house", Floors = 4, Poly = new[] { new Vector2(-334.47f, 53.8f), new Vector2(-203.1f, 53.8f), new Vector2(-203.1f, 7.5f), new Vector2(-334.47f, 7.5f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
+                new BlockDef { Name = "h_35", Kind = "house", Floors = 2, Poly = new[] { new Vector2(-203.1f, 53.8f), new Vector2(-129.16f, 53.8f), new Vector2(-129.16f, 7.5f), new Vector2(-203.1f, 7.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_50", Kind = "house", Floors = 3, Poly = new[] { new Vector2(28.79f, 49.0f), new Vector2(28.79f, 7.5f), new Vector2(-20.0f, 7.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_12", Kind = "house", Floors = 4, Poly = new[] { new Vector2(59.29f, 53.8f), new Vector2(144.0f, 53.8f), new Vector2(144.0f, 7.5f), new Vector2(59.29f, 7.5f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
+                new BlockDef { Name = "h_11", Kind = "house", Floors = 5, Poly = new[] { new Vector2(175.08f, 53.8f), new Vector2(282.2f, 53.8f), new Vector2(251.26f, 7.5f), new Vector2(175.08f, 7.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_21", Kind = "house", Floors = 4, Poly = new[] { new Vector2(-303.63f, 138.3f), new Vector2(-218.91f, 138.3f), new Vector2(-218.91f, 110.2f), new Vector2(-303.63f, 110.2f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
+                new BlockDef { Name = "h_19", Kind = "house", Floors = 3, Poly = new[] { new Vector2(-191.11f, 138.3f), new Vector2(-106.4f, 138.3f), new Vector2(-106.4f, 110.2f), new Vector2(-191.11f, 110.2f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
+                new BlockDef { Name = "h_17", Kind = "house", Floors = 5, Poly = new[] { new Vector2(-73.26f, 138.3f), new Vector2(27.0f, 138.3f), new Vector2(27.0f, 110.2f), new Vector2(-73.26f, 110.2f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_23", Kind = "house", Floors = 2, Poly = new[] { new Vector2(176.68f, 138.3f), new Vector2(230.5f, 138.3f), new Vector2(230.5f, 110.2f), new Vector2(176.68f, 110.2f) }, Color = new Color(0.65f, 0.30f, 0.24f) }
             };
 
             Dictionary<Color, Material> matCache = new Dictionary<Color, Material>();
@@ -280,6 +284,34 @@ namespace AlbumExperimental.World
             go.AddComponent<MeshFilter>().sharedMesh = m;
             go.AddComponent<MeshRenderer>().sharedMaterial = mat;
             if (addCollider) go.AddComponent<MeshCollider>().sharedMesh = m;
+        }
+
+        private void BuildPinkStreetBollards(Shader lit)
+        {
+            GameObject root = new GameObject("PinkStreet_PinosAntiCarros");
+            root.transform.SetParent(transform, false);
+            Material bodyMat = MakeMat(lit, new Color(0.11f, 0.13f, 0.17f));
+            Material bandMat = MakeMat(lit, new Color(0.95f, 0.72f, 0.02f));
+            List<Vector2> pts = new List<Vector2>();
+            for (float bz = -19.6f; bz <= 6.8f; bz += 1.55f) pts.Add(new Vector2(-57.5f, bz));
+            for (float bx = 29.8f; bx <= 58.6f; bx += 1.55f) { pts.Add(new Vector2(bx, -20.2f)); pts.Add(new Vector2(bx, 7.2f)); }
+            for (float bx = 144.4f; bx <= 174.4f; bx += 1.55f) { pts.Add(new Vector2(bx, -20.2f)); pts.Add(new Vector2(bx, 7.2f)); }
+            for (int i = 0; i < pts.Count; i++)
+            {
+                GameObject pin = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                pin.name = $"Pino_PinkStreet_{i + 1:00}";
+                pin.transform.SetParent(root.transform, false);
+                pin.transform.position = new Vector3(pts[i].x, 0.54f, pts[i].y);
+                pin.transform.localScale = new Vector3(0.40f, 0.48f, 0.40f);
+                pin.GetComponent<MeshRenderer>().sharedMaterial = bodyMat;
+
+                GameObject band = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                band.transform.SetParent(pin.transform, false);
+                band.transform.localPosition = new Vector3(0f, 0.66f, 0f);
+                band.transform.localScale = new Vector3(1.06f, 0.14f, 1.06f);
+                DestroyImmediate(band.GetComponent<Collider>());
+                band.GetComponent<MeshRenderer>().sharedMaterial = bandMat;
+            }
         }
 
         private static Material MakeMat(Shader shader, Color col)

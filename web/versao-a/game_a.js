@@ -915,26 +915,26 @@
       return m;
     };
 
-    // 1. BAR «MUSIC BOX» (R/C APENAS! — Interior X: -28..-10, Z: -36.1..-20.1 encaixado 100% no trapézio PDF!)
+    // 1. BAR «MUSIC BOX» (R/C APENAS! — Interior X: -28..-10, Z: -36.1..-20.6 encaixado 100% no trapézio PDF!)
     const ext1 = makePBR(PBR_BASE + "Bricks029_Color.jpg", PBR_BASE + "Bricks029_Normal.jpg", 3, 2, { color: 0xb05336 });
     const woodW = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 2, { color: 0x4d2e1e });
     const floorW = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 4, { color: 0x6b4c35 });
     const roofTile = makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 4, 3);
-    makeBox(17.6, 0.18, 15.6, floorW, -19.0, 0.11, -28.1, false);
-    makeBox(18.2, 0.36, 16.2, roofTile, -19.0, 4.42, -28.1, false, "Telhado Music Box (R/C)", true);
+    makeBox(17.6, 0.18, 15.2, floorW, -19.0, 0.11, -28.35, false);
+    makeBox(18.2, 0.36, 15.8, roofTile, -19.0, 4.42, -28.35, false, "Telhado Music Box (R/C)", true);
     makeBox(18.0, 4.22, 0.38, woodW, -19.0, 2.13, -35.9, true, null, true); // Parede Norte (fundo)
-    makeBox(0.38, 4.22, 16.0, woodW, -27.8, 2.13, -28.1, true, null, true); // Parede Oeste
-    makeBox(0.38, 4.22, 16.0, woodW, -10.2, 2.13, -28.1, true, null, true); // Parede Este
-    // Fachada Sul virada para a Pink Street (vão livre de 4.8m centrado em X = -19.0, Z = -20.3!)
-    makeBox(6.6, 4.22, 0.40, ext1, -24.7, 2.13, -20.3, true, null, true);
-    makeBox(6.6, 4.22, 0.40, ext1, -13.3, 2.13, -20.3, true, null, true);
-    makeBox(4.8, 1.15, 0.40, ext1, -19.0, 3.66, -20.3, false, null, true);
+    makeBox(0.38, 4.22, 15.6, woodW, -27.8, 2.13, -28.35, true, null, true); // Parede Oeste
+    makeBox(0.38, 4.22, 15.6, woodW, -10.2, 2.13, -28.35, true, null, true); // Parede Este
+    // Fachada Sul alinhada a Z = -20.60 virada para a Pink Street (vão livre de 4.8m centrado em X = -19.0!)
+    makeBox(6.6, 4.22, 0.40, ext1, -24.7, 2.13, -20.6, true, null, true);
+    makeBox(6.6, 4.22, 0.40, ext1, -13.3, 2.13, -20.6, true, null, true);
+    makeBox(4.8, 1.15, 0.40, ext1, -19.0, 3.66, -20.6, false, null, true);
     // Balcão interior de 8.8m (X = -19.0, Z = -32.6)
     makeBox(8.8, 1.15, 1.10, woodW, -19.0, 0.58, -32.6, true, "Balcão Music Box");
 
     const mbSign = makeNeonSign("MUSIC BOX · PINK STREET", "#140c0a", "#ff8c42", 6.2, 1.2);
-    mbSign.position.set(-19.0, 3.85, -19.95); scene.add(mbSign);
-    const mbL = new THREE.PointLight(0xffa652, 2.1, 16, 1.8); mbL.position.set(-19.0, 3.6, -28.1); scene.add(mbL);
+    mbSign.position.set(-19.0, 3.85, -20.25); scene.add(mbSign);
+    const mbL = new THREE.PointLight(0xffa652, 2.1, 16, 1.8); mbL.position.set(-19.0, 3.6, -28.3); scene.add(mbL);
     const mbExt = new THREE.PointLight(0xff7733, 2.0, 18, 1.8); mbExt.position.set(-19.0, 3.7, -17.5); scene.add(mbExt);
 
     // Esplanada Music Box na Pink Street (4 mesas com guarda-sóis bordô a Z = -16.5)
@@ -955,7 +955,7 @@
       registerEditable(g, `Mesa Esplanada Music Box ${i + 1}`, "esplanada", "#8f1d22");
     });
 
-    // 2. DISCOTECA «ELECUENTE» (Polígono EXATO do PDF rodado +33.75° · Centro (261.5, -20.27) · Porta na Pink Street!)
+    // 2. DISCOTECA «ELECUENTE» (Polígono EXATO do PDF rodado +33.75° · Centro (261.5, -20.27) · 0m invasão na estrada NE!)
     const darkClub = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 3, 2, { color: 0x1e1928, roughness: 0.85 });
     const ext2 = makePBR(TEX_BASE + "facade_2.png", TEX_BASE + "facade_2_normal.png", 3, 2, { color: 0x6d36a8, emissiveMap: TEX_BASE + "facade_2_emission.png", emissiveIntensity: 0.45 });
     const elGroup = new THREE.Group();
@@ -963,8 +963,8 @@
     elGroup.rotation.y = SLANT_YAW;
     scene.add(elGroup);
 
-    // 3 Alas sólidas preenchendo 100% do polígono PDF encostado a h_48, h_11 e bar_tasca!
-    addRotBox(elGroup, elToWorld, 47.88, 7.2, 60.86, ext2,  0.00, 3.60, -44.43, true, "Ala Norte Elecuente", true);
+    // 3 Alas sólidas preenchendo o polígono recortado fora da estrada NE (local Z ∈ [-69.50..+74.86]!)
+    addRotBox(elGroup, elToWorld, 47.88, 7.2, 55.50, ext2,  0.00, 3.60, -41.75, true, "Ala Norte Elecuente", true);
     addRotBox(elGroup, elToWorld, 47.88, 7.2, 60.86, ext2,  0.00, 3.60,  44.43, true, "Ala Sul Elecuente", true);
     addRotBox(elGroup, elToWorld, 19.94, 7.2, 28.00, ext2, 13.97, 3.60,   0.00, true, "Ala Traseira Elecuente", true);
     addRotBox(elGroup, elToWorld, 27.94, 2.1, 28.00, ext2, -9.97, 6.15,   0.00, false, "Discoteca Elecuente (2.º Piso)");
@@ -1017,7 +1017,7 @@
       clubSpotlights.push(pl);
     });
 
-    // 3. GARAGEM DO VIDEOCLIP (Polígono EXATO do PDF rodado +33.75° · Centro (159.76, -162.23) · Portão na estrada do Pátio NE!)
+    // 3. GARAGEM DO VIDEOCLIP (Recortada limpa fora da estrada NE · ENTRADA NA FACHADA DO PÁTIO NE local X = +32.1, Z = -11.35!)
     const conc = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 4, 2, { color: 0x525d56, roughness: 0.90 });
     const garExt = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 4, 2, { color: 0x5c7a62, roughness: 0.86 });
     const garGroup = new THREE.Group();
@@ -1025,28 +1025,28 @@
     garGroup.rotation.y = SLANT_YAW;
     scene.add(garGroup);
 
-    // 3 Alas sólidas 1 piso (4.8m) preenchendo 100% do polígono PDF à volta da baía de filmagem!
-    addRotBox(garGroup, garToWorld, 64.60, 4.8, 128.68, garExt,   0.00, 2.40, -12.34, true, "Corpo Norte Garagem", true);
-    addRotBox(garGroup, garToWorld, 21.80, 4.8,  24.68, garExt, -21.40, 2.40,  64.34, true, "Ala SW Garagem", true);
-    addRotBox(garGroup, garToWorld, 21.80, 4.8,  24.68, garExt,  21.40, 2.40,  64.34, true, "Ala NE Garagem", true);
+    // 3 Alas sólidas 1 piso (4.8m) preenchendo local X ∈ [-32.30..+32.30], Z ∈ [-76.68..+66.00] (0m invasão na estrada NE!)
+    addRotBox(garGroup, garToWorld, 38.30, 4.8, 142.68, garExt, -13.15, 2.40,  -5.34, true, "Corpo SW Garagem", true);
+    addRotBox(garGroup, garToWorld, 26.30, 4.8,  54.68, garExt,  19.15, 2.40, -49.34, true, "Ala NW Garagem", true);
+    addRotBox(garGroup, garToWorld, 26.30, 4.8,  66.70, garExt,  19.15, 2.40,  32.65, true, "Ala SE Garagem", true);
 
-    // Baía de estúdio conduzível (local X: -10.5..+10.5 = 21m, local Z: +52.0..+76.68 = 24.7m!)
-    addRotBox(garGroup, garToWorld, 20.8, 0.14, 24.4, makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 3, { roughness: 0.58 }), 0, 0.09, 64.3, false);
-    addRotBox(garGroup, garToWorld, 21.4, 0.40, 25.0, conc, 0, 4.66, 64.3, false, "Teto Garagem Videoclip", true);
-    // Fachada SE na estrada do Pátio NE com vão largo de 8.0m centrado em local (0, +76.48) = mundo (202.3, -98.6)!
-    addRotBox(garGroup, garToWorld, 6.5, 4.68, 0.42, garExt, -7.25, 2.34, 76.48, true, null, true);
-    addRotBox(garGroup, garToWorld, 6.5, 4.68, 0.42, garExt,  7.25, 2.34, 76.48, true, null, true);
-    addRotBox(garGroup, garToWorld, 8.0, 0.96, 0.42, garExt,  0.00, 4.18, 76.48, false, null, true);
+    // Baía de estúdio conduzível aberta para o Pátio NE (local X: +6.0..+32.30 = 26.3m fundo, local Z: -22.0..-0.7 = 21.3m largura!)
+    addRotBox(garGroup, garToWorld, 26.0, 0.14, 21.1, makePBR(PBR_BASE + "Asphalt010_Color.png", PBR_BASE + "Asphalt010_Normal.jpg", 3, 3, { roughness: 0.58 }), 19.15, 0.09, -11.35, false);
+    addRotBox(garGroup, garToWorld, 26.6, 0.40, 21.6, conc, 19.15, 4.66, -11.35, false, "Teto Garagem Videoclip", true);
+    // Fachada NE voltada ao Pátio Nordeste com vão largo de 8.2m centrado em local (+32.10, -11.35) = mundo (180.15, -189.50)!
+    addRotBox(garGroup, garToWorld, 0.42, 4.68, 6.55, garExt, 32.10, 2.34, -18.725, true, null, true);
+    addRotBox(garGroup, garToWorld, 0.42, 4.68, 6.55, garExt, 32.10, 2.34,  -3.975, true, null, true);
+    addRotBox(garGroup, garToWorld, 0.42, 0.96, 8.20, garExt, 32.10, 4.18, -11.35,  false, null, true);
     const garSign = makeNeonSign("GARAGEM · VIDEOCLIP", "#0f2918", "#f2b705", 7.2, 1.3);
-    garSign.position.set(0, 4.95, 76.85); garGroup.add(garSign);
+    garSign.position.set(32.48, 4.95, -11.35); garSign.rotation.y = Math.PI / 2; garGroup.add(garSign);
 
     const doorMat = makePBR(PBR_BASE + "DE20F1GarageDoor00001.jpg", PBR_BASE + "CorrugatedSteel005_Normal.jpg", 1, 1, { metalness: 0.5, roughness: 0.48 });
-    garageDoorMesh = new THREE.Mesh(new THREE.BoxGeometry(7.8, 3.85, 0.24), doorMat);
-    garageDoorMesh.position.set(0, 1.92, 76.48);
+    garageDoorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.85, 8.0), doorMat);
+    garageDoorMesh.position.set(32.10, 1.92, -11.35);
     garGroup.add(garageDoorMesh);
     registerEditable(garageDoorMesh, "Porta Automática Garagem", "garagem", "#666c75");
 
-    const garTargetW = garToWorld(0, 64.0);
+    const garTargetW = garToWorld(18.5, -11.35);
     const spot1 = new THREE.SpotLight(0xffffff, 4.2, 28, Math.PI / 3.2, 0.45, 1.2);
     spot1.position.set(garTargetW.x, 4.5, garTargetW.z); spot1.target.position.set(garTargetW.x, 0, garTargetW.z);
     scene.add(spot1); scene.add(spot1.target);
@@ -1054,9 +1054,9 @@
     halo.rotation.x = -Math.PI / 2; halo.position.set(garTargetW.x, 0.19, garTargetW.z); scene.add(halo);
 
     const camMat = new THREE.MeshStandardMaterial({ color: 0x16171d, metalness: 0.75, roughness: 0.3 });
-    addRotBox(garGroup, garToWorld, 0.45, 0.32, 0.65, camMat, 5.8, 1.55, 58.5, false, "Câmara de Cinema");
+    addRotBox(garGroup, garToWorld, 0.65, 0.32, 0.45, camMat, 13.0, 1.55, -5.5, false, "Câmara de Cinema");
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.42, 1.45, 6), camMat);
-    tr.position.set(5.8, 0.72, 58.5); garGroup.add(tr);
+    tr.position.set(13.0, 0.72, -5.5); garGroup.add(tr);
 
     // 4. Esplanada da Tasca do Cais (encostada à fachada Oeste da Tasca em X = 256.8, livre da estrada!)
     [104.0, 110.0, 116.0].forEach(tz => {
@@ -1415,7 +1415,7 @@
     const el = worldToEl(x, z);
     if (el.x >= -23.8 && el.x <= 3.9 && Math.abs(el.z) <= 13.8) return 0.22; // Interior Elecuente (rodada 33.75°)
     const gr = worldToGar(x, z);
-    if (Math.abs(gr.x) <= 10.4 && gr.z >= 52.1 && gr.z <= 76.5) return 0.16; // Interior Garagem (rodada 33.75°)
+    if (gr.x >= 6.0 && gr.x <= 32.3 && gr.z >= -22.0 && gr.z <= -0.7) return 0.16; // Interior Garagem (Pátio NE)
     if (x >= -387.5 && x <= -384.8 && z >= 39.9 && z <= 74.1) return 0.10; // Passeio Casa de Nero
     if (x >= -59.0 && x <= 244.0 && z >= -20.5 && z <= 7.5) return 0.08;   // Pink Street
     if (z >= 164.3) return 0.03; // Grande Passadiço Ribeirinho
@@ -1426,13 +1426,13 @@
   function spawnWorldNPCs() {
     // 1. 5 NPCs de Missão (posições exatas alinhadas ao PDF!)
     const elPorteiro = elToWorld(-26.5, 4.0);
-    const garRealizador = garToWorld(13.0, 81.5);
+    const garRealizador = garToWorld(37.5, -2.5);
     const mSpecs = [
       { key: "m1_start",      name: "Amigo da Esquina",     modelId: 4, x: -384.5,          z: 44.0,            yaw: Math.PI * 0.5 },
       { key: "m1_gerente",    name: "Gerente do Music Box", modelId: 1, x: -19.0,           z: -30.2,           yaw: 0 },
       { key: "m2_promotor",   name: "Promotor da Noite",    modelId: 5, x: 98.0,            z: -6.6,            yaw: -Math.PI * 0.5 },
       { key: "m2_porteiro",   name: "Porteiro Elecuente",   modelId: 2, x: elPorteiro.x,    z: elPorteiro.z,    yaw: -Math.PI * 0.5 + SLANT_YAW },
-      { key: "m3_realizador", name: "Realizador Videoclip", modelId: 9, x: garRealizador.x, z: garRealizador.z, yaw: SLANT_YAW }
+      { key: "m3_realizador", name: "Realizador Videoclip", modelId: 9, x: garRealizador.x, z: garRealizador.z, yaw: Math.PI * 0.5 + SLANT_YAW }
     ];
     mSpecs.forEach(sp => {
       const g = new THREE.Group();
@@ -1591,7 +1591,7 @@
 
   function getCarGroundY(x, z) {
     const gr = worldToGar(x, z);
-    if (Math.abs(gr.x) <= 10.4 && gr.z >= 52.1 && gr.z <= 76.5) return 0.16; // Garagem do Videoclip
+    if (gr.x >= 6.0 && gr.x <= 32.3 && gr.z >= -22.0 && gr.z <= -0.7) return 0.16; // Garagem do Videoclip (Pátio NE)
     return 0.06;
   }
 
@@ -1749,13 +1749,14 @@
 
   function populateVehicles() {
     // 1. 6 Carros Livres Estacionados Conduzíveis ([F]) junto à Casa de Nero, Parques e Marcos das Missões!
+    const hatchGar = garToWorld(44.0, -18.5);
     [
-      { kind: "monza",   name: "Monza SL/E 84 (Clássico)",       x: -382.5, z: 58.0,   yaw: 0,                          colorHex: null },
-      { kind: "compact", name: "Compacto Citadino (Parque O.)",  x: -385.0, z: -35.0,  yaw: Math.PI * 0.5,              colorHex: "#d4a020" },
-      { kind: "police",  name: "Polícia Municipal PSP Lisboa",   x: 102.0,  z: 132.0,  yaw: 0,                          colorHex: "#f2f4f8" },
-      { kind: "taxi",    name: "Táxi de Lisboa (Parque Sul)",    x: 107.0,  z: 132.0,  yaw: 0,                          colorHex: "#14161b" },
-      { kind: "hatch",   name: "Hatchback Vermelho Videoclip",   x: 216.0,  z: -90.0,  yaw: SLANT_YAW - Math.PI * 0.5,  colorHex: "#b92b27" },
-      { kind: "wagon",   name: "Carrinha Familiar Prata",        x: 236.5,  z: 118.0,  yaw: 0,                          colorHex: "#9aa4b2" }
+      { kind: "monza",   name: "Monza SL/E 84 (Clássico)",       x: -382.5,     z: 58.0,       yaw: 0,                          colorHex: null },
+      { kind: "compact", name: "Compacto Citadino (Parque O.)",  x: -385.0,     z: -35.0,      yaw: Math.PI * 0.5,              colorHex: "#d4a020" },
+      { kind: "police",  name: "Polícia Municipal PSP Lisboa",   x: 102.0,      z: 132.0,      yaw: 0,                          colorHex: "#f2f4f8" },
+      { kind: "taxi",    name: "Táxi de Lisboa (Parque Sul)",    x: 107.0,      z: 132.0,      yaw: 0,                          colorHex: "#14161b" },
+      { kind: "hatch",   name: "Hatchback Vermelho Videoclip",   x: hatchGar.x, z: hatchGar.z, yaw: SLANT_YAW - Math.PI * 0.5,  colorHex: "#b92b27" },
+      { kind: "wagon",   name: "Carrinha Familiar Prata",        x: 236.5,      z: 118.0,      yaw: 0,                          colorHex: "#9aa4b2" }
     ].forEach(e => createVehicleEntity({ ...e, ai: false }));
 
     // 2. SISTEMA DE IA DE CONDUTORES NPC NO CIRCUITO FECHADO EXATO DO PDF + PARQUE SUL (30×10)!
@@ -2181,10 +2182,10 @@
     const el = worldToEl(x, z);
     if (el.x >= -1.6 && el.x <= 4.0 && Math.abs(el.z) <= 6.8) return 0.65;
     if (el.x >= -23.8 && el.x <= 3.9 && Math.abs(el.z) <= 13.8) return 0.22;
-    // Bar Music Box (R/C) e Garagem do Videoclip (rodada 33.75°)
-    if (x >= -27.9 && x <= -10.1 && z >= -36.0 && z <= -20.2) return 0.20;
+    // Bar Music Box (R/C) e Garagem do Videoclip (entrada pelo Pátio NE)
+    if (x >= -27.9 && x <= -10.1 && z >= -36.0 && z <= -20.5) return 0.20;
     const gr = worldToGar(x, z);
-    if (Math.abs(gr.x) <= 10.4 && gr.z >= 52.1 && gr.z <= 76.5) return 0.16;
+    if (gr.x >= 6.0 && gr.x <= 32.3 && gr.z >= -22.0 && gr.z <= -0.7) return 0.16;
     if (x >= -387.5 && x <= -384.8 && z >= 39.9 && z <= 74.1) return 0.10;
     if (x >= -59.0 && x <= 244.0 && z >= -20.5 && z <= 7.5) return 0.08;
     if (z >= 164.3) return 0.03;
@@ -2850,7 +2851,7 @@
     const elL   = worldToEl(player.pos.x, player.pos.z);
     const inEL  = elL.x > -23.9 && elL.x < 4.0 && Math.abs(elL.z) < 14.0;
     const garL  = worldToGar(player.pos.x, player.pos.z);
-    const inG   = Math.abs(garL.x) < 10.5 && garL.z > 52.0 && garL.z < 76.7;
+    const inG   = garL.x > 6.0 && garL.x < 32.3 && garL.z > -22.0 && garL.z < -0.7;
     const inPA  = player.pos.x > -129.2 && player.pos.x < -15.7 && player.pos.z > 8.3 && player.pos.z < 52.8;
     const inTC  = player.pos.x > 258.5 && player.pos.x < 312.0 && player.pos.z > 55.0 && player.pos.z < 164.5;
     const indoors = inApt || inMB || inEL || inG;
@@ -2904,7 +2905,7 @@
 
     if (garageDoorMesh) {
       const ref = state.drivingVehicle ? state.drivingVehicle.pos : player.pos;
-      const garDoorW = garToWorld(0, 76.5);
+      const garDoorW = garToWorld(32.10, -11.35);
       const dg = Math.hypot(ref.x - garDoorW.x, ref.z - garDoorW.z);
       const wantOpen = dg < 14.5 || inG;
       if (wantOpen !== state.garageWasOpen) {
@@ -3082,7 +3083,7 @@
       },
       teleport(dest) {
         const elTP = elToWorld(-34.0, 0);
-        const garTP = garToWorld(0, 88.0);
+        const garTP = garToWorld(49.5, -11.35);
         const spots = {
           casa:        { x: -24.8 + HOME_OX, y: 4.2,  z: 6.4 + HOME_OZ, yaw: 0.4,   camYaw: 2.65 },
           rua_casa:    { x: -384.5,          y: 0.12, z: 48.0,          yaw: 1.57,  camYaw: -1.57 },
@@ -3092,7 +3093,7 @@
           elecuente:   { x: elTP.x,          y: 0.08, z: elTP.z,        yaw: Math.PI * 0.5 + SLANT_YAW, camYaw: -Math.PI * 0.5 + SLANT_YAW },
           tasca:       { x: 252.0,           y: 0.08, z: 110.0,         yaw: 1.57,  camYaw: -1.57 },
           parque:      { x: 102.0,           y: 0.08, z: 142.0,         yaw: Math.PI, camYaw: 0.0 },
-          garagem:     { x: garTP.x,         y: 0.08, z: garTP.z,       yaw: Math.PI + SLANT_YAW, camYaw: SLANT_YAW },
+          garagem:     { x: garTP.x,         y: 0.08, z: garTP.z,       yaw: -Math.PI * 0.5 + SLANT_YAW, camYaw: Math.PI * 0.5 + SLANT_YAW },
           cais:        { x: 20.0,            y: 0.06, z: 195.0,         yaw: 0.25,  camYaw: -2.89 }
         };
         const sp = spots[dest];
@@ -3422,11 +3423,11 @@
         cw: 512, ch: 210, emissive: 0x262622, emissiveMap: true, emissiveIntensity: 0.32
       });
     };
-    const garPost = garToWorld(-9.0, 82.0);
+    const garPost = garToWorld(38.0, -20.0);
     addSignPost("PINK STREET", "ZONA PEDONAL · BARES", -54.0, -14.0, Math.PI * 0.5);
     addSignPost("PARQUE SUL 30×10", "300 LUGARES · AV. SUL", 102.0, 139.0, 0);
     addSignPost("PASSADIÇO TEJO", "9 BARRACAS · BEBIDA & COMIDA", 20.0, 175.0, 0);
-    addSignPost("GARAGEM VIDEOCLIP", "PÁTIO NORDESTE", garPost.x, garPost.z, SLANT_YAW);
+    addSignPost("GARAGEM VIDEOCLIP", "PÁTIO NORDESTE", garPost.x, garPost.z, Math.PI * 0.5 + SLANT_YAW);
 
     const drawGraffiti = (text, fill, glow) => (ctx, W, H) => {
       ctx.clearRect(0, 0, W, H);
@@ -3439,10 +3440,10 @@
       ctx.restore();
     };
 
-    const garGraf = garToWorld(0, 52.3);
+    const garGraf = garToWorld(6.35, -11.35);
     const elGraf = elToWorld(-24.08, -7.5);
     [
-      { text: "ODIO PURO",         fill: "#f5f5f5", glow: "#ec4899", x: garGraf.x, y: 2.55, z: garGraf.z, ry: SLANT_YAW,                w: 4.8, h: 1.55 },
+      { text: "ODIO PURO",         fill: "#f5f5f5", glow: "#ec4899", x: garGraf.x, y: 2.55, z: garGraf.z, ry: Math.PI / 2 + SLANT_YAW,  w: 4.8, h: 1.55 },
       { text: "NO MEU PEITO",      fill: "#f2b705", glow: "#c850ff", x: elGraf.x,  y: 2.30, z: elGraf.z,  ry: -Math.PI / 2 + SLANT_YAW, w: 3.8, h: 1.35 },
       { text: "CASA NERO 1º DTO",  fill: "#ffffff", glow: "#ec4899", x: -387.25,   y: 2.35, z: 55.5,      ry: Math.PI / 2,              w: 2.6, h: 0.78 }
     ].forEach(g => makeTextPlane(g.w, g.h, drawGraffiti(g.text, g.fill, g.glow), {
@@ -3631,7 +3632,7 @@
         else if (cp.x < -383.0 && cp.z > 38 && cp.z < 75) locName = "Casa de Nero (R/C)";
         else if (cp.x > -28.5 && cp.x < -9.5 && cp.z > -36.5 && cp.z < -19.8) locName = "Bar Music Box (R/C)";
         else if (cpEl.x > -24.5 && cpEl.x < 4.5 && Math.abs(cpEl.z) < 14.5) locName = "Discoteca Elecuente";
-        else if (Math.abs(cpGar.x) < 10.8 && cpGar.z > 51.5 && cpGar.z < 77.0) locName = "Garagem Videoclip";
+        else if (cpGar.x > 6.0 && cpGar.x < 32.5 && cpGar.z > -22.2 && cpGar.z < -0.5) locName = "Garagem Videoclip";
         else if (cp.x >= 59.5 && cp.x <= 144.5 && cp.z >= 108.5 && cp.z <= 138.2) locName = "Parque Sul (30×10)";
         else if (cp.x >= -440 && cp.x <= -318 && cp.z >= -57 && cp.z <= -13) locName = "Parque Oeste";
         else if (cp.z >= 164.3) locName = "Passadiço / Rio Tejo";

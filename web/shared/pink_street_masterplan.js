@@ -37,7 +37,7 @@ window.PinkStreetMasterplan = (function () {
     { id: "k_9", type: "kiosk", floors: 1, label: "Quiosque do Cais (Sul)",    poly: [[-137.94, 297.82], [-113.99, 297.82], [-113.99, 244.42], [-137.94, 244.42]] },
 
     // --- 1 CASA DO PERSONAGEM PRINCIPAL (Azul-roxo Oeste, colada a Norte c/ Parque Oeste e a Sul c/ h_24!) ---
-    { id: "hero_house", type: "hero_house", floors: 4, label: "Casa de Nero (1.º Direito)", color: 0x3b4886, poly: [[-440.19, 126.19], [-387.48, 126.19], [-387.48, -13.17], [-440.19, -13.17]] },
+    { id: "hero_house", type: "hero_house", floors: 4, label: "Casa de Nero (1.º Direito)", color: 0x3b4886, poly: [[-440.19, 126.5], [-387.48, 126.5], [-387.48, -13.17], [-440.19, -13.17]] },
     // Casa de canto Oeste (fecha o canto da cidade atrás do Parque Oeste, encostada à Casa de Nero e a h_32!)
     { id: "h_west_corner", type: "house", floors: 4, label: "Moradia Canto Oeste", color: 0xb85a48, poly: [[-476.0, -13.17], [-440.19, -13.17], [-440.19, -57.0], [-476.0, -57.0]] },
 
@@ -80,8 +80,8 @@ window.PinkStreetMasterplan = (function () {
     // --- 20 CASAS / MORADIAS DE 2 A 5 ANDARES (Vermelho — 100% alinhadas por fila e 0m invasão em estradas!) ---
     // Extremidade Oeste (topo, fundo recortado fora da estrada e vertical estreito livre da Rua Oeste!)
     { id: "h_32", type: "house", floors: 3, label: "Moradia Oeste-N",       color: 0xa64d3e, poly: [[-440.19, -57.0], [-359.73, -57.0], [-359.73, -86.5], [-440.19, -86.5]] },
-    { id: "h_24", type: "house", floors: 4, label: "Moradia Oeste-S",       color: 0xb85a48, poly: [[-440.19, 164.31], [-333.2, 164.31], [-333.2, 126.19], [-440.19, 126.19]] },
-    { id: "h_33", type: "house", floors: 3, label: "Casa Estreita Oeste",   color: 0xb85a48, poly: [[-358.1, 98.48], [-334.47, 98.48], [-334.47, 7.5], [-358.1, 7.5]] },
+    { id: "h_24", type: "house", floors: 4, label: "Moradia Oeste-S",       color: 0xb85a48, poly: [[-440.19, 164.31], [-333.2, 164.31], [-333.2, 126.5], [-440.19, 126.5]] },
+    { id: "h_33", type: "house", floors: 3, label: "Casa Estreita Oeste",   color: 0xb85a48, poly: [[-358.1, 98.2], [-334.47, 98.2], [-334.47, 7.5], [-358.1, 7.5]] },
     // Paredão Centro-Norte (h_36, hg_37 e h_38 na EXATA MESMA fachada Z = -86.50 e traseira Z = -156.50!)
     { id: "h_36", type: "house", floors: 5, label: "Prédio Pombalino N-1",  color: 0xb85a48, poly: [[-58.7, -86.5], [16.8, -86.5], [16.8, -156.5], [-58.7, -156.5]] },
     { id: "h_38", type: "house", floors: 4, slanted: true, label: "Prédio Pombalino N-2", color: 0xa64d3e, poly: [[93.74, -86.5], [169.58, -86.5], [169.58, -89.41], [124.75, -156.5], [93.74, -156.5]] },
@@ -488,8 +488,8 @@ window.PinkStreetMasterplan = (function () {
       bollardCoords.push([bx, -20.2]);
       bollardCoords.push([bx,  7.2]);
     }
-    // 4 & 5. Travessa Pedonal 2 (Norte Z = -20.2 e Sul Z = +7.2)
-    for (let bx = 144.8; bx <= 174.4; bx += 1.55) {
+    // 4 & 5. Travessa Pedonal 2 (Norte Z = -20.2 e Sul Z = +7.2 — centrado no vão de X = 160.7!)
+    for (let bx = 144.4; bx <= 174.4; bx += 1.55) {
       bollardCoords.push([bx, -20.2]);
       bollardCoords.push([bx,  7.2]);
     }
@@ -556,7 +556,7 @@ window.PinkStreetMasterplan = (function () {
           // Interior 1.º Direito ocupa X ∈ [-403.5..-387.5], Z ∈ [39.9..74.1]
           const wings = [
             [[-440.19, 39.9], [-387.48, 39.9], [-387.48, -13.17], [-440.19, -13.17]],
-            [[-440.19, 126.19], [-387.48, 126.19], [-387.48, 74.1], [-440.19, 74.1]],
+            [[-440.19, 126.5], [-387.48, 126.5], [-387.48, 74.1], [-440.19, 74.1]],
             [[-440.19, 74.1], [-403.5, 74.1], [-403.5, 39.9], [-440.19, 39.9]]
           ];
           wings.forEach(wp => {

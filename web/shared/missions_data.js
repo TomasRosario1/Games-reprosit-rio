@@ -181,16 +181,16 @@ window.MissionsData = (() => {
       targetLetter: "G",
       title: "Carro para o Videoclip",
       reward: 400,
-      startPos: { x: 215.8, y: 0, z: -101.7 },
+      startPos: { x: 189.6, y: 0, z: -185.1 },
       startNpcName: "Realizador do Videoclip",
-      targetPos: { x: 195.3, y: 0, z: -109.0 },
+      targetPos: { x: 168.8, y: 0, z: -181.9 },
       targetLabel: "Garagem do Videoclip (Holofotes)",
       briefing: {
-        resumo: "Falta a peça final da noite: gravar o videoclip oficial na Garagem de estúdio na estrada do Pátio Nordeste. Fala com o Realizador, arranja um carro na rua ou no Parque Sul (30×10) e estaciona-o debaixo dos holofotes brancos lá dentro.",
+        resumo: "Falta a peça final da noite: gravar o videoclip oficial na Garagem de estúdio virada para o Pátio Nordeste. Fala com o Realizador, arranja um carro na rua ou no Parque Sul (30×10) e estaciona-o debaixo dos holofotes brancos lá dentro.",
         passos: [
-          "1. Segue a letra R no radar até à Garagem do Pátio Nordeste e fala com o Realizador (Tecla E).",
+          "1. Segue a letra R no radar até ao Pátio Nordeste (entrada da Garagem) e fala com o Realizador (Tecla E).",
           "2. Entra num carro estacionado ou a circular pelas estradas (Tecla F — Monza clássico, Táxi de Lisboa ou Polícia).",
-          "3. Conduz pela Rua Norte até à Garagem (letra G / chave inglesa no radar) — o portão abre sozinho — e estaciona sob os holofotes."
+          "3. Conduz pela Rua Norte até ao Pátio Nordeste e encosta à Garagem (letra G / chave inglesa no radar) — o portão abre sozinho — e estaciona sob os holofotes."
         ],
         dica: "Usa Espaço para travão de mão e derrapagem ao entrar na Garagem do Videoclip!"
       },
@@ -209,9 +209,9 @@ window.MissionsData = (() => {
             style: "ref4_high_wide",
             dur: 4.4,
             speaker: "Realizador do Videoclip",
-            text: "Traz um carro aqui para dentro — o portão metálico abre automaticamente assim que encostares. Estaciona na marca luminosa dourada!",
-            camPos: { x: 204.2, y: 4.4, z: -86.6 },
-            lookPos: { x: 195.3, y: 1.8, z: -109.0 }
+            text: "Traz um carro aqui para dentro pelo pátio — o portão metálico abre automaticamente assim que encostares. Estaciona na marca luminosa dourada!",
+            camPos: { x: 191.1, y: 4.4, z: -203.6 },
+            lookPos: { x: 168.8, y: 1.8, z: -181.9 }
           }
         ]
       },
@@ -223,16 +223,16 @@ window.MissionsData = (() => {
             dur: 4.2,
             speaker: "Realizador do Videoclip",
             text: "Corta! Lindo! Esse carro debaixo dos holofotes brancos na garagem escura parece saído de um filme de culto!",
-            camPos: { x: 195.4, y: 1.5, z: -100.3 },
-            lookPos: { x: 195.3, y: 1.1, z: -109.0 }
+            camPos: { x: 178.2, y: 1.5, z: -182.4 },
+            lookPos: { x: 168.8, y: 1.1, z: -181.9 }
           },
           {
             style: "ref5_fg_depth",
             dur: 4.4,
             speaker: "Nero Dancho",
             text: "Álbum apresentado no Music Box, pista da Elecuente cheia e videoclip fechado. A Pink Street e o Cais são nossos esta noite.",
-            camPos: { x: 197.2, y: 1.8, z: -115.6 },
-            lookPos: { x: 195.3, y: 1.2, z: -109.0 }
+            camPos: { x: 161.7, y: 1.8, z: -183.7 },
+            lookPos: { x: 168.8, y: 1.2, z: -181.9 }
           }
         ]
       }
@@ -243,12 +243,12 @@ window.MissionsData = (() => {
   const RADAR_POIS = [
     { icon: "house",   name: "Casa de Nero (1.º Direito)",          x: -413.0, z: 56.0,   color: "#2ed573" },
     { icon: "parking", name: "Parque de Estacionamento Oeste",      x: -390.0, z: -35.0,  color: "#3b82f6" },
-    { icon: "bar",     name: "Bar Music Box (R/C)",                 x: -19.0,  z: -28.1,  color: "#ff7f50" },
+    { icon: "bar",     name: "Bar Music Box (R/C)",                 x: -19.0,  z: -28.3,  color: "#ff7f50" },
     { icon: "bar",     name: "Pensão Amor (3F)",                    x: -78.0,  z: 33.0,   color: "#ec4899" },
     { icon: "club",    name: "Discoteca Elecuente",                 x: 261.5,  z: -20.3,  color: "#c850ff" },
     { icon: "tasca",   name: "Tasca do Cais (R/C)",                 x: 285.3,  z: 110.4,  color: "#f59e0b" },
-    { icon: "parking", name: "Parque Sul (30×10 · 300 Carros)",     x: 102.0,  z: 123.4,  color: "#3b82f6" },
-    { icon: "garage",  name: "Garagem do Videoclip",                x: 195.3,  z: -109.0, color: "#f2b705" }
+    { icon: "parking", name: "Parque Sul (30×10 · 300 Carros)",     x: 102.0,  z: 124.2,  color: "#3b82f6" },
+    { icon: "garage",  name: "Garagem do Videoclip",                x: 168.8,  z: -181.9, color: "#f2b705" }
   ];
 
   return { PROTAGONISTS, MISSIONS, RADAR_POIS };

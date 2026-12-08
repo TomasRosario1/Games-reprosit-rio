@@ -46,9 +46,9 @@ namespace AlbumExperimental.Core
         public static readonly Vector3 ElecuenteDoorPos   = new Vector3(239.0f,  0f, -5.3f);
         public static readonly Vector3 ElecuentePos       = new Vector3(262.3f,  0.65f, -20.8f);
         public static readonly Vector3 TascaCaisPos       = new Vector3(285.3f,  0f, 110.4f);
-        public static readonly Vector3 Mission3StartPos   = new Vector3(215.8f,  0f, -101.7f);
-        public static readonly Vector3 GaragemPos         = new Vector3(195.3f,  0f, -109.0f);
-        public static readonly Vector3 ParqueSulPos       = new Vector3(102.0f,  0f, 123.4f);
+        public static readonly Vector3 Mission3StartPos   = new Vector3(189.6f,  0f, -185.1f);
+        public static readonly Vector3 GaragemPos         = new Vector3(168.8f,  0f, -181.9f);
+        public static readonly Vector3 ParqueSulPos       = new Vector3(102.0f,  0f, 124.2f);
         public static readonly Vector3 ParqueOestePos     = new Vector3(-390.0f, 0f, -35.0f);
     }
 }
