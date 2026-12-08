@@ -8,6 +8,9 @@
 ## 🗓️ 2 de Dezembro de 2026 — Física Automóvel & Suspensão Centrífuga, Concerto 1:00–2:30, Arranque Direto WebGL e Edição Unity 6 LTS Paralela (`unity/`)
 
 ### 🎮 O que mudou dentro do jogo
+- **Muros Perimetrais e Cancelas Automáticas de Entrada/Saída nos Parques de Estacionamento (Web & Unity):**
+  - **Muros sólidos com remate em pedra e pilares de entrada:** construídos à volta do **Parque Sul** (Oeste, Este e Sul) e do **Parque Oeste** (Norte e diagonal voltada à Rua do Alecrim), com colisores físicos sólidos.
+  - **Cancelas automáticas de `ENTRADA` e `SAÍDA` (4 cancelas no total):** ilha central de separação, caixa amarela com LED de estado (vermelho fechado → verde aberto), placas `ENTRADA` / `SAÍDA` e barra riscada vermelho-e-branco que levanta suavemente (`0° → 82°`) à passagem do jogador ou de qualquer carro (incluindo o trânsito AI no Parque Sul em `X = 105,6` / `X = 98,4`) — espelhado 1-para-1 na Unity 6 (`PinkStreetMasterplanBuilder.cs` + `ParkingBarrierAutoLift`).
 - **Cutscenes de Destino nas Missões, Sinal Dourado no NPC de Conclusão, Piano Só c/ Círculo no Chão e Letras Únicas no Radar (Web & Unity):**
   - **Cutscenes mostram o local de destino:** a cutscene inicial da **Missão 1** (ao lado da porta de casa) passa agora a mostrar a fachada do *Bar «Music Box»* na Pink Street e o *Gerente* ao balcão; a **Missão 2** mostra a entrada néon da *Elecuente*; e a **Missão 3** mostra o *Parque Sul* e a entrada da *Garagem do Videoclip*.
   - **Sinal visível para falar com o NPC e concluir a missão:** adicionado cilindro luminoso dourado pulsante + seta dourada flutuante sobre o *Gerente do Music Box* (M1) e objetivos ativos (M2/M3) para ficar claro onde falar `[E]` para fechar a missão.

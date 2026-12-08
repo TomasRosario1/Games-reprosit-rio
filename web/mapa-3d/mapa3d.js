@@ -415,7 +415,11 @@
       player.group.rotation.y = player.yaw;
     }
 
-    if (mp.updateWaterfront) mp.updateWaterfront(elapsed);
+    if (mp.updateWaterfront) {
+      const gateActors = [player.pos];
+      for (let vi = 0; vi < vehicles.length; vi++) gateActors.push(vehicles[vi].pos);
+      mp.updateWaterfront(elapsed, dt, gateActors);
+    }
     if (carFX) carFX.update(dt, camera);
     if (propsFX) propsFX.step(dt, vehicles, driving ? null : player, elapsed, camera);
     for (let i = 0; i < vehicles.length; i++) {

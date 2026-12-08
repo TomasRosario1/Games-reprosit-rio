@@ -554,9 +554,9 @@ window.PinkStreetMasterplan = (function () {
       drawFloorArrow(ax, aisleCenters[0], Math.PI * 0.5);
       drawFloorArrow(ax, aisleCenters[1], -Math.PI * 0.5);
     });
-    // Setas de entrada/saída a Sul
-    drawFloorArrow(W * 0.5 - 26, H - padY - bayH - 18, 0);
-    drawFloorArrow(W * 0.5 + 26, H - padY - bayH - 18, Math.PI);
+    // Setas de entrada (direita / Este X=105.6 -> Norte) e saída (esquerda / Oeste X=98.4 -> Sul) alinhadas às cancelas!
+    drawFloorArrow(W * 0.5 + 36, H - padY - bayH - 18, 0);
+    drawFloorArrow(W * 0.5 - 36, H - padY - bayH - 18, Math.PI);
 
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
@@ -717,6 +717,199 @@ window.PinkStreetMasterplan = (function () {
       root.add(g);
       colliders.push({ minX: p.x - 0.18, maxX: p.x + 0.18, minZ: p.z - 0.18, maxZ: p.z + 0.18, minY: 0, maxY: 3.9 });
     }
+  }
+
+  // Textura riscada vermelho e branco para as barras das cancelas dos parques de estacionamento!
+  function makeBarrierStripeTexture(THREE) {
+    const W = 256, H = 32;
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+    for (let i = 0; i < 16; i++) {
+      ctx.fillStyle = (i % 2 === 0) ? "#dc2626" : "#f8fafc";
+      ctx.fillRect(i * 16, 0, 16, H);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 2;
+    return tex;
+  }
+
+  // Muros sólidos perimetrais + ilhas centrais + cancelas automáticas de ENTRADA e SAÍDA nos dois parques (Sul & Oeste!)
+  function buildParkingWallsAndBarriers(THREE, root, colliders, isNight) {
+    const wallMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x676b73 : 0x8b8f96, roughness: 0.90 });
+    const capMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x9498a0 : 0xb8bcc2, roughness: 0.80 });
+    const islandMat = new THREE.MeshStandardMaterial({ color: 0x383e48, roughness: 0.85 });
+    const housingMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.42, metalness: 0.25 });
+    const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.45, metalness: 0.70 });
+    const stripeMat = new THREE.MeshStandardMaterial({
+      map: makeBarrierStripeTexture(THREE),
+      roughness: 0.38,
+      emissive: isNight ? new THREE.Color(0x281010) : new THREE.Color(0x000000),
+      emissiveIntensity: isNight ? 0.35 : 0.0
+    });
+    const entrySignMat = new THREE.MeshBasicMaterial({ map: makeSignTexture(THREE, "ENTRADA", "#14532d", "#ffffff"), side: THREE.DoubleSide });
+    const exitSignMat = new THREE.MeshBasicMaterial({ map: makeSignTexture(THREE, "SAÍDA", "#1e3a8a", "#ffffff"), side: THREE.DoubleSide });
+
+    const barriers = [];
+
+    // Helper: muro sólido de betão com remate superior em pedra + colisor físico (suporta muros retos e diagonais!)
+    const addParkWall = (ax, az, bx, bz, height = 1.08, thick = 0.52) => {
+      const dx = bx - ax, dz = bz - az;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.4) return;
+      const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+      const yaw = Math.atan2(dx, dz);
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(thick, height, len), wallMat);
+      body.position.set(mx, height * 0.5, mz);
+      body.rotation.y = yaw;
+      body.receiveShadow = true;
+      root.add(body);
+
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(thick + 0.12, 0.12, len + 0.08), capMat);
+      cap.position.set(mx, height + 0.05, mz);
+      cap.rotation.y = yaw;
+      root.add(cap);
+
+      const hw = thick * 0.5 + 0.10;
+      const nx = (-dz / len) * hw, nz = (dx / len) * hw;
+      const poly = [[ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]];
+      const bi = polyCenterAndBounds(poly);
+      colliders.push({ minX: bi.minX, maxX: bi.maxX, minZ: bi.minZ, maxZ: bi.maxZ, minY: 0, maxY: height + 0.6, poly });
+    };
+
+    const addPier = (px, pz) => {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.42, 0.76), wallMat);
+      pier.position.set(px, 0.71, pz);
+      root.add(pier);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.14, 0.88), capMat);
+      cap.position.set(px, 1.48, pz);
+      root.add(cap);
+    };
+
+    // Helper: conjunto duplo de Cancelas (ENTRADA + SAÍDA) com ilha central e braços animados (0° -> 82°)
+    // A -> B percorre o vão total de abertura (~12.8m) ao longo da frente do parque (dir = unit(B-A))!
+    const addDualBarrierGate = (ax, az, bx, bz, labelPrefix) => {
+      const dx = bx - ax, dz = bz - az;
+      const span = Math.hypot(dx, dz);
+      const tx = dx / span, tz = dz / span;
+      const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+      const yaw = Math.atan2(dx, dz); // local +Z aponta de A para B!
+
+      addPier(ax, az);
+      addPier(bx, bz);
+
+      // Ilha central de betão (separa a faixa SAÍDA da faixa ENTRADA)
+      const island = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.24, 1.85), islandMat);
+      island.position.set(mx, 0.12, mz);
+      island.rotation.y = yaw;
+      root.add(island);
+      colliders.push({ minX: mx - 0.65, maxX: mx + 0.65, minZ: mz - 0.65, maxZ: mz + 0.65, minY: 0, maxY: 1.8 });
+
+      const makeOneBarrier = (sideSign, isEntry) => {
+        // sideSign = -1 -> braço estende-se de centro para A; +1 -> braço estende-se de centro para B
+        const pedOff = sideSign * 0.62;
+        const px = mx + tx * pedOff;
+        const pz = mz + tz * pedOff;
+        const laneHalf = Math.max(2.4, (span * 0.5) - 0.95);
+        const gateCenterX = mx + tx * (sideSign * (span * 0.27));
+        const gateCenterZ = mz + tz * (sideSign * (span * 0.27));
+
+        const g = new THREE.Group();
+        g.name = `${labelPrefix}_${isEntry ? "Entrada" : "Saida"}`;
+        g.position.set(px, 0.06, pz);
+        g.rotation.y = yaw;
+
+        // Caixa / pilarete amarelo da cancela
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.16, 0.50), darkMetalMat);
+        plinth.position.y = 0.08; g.add(plinth);
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.12, 0.42), housingMat);
+        box.position.y = 0.66; g.add(box);
+        const topCap = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.46), darkMetalMat);
+        topCap.position.y = 1.24; g.add(topCap);
+
+        // LED de estado (Vermelho fechado -> Verde aberto!)
+        const ledMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        const led = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), ledMat);
+        led.position.set(0, 1.33, 0); g.add(led);
+
+        // Mini placa ENTRADA / SAÍDA no topo da caixa
+        const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.26), isEntry ? entrySignMat : exitSignMat);
+        pl.position.set(0, 1.56, sideSign * 0.10);
+        pl.rotation.y = Math.PI * 0.5;
+        g.add(pl);
+
+        // Braço pivô da cancela (roda em X para levantar suavemente de 0° horizontal até 82° vertical!)
+        const pivot = new THREE.Group();
+        pivot.position.set(0, 0.96, 0);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.12, laneHalf), stripeMat);
+        arm.position.set(0, 0, sideSign * (laneHalf * 0.5));
+        pivot.add(arm);
+        const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.16, 8), darkMetalMat);
+        hinge.rotation.z = Math.PI * 0.5;
+        pivot.add(hinge);
+        g.add(pivot);
+
+        root.add(g);
+        barriers.push({
+          pivot,
+          ledMat,
+          sideSign,
+          cx: gateCenterX,
+          cz: gateCenterZ,
+          openAmt: 0
+        });
+      };
+
+      // Lado A (-1) = SAÍDA (esquerda ao olhar de fora), Lado B (+1) = ENTRADA (direita ao olhar de fora — mão direita!)
+      makeOneBarrier(-1, false);
+      makeOneBarrier(+1, true);
+    };
+
+    // === 1. MURO E CANCELAS DO PARQUE DE ESTACIONAMENTO SUL (X: 59.69..144.40, Z: 110.20..138.30) ===
+    addParkWall(59.69, 110.20, 59.69, 138.30);  // Muro Oeste
+    addParkWall(144.40, 110.20, 144.40, 138.30); // Muro Este
+    addParkWall(59.69, 138.30, 95.60, 138.30);   // Muro Sul (troço Poente)
+    addParkWall(108.40, 138.30, 144.40, 138.30); // Muro Sul (troço Nascente)
+    // Portão central (X = 95.60..108.40): SAÍDA à esquerda (X ≈ 98.4) e ENTRADA à direita (X ≈ 105.6)!
+    addDualBarrierGate(95.60, 138.30, 108.40, 138.30, "Cancela_ParqueSul");
+
+    // === 2. MURO E CANCELAS DO PARQUE DE ESTACIONAMENTO OESTE (poly trapezoidal) ===
+    // Muro Norte aberto entre h_32 (-359.73) e a ponta NE (-318.88) em Z = -57.0
+    addParkWall(-359.73, -57.0, -318.88, -57.0);
+    // Frente diagonal SE voltada à Rua do Alecrim: (-387.48, -13.17) -> (-318.88, -57.0)
+    const wA = [-387.48, -13.17], wB = [-318.88, -57.0];
+    const wLerp = (t) => [wA[0] + (wB[0] - wA[0]) * t, wA[1] + (wB[1] - wA[1]) * t];
+    const gStart = wLerp(0.41); // (-359.35, -31.14)
+    const gEnd   = wLerp(0.57); // (-348.38, -38.15)
+    addParkWall(wA[0], wA[1], gStart[0], gStart[1]); // Muro diagonal SW
+    addParkWall(gEnd[0], gEnd[1], wB[0], wB[1]);     // Muro diagonal NE
+    // Portão central na diagonal do Parque Oeste: SAÍDA + ENTRADA com cancelas automáticas!
+    addDualBarrierGate(gStart[0], gStart[1], gEnd[0], gEnd[1], "Cancela_ParqueOeste");
+
+    const updateBarriers = (dt, actors) => {
+      const step = Math.min(0.1, dt || 0.016);
+      for (let i = 0; i < barriers.length; i++) {
+        const b = barriers[i];
+        let wantOpen = false;
+        if (actors && actors.length) {
+          for (let j = 0; j < actors.length; j++) {
+            const a = actors[j];
+            if (!a) continue;
+            const d = Math.hypot(a.x - b.cx, a.z - b.cz);
+            if (d < 11.0) { wantOpen = true; break; }
+          }
+        }
+        const target = wantOpen ? 1.0 : 0.0;
+        b.openAmt += (target - b.openAmt) * Math.min(1, step * 6.5);
+        // Rotação X: sideSign=+1 (braço em +Z) levanta com -angle; sideSign=-1 (braço em -Z) levanta com +angle!
+        b.pivot.rotation.x = -b.sideSign * (b.openAmt * 1.43);
+        b.ledMat.color.setHex(b.openAmt > 0.35 ? 0x22c55e : 0xef4444);
+      }
+    };
+
+    return { updateBarriers };
   }
 
   // Textura clássica de porta de prédio lisboeta (madeira dupla almofadada + bandeira envidraçada c/ grade + ferragens latão)
@@ -2072,8 +2265,13 @@ window.PinkStreetMasterplan = (function () {
     // 6B. Portas 3D em TODOS os prédios (exceto a garagem), números de polícia em azulejo e placas de ruas (4 draw calls!)
     const doors = buildDoorsNumbersAndStreets(THREE, root, skipSet, isNight);
 
-    // 6C. Sinais rodoviários quadrados azuis com "P" nas entradas dos parques de estacionamento (Sul e Oeste!)
+    // 6C. Sinais rodoviários quadrados azuis com "P" + muros perimetrais + cancelas automáticas (ENTRADA/SAÍDA)!
     buildParkingSigns(THREE, root, colliders, isNight);
+    const barrierSys = buildParkingWallsAndBarriers(THREE, root, colliders, isNight);
+    const updateWaterfrontAll = (elapsed, dt, gateActors) => {
+      updateWaterfront(elapsed);
+      barrierSys.updateBarriers(dt, gateActors);
+    };
 
     // 6D. Passeios (peal = 2.80m = 4 bonecos) em calçada com lancil + linhas de estacionamento à frente das casas (3 draw calls!)
     const swInfo = buildSidewalksAndStreetParking(THREE, root, isNight);
@@ -2109,7 +2307,7 @@ window.PinkStreetMasterplan = (function () {
     return {
       root,
       waterMesh,
-      updateWaterfront,
+      updateWaterfront: updateWaterfrontAll,
       getSidewalkY,
       colliders,
       landmarks,

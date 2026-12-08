@@ -125,18 +125,18 @@ window.NPCTrafficAI = (() => {
         approachTriggerNode: "av_w_park",
         approachTriggerNodeW: "av_w_park",
         approachPath: [
-          { x: 102.0, z: 142.0, spd: 6.2 },
-          { x: 102.0, z: 134.0, spd: 5.2 },
-          { x: 102.0, z: 124.2, spd: 4.8 },
+          { x: 105.6, z: 142.5, spd: 6.0 },
+          { x: 105.6, z: 134.0, spd: 5.0 },
+          { x: 105.6, z: 124.2, spd: 4.8 },
           { x: bx,    z: 124.2, spd: 4.5 },
           { x: bx,    z: 128.8, spd: 3.2 },
           { x: bx,    z: 132.0, spd: 2.2 }
         ],
         unparkReversePt: { x: bx, z: 124.2 },
         exitPath: [
-          { x: 102.0, z: 124.2, spd: 4.8 },
-          { x: 102.0, z: 136.0, spd: 5.5 },
-          { x: 88.0,  z: 143.2, spd: 7.5 }
+          { x: 98.4,  z: 124.2, spd: 4.8 },
+          { x: 98.4,  z: 136.0, spd: 5.2 },
+          { x: 88.0,  z: 146.3, spd: 7.5 }
         ],
         exitRoadNode: "av_w_mid",
         pedExitNode: "park_s_gate",
@@ -153,17 +153,17 @@ window.NPCTrafficAI = (() => {
         approachTriggerNode: "av_w_park",
         approachTriggerNodeW: "av_w_park",
         approachPath: [
-          { x: 102.0, z: 142.0, spd: 6.2 },
-          { x: 102.0, z: 124.2, spd: 5.0 },
+          { x: 105.6, z: 142.5, spd: 6.0 },
+          { x: 105.6, z: 124.2, spd: 5.0 },
           { x: bx,    z: 124.2, spd: 4.5 },
           { x: bx,    z: 119.2, spd: 3.2 },
           { x: bx,    z: 116.0, spd: 2.2 }
         ],
         unparkReversePt: { x: bx, z: 124.2 },
         exitPath: [
-          { x: 102.0, z: 124.2, spd: 4.8 },
-          { x: 102.0, z: 136.0, spd: 5.5 },
-          { x: 88.0,  z: 143.2, spd: 7.5 }
+          { x: 98.4,  z: 124.2, spd: 4.8 },
+          { x: 98.4,  z: 136.0, spd: 5.2 },
+          { x: 88.0,  z: 146.3, spd: 7.5 }
         ],
         exitRoadNode: "av_w_mid",
         pedExitNode: "park_s_gate",

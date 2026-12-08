@@ -238,8 +238,9 @@ namespace AlbumExperimental.World
             // 5. Portas 3D em TODOS os predios (exceto a garagem), numeros de policia e placas toponimicas das ruas!
             BuildDoorsNumbersAndStreets(lit, blocks);
 
-            // 6. Sinais rodoviarios quadrados azuis com "P" nas entradas dos parques de estacionamento!
+            // 6. Sinais rodoviarios quadrados azuis com "P" + muros perimetrais + cancelas de ENTRADA e SAIDA nos 2 parques!
             BuildParkingSigns(lit);
+            BuildParkingWallsAndBarriers(lit);
 
             // 7. Passeios elevados (peal = 2.80m = 4 bonecos) com lancil + linhas de estacionamento a frente das casas!
             BuildSidewalksAndStreetParking(lit, blocks);
@@ -1099,6 +1100,114 @@ namespace AlbumExperimental.World
             }
         }
 
+        private void BuildParkingWallsAndBarriers(Shader lit)
+        {
+            GameObject root = new GameObject("Masterplan_Muros_Cancelas_Parques");
+            root.transform.SetParent(transform, false);
+            Material wallMat = MakeMat(lit, new Color(0.50f, 0.52f, 0.55f));
+            Material capMat = MakeMat(lit, new Color(0.70f, 0.72f, 0.75f));
+            Material islandMat = MakeMat(lit, new Color(0.22f, 0.24f, 0.28f));
+            Material housingMat = MakeMat(lit, new Color(0.92f, 0.70f, 0.04f));
+            Material redArmMat = MakeMat(lit, new Color(0.86f, 0.15f, 0.15f));
+            Material whiteArmMat = MakeMat(lit, Color.white);
+
+            System.Action<string, Vector2, Vector2> addWall = (nm, a, b) =>
+            {
+                Vector2 d = b - a;
+                float len = d.magnitude;
+                if (len < 0.4f) return;
+                Vector2 m = (a + b) * 0.5f;
+                float yaw = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
+
+                GameObject w = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                w.name = nm;
+                w.transform.SetParent(root.transform, false);
+                w.transform.position = new Vector3(m.x, 0.54f, m.y);
+                w.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                w.transform.localScale = new Vector3(0.52f, 1.08f, len);
+                w.GetComponent<MeshRenderer>().sharedMaterial = wallMat;
+
+                GameObject c = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                c.transform.SetParent(w.transform, false);
+                c.transform.localPosition = new Vector3(0f, 0.54f, 0f);
+                c.transform.localScale = new Vector3(1.22f, 0.11f, 1.01f);
+                DestroyImmediate(c.GetComponent<Collider>());
+                c.GetComponent<MeshRenderer>().sharedMaterial = capMat;
+            };
+
+            System.Action<string, Vector2, Vector2> addDualGate = (prefix, a, b) =>
+            {
+                Vector2 d = b - a;
+                float span = d.magnitude;
+                Vector2 dir = d / Mathf.Max(0.001f, span);
+                Vector2 m = (a + b) * 0.5f;
+                float yaw = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
+
+                GameObject isl = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                isl.name = $"{prefix}_IlhaCentral";
+                isl.transform.SetParent(root.transform, false);
+                isl.transform.position = new Vector3(m.x, 0.12f, m.y);
+                isl.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                isl.transform.localScale = new Vector3(1.15f, 0.24f, 1.85f);
+                isl.GetComponent<MeshRenderer>().sharedMaterial = islandMat;
+
+                float laneLen = Mathf.Max(2.4f, span * 0.5f - 0.95f);
+                for (int s = 0; s < 2; s++)
+                {
+                    float side = s == 0 ? -1f : 1f;
+                    string kind = s == 0 ? "Saida" : "Entrada";
+                    Vector2 p = m + dir * (side * 0.62f);
+
+                    GameObject g = new GameObject($"{prefix}_{kind}");
+                    g.transform.SetParent(root.transform, false);
+                    g.transform.position = new Vector3(p.x, 0.06f, p.y);
+                    g.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+
+                    GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    box.transform.SetParent(g.transform, false);
+                    box.transform.localPosition = new Vector3(0f, 0.62f, 0f);
+                    box.transform.localScale = new Vector3(0.42f, 1.12f, 0.42f);
+                    box.GetComponent<MeshRenderer>().sharedMaterial = housingMat;
+
+                    GameObject pivot = new GameObject("BracoPivo");
+                    pivot.transform.SetParent(g.transform, false);
+                    pivot.transform.localPosition = new Vector3(0f, 0.96f, 0f);
+                    int segs = 8;
+                    float segL = laneLen / segs;
+                    for (int k = 0; k < segs; k++)
+                    {
+                        GameObject seg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        seg.transform.SetParent(pivot.transform, false);
+                        seg.transform.localPosition = new Vector3(0f, 0f, side * ((k + 0.5f) * segL));
+                        seg.transform.localScale = new Vector3(0.10f, 0.12f, segL);
+                        DestroyImmediate(seg.GetComponent<Collider>());
+                        seg.GetComponent<MeshRenderer>().sharedMaterial = (k % 2 == 0) ? redArmMat : whiteArmMat;
+                    }
+
+                    ParkingBarrierAutoLift lifter = g.AddComponent<ParkingBarrierAutoLift>();
+                    lifter.armPivot = pivot.transform;
+                    lifter.sideSign = side;
+                }
+            };
+
+            // 1. Parque Sul (muros Oeste, Este, Sul-Poente, Sul-Nascente + cancelas centrais SAIDA/ENTRADA)
+            addWall("Muro_ParqueSul_Oeste", new Vector2(59.69f, 110.20f), new Vector2(59.69f, 138.30f));
+            addWall("Muro_ParqueSul_Este", new Vector2(144.40f, 110.20f), new Vector2(144.40f, 138.30f));
+            addWall("Muro_ParqueSul_SulW", new Vector2(59.69f, 138.30f), new Vector2(95.60f, 138.30f));
+            addWall("Muro_ParqueSul_SulE", new Vector2(108.40f, 138.30f), new Vector2(144.40f, 138.30f));
+            addDualGate("Cancela_ParqueSul", new Vector2(95.60f, 138.30f), new Vector2(108.40f, 138.30f));
+
+            // 2. Parque Oeste (muro Norte + muros diagonais SW/NE + cancelas centrais SAIDA/ENTRADA)
+            addWall("Muro_ParqueOeste_Norte", new Vector2(-359.73f, -57.0f), new Vector2(-318.88f, -57.0f));
+            Vector2 wA = new Vector2(-387.48f, -13.17f);
+            Vector2 wB = new Vector2(-318.88f, -57.0f);
+            Vector2 gStart = Vector2.Lerp(wA, wB, 0.41f);
+            Vector2 gEnd = Vector2.Lerp(wA, wB, 0.57f);
+            addWall("Muro_ParqueOeste_DiagSW", wA, gStart);
+            addWall("Muro_ParqueOeste_DiagNE", gEnd, wB);
+            addDualGate("Cancela_ParqueOeste", gStart, gEnd);
+        }
+
         public static string GetStreetName(float px, float pz)
         {
             if (px >= 59.5f && px <= 144.5f && pz >= 109.5f && pz <= 138.3f) return "Parque de Estacionamento Sul (30x10)";
@@ -1120,6 +1229,23 @@ namespace AlbumExperimental.World
             }
             if (pz >= -21f && pz <= 8f && px >= -360f && px < -59f) return "Rua Nova do Carvalho (Oeste)";
             return "Pink Street & Cais do Sodré · Lisboa";
+        }
+    }
+
+    public class ParkingBarrierAutoLift : MonoBehaviour
+    {
+        public Transform armPivot;
+        public float sideSign = 1f;
+        private float openAmt;
+
+        private void Update()
+        {
+            if (armPivot == null) return;
+            bool wantOpen = false;
+            Camera cam = Camera.main;
+            if (cam != null && Vector3.Distance(cam.transform.position, transform.position) < 16f) wantOpen = true;
+            openAmt = Mathf.MoveTowards(openAmt, wantOpen ? 1f : 0f, Time.deltaTime * 3.5f);
+            armPivot.localRotation = Quaternion.Euler(-sideSign * openAmt * 82f, 0f, 0f);
         }
     }
 }

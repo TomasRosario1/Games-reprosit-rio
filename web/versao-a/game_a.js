@@ -2955,7 +2955,11 @@
     }
 
     if (waterMesh) waterMesh.position.y = -1.85 + Math.sin(elapsed * 1.1) * 0.08;
-    if (masterplanUpdateWaterfront) masterplanUpdateWaterfront(elapsed);
+    if (masterplanUpdateWaterfront) {
+      const gateActors = [player.pos];
+      for (let vi = 0; vi < vehicles.length; vi++) gateActors.push(vehicles[vi].pos);
+      masterplanUpdateWaterfront(elapsed, dt, gateActors);
+    }
 
     const m = getActiveMission();
     if (blueCylinderMarker) {
