@@ -444,27 +444,274 @@ window.PinkStreetMasterplan = (function () {
     return tex;
   }
 
+  // Textura 1024×512 de alta nitidez para o Parque de Estacionamento Sul (30 lugares de largura, corredores, setas e P no chão!)
   function makeParkingGridTexture(THREE, cols, rows) {
+    const W = 1024, H = 512;
     const c = document.createElement("canvas");
-    c.width = 512; c.height = 256;
+    c.width = W; c.height = H;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#242e3f";
-    ctx.fillRect(0, 0, 512, 256);
-    ctx.strokeStyle = "rgba(226,232,240,0.82)";
-    ctx.lineWidth = 2;
-    const cw = 512 / cols, rh = 256 / rows;
-    for (let i = 0; i <= cols; i++) {
-      const x = Math.round(i * cw) + 0.5;
-      ctx.beginPath(); ctx.moveTo(x, 2); ctx.lineTo(x, 254); ctx.stroke();
+
+    // 1. Asfalto escuro de estacionamento + grão subtil
+    ctx.fillStyle = "#232833";
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 4200; i++) {
+      const v = 28 + ((i * 31) % 22);
+      ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
+      ctx.fillRect((i * 83) % W, (i * 47) % H, 2, 2);
     }
-    for (let r = 0; r <= rows; r++) {
-      const y = Math.round(r * rh) + 0.5;
-      ctx.beginPath(); ctx.moveTo(2, y); ctx.lineTo(510, y); ctx.stroke();
+
+    const padX = 14, padY = 12;
+    const usableW = W - padX * 2;
+    const cw = usableW / cols;
+
+    // 4 filas reais de lugares marcados (Norte, Meio-Norte, Meio-Sul, Sul) + 2 corredores largos de circulação!
+    // (Escala real 30 lugares em largura; total visual inequívoco com batentes, lugares azuis e entradas abertas a Sul!)
+    const bayH = 88;
+    const rowTops = [padY, padY + bayH + 74, padY + bayH * 2 + 74, H - padY - bayH];
+    const aisleCenters = [padY + bayH + 37, padY + bayH * 3 + 74 + 37];
+
+    // Corredores de circulação ligeiramente mais escuros (marcas de pneus)
+    ctx.fillStyle = "rgba(0,0,0,0.12)";
+    aisleCenters.forEach(ay => ctx.fillRect(padX, ay - 26, usableW, 52));
+
+    // Contorno exterior branco com aberturas largas de ENTRADA / SAÍDA no lado Sul (bottom)
+    ctx.strokeStyle = "rgba(238, 242, 248, 0.92)";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(padX, H - padY); ctx.lineTo(padX, padY); ctx.lineTo(W - padX, padY); ctx.lineTo(W - padX, H - padY);
+    ctx.stroke();
+
+    // Desenhar cada fila de lugares de estacionamento (30 colunas!)
+    for (let r = 0; r < rowTops.length; r++) {
+      const ry = rowTops[r];
+      const openBottom = (r === 0 || r === 2); // Abre para o corredor abaixo
+      const openTop = (r === 1 || r === 3);    // Abre para o corredor acima
+      for (let i = 0; i < cols; i++) {
+        // Na fila Sul (junto à Avenida Sul), deixar abertura central larga em X=102 (colunas 13..16) + acessos laterais!
+        if (r === 3 && (i === 4 || i === 5 || (i >= 13 && i <= 16) || i === 24 || i === 25)) continue;
+        const bx = padX + i * cw;
+
+        // 4 lugares prioritários azuis junto à entrada principal central
+        if (r === 3 && (i === 11 || i === 12 || i === 17 || i === 18)) {
+          ctx.fillStyle = "rgba(29, 78, 216, 0.52)";
+          ctx.fillRect(bx + 3, ry + 3, cw - 6, bayH - 6);
+        }
+
+        // Linhas laterais brancas de cada lugar
+        ctx.fillStyle = "rgba(236, 242, 248, 0.90)";
+        ctx.fillRect(Math.round(bx), ry, 3, bayH);
+        if (i === cols - 1) ctx.fillRect(Math.round(bx + cw) - 3, ry, 3, bayH);
+
+        // Linha de fundo do lugar (costas) + barra batente de roda subtil
+        const backY = openBottom ? ry : (ry + bayH - 4);
+        ctx.fillRect(Math.round(bx), backY, Math.ceil(cw), 4);
+        const stopY = openBottom ? (ry + 14) : (ry + bayH - 18);
+        ctx.fillStyle = "rgba(210, 216, 224, 0.50)";
+        ctx.fillRect(Math.round(bx + cw * 0.2), stopY, Math.round(cw * 0.6), 4);
+      }
     }
+
+    // Marcações no chão dos corredores: "P" branco pintado + setas de circulação nos corredores e entradas!
+    const drawGroundP = (cx, cy) => {
+      ctx.save();
+      ctx.fillStyle = "rgba(16, 78, 168, 0.85)";
+      ctx.fillRect(cx - 24, cy - 22, 48, 44);
+      ctx.strokeStyle = "rgba(242, 246, 252, 0.92)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(cx - 24, cy - 22, 48, 44);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 32px Helvetica, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("P", cx, cy + 2);
+      ctx.restore();
+    };
+    const drawFloorArrow = (cx, cy, angleRad) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angleRad);
+      ctx.fillStyle = "rgba(236, 242, 248, 0.82)";
+      ctx.fillRect(-3.5, -4, 7, 26);
+      ctx.beginPath();
+      ctx.moveTo(0, -20); ctx.lineTo(11, -3); ctx.lineTo(-11, -3); ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    // P pintado no pavimento na entrada principal central (X=102), acessos laterais e centro dos corredores
+    drawGroundP(W * 0.5, H - padY - bayH * 0.5);
+    drawGroundP(padX + 5 * cw, H - padY - bayH * 0.5);
+    drawGroundP(padX + 25 * cw, H - padY - bayH * 0.5);
+    drawGroundP(W * 0.5, aisleCenters[0]);
+    drawGroundP(W * 0.5, aisleCenters[1]);
+    // Setas direcionais nos corredores
+    [W * 0.22, W * 0.78].forEach(ax => {
+      drawFloorArrow(ax, aisleCenters[0], Math.PI * 0.5);
+      drawFloorArrow(ax, aisleCenters[1], -Math.PI * 0.5);
+    });
+    // Setas de entrada/saída a Sul
+    drawFloorArrow(W * 0.5 - 26, H - padY - bayH - 18, 0);
+    drawFloorArrow(W * 0.5 + 26, H - padY - bayH - 18, Math.PI);
+
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
-    tex.anisotropy = 2;
+    tex.anisotropy = 4;
     return tex;
+  }
+
+  // Textura repetível 512×512 de lugares de estacionamento pintados no chão para parques trapezoidais (Parque Oeste!)
+  function makeParkingBayTileTexture(THREE) {
+    const W = 512, H = 512;
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+
+    ctx.fillStyle = "#232833";
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 2600; i++) {
+      const v = 28 + ((i * 37) % 20);
+      ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
+      ctx.fillRect((i * 73) % W, (i * 41) % H, 2, 2);
+    }
+
+    // 4 lugares na fila de cima (y: 0..165), corredor largo central (y: 165..347), 4 lugares na fila de baixo (y: 347..512)
+    const bays = 4;
+    const bw = W / bays;
+    ctx.fillStyle = "rgba(0,0,0,0.12)";
+    ctx.fillRect(0, 195, W, 122);
+
+    ctx.fillStyle = "rgba(236, 242, 248, 0.90)";
+    // Linha dorsal topo e fundo
+    ctx.fillRect(0, 0, W, 6);
+    ctx.fillRect(0, H - 6, W, 6);
+    for (let i = 0; i < bays; i++) {
+      const x = Math.round(i * bw);
+      ctx.fillRect(x, 0, 6, 168);
+      ctx.fillRect(x, H - 168, 6, 168);
+      // Batente de roda subtil em cada lugar
+      ctx.fillStyle = "rgba(205, 214, 224, 0.45)";
+      ctx.fillRect(x + 26, 24, bw - 52, 7);
+      ctx.fillRect(x + 26, H - 31, bw - 52, 7);
+      ctx.fillStyle = "rgba(236, 242, 248, 0.90)";
+    }
+
+    // Sinalização "P" pintada no corredor central
+    ctx.fillStyle = "rgba(16, 78, 168, 0.80)";
+    ctx.fillRect(W * 0.5 - 32, H * 0.5 - 30, 64, 60);
+    ctx.strokeStyle = "rgba(242, 246, 252, 0.92)";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(W * 0.5 - 32, H * 0.5 - 30, 64, 60);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 44px Helvetica, Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("P", W * 0.5, H * 0.5 + 3);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  // Sinal Rodoviário Oficial Quadrado Azul com "P" branco (Sinal H1a — Estacionamento!)
+  function makeParkingSignTexture(THREE) {
+    const S = 256;
+    const c = document.createElement("canvas");
+    c.width = S; c.height = S;
+    const ctx = c.getContext("2d");
+
+    // Fundo azul rodoviário oficial
+    ctx.fillStyle = "#0e4ea8";
+    ctx.fillRect(0, 0, S, S);
+    // Moldura branca interior com cantos limpos (código da estrada português)
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 14;
+    ctx.strokeRect(14, 14, S - 28, S - 28);
+    // Letra "P" maiúscula bold centrada de alta visibilidade
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 172px Helvetica, Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("P", S * 0.5 + 4, S * 0.54);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  // Polígono plano com UVs reais em metros (sem distorção para parques trapezoidais com lugares pintados!)
+  function createPlanarUVPolygonMesh(THREE, polyXZ, y, mat, tileW, tileD) {
+    const info = polyCenterAndBounds(polyXZ);
+    const shape = new THREE.Shape();
+    shape.moveTo(polyXZ[0][0], -polyXZ[0][1]);
+    for (let i = 1; i < polyXZ.length; i++) shape.lineTo(polyXZ[i][0], -polyXZ[i][1]);
+    shape.closePath();
+    const geo = new THREE.ShapeGeometry(shape);
+    geo.rotateX(-Math.PI / 2);
+    const posAttr = geo.attributes.position;
+    const uvs = new Float32Array(posAttr.count * 2);
+    for (let i = 0; i < posAttr.count; i++) {
+      uvs[i * 2]     = (posAttr.getX(i) - info.minX) / tileW;
+      uvs[i * 2 + 1] = (posAttr.getZ(i) - info.minZ) / tileD;
+    }
+    geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = y;
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  // Coloca os sinais quadrados azuis "P" em postes metálicos nas entradas de todos os parques de estacionamento!
+  function buildParkingSigns(THREE, root, colliders, isNight) {
+    const pTex = makeParkingSignTexture(THREE);
+    const signFaceMat = new THREE.MeshStandardMaterial({
+      map: pTex,
+      roughness: 0.35,
+      metalness: 0.12,
+      emissive: isNight ? new THREE.Color(0x1b468f) : new THREE.Color(0x000000),
+      emissiveMap: isNight ? pTex : null,
+      emissiveIntensity: isNight ? 0.55 : 0.0
+    });
+    const signEdgeMat = new THREE.MeshStandardMaterial({ color: 0xdbe3ee, roughness: 0.45, metalness: 0.45 });
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x8b95a5, roughness: 0.42, metalness: 0.72 });
+    const signMats = [signEdgeMat, signEdgeMat, signEdgeMat, signEdgeMat, signFaceMat, signFaceMat];
+    const plateGeo = new THREE.BoxGeometry(1.18, 1.18, 0.06);
+    const poleGeo = new THREE.CylinderGeometry(0.055, 0.065, 3.65, 8);
+    const baseGeo = new THREE.CylinderGeometry(0.16, 0.19, 0.16, 8);
+
+    // 5 sinais quadrados "P" (3 no Parque Sul fora da faixa central de entrada X=102 + 2 no Parque Oeste!)
+    const placements = [
+      { x: 62.5,   z: 138.9, ry: 0.0 },            // Parque Sul — Entrada Oeste
+      { x: 94.5,   z: 138.9, ry: 0.0 },            // Parque Sul — Entrada Principal (lado esquerdo de X=102)
+      { x: 141.5,  z: 138.9, ry: 0.0 },            // Parque Sul — Entrada Este
+      { x: -384.2, z: -14.2, ry: Math.PI * 0.38 }, // Parque Oeste — Entrada Sul (Rua do Alecrim)
+      { x: -324.5, z: -55.8, ry: Math.PI * 0.62 }  // Parque Oeste — Entrada Norte (Rua de São Paulo)
+    ];
+
+    for (let i = 0; i < placements.length; i++) {
+      const p = placements[i];
+      const g = new THREE.Group();
+      g.name = `ParkingSign_P_${i + 1}`;
+      g.position.set(p.x, 0.05, p.z);
+      g.rotation.y = p.ry;
+
+      const base = new THREE.Mesh(baseGeo, poleMat);
+      base.position.y = 0.08;
+      g.add(base);
+
+      const pole = new THREE.Mesh(poleGeo, poleMat);
+      pole.position.y = 1.82;
+      g.add(pole);
+
+      const plate = new THREE.Mesh(plateGeo, signMats);
+      plate.position.y = 3.35;
+      g.add(plate);
+
+      root.add(g);
+      colliders.push({ minX: p.x - 0.18, maxX: p.x + 0.18, minZ: p.z - 0.18, maxZ: p.z + 0.18, minY: 0, maxY: 3.9 });
+    }
   }
 
   // Textura clássica de porta de prédio lisboeta (madeira dupla almofadada + bandeira envidraçada c/ grade + ferragens latão)
@@ -1170,7 +1417,10 @@ window.PinkStreetMasterplan = (function () {
     const roofHeroMat = new THREE.MeshStandardMaterial({ color: 0x3b446e, roughness: 0.85 });
     const roofGarageOnlyMat = new THREE.MeshStandardMaterial({ color: 0x4b6351, roughness: 0.86 });
     const roofMat = roofBarMat;
-    const parkWestMat = new THREE.MeshStandardMaterial({ color: 0x242e3f, roughness: 0.90 });
+    const parkWestMat = new THREE.MeshStandardMaterial({
+      map: makeParkingBayTileTexture(THREE),
+      roughness: 0.88
+    });
     const kioskBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.65 });
     const awningMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.55 });
 
@@ -1191,7 +1441,8 @@ window.PinkStreetMasterplan = (function () {
           psPlane.receiveShadow = true;
           root.add(psPlane);
         } else {
-          root.add(createFlatPolygonMesh(THREE, b.poly, 0.055, parkWestMat));
+          // Parque Oeste com lugares de estacionamento pintados no chão (escala real 11.5m x 15.0m por bloco de 8 lugares!)
+          root.add(createPlanarUVPolygonMesh(THREE, b.poly, 0.055, parkWestMat, 11.5, 15.0));
         }
         continue;
       }
@@ -1275,6 +1526,9 @@ window.PinkStreetMasterplan = (function () {
 
     // 6B. Portas 3D em TODOS os prédios (exceto a garagem), números de polícia em azulejo e placas de ruas (4 draw calls!)
     const doors = buildDoorsNumbersAndStreets(THREE, root, skipSet, isNight);
+
+    // 6C. Sinais rodoviários quadrados azuis com "P" nas entradas dos parques de estacionamento (Sul e Oeste!)
+    buildParkingSigns(THREE, root, colliders, isNight);
 
     // 7. Candeeiros urbanos destrutíveis nas bermas das estradas principais e passadiço
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x1f242e, roughness: 0.5, metalness: 0.7 });

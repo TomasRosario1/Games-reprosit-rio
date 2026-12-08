@@ -43,10 +43,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **08/12/2026 14:46** (branch `main`)_
+_Atualizado em: **08/12/2026 14:49** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 08/12 14:46 | `f5e1d8f` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:46) — `NOVIDADES.md, README.md, unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs (+5)` |
 | 08/12 14:41 | `fe2c92a` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:41) — `web/shared/pink_street_masterplan.js` |
 | 08/12 14:34 | `6a6e373` | Código / Docs | Estradas 2 sentidos marcadas: 4 vias Cais Sul, 2 vias restantes, mao direita e Unity 6 |
 | 08/12 14:26 | `89f2cfa` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:26) — `unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs` |
@@ -58,7 +59,6 @@ _Atualizado em: **08/12/2026 14:46** (branch `main`)_
 | 08/12 03:56 | `85bf4ea` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:56) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Editor/AlbumExperimentalSetup.cs, unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs (+2)` |
 | 08/12 03:51 | `507e420` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:51) — `web/versao-a/game_a.js` |
 | 08/12 03:46 | `1e2af95` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:46) — `web/mapa-3d/index.html, web/mapa-3d/mapa3d.js, web/shared/audio_engine.js (+4)` |
-| 08/12 03:41 | `2cdec57` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:41) — `web/shared/pink_street_masterplan.js` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

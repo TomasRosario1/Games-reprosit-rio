@@ -61,7 +61,7 @@ namespace AlbumExperimental.World
             Material roadMat = MakeMat(lit, new Color(0.18f, 0.20f, 0.24f));
             Material pedMat = MakeMat(lit, new Color(0.78f, 0.71f, 0.44f));
             Material pinkMat = MakeMat(lit, new Color(0.80f, 0.29f, 0.54f));
-            Material parkMat = MakeMat(lit, new Color(0.15f, 0.19f, 0.26f));
+            Material parkMat = MakeTexturedMat(lit, MakeParkingStallTexture());
             Material kioskMat = MakeMat(lit, new Color(0.12f, 0.25f, 0.69f));
 
             // 1. Base urbana + Rio Tejo (Z > 322) + Grande Passadico (trapezio exato do PDF)
@@ -213,7 +213,7 @@ namespace AlbumExperimental.World
                 BlockDef b = blocks[i];
                 if (b.Kind == "parking")
                 {
-                    BuildExtruded(b.Name, b.Poly, 0.06f, 0.02f, parkMat, false);
+                    BuildMarkedParkingLot(b.Name, b.Poly, 0.06f, parkMat);
                 }
                 else if (b.Kind == "kiosk")
                 {
@@ -233,6 +233,9 @@ namespace AlbumExperimental.World
 
             // 5. Portas 3D em TODOS os predios (exceto a garagem), numeros de policia e placas toponimicas das ruas!
             BuildDoorsNumbersAndStreets(lit, blocks);
+
+            // 6. Sinais rodoviarios quadrados azuis com "P" nas entradas dos parques de estacionamento!
+            BuildParkingSigns(lit);
         }
 
         private void BuildStrokeRibbon(string prefix, StrokeDef st, float height, float y0, Material mat)
@@ -636,6 +639,141 @@ namespace AlbumExperimental.World
                 tm.alignment = TextAlignment.Center;
                 tm.fontStyle = FontStyle.Bold;
                 tm.color = new Color(0.08f, 0.11f, 0.17f);
+            }
+        }
+
+        private void BuildMarkedParkingLot(string objName, Vector2[] rawPoly, float yTop, Material mat)
+        {
+            if (rawPoly == null || rawPoly.Length < 3) return;
+            int n = rawPoly.Length;
+            Vector2[] poly = new Vector2[n];
+            float area2 = 0f;
+            float minX = float.MaxValue, minZ = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 a = rawPoly[i], b = rawPoly[(i + 1) % n];
+                area2 += (b.x - a.x) * (b.y + a.y);
+                if (a.x < minX) minX = a.x;
+                if (a.y < minZ) minZ = a.y;
+            }
+            for (int i = 0; i < n; i++) poly[i] = area2 < 0f ? rawPoly[n - 1 - i] : rawPoly[i];
+
+            GameObject go = new GameObject(objName);
+            go.transform.SetParent(transform, false);
+            Vector3[] verts = new Vector3[n];
+            Vector2[] uvs = new Vector2[n];
+            for (int i = 0; i < n; i++)
+            {
+                verts[i] = new Vector3(poly[i].x, yTop, poly[i].y);
+                uvs[i] = new Vector2((poly[i].x - minX) / 11.3f, (poly[i].y - minZ) / 14.0f);
+            }
+            List<int> tris = new List<int>();
+            for (int i = 1; i < n - 1; i++) { tris.Add(0); tris.Add(i); tris.Add(i + 1); }
+
+            Mesh m = new Mesh();
+            m.vertices = verts;
+            m.uv = uvs;
+            m.triangles = tris.ToArray();
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        }
+
+        private static Texture2D MakeParkingStallTexture()
+        {
+            const int W = 256, H = 256;
+            Texture2D tex = new Texture2D(W, H, TextureFormat.RGBA32, true);
+            Color baseCol = new Color(0.14f, 0.16f, 0.20f);
+            Color lineCol = new Color(0.93f, 0.95f, 0.97f);
+            Color stopCol = new Color(0.78f, 0.82f, 0.86f);
+            Color[] px = new Color[W * H];
+            for (int i = 0; i < px.Length; i++) px[i] = baseCol;
+            System.Action<int, int, int, int, Color> fillRect = (rx, ry, rw, rh, col) =>
+            {
+                for (int y = Mathf.Max(0, ry); y < Mathf.Min(H, ry + rh); y++)
+                    for (int x = Mathf.Max(0, rx); x < Mathf.Min(W, rx + rw); x++)
+                        px[y * W + x] = col;
+            };
+            // Linhas dorsais topo e fundo + 4 lugares marcados em cima e 4 em baixo com corredor central
+            fillRect(0, 0, W, 3, lineCol);
+            fillRect(0, H - 3, W, 3, lineCol);
+            int bw = W / 4;
+            for (int i = 0; i < 4; i++)
+            {
+                int x = i * bw;
+                fillRect(x, 0, 3, 84, lineCol);
+                fillRect(x, H - 84, 3, 84, lineCol);
+                fillRect(x + 12, 12, bw - 24, 3, stopCol);
+                fillRect(x + 12, H - 15, bw - 24, 3, stopCol);
+            }
+            tex.SetPixels(px);
+            tex.wrapMode = TextureWrapMode.Repeat;
+            tex.anisoLevel = 4;
+            tex.Apply();
+            return tex;
+        }
+
+        private void BuildParkingSigns(Shader lit)
+        {
+            GameObject root = new GameObject("Masterplan_SinaisEstacionamento_P");
+            root.transform.SetParent(transform, false);
+            Material poleMat = MakeMat(lit, new Color(0.55f, 0.59f, 0.65f));
+            Material blueMat = MakeMat(lit, new Color(0.06f, 0.31f, 0.66f));
+            Material whiteMat = MakeMat(lit, Color.white);
+
+            Vector3[] posList =
+            {
+                new Vector3(62.5f, 0.05f, 138.9f),
+                new Vector3(94.5f, 0.05f, 138.9f),
+                new Vector3(141.5f, 0.05f, 138.9f),
+                new Vector3(-384.2f, 0.05f, -14.2f),
+                new Vector3(-324.5f, 0.05f, -55.8f)
+            };
+            float[] yawDeg = { 0f, 0f, 0f, 68f, 112f };
+
+            for (int i = 0; i < posList.Length; i++)
+            {
+                GameObject sg = new GameObject($"SinalParque_P_{i + 1}");
+                sg.transform.SetParent(root.transform, false);
+                sg.transform.position = posList[i];
+                sg.transform.rotation = Quaternion.Euler(0f, yawDeg[i], 0f);
+
+                GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                pole.transform.SetParent(sg.transform, false);
+                pole.transform.localPosition = new Vector3(0f, 1.82f, 0f);
+                pole.transform.localScale = new Vector3(0.12f, 1.82f, 0.12f);
+                pole.GetComponent<MeshRenderer>().sharedMaterial = poleMat;
+
+                GameObject rim = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                rim.transform.SetParent(sg.transform, false);
+                rim.transform.localPosition = new Vector3(0f, 3.35f, 0f);
+                rim.transform.localScale = new Vector3(1.18f, 1.18f, 0.06f);
+                DestroyImmediate(rim.GetComponent<Collider>());
+                rim.GetComponent<MeshRenderer>().sharedMaterial = whiteMat;
+
+                GameObject face = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                face.transform.SetParent(sg.transform, false);
+                face.transform.localPosition = new Vector3(0f, 3.35f, 0f);
+                face.transform.localScale = new Vector3(1.06f, 1.06f, 0.07f);
+                DestroyImmediate(face.GetComponent<Collider>());
+                face.GetComponent<MeshRenderer>().sharedMaterial = blueMat;
+
+                for (int side = 0; side < 2; side++)
+                {
+                    GameObject tgo = new GameObject(side == 0 ? "P_Frente" : "P_Tras");
+                    tgo.transform.SetParent(sg.transform, false);
+                    tgo.transform.localPosition = new Vector3(0f, 3.35f, side == 0 ? 0.045f : -0.045f);
+                    tgo.transform.localRotation = Quaternion.Euler(0f, side == 0 ? 180f : 0f, 0f);
+                    TextMesh tm = tgo.AddComponent<TextMesh>();
+                    tm.text = "P";
+                    tm.fontSize = 96;
+                    tm.characterSize = 0.085f;
+                    tm.anchor = TextAnchor.MiddleCenter;
+                    tm.alignment = TextAlignment.Center;
+                    tm.fontStyle = FontStyle.Bold;
+                    tm.color = Color.white;
+                }
             }
         }
 

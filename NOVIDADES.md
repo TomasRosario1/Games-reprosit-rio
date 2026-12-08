@@ -8,6 +8,9 @@
 ## 🗓️ 2 de Dezembro de 2026 — Física Automóvel & Suspensão Centrífuga, Concerto 1:00–2:30, Arranque Direto WebGL e Edição Unity 6 LTS Paralela (`unity/`)
 
 ### 🎮 O que mudou dentro do jogo
+- **Sinalização Rodoviária de Estacionamento (Sinal Quadrado Azul «P» + Lugares Pintados no Chão — Web & Unity):**
+  - **Sinais quadrados azuis com «P» branco (Sinal H1a):** instalados em postes metálicos nas entradas do **Parque Sul** (3 sinais junto à Av. Ribeira das Naus, deixando livre a entrada central dos carros AI em `X = 102`) e do **Parque Oeste** (2 sinais junto à Rua do Alecrim / Rua de São Paulo).
+  - **Estacionamentos sinalizados no pavimento em ambos os parques:** o Parque Sul (`1024×512`) apresenta agora filas reais de 30 lugares com linhas brancas nítidas, batentes de roda, 4 lugares prioritários azuis, corredores de circulação, setas de entrada/saída e símbolos **«P»** pintados no chão; o Parque Oeste trapezoidal ganhou também pintura contínua de lugares marcados, batentes e símbolos **«P»** no pavimento — espelhado 1-para-1 na Unity 6 (`PinkStreetMasterplanBuilder.cs`).
 - **Portas em Todos os Prédios (Exceto a Garagem), Números de Polícia e Nomes das 12 Ruas de Lisboa (Web & Unity):**
   - **77 portas lisboetas nos 43 prédios da cidade** (todas as moradias, casas com garagem, Casa de Nero e bares/discotecas — excluindo a Garagem do Videoclip), com ombreiras/padieira/degrau em cantaria, folha dupla de madeira com bandeira envidraçada e puxadores de latão, mantendo 100% livres os vãos visitáveis da Casa de Nero, Music Box e Elecuente.
   - **77 placas de número de polícia em azulejo lisboeta** (branco e azul-cobalto) por cima/ao lado de cada porta, com numeração par/ímpar sequencial por rua.
