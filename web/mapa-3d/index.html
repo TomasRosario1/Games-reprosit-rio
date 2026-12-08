@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Álbum Experimental — Novo Mapa 3D (Planta 2D → 3D)</title>
+  <link rel="stylesheet" href="../shared/game_ui.css?v=42">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #07090f; color: #f3f5f8; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
@@ -12,10 +13,10 @@
     .topbar {
       position: absolute; top: 10px; left: 12px; right: 12px; z-index: 10;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-      background: rgba(8, 11, 18, 0.84); border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(8, 11, 18, 0.86); border: 1px solid rgba(255,255,255,0.14);
       padding: 8px 12px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .title { font-weight: 800; font-size: 13px; letter-spacing: 0.5px; color: #f2b705; text-transform: uppercase; }
     .badge {
       font-family: Consolas, monospace; font-size: 11px; font-weight: 700;
@@ -33,13 +34,13 @@
       display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
     }
     .panel {
-      background: rgba(8, 11, 18, 0.82); border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(8, 11, 18, 0.84); border: 1px solid rgba(255,255,255,0.14);
       border-left: 3px solid #f2b705; padding: 8px 12px; font-size: 11px; line-height: 1.45;
     }
     .panel strong { color: #f2b705; }
     #prompt {
       position: absolute; bottom: 82px; left: 50%; transform: translateX(-50%); z-index: 10;
-      background: rgba(8, 11, 18, 0.88); border: 1px solid #f2b705; color: #fff;
+      background: rgba(8, 11, 18, 0.90); border: 1px solid #f2b705; color: #fff;
       padding: 6px 14px; font-size: 12px; font-weight: 700; display: none;
     }
     #prompt.visible { display: block; }
@@ -48,12 +49,13 @@
 <body>
   <div id="viewport">
     <canvas id="c3d"></canvas>
+    <div id="filter-overlay"></div>
     <div class="topbar">
       <div class="brand">
         <span class="title">Novo Mapa 3D · Estudo 2D → 3D</span>
         <span id="m-fps" class="badge">60 FPS</span>
         <span id="m-coords" class="badge coords">X 0.0 · Y 0.0 · Z 0.0</span>
-        <span id="m-place" class="badge">Casa de Nero</span>
+        <span id="m-place" class="badge">Casa de Nero (4F)</span>
       </div>
       <div class="btns">
         <button class="btn" data-tp="hero">[1] Casa</button>
@@ -63,6 +65,8 @@
         <button class="btn" data-tp="park">[5] Parque Sul (30×10)</button>
         <button class="btn" id="btn-cam">[C] Câmara: 3.ª Pessoa</button>
         <button class="btn" id="btn-light">[L] Luz: Dia</button>
+        <button class="btn" id="btn-filter">[T] Filtro: Limpo</button>
+        <a class="btn" href="../versao-a/?autostart=1">Jogo Principal</a>
         <a class="btn" href="../sandbox/">Sandbox</a>
         <a class="btn" href="../index.html">Menu</a>
       </div>
@@ -70,18 +74,28 @@
     <div id="prompt"></div>
     <div class="bottom-hud">
       <div class="panel">
-        <strong>Controlos:</strong> WASD Andar/Conduzir · Shift Correr · Espaço Saltar/Travão de Mão · <strong>F</strong> Entrar/Sair Carro · <strong>C</strong> 3.ª Pessoa / Vista Aérea 3D / Voo · <strong>L</strong> Dia/Noite · Rato Rodar Câmara
+        <strong>Controlos:</strong> WASD Andar/Conduzir · Shift Correr · X Agachar · Espaço Saltar/Drift · <strong>F</strong> Entrar/Sair Carro · <strong>H</strong> Buzina · <strong>C</strong> 3.ª Pessoa / Vista Aérea 3D / Voo · <strong>L</strong> Dia/Noite · <strong>T</strong> Filtros
       </div>
-      <div class="panel" id="m-speed" style="display:none;min-width:140px;text-align:right;">
-        <div style="font-size:18px;font-weight:800;color:#f2b705;" id="m-kmh">0 km/h</div>
-        <div id="m-veh" style="color:#cbd5e1;">Carro</div>
+      <div class="panel" id="m-speed" style="display:none;min-width:170px;text-align:right;">
+        <div style="font-size:18px;font-weight:800;color:#f2b705;" id="m-kmh">0 km/h · M1</div>
+        <div id="m-veh" style="color:#cbd5e1;">Monza SL/E 84</div>
+        <div id="m-hp" style="color:#4ade80;font-size:10px;font-weight:700;">100%</div>
       </div>
     </div>
   </div>
 
-  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <!-- Three.js r128 + GLTFLoader + SkeletonUtils -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+
+  <!-- Todos os módulos reais do jogo (Filtros, Áudio, Locomoção Nero, Física Automóvel, Postes Destrutíveis) -->
+  <script src="../shared/filters_20.js?v=20"></script>
+  <script src="../shared/audio_engine.js?v=31"></script>
+  <script src="../shared/player_locomotion.js?v=31"></script>
   <script src="../shared/car_physics_fx.js?v=15"></script>
-  <script src="../shared/pink_street_masterplan.js?v=3"></script>
-  <script src="./mapa3d.js?v=2"></script>
+  <script src="../shared/destructible_props.js?v=3"></script>
+  <script src="../shared/pink_street_masterplan.js?v=4"></script>
+  <script src="./mapa3d.js?v=4"></script>
 </body>
 </html>

@@ -1,10 +1,12 @@
 /* ============================================================================
-   ÁLBUM EXPERIMENTAL — CENA JOGÁVEL DO NOVO MAPA 3D (PLANTA 2D -> 3D)
-   Permite andar a pé, conduzir carros, alternar para Vista Aérea 3D [C]
-   e testar cada rua, prédio, garagem, parque e barraca do novo mapa!
+   ÁLBUM EXPERIMENTAL — NOVO MAPA 3D COM NERO DANCHO (.GLB), CARROS REAIS (.GLB),
+   LOCOMOÇÃO ORGÂNICA, ÁUDIO 5 MUDANÇAS, AMOLGADELAS, POSTES DESTRUTÍVEIS E FILTROS!
    ============================================================================ */
-(function () {
+(async function () {
   "use strict";
+
+  const BASE_CHAR_DIR = "../assets/characters/base/";
+  const VEH_BASE = "../assets/vehicles/";
 
   const canvas = document.getElementById("c3d");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: false });
@@ -17,71 +19,174 @@
   scene.fog = new THREE.Fog(0x7c9bc0, 260, 1150);
 
   const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 1600);
+  const gltfLoader = new THREE.GLTFLoader();
 
-  const hemi = new THREE.HemisphereLight(0xdce8ff, 0x3b332c, 0.82);
+  const hemi = new THREE.HemisphereLight(0xdce8ff, 0x3b332c, 0.90);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff1d6, 0.88);
-  sun.position.set(70, 110, 55);
+  const sun = new THREE.DirectionalLight(0xfff1d6, 0.98);
+  sun.position.set(120, 180, 95);
   scene.add(sun);
 
-  const mp = window.PinkStreetMasterplan.buildMasterplan3D(THREE, scene, { isNight: false });
-  const carFX = window.CarPhysicsFX ? window.CarPhysicsFX.createWorldFX(THREE, scene, () => 0.05) : null;
+  const groundY = () => 0.05;
+  const carFX = window.CarPhysicsFX ? window.CarPhysicsFX.createWorldFX(THREE, scene, groundY) : null;
+  const propsFX = window.DestructibleProps ? window.DestructibleProps.createSystem(THREE, scene, groundY, carFX) : null;
+  const mp = window.PinkStreetMasterplan.buildMasterplan3D(THREE, scene, { isNight: false, propsFX });
 
-  // Jogador simples 3D (Nero)
-  const playerGroup = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.92, 0.28), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }));
-  body.position.y = 1.02;
-  playerGroup.add(body);
-  const legs = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.24), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 }));
-  legs.position.y = 0.31;
-  playerGroup.add(legs);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshStandardMaterial({ color: 0xe6bfa0, roughness: 0.6 }));
-  head.position.y = 1.66;
-  playerGroup.add(head);
-  scene.add(playerGroup);
+  // Helpers de carregamento GLB + normalização (idênticos ao Jogo Principal / Sandbox)
+  function loadGLTFAsync(url) {
+    return new Promise((resolve) => gltfLoader.load(url, resolve, undefined, () => resolve(null)));
+  }
 
-  const player = {
-    pos: new THREE.Vector3(mp.spawnPlayer.x, 0.05, mp.spawnPlayer.z),
-    vel: new THREE.Vector3(),
-    yaw: Math.PI / 2,
-    grounded: true
-  };
+  function normalizeModel(rawScene, targetHeight, isVehicle, targetLength, rotY = 0) {
+    const root = new THREE.Group();
+    const inner = rawScene.clone(true);
+    inner.rotation.y = rotY;
+    root.add(inner);
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    const sz = box.getSize(new THREE.Vector3());
+    const sc = isVehicle
+      ? (targetLength / Math.max(0.1, sz.z))
+      : (targetHeight / Math.max(0.1, sz.y));
+    inner.scale.setScalar(sc);
+    root.updateMatrixWorld(true);
+    const b2 = new THREE.Box3().setFromObject(root);
+    const c2 = b2.getCenter(new THREE.Vector3());
+    inner.position.set(-c2.x, -b2.min.y, -c2.z);
+    return root;
+  }
 
-  // 3 carros jogáveis estacionados nos parques/avenida
-  const vehicles = [];
-  if (window.CarPhysicsFX?.buildSculptedCarModel) {
-    mp.spawnCars.forEach((sc) => {
-      const grp = new THREE.Group();
-      const bodyHolder = new THREE.Group();
-      grp.add(bodyHolder);
-      const modelRoot = window.CarPhysicsFX.buildSculptedCarModel(THREE, sc.kind === "monza" ? "sedan" : sc.kind, sc.colorHex);
-      bodyHolder.add(modelRoot);
-      const box = new THREE.Box3().setFromObject(modelRoot);
-      const size = box.getSize(new THREE.Vector3());
-      grp.position.set(sc.x, 0.05, sc.z);
-      grp.rotation.y = sc.yaw;
-      scene.add(grp);
-      const v = {
-        kind: sc.kind, name: sc.name, group: grp, bodyHolder, modelRoot,
-        pos: grp.position, yaw: sc.yaw, speed: 0, vx: 0, vz: 0
-      };
-      window.CarPhysicsFX.initCarDynamicState(v, box, size, sc.colorHex, THREE);
-      vehicles.push(v);
+  function stripRootMotion(clips) {
+    return (clips || []).map(cl => {
+      const c = cl.clone();
+      c.tracks = c.tracks.filter(tr => {
+        const nm = (tr.name || "").toLowerCase();
+        return !(nm.endsWith(".position") && (nm.includes("emmet_rig") || nm.includes("armature") || nm.startsWith("root.")));
+      });
+      return c;
     });
   }
 
+  // Carregar Nero Dancho (.glb real!) + carros reais (.glb / .gltf)!
+  const [neroGltf, monzaGltf, taxiGltf, sedanGltf] = await Promise.all([
+    loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_andar.glb"),
+    loadGLTFAsync(VEH_BASE + "monza_sle_84.glb"),
+    loadGLTFAsync(VEH_BASE + "car_blender.glb"),
+    loadGLTFAsync(VEH_BASE + "car.gltf")
+  ]);
+
+  // === JOGADOR REAL: NERO DANCHO (.GLB) + LOCOMOÇÃO ORGÂNICA COMPLETA ===
+  const player = {
+    group: new THREE.Group(),
+    model: null,
+    mixer: null,
+    actions: {},
+    activeAction: null,
+    armatureNode: null,
+    rig: null,
+    pos: new THREE.Vector3(mp.spawnPlayer.x, 0.05, mp.spawnPlayer.z),
+    vel: new THREE.Vector3(),
+    yaw: Math.PI / 2,
+    grounded: true,
+    loco: window.PlayerLocomotion ? window.PlayerLocomotion.createController(Math.PI / 2) : null
+  };
+  scene.add(player.group);
+
+  if (neroGltf) {
+    const cloned = (THREE.SkeletonUtils && neroGltf.animations?.length)
+      ? THREE.SkeletonUtils.clone(neroGltf.scene)
+      : neroGltf.scene.clone(true);
+    cloned.traverse(ch => {
+      const nm = (ch.name || "").toLowerCase();
+      if (nm.includes("emmet_rig") || nm.includes("armature")) {
+        player.armatureNode = ch;
+        ch.position.x = 0; ch.position.z = 0;
+      }
+      if (ch.isMesh && ch.material) {
+        ch.material = ch.material.clone();
+        if (ch.material.map) ch.material.map.anisotropy = 2;
+      }
+    });
+    const wrap = normalizeModel(cloned, 1.82, false, 0, 0);
+    const poseHolder = new THREE.Group();
+    poseHolder.add(wrap);
+    player.model = poseHolder;
+    player.group.add(poseHolder);
+
+    const hasMulti = (neroGltf.animations || []).some(cl => {
+      const k = (cl.name || "").toLowerCase();
+      return k === "idle" || k === "run";
+    });
+    if (window.PlayerLocomotion) {
+      player.rig = window.PlayerLocomotion.captureRigThree(cloned, 0, !hasMulti);
+    }
+    if (neroGltf.animations && neroGltf.animations.length > 0) {
+      const cleanClips = stripRootMotion(neroGltf.animations);
+      player.mixer = new THREE.AnimationMixer(cloned);
+      cleanClips.forEach(cl => {
+        const k = (cl.name || "anim").toLowerCase();
+        player.actions[k] = player.mixer.clipAction(cl);
+      });
+      player.activeAction = player.actions["idle"] || player.actions["walk"] || player.actions["01_andar"] || Object.values(player.actions)[0];
+      if (player.activeAction) player.activeAction.play();
+    }
+  }
+
+  // === CARROS REAIS (.GLB + POLÍCIA PSP) ESTACIONADOS NOS PARQUES E AVENIDA ===
+  const vehicles = [];
+  function spawnRealVehicle(spec) {
+    const grp = new THREE.Group();
+    const bodyHolder = new THREE.Group();
+    grp.add(bodyHolder);
+
+    let modelRoot = null;
+    if (spec.kind === "monza" && monzaGltf) {
+      modelRoot = normalizeModel(monzaGltf.scene, 1.4, true, 4.28, Math.PI);
+    } else if (spec.kind === "taxi" && taxiGltf) {
+      modelRoot = normalizeModel(taxiGltf.scene, 1.4, true, 4.25, Math.PI);
+    } else if (spec.kind === "sedan" && sedanGltf) {
+      modelRoot = normalizeModel(sedanGltf.scene, 1.4, true, 4.20, 0);
+    } else if (window.CarPhysicsFX?.buildSculptedCarModel) {
+      modelRoot = window.CarPhysicsFX.buildSculptedCarModel(THREE, spec.kind, spec.colorHex);
+    }
+    if (!modelRoot) return;
+    bodyHolder.add(modelRoot);
+    const box = new THREE.Box3().setFromObject(modelRoot);
+    const size = box.getSize(new THREE.Vector3());
+    grp.position.set(spec.x, 0.05, spec.z);
+    grp.rotation.y = spec.yaw;
+    scene.add(grp);
+
+    const v = {
+      kind: spec.kind, name: spec.name, group: grp, bodyHolder, modelRoot,
+      pos: grp.position, yaw: spec.yaw, speed: 0, vx: 0, vz: 0
+    };
+    window.CarPhysicsFX?.initCarDynamicState(v, box, size, spec.colorHex || "#8b1e24", THREE);
+    vehicles.push(v);
+  }
+
+  // 4 carros prontos a conduzir (Parque Oeste junto à Casa, Parque Sul 30x10 e Av. 24 de Julho)
+  const toX = window.PinkStreetMasterplan.toX;
+  const toZ = window.PinkStreetMasterplan.toZ;
+  spawnRealVehicle({ kind: "monza",  name: "Monza SL/E 84",     x: toX(0.050), z: toZ(0.425), yaw: Math.PI / 2, colorHex: "#8b1e24" });
+  spawnRealVehicle({ kind: "police", name: "Polícia PSP",       x: toX(0.615), z: toZ(0.656), yaw: Math.PI,     colorHex: "#f2f4f8" });
+  spawnRealVehicle({ kind: "taxi",   name: "Táxi de Lisboa",    x: toX(0.595), z: toZ(0.656), yaw: Math.PI,     colorHex: "#14161b" });
+  spawnRealVehicle({ kind: "sedan",  name: "Sedan Clássico",    x: toX(0.320), z: toZ(0.702), yaw: Math.PI / 2, colorHex: "#294f7a" });
+
   let driving = null;
-  let camMode = 0; // 0 = 3ª Pessoa, 1 = Vista Aérea 3D (Planta de Cima), 2 = Voo Livre
+  let camMode = 0; // 0 = 3ª Pessoa, 1 = Vista Aérea 3D, 2 = Voo Livre
   let isNight = false;
-  let camYaw = -Math.PI / 2, camPitch = 0.28;
+  let filterIdx = 0;
+  const FILTER_IDS = window.FiltersSystem ? window.FiltersSystem.PRESETS.map(p => p.id) : ["none"];
+  let camYaw = -Math.PI / 2, camPitch = 0.24;
   let dragging = false, lastMX = 0, lastMY = 0;
-  const freeCamPos = new THREE.Vector3(0, 145, 30);
+  const freeCamPos = new THREE.Vector3(0, 180, 40);
   const keys = {};
 
   function resolvePlayerCollisions(pos) {
     pos.x = Math.max(mp.bounds.minX, Math.min(mp.bounds.maxX, pos.x));
     pos.z = Math.max(mp.bounds.minZ, Math.min(mp.bounds.maxZ, pos.z));
-    const r = 0.45;
+    const r = 0.44;
     for (let i = 0; i < mp.colliders.length; i++) {
       const c = mp.colliders[i];
       const nx = Math.max(c.minX, Math.min(pos.x, c.maxX));
@@ -109,8 +214,8 @@
     isNight = night;
     scene.background.setHex(night ? 0x0b101d : 0x6d8eb5);
     scene.fog.color.setHex(night ? 0x0d1322 : 0x7c9bc0);
-    hemi.intensity = night ? 0.34 : 0.82;
-    sun.intensity = night ? 0.28 : 0.88;
+    hemi.intensity = night ? 0.36 : 0.90;
+    sun.intensity = night ? 0.30 : 0.98;
     document.getElementById("btn-light").textContent = night ? "[L] Luz: Noite" : "[L] Luz: Dia";
   }
 
@@ -118,16 +223,25 @@
     camMode = (camMode + 1) % 3;
     const names = ["3.ª Pessoa", "Vista Aérea 3D", "Voo Livre"];
     document.getElementById("btn-cam").textContent = `[C] Câmara: ${names[camMode]}`;
-    if (camMode === 2) freeCamPos.set(player.pos.x, 42, player.pos.z + 36);
+    if (camMode === 2) freeCamPos.set(player.pos.x, 75, player.pos.z + 55);
+  }
+
+  function cycleFilter() {
+    if (!window.FiltersSystem) return;
+    filterIdx = (filterIdx + 1) % FILTER_IDS.length;
+    const id = FILTER_IDS[filterIdx];
+    window.FiltersSystem.apply(id, { canvas, overlay: document.getElementById("filter-overlay") });
+    const p = window.FiltersSystem.PRESETS[filterIdx];
+    document.getElementById("btn-filter").textContent = `[T] Filtro: ${p ? p.name : id}`;
   }
 
   function teleportTo(id) {
     const spots = {
-      hero:  { x: window.PinkStreetMasterplan.toX(0.074), z: window.PinkStreetMasterplan.toZ(0.56) },
-      pink:  { x: window.PinkStreetMasterplan.toX(0.55),  z: window.PinkStreetMasterplan.toZ(0.47) },
-      patio: { x: window.PinkStreetMasterplan.toX(0.75),  z: window.PinkStreetMasterplan.toZ(0.32) },
-      cais:  { x: window.PinkStreetMasterplan.toX(0.48),  z: window.PinkStreetMasterplan.toZ(0.82) },
-      park:  { x: window.PinkStreetMasterplan.toX(0.615), z: window.PinkStreetMasterplan.toZ(0.656) }
+      hero:  { x: toX(0.074), z: toZ(0.56) },
+      pink:  { x: toX(0.55),  z: toZ(0.47) },
+      patio: { x: toX(0.75),  z: toZ(0.32) },
+      cais:  { x: toX(0.48),  z: toZ(0.82) },
+      park:  { x: toX(0.615), z: toZ(0.656) }
     };
     const s = spots[id];
     if (!s) return;
@@ -137,9 +251,14 @@
   }
 
   function toggleVehicle() {
+    window.AudioEngine?.unlock?.();
     if (driving) {
-      player.pos.set(driving.pos.x + 2.1, 0.05, driving.pos.z);
-      playerGroup.visible = true;
+      const sideX = Math.cos(driving.yaw) * 2.1;
+      const sideZ = -Math.sin(driving.yaw) * 2.1;
+      player.pos.set(driving.pos.x + sideX, 0.05, driving.pos.z + sideZ);
+      player.group.visible = true;
+      window.AudioEngine?.playCarDoor?.();
+      window.AudioEngine?.updateVehicleSound?.(null, null);
       driving = null;
       document.getElementById("m-speed").style.display = "none";
       return;
@@ -151,7 +270,7 @@
     }
     if (best) {
       driving = best;
-      playerGroup.visible = false;
+      window.AudioEngine?.playCarDoor?.();
       document.getElementById("m-speed").style.display = "block";
       document.getElementById("m-veh").textContent = best.name;
     }
@@ -161,12 +280,16 @@
   document.querySelectorAll("[data-tp]").forEach(b => b.addEventListener("click", () => teleportTo(b.dataset.tp)));
   document.getElementById("btn-cam").addEventListener("click", cycleCam);
   document.getElementById("btn-light").addEventListener("click", () => setDayNight(!isNight));
+  document.getElementById("btn-filter").addEventListener("click", cycleFilter);
 
   window.addEventListener("keydown", (e) => {
     keys[e.code] = true;
+    window.AudioEngine?.unlock?.();
     if (e.code === "KeyC") cycleCam();
     if (e.code === "KeyL") setDayNight(!isNight);
+    if (e.code === "KeyT") cycleFilter();
     if (e.code === "KeyF") toggleVehicle();
+    if (e.code === "KeyH" && driving) window.AudioEngine?.playHorn?.();
     if (e.code === "Digit1") teleportTo("hero");
     if (e.code === "Digit2") teleportTo("pink");
     if (e.code === "Digit3") teleportTo("patio");
@@ -174,12 +297,12 @@
     if (e.code === "Digit5") teleportTo("park");
   });
   window.addEventListener("keyup", (e) => { keys[e.code] = false; });
-  canvas.addEventListener("mousedown", (e) => { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
+  canvas.addEventListener("mousedown", (e) => { dragging = true; lastMX = e.clientX; lastMY = e.clientY; window.AudioEngine?.unlock?.(); });
   window.addEventListener("mouseup", () => { dragging = false; });
   window.addEventListener("mousemove", (e) => {
     if (!dragging) return;
     camYaw -= (e.clientX - lastMX) * 0.0055;
-    camPitch = Math.max(-0.2, Math.min(1.25, camPitch + (e.clientY - lastMY) * 0.0045));
+    camPitch = Math.max(-0.15, Math.min(1.25, camPitch + (e.clientY - lastMY) * 0.0045));
     lastMX = e.clientX; lastMY = e.clientY;
   });
   window.addEventListener("resize", () => {
@@ -188,7 +311,7 @@
     renderer.setSize(window.innerWidth, window.innerHeight, false);
   });
 
-  // Loop principal 60 FPS
+  // Loop principal
   let prev = performance.now(), fpsFrames = 0, fpsAcc = 0;
   function animate(now) {
     requestAnimationFrame(animate);
@@ -203,7 +326,6 @@
     }
 
     if (camMode === 2) {
-      // Voo livre (velocidade adaptada à escala real de 840m x 860m)
       const spd = (keys.ShiftLeft ? 150 : 65) * dt;
       const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
       const rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
@@ -220,52 +342,84 @@
       const brk = keys.KeyS ? 1 : 0;
       const st = (keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0);
       const hb = !!keys.Space;
-      window.CarPhysicsFX.stepVehicle(driving, { throttle: thr, brake: brk, steer: st, handbrake: hb }, dt, carFX, () => 0.05, elapsed);
+      window.CarPhysicsFX.stepVehicle(driving, { throttle: thr, brake: brk, steer: st, handbrake: hb }, dt, carFX, groundY, elapsed);
       window.CarPhysicsFX.resolveCarWorldCollisions(driving, queryCollidersNear, carFX, null);
       window.CarPhysicsFX.resolveCarVsCarCollisions(driving, vehicles, carFX, null);
       driving.pos.x = Math.max(mp.bounds.minX, Math.min(mp.bounds.maxX, driving.pos.x));
       driving.pos.z = Math.max(mp.bounds.minZ, Math.min(mp.bounds.maxZ, driving.pos.z));
       driving.group.rotation.y = driving.yaw;
-      player.pos.copy(driving.pos);
-      document.getElementById("m-kmh").textContent = `${Math.round(Math.hypot(driving.vx, driving.vz) * 3.8)} km/h · M${(driving.gear || 0) + 1}`;
-    } else {
-      // Andar a pé
-      const spd = (keys.ShiftLeft ? 9.5 : 5.2);
-      const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
-      const rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
-      let mx = 0, mz = 0;
-      if (keys.KeyW) { mx += fx; mz += fz; }
-      if (keys.KeyS) { mx -= fx; mz -= fz; }
-      if (keys.KeyA) { mx -= rx; mz -= rz; }
-      if (keys.KeyD) { mx += rx; mz += rz; }
-      const ml = Math.hypot(mx, mz);
-      if (ml > 0.01) {
-        player.pos.x += (mx / ml) * spd * dt;
-        player.pos.z += (mz / ml) * spd * dt;
-        player.yaw = Math.atan2(mx, mz);
+
+      // Posicionar Nero Dancho sentado ao volante dentro do carro!
+      if (window.PlayerLocomotion) {
+        const vState = { phase: "driving", t: 1, kind: driving.kind, vehicle: driving, side: 1, steer: st, speed: driving.speed };
+        const mountPose = window.PlayerLocomotion.computeVehicleMountPose(vState);
+        const wPos = window.PlayerLocomotion.vehicleLocalToWorld(driving, mountPose.localX, mountPose.localY + (driving.heave || 0) * 0.5, mountPose.localZ);
+        player.pos.set(wPos.x, wPos.y, wPos.z);
+        player.yaw = driving.yaw + mountPose.localYaw;
+        if (player.rig) window.PlayerLocomotion.applyVehiclePoseThree(player.rig, vState, THREE);
+        player.group.visible = true;
+        player.group.position.copy(player.pos);
+        player.group.rotation.y = player.yaw;
       }
-      if (keys.Space && player.grounded) { player.vel.y = 7.2; player.grounded = false; }
-      player.vel.y -= 18 * dt;
+
+      window.AudioEngine?.updateVehicleSound?.(driving.speed, {
+        rpm: driving.rpm, skid: driving.skid, health: driving.health, sputter: driving.sputterActive,
+        gear: driving.gear, shifting: !!driving.shifting, throttle: driving.throttle || 0,
+        downshiftBlip: (driving.downshiftBlipTimer || 0) > 0
+      });
+
+      const kmh = Math.round(Math.hypot(driving.vx, driving.vz) * 3.8);
+      document.getElementById("m-kmh").textContent = `${kmh} km/h · M${(driving.gear || 0) + 1}`;
+      document.getElementById("m-hp").textContent = `${Math.round(driving.health ?? 100)}% · ${driving.dentCount || 0} amolgadelas`;
+    } else if (player.loco && window.PlayerLocomotion) {
+      const hasWalk = !!(player.actions["walk"] || player.actions["01_andar"]);
+      const res = window.PlayerLocomotion.step(player.loco, {
+        keys, camYaw, grounded: player.grounded, stamina: 100, dt, elapsed,
+        allowCrouch: true, hasSkeletalWalk: hasWalk, hasFullRig: !!(player.rig && player.rig.hasBones), mouseActive: dragging
+      });
+      player.pos.x += res.dx;
+      player.pos.z += res.dz;
+      player.yaw = player.loco.yaw;
+      if (!dragging) camYaw += player.loco.camAutoYawDelta;
+      if (res.jumpImpulse > 0) { player.vel.y = res.jumpImpulse; player.grounded = false; }
+      player.vel.y -= 17.5 * dt;
       player.pos.y += player.vel.y * dt;
       if (player.pos.y <= 0.05) { player.pos.y = 0.05; player.vel.y = 0; player.grounded = true; }
       resolvePlayerCollisions(player.pos);
-      playerGroup.position.copy(player.pos);
-      playerGroup.rotation.y = player.yaw;
+
+      if (player.rig) window.PlayerLocomotion.resetRigThree(player.rig);
+      if (player.mixer) {
+        if (player.activeAction) {
+          player.activeAction.timeScale = res.moving ? Math.max(0.55, player.loco.speed / 2.2) : 0.0;
+        }
+        player.mixer.update(dt);
+      }
+      if (player.armatureNode) { player.armatureNode.position.x = 0; player.armatureNode.position.z = 0; }
+      if (player.rig && window.PlayerLocomotion.applyProceduralRigThree) {
+        window.PlayerLocomotion.applyProceduralRigThree(player.rig, player.loco, THREE);
+      }
+      if (player.model) {
+        player.model.position.y = player.loco.bobY || 0;
+        player.model.rotation.set(player.loco.bodyPitch || 0, 0, player.loco.bodyRoll || 0);
+      }
+      player.group.position.copy(player.pos);
+      player.group.rotation.y = player.yaw;
     }
 
     if (carFX) carFX.update(dt, camera);
+    if (propsFX) propsFX.step(dt, vehicles, driving ? null : player, elapsed, camera);
     for (let i = 0; i < vehicles.length; i++) {
       window.CarPhysicsFX?.updateCarVisualEffects(vehicles[i], dt, elapsed, carFX);
     }
 
-    // Atualizar câmara (3.ª pessoa ou Vista Aérea 3D tipo planta!)
+    // Câmara
     if (camMode === 1) {
       camera.position.set(0, 760, 70);
       camera.lookAt(0, 0, 20);
     } else if (camMode === 0) {
       const target = driving ? driving.pos : player.pos;
-      const dist = driving ? 8.5 : 5.6;
-      const hOff = driving ? 3.2 : 2.3;
+      const dist = driving ? 8.2 : 4.8;
+      const hOff = driving ? 2.9 : 2.1;
       if (driving && !dragging) {
         const wantYaw = driving.yaw + Math.PI;
         let diff = wantYaw - camYaw;
@@ -278,10 +432,10 @@
         target.y + hOff + Math.sin(camPitch) * dist,
         target.z + Math.cos(camYaw) * dist * Math.cos(camPitch)
       );
-      camera.lookAt(target.x, target.y + 1.3, target.z);
+      camera.lookAt(target.x, target.y + 1.35, target.z);
     }
 
-    // Coordenadas X/Y/Z + local mais próximo + prompt [F] carro
+    // HUD Coordenadas X/Y/Z + Local mais próximo + Prompt [F]
     const cp = camMode === 2 ? freeCamPos : (driving ? driving.pos : player.pos);
     document.getElementById("m-coords").textContent = `X ${cp.x.toFixed(1)} · Y ${cp.y.toFixed(1)} · Z ${cp.z.toFixed(1)}`;
     let nearL = null, nearD = 1e9;

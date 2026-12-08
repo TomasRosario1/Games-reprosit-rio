@@ -460,22 +460,26 @@ window.PinkStreetMasterplan = (function () {
       colliders.push({ minX: info.minX, maxX: info.maxX, minZ: info.minZ, maxZ: info.maxZ, minY: 0, maxY: h + 1 });
     }
 
-    // 7. Candeeiros urbanos ao longo das estradas e passadiço (sem PointLights pesadas — 60 FPS garantido!)
+    // 7. Candeeiros urbanos destrutíveis progressivamente por partes (ao longo das estradas e passadiço!)
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x1f242e, roughness: 0.5, metalness: 0.7 });
     const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe09e });
     const lampCoords = [
-      [-90, -24], [-40, -24], [10, -24], [55, -24],
-      [-70, 34], [-10, 34], [50, 34], [90, 34],
-      [-80, 52], [-20, 52], [40, 52], [90, 52]
+      [toX(0.18), toZ(0.38)], [toX(0.35), toZ(0.38)], [toX(0.55), toZ(0.38)], [toX(0.70), toZ(0.38)],
+      [toX(0.18), toZ(0.70)], [toX(0.38), toZ(0.70)], [toX(0.58), toZ(0.70)], [toX(0.76), toZ(0.70)],
+      [toX(0.22), toZ(0.75)], [toX(0.48), toZ(0.75)], [toX(0.70), toZ(0.75)]
     ];
     for (let i = 0; i < lampCoords.length; i++) {
       const [lx, lz] = lampCoords[i];
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 5.8, 6), poleMat);
-      mast.position.set(lx, 2.9, lz);
-      root.add(mast);
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), bulbMat);
-      lamp.position.set(lx, 5.9, lz);
-      root.add(lamp);
+      if (opts.propsFX && opts.propsFX.createModularLampPost) {
+        opts.propsFX.createModularLampPost({ x: lx, y: 0.04, z: lz, height: 6.2, armDirX: 0, poleMat, bulbMat, withPointLight: false });
+      } else {
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 5.8, 6), poleMat);
+        mast.position.set(lx, 2.9, lz);
+        root.add(mast);
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), bulbMat);
+        lamp.position.set(lx, 5.9, lz);
+        root.add(lamp);
+      }
     }
 
     return {
