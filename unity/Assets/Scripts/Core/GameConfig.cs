@@ -38,9 +38,9 @@ namespace AlbumExperimental.Core
 
         // Locais canonicos da Planta Vetorial Exata do PDF (880.4m x 644.0m · 54 estruturas · Parque Sul 30x10)
         public static readonly Vector3 SpawnFirstFloor    = new Vector3(-390.3f, SurfaceY.FirstFloorParquet, 56.4f);
-        public static readonly Vector3 SpawnStreetHome    = new Vector3(-384.5f, 0.12f, 48.0f);
-        public static readonly Vector3 Mission1StartPos   = new Vector3(-384.5f, 0f, 44.0f);
-        public static readonly Vector3 MusicBoxPos        = new Vector3(-19.0f,  0f, -30.2f);
+        public static readonly Vector3 SpawnStreetHome    = new Vector3(-385.6f, SurfaceY.SidewalkTop, 48.0f);
+        public static readonly Vector3 Mission1StartPos   = new Vector3(-385.6f, SurfaceY.SidewalkTop, 44.0f);
+        public static readonly Vector3 MusicBoxPos        = new Vector3(-19.0f,  0.20f, -30.2f);
         public static readonly Vector3 PensaoAmorPos      = new Vector3(-78.0f,  0f, 33.0f);
         public static readonly Vector3 Mission2StartPos   = new Vector3(98.0f,   0f, -6.6f);
         public static readonly Vector3 ElecuenteDoorPos   = new Vector3(239.0f,  0f, -5.3f);
@@ -50,5 +50,13 @@ namespace AlbumExperimental.Core
         public static readonly Vector3 GaragemPos         = new Vector3(168.8f,  0f, -181.9f);
         public static readonly Vector3 ParqueSulPos       = new Vector3(102.0f,  0f, 124.2f);
         public static readonly Vector3 ParqueOestePos     = new Vector3(-390.0f, 0f, -35.0f);
+
+        // Letras de missao 100% unicas (nunca repetem P de Parque nem N de Norte!)
+        public const string Mission1StartLetter  = "A";
+        public const string Mission1TargetLetter = "M";
+        public const string Mission2StartLetter  = "C";
+        public const string Mission2TargetLetter = "E";
+        public const string Mission3StartLetter  = "R";
+        public const string Mission3TargetLetter = "G";
     }
 }

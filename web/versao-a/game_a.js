@@ -168,6 +168,8 @@
   let elevatorCabin = null;
   let garageDoorMesh = null;
   let blueCylinderMarker = null;
+  let goldTargetMarker = null;
+  let goldNpcArrow = null;
   let bedroomLampLight = null;
   const redArrows = [];
   const signifierRings = [];
@@ -775,7 +777,7 @@
     hAdd(pianoGroup);
     hCol(-23.5, -22.2, 9.4 + OZ, 11.4 + OZ, Y0, Y0 + 2);
     registerEditable(pianoGroup, "Piano Vertical 1.º Direito", "piano", "#101116");
-    createRedObjectArrow(-23.2 + OX, Y0 + 2.45, 10.4 + OZ);
+    // Piano usa apenas o círculo dourado no chão (sem seta flutuante por cima!)
 
     // Cozinha Detalhada + Ventoinha
     const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd0d6de, metalness: 0.88, roughness: 0.20 });
@@ -1108,13 +1110,41 @@
       new THREE.CylinderGeometry(1.15, 1.15, 1.85, 24, 1, true),
       new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
     );
-    blueCylinderMarker.position.set(-384.5, 0.95, 44.0);
+    blueCylinderMarker.position.set(-385.6, 1.06, 44.0);
     scene.add(blueCylinderMarker);
 
+    // Cilindro dourado pulsante + seta sobre o NPC/destino para concluir a missão (ex.: falar com o Gerente no Music Box!)
+    const gCanv = document.createElement("canvas");
+    gCanv.width = 64; gCanv.height = 128;
+    const gc = gCanv.getContext("2d");
+    const gGrad = gc.createLinearGradient(0, 128, 0, 0);
+    gGrad.addColorStop(0.0, "rgba(255, 200, 35, 0.95)");
+    gGrad.addColorStop(0.45, "rgba(242, 183, 5, 0.48)");
+    gGrad.addColorStop(1.0, "rgba(242, 183, 5, 0.0)");
+    gc.fillStyle = gGrad; gc.fillRect(0, 0, 64, 128);
+    const gTex = new THREE.CanvasTexture(gCanv);
+    goldTargetMarker = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.22, 1.22, 2.05, 24, 1, true),
+      new THREE.MeshBasicMaterial({ map: gTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
+    );
+    goldTargetMarker.visible = false;
+    scene.add(goldTargetMarker);
+
+    // Indicador dourado flutuante sobre o NPC com quem o jogador deve falar para concluir a missão!
+    goldNpcArrow = new THREE.Group();
+    const gArrMat = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
+    const gCone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.56, 8), gArrMat);
+    gCone.rotation.x = Math.PI; gCone.position.y = -0.16; goldNpcArrow.add(gCone);
+    const gStem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.36, 8), gArrMat);
+    gStem.position.y = 0.24; goldNpcArrow.add(gStem);
+    goldNpcArrow.visible = false;
+    scene.add(goldNpcArrow);
+
     // Significantes espaciais elevados acima do piso (zero z-fighting!)
-    createSignifierRing(-23.6 + HOME_OX, 4.245, 10.4 + HOME_OZ, 0xf2b705, 0.72); // Piano (1.º Direito)
+    createSignifierRing(-23.6 + HOME_OX, 4.245, 10.4 + HOME_OZ, 0xf2b705, 0.72); // Piano (1.º Direito — apenas círculo no chão!)
     createSignifierRing(-25.0 + HOME_OX, 4.225, HOME_OZ,        0xf2b705, 0.78); // Elevador (1.º Andar)
     createSignifierRing(-25.8 + HOME_OX, 0.205, HOME_OZ,        0xf2b705, 0.78); // Elevador (Átrio R/C)
+    createSignifierRing(-19.0,           0.225, -30.2,          0xf2b705, 0.92); // Gerente Music Box (conclusão M1!)
     const djRingW = elToWorld(1.0, 0);
     createSignifierRing(djRingW.x,       0.70,  djRingW.z,      0xec4899, 0.95); // Palco DJ (Elecuente)
   }
@@ -1427,9 +1457,9 @@
     const elPorteiro = elToWorld(-26.5, 4.0);
     const garRealizador = garToWorld(37.5, -2.5);
     const mSpecs = [
-      { key: "m1_start",      name: "Amigo da Esquina",     modelId: 4, x: -384.5,          z: 44.0,            yaw: Math.PI * 0.5 },
+      { key: "m1_start",      name: "Amigo da Esquina",     modelId: 4, x: -385.6,          z: 44.0,            yaw: Math.PI * 0.5 },
       { key: "m1_gerente",    name: "Gerente do Music Box", modelId: 1, x: -19.0,           z: -30.2,           yaw: 0 },
-      { key: "m2_promotor",   name: "Promotor da Noite",    modelId: 5, x: 98.0,            z: -6.6,            yaw: -Math.PI * 0.5 },
+      { key: "m2_promotor",   name: "Contacto da Noite",    modelId: 5, x: 98.0,            z: -6.6,            yaw: -Math.PI * 0.5 },
       { key: "m2_porteiro",   name: "Porteiro Elecuente",   modelId: 2, x: elPorteiro.x,    z: elPorteiro.z,    yaw: -Math.PI * 0.5 + SLANT_YAW },
       { key: "m3_realizador", name: "Realizador Videoclip", modelId: 9, x: garRealizador.x, z: garRealizador.z, yaw: Math.PI * 0.5 + SLANT_YAW }
     ];
@@ -2930,12 +2960,32 @@
     const m = getActiveMission();
     if (blueCylinderMarker) {
       if (m && state.missionPhase === "wait_start") {
+        const sy = getNPCGroundY(m.startPos.x, m.startPos.z);
         blueCylinderMarker.visible = true;
-        blueCylinderMarker.position.set(m.startPos.x, 0.95, m.startPos.z);
+        blueCylinderMarker.position.set(m.startPos.x, sy + 0.92, m.startPos.z);
         const pulse = 1.0 + Math.sin(elapsed * 3.2) * 0.16;
         blueCylinderMarker.scale.set(pulse, 1.0 + Math.sin(elapsed * 2.4) * 0.08, pulse);
       } else {
         blueCylinderMarker.visible = false;
+      }
+    }
+    // Sinal dourado bem visível no destino / sobre o NPC com quem falar para terminar a missão!
+    if (goldTargetMarker && goldNpcArrow) {
+      if (m && (state.missionPhase === "goto_target" || state.missionPhase === "club_tour_done")) {
+        const dest = (m.id === 2 && state.missionPhase === "goto_target") ? m.clubDoorPos : m.targetPos;
+        const gy = (dest.y && dest.y > 0.1) ? dest.y : getNPCGroundY(dest.x, dest.z);
+        const pulse = 1.0 + Math.sin(elapsed * 3.4) * 0.16;
+        const radScale = (m.id === 3) ? 2.1 : 1.0;
+        goldTargetMarker.visible = true;
+        goldTargetMarker.position.set(dest.x, gy + 1.02, dest.z);
+        goldTargetMarker.scale.set(pulse * radScale, 1.0 + Math.sin(elapsed * 2.6) * 0.10, pulse * radScale);
+        // Seta dourada por cima do NPC/objetivo (Gerente Music Box M1, entrada/palco Elecuente M2)
+        goldNpcArrow.visible = (m.id === 1 || (m.id === 2 && state.missionPhase === "goto_target"));
+        goldNpcArrow.position.set(dest.x, gy + 2.48 + Math.sin(elapsed * 3.8) * 0.18, dest.z);
+        goldNpcArrow.rotation.y = elapsed * 2.8;
+      } else {
+        goldTargetMarker.visible = false;
+        goldNpcArrow.visible = false;
       }
     }
     redArrows.forEach((arr, i) => {
@@ -2991,7 +3041,7 @@
       UIShell.setPrompt(`[E] Falar com ${m.startNpcName} — Iniciar Missão ${m.id}`); return;
     }
     if (m && m.id === 1 && state.missionPhase === "goto_target" && Math.hypot(p.x - m.targetPos.x, p.z - m.targetPos.z) < 4.2) {
-      UIShell.setPrompt("[E] Falar com o Gerente do Bar «Music Box»"); return;
+      UIShell.setPrompt("[E] Falar com o Gerente do Bar «Music Box» — Concluir Missão 1"); return;
     }
     const nearVeh = findNearestDrivableVehicle(4.2);
     if (nearVeh) {

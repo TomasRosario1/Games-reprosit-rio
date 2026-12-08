@@ -18,12 +18,81 @@ namespace AlbumExperimental.Missions
         public int activeMissionId = 1;
         public bool missionActive;
 
+        private GameObject startBeacon;
+        private GameObject targetBeacon;
+        private GameObject targetArrow;
+
         private void Start()
         {
             if (player != null)
             {
                 player.OnInteractPressed += HandleInteract;
                 player.OnPunchThrown += HandlePunch;
+            }
+            BuildMissionMarkers();
+        }
+
+        private void BuildMissionMarkers()
+        {
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Material blueMat = new Material(lit) { color = new Color(0.15f, 0.68f, 1f, 0.7f) };
+            Material goldMat = new Material(lit) { color = new Color(0.95f, 0.72f, 0.02f, 0.85f) };
+
+            startBeacon = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            startBeacon.name = "MissionStartBeacon";
+            startBeacon.transform.localScale = new Vector3(2.2f, 0.9f, 2.2f);
+            Destroy(startBeacon.GetComponent<Collider>());
+            startBeacon.GetComponent<MeshRenderer>().sharedMaterial = blueMat;
+
+            targetBeacon = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            targetBeacon.name = "MissionTargetBeacon";
+            targetBeacon.transform.localScale = new Vector3(2.3f, 1.0f, 2.3f);
+            Destroy(targetBeacon.GetComponent<Collider>());
+            targetBeacon.GetComponent<MeshRenderer>().sharedMaterial = goldMat;
+            targetBeacon.SetActive(false);
+
+            targetArrow = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            targetArrow.name = "MissionTargetNpcIndicator";
+            targetArrow.transform.localScale = new Vector3(0.45f, 0.75f, 0.45f);
+            Destroy(targetArrow.GetComponent<Collider>());
+            targetArrow.GetComponent<MeshRenderer>().sharedMaterial = goldMat;
+            targetArrow.SetActive(false);
+        }
+
+        private void Update()
+        {
+            float pulse = 1f + Mathf.Sin(Time.time * 3.4f) * 0.14f;
+            if (activeMissionId > 3)
+            {
+                if (startBeacon != null) startBeacon.SetActive(false);
+                if (targetBeacon != null) targetBeacon.SetActive(false);
+                if (targetArrow != null) targetArrow.SetActive(false);
+                return;
+            }
+
+            Vector3 sPos = activeMissionId == 1 ? GameConfig.Mission1StartPos
+                : (activeMissionId == 2 ? GameConfig.Mission2StartPos : GameConfig.Mission3StartPos);
+            Vector3 tPos = activeMissionId == 1 ? GameConfig.MusicBoxPos
+                : (activeMissionId == 2 ? GameConfig.ElecuenteDoorPos : GameConfig.GaragemPos);
+
+            if (startBeacon != null)
+            {
+                startBeacon.SetActive(!missionActive);
+                startBeacon.transform.position = sPos + Vector3.up * 0.9f;
+                startBeacon.transform.localScale = new Vector3(2.2f * pulse, 0.9f, 2.2f * pulse);
+            }
+            if (targetBeacon != null)
+            {
+                targetBeacon.SetActive(missionActive);
+                targetBeacon.transform.position = tPos + Vector3.up * 1.0f;
+                float r = activeMissionId == 3 ? 4.4f : 2.3f;
+                targetBeacon.transform.localScale = new Vector3(r * pulse, 1.0f, r * pulse);
+            }
+            if (targetArrow != null)
+            {
+                targetArrow.SetActive(missionActive && activeMissionId <= 2);
+                targetArrow.transform.position = tPos + Vector3.up * (2.55f + Mathf.Sin(Time.time * 3.8f) * 0.18f);
+                targetArrow.transform.Rotate(Vector3.up, 150f * Time.deltaTime);
             }
         }
 
@@ -77,7 +146,7 @@ namespace AlbumExperimental.Missions
                 if (!missionActive && Vector3.Distance(p, GameConfig.Mission2StartPos) < 4.5f)
                 {
                     missionActive = true;
-                    hud.ShowDialogue("Promotor da Noite", "A Discoteca Elecuente no fundo da Pink Street abriu a pista toda para voces!", 5.0f);
+                    hud.ShowDialogue("Contacto da Noite (C)", "A Discoteca Elecuente no fundo da Pink Street (letra E) abriu a pista toda para voces!", 5.0f);
                 }
                 else if (Vector3.Distance(p, GameConfig.ElecuentePos) < 7.0f || Vector3.Distance(p, GameConfig.ElecuenteDoorPos) < 5.0f)
                 {

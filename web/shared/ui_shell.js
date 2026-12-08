@@ -1024,15 +1024,19 @@ window.UIShell = (() => {
         ctx.fillStyle = "#000000";
         ctx.fillRect(-1.4, 1.5, 2.8, 3.9);
       } else if (icon === "parking") {
-        // Parque de Estacionamento ("P" clássico branco delineado a preto)
-        ctx.font = "700 11px Helvetica, Arial, sans-serif";
+        // Parque de Estacionamento — sinal quadrado azul oficial com moldura branca e "P" branco (igual aos sinais 3D, distinto das letras de missão!)
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(-6.4, -6.4, 12.8, 12.8);
+        ctx.fillStyle = "#0e4ea8";
+        ctx.fillRect(-5.2, -5.2, 10.4, 10.4);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.1;
+        ctx.strokeRect(-4.6, -4.6, 9.2, 9.2);
+        ctx.font = "700 8.5px Helvetica, Arial, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 3.8;
-        ctx.strokeText("P", 0, 0.8);
         ctx.fillStyle = "#ffffff";
-        ctx.fillText("P", 0, 0.8);
+        ctx.fillText("P", 0.3, 0.5);
       } else if (icon === "bar" || icon === "tasca") {
         // Bar (Taça de cocktail branca com contorno preto seguindo o formato da taça!)
         const traceGlass = () => {
@@ -1169,13 +1173,14 @@ window.UIShell = (() => {
       ctx.translate(tx, ty);
       ctx.rotate(-rot);
       ctx.lineJoin = "round";
-      ctx.font = "400 17px Helvetica, Arial, sans-serif";
+      ctx.font = "700 17px Helvetica, Arial, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.strokeStyle = "#000000";
-      ctx.lineWidth = 4.6;
+      ctx.lineWidth = 4.8;
       ctx.strokeText(mLetter, 0, 1);
-      ctx.fillStyle = "#ffffff";
+      // Letras de missão em dourado vivo (#f2b705) e 100% únicas (A/M/C/E/R/G) — nunca se confundem com P (Parque) ou N (Norte)!
+      ctx.fillStyle = "#f2b705";
       ctx.fillText(mLetter, 0, 1);
       ctx.restore();
     }

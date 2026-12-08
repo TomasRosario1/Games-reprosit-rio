@@ -43,10 +43,12 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **08/12/2026 15:06** (branch `main`)_
+_Atualizado em: **08/12/2026 15:13** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 08/12 15:08 | `2caab4c` | Jogo + Código | Zero z-fighting nos cruzamentos: hierarquia de altura das estradas (0.041..0.058m) + camera.near 0.35 (Web & Unity) |
+| 08/12 15:06 | `4504c64` | Código / Docs | Passeios (2.8m = 4 bonecos) com lancil e estacionamento paralelo a frente das casas (Web & Unity) |
 | 08/12 15:06 | `519467d` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:06) — `web/mapa-3d/index.html, web/shared/npc_traffic_ai.js, web/shared/pink_street_masterplan.js (+2)` |
 | 08/12 14:59 | `6675be0` | Jogo + Código | Peninsula cercada pelo Tejo, barreira do Cais, Cacilheiro, Ponte 25 de Abril e Cristo Rei (Web & Unity) |
 | 08/12 14:51 | `51d56b9` | Jogo + Código | Estradas sempre por cima da Pink Street e pinos alinhados a diagonal (Web, Radar e Unity) |
@@ -57,8 +59,6 @@ _Atualizado em: **08/12/2026 15:06** (branch `main`)_
 | 08/12 14:26 | `89f2cfa` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:26) — `unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs` |
 | 08/12 14:21 | `a95784a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:21) — `web/mapa-3d/index.html, web/shared/npc_traffic_ai.js, web/shared/pink_street_masterplan.js (+3)` |
 | 08/12 14:18 | `96c8bfe` | Jogo + Código | Mapa principal: canto Oeste, fachadas alinhadas, 0 invasoes estradas, entrada Garagem Patio NE e pinos Pink Street (Web & Unity) |
-| 08/12 14:16 | `9d17b18` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:16) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs, web/mapa-3d/index.html (+5)` |
-| 08/12 14:11 | `b0364a7` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:11) — `web/shared/pink_street_masterplan.js` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

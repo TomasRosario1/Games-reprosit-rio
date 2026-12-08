@@ -8,6 +8,11 @@
 ## 🗓️ 2 de Dezembro de 2026 — Física Automóvel & Suspensão Centrífuga, Concerto 1:00–2:30, Arranque Direto WebGL e Edição Unity 6 LTS Paralela (`unity/`)
 
 ### 🎮 O que mudou dentro do jogo
+- **Cutscenes de Destino nas Missões, Sinal Dourado no NPC de Conclusão, Piano Só c/ Círculo no Chão e Letras Únicas no Radar (Web & Unity):**
+  - **Cutscenes mostram o local de destino:** a cutscene inicial da **Missão 1** (ao lado da porta de casa) passa agora a mostrar a fachada do *Bar «Music Box»* na Pink Street e o *Gerente* ao balcão; a **Missão 2** mostra a entrada néon da *Elecuente*; e a **Missão 3** mostra o *Parque Sul* e a entrada da *Garagem do Videoclip*.
+  - **Sinal visível para falar com o NPC e concluir a missão:** adicionado cilindro luminoso dourado pulsante + seta dourada flutuante sobre o *Gerente do Music Box* (M1) e objetivos ativos (M2/M3) para ficar claro onde falar `[E]` para fechar a missão.
+  - **Piano limpo:** removida a seta vermelha acima do piano no 1.º Direito, ficando apenas o círculo dourado no chão.
+  - **Letras de missão 100% únicas no radar:** a Missão 2 passou de **`P`** (que se confundia com o **`P`** dos Parques de Estacionamento) para **`C`** (*Contacto da Noite*), ficando todas as letras de missão em dourado e distintas (`A`, `M`, `C`, `E`, `R`, `G` vs `P` e `N` do mapa) — espelhado na Unity 6 (`PinkStreetMissionManager.cs` e `GameConfig.cs`).
 - **Passeio (Peal) de 4 Bonecos (`2,80 m`) à Frente de Todas as Casas + Linhas de Estacionamento à Frente de Casa (Web & Unity):**
   - **Passeio elevado em calçada portuguesa (`2,80 m` = 4 personagens lado a lado, `y = 0,14 m`) com lancil de granito (`0,24 m`):** construído à frente de todos os prédios (incluindo frentes duplas nas ruas de carros e passeio pedonal na Pink Street), com suporte real à cota dos pés de Nero e NPCs (`getSidewalkY`).
   - **Estacionamento paralelo marcado logo após o lancil (`2,35 m` × vagas de `6,2 m`):** pintado a branco em frente às casas nas ruas com circulação automóvel (excluindo zonas pedonais como a Pink Street), com as guias das estradas de 2 e 4 vias e o trânsito AI da Av. Ribeira das Naus ajustados para 0 sobreposições — tudo fundido em apenas **3 draw calls** na Web e espelhado 1-para-1 na Unity 6 (`PinkStreetMasterplanBuilder.cs`).
