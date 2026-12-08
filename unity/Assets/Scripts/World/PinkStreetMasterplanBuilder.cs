@@ -34,6 +34,7 @@ namespace AlbumExperimental.World
         {
             public float Width;
             public bool Closed;
+            public int[] SegLanes;
             public Vector2[] Pts;
         }
 
@@ -72,16 +73,36 @@ namespace AlbumExperimental.World
             };
             BuildExtruded("Masterplan_Passadico", boardwalkPoly, 0.04f, 0f, boardMat, true);
 
-            // 2. Estradas Principais para Carros (28m exatos do PDF)
+            // 2. Estradas Principais para Carros com MARCAÇÕES DE DOIS SENTIDOS (4 vias no Cais Sul / 2 vias no resto!)
+            Material road2Mat = MakeTexturedMat(lit, MakeMarkedRoadTexture(2));
+            Material road4Mat = MakeTexturedMat(lit, MakeMarkedRoadTexture(4));
             StrokeDef[] roadStrokes =
             {
-                new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(-154.58f, -70.96f), new Vector2(28.79f, 67.93f) } },
-                new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(-258.52f, -6.57f), new Vector2(-69.57f, -6.57f) } },
-                new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(270.90f, -125.55f), new Vector2(172.22f, -70.96f), new Vector2(-359.73f, -70.96f) } },
-                new StrokeDef { Width = 28f, Closed = true,  Pts = new[] { new Vector2(-318.88f, 152.35f), new Vector2(244.84f, 152.35f), new Vector2(244.84f, 67.93f), new Vector2(-318.88f, 67.93f) } },
-                new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(-274.40f, -66.42f), new Vector2(-372.44f, -8.32f), new Vector2(-372.44f, 112.41f), new Vector2(-318.88f, 112.41f) } }
+                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2 },          Pts = new[] { new Vector2(-154.58f, -70.96f), new Vector2(28.79f, 67.93f) } },
+                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2 },          Pts = new[] { new Vector2(-258.52f, -6.57f), new Vector2(-69.57f, -6.57f) } },
+                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2, 2 },       Pts = new[] { new Vector2(270.90f, -125.55f), new Vector2(172.22f, -70.96f), new Vector2(-359.73f, -70.96f) } },
+                new StrokeDef { Width = 28f, Closed = true,  SegLanes = new[] { 4, 2, 2, 2 }, Pts = new[] { new Vector2(-318.88f, 152.35f), new Vector2(244.84f, 152.35f), new Vector2(244.84f, 67.93f), new Vector2(-318.88f, 67.93f) } },
+                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2, 2, 2 },    Pts = new[] { new Vector2(-274.40f, -66.42f), new Vector2(-372.44f, -8.32f), new Vector2(-372.44f, 112.41f), new Vector2(-318.88f, 112.41f) } }
             };
-            for (int i = 0; i < roadStrokes.Length; i++) BuildStrokeRibbon($"Estrada_{i + 1}", roadStrokes[i], 0.045f, 0.025f, roadMat);
+            for (int i = 0; i < roadStrokes.Length; i++) BuildMarkedRoadRibbon($"Estrada_{i + 1}", roadStrokes[i], 0.048f, road2Mat, road4Mat);
+
+            // Tampas lisas de asfalto nos 12 cruzamentos rodoviarios (evita faixas sobrepostas nas curvas!)
+            Vector2[] junctions =
+            {
+                new Vector2(-318.88f, 152.35f), new Vector2(244.84f, 152.35f), new Vector2(244.84f, 67.93f), new Vector2(-318.88f, 67.93f),
+                new Vector2(-318.88f, 112.41f), new Vector2(-372.44f, 112.41f), new Vector2(-372.44f, -8.32f), new Vector2(-274.40f, -66.42f),
+                new Vector2(-154.58f, -70.96f), new Vector2(28.79f, 67.93f), new Vector2(-69.57f, -6.57f), new Vector2(172.22f, -70.96f)
+            };
+            for (int ji = 0; ji < junctions.Length; ji++)
+            {
+                Vector2[] cap = new Vector2[16];
+                for (int k = 0; k < 16; k++)
+                {
+                    float ang = (k / 16f) * Mathf.PI * 2f;
+                    cap[k] = new Vector2(junctions[ji].x + Mathf.Cos(ang) * 14f, junctions[ji].y + Mathf.Sin(ang) * 14f);
+                }
+                BuildExtruded($"Cruzamento_{ji + 1}", cap, 0.02f, 0.034f, roadMat, false);
+            }
 
             // 3. Passagens Pedonais em Calcada (Amarelo abaixo das estradas) + Pink Street (Rosa acima)
             StrokeDef[] pedStrokes =
@@ -312,6 +333,103 @@ namespace AlbumExperimental.World
                 DestroyImmediate(band.GetComponent<Collider>());
                 band.GetComponent<MeshRenderer>().sharedMaterial = bandMat;
             }
+        }
+
+        private void BuildMarkedRoadRibbon(string prefix, StrokeDef st, float yTop, Material mat2Lane, Material mat4Lane)
+        {
+            if (st.Pts == null || st.Pts.Length < 2) return;
+            float hw = st.Width * 0.5f;
+            int count = st.Closed ? st.Pts.Length : st.Pts.Length - 1;
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 a = st.Pts[i];
+                Vector2 b = st.Pts[(i + 1) % st.Pts.Length];
+                Vector2 d = b - a;
+                float len = d.magnitude;
+                if (len < 0.01f) continue;
+                int lanes = (st.SegLanes != null && i < st.SegLanes.Length) ? st.SegLanes[i] : 2;
+                float tileM = lanes == 4 ? 24f : 22f;
+                float vRep = Mathf.Max(0.5f, len / tileM);
+                Vector2 r = new Vector2(-d.y / len, d.x / len) * hw;
+
+                GameObject go = new GameObject($"{prefix}_S{i + 1}_{(lanes == 4 ? "4Vias" : "2Vias")}");
+                go.transform.SetParent(transform, false);
+                Mesh m = new Mesh();
+                m.vertices = new[]
+                {
+                    new Vector3(a.x - r.x, yTop, a.y - r.y),
+                    new Vector3(a.x + r.x, yTop, a.y + r.y),
+                    new Vector3(b.x + r.x, yTop, b.y + r.y),
+                    new Vector3(b.x - r.x, yTop, b.y - r.y)
+                };
+                m.uv = new[]
+                {
+                    new Vector2(0f, 0f),
+                    new Vector2(1f, 0f),
+                    new Vector2(1f, vRep),
+                    new Vector2(0f, vRep)
+                };
+                m.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+                m.RecalculateNormals();
+                m.RecalculateBounds();
+                go.AddComponent<MeshFilter>().sharedMesh = m;
+                go.AddComponent<MeshRenderer>().sharedMaterial = lanes == 4 ? mat4Lane : mat2Lane;
+                go.AddComponent<MeshCollider>().sharedMesh = m;
+            }
+        }
+
+        private static Texture2D MakeMarkedRoadTexture(int lanes)
+        {
+            const int W = 256, H = 256;
+            Texture2D tex = new Texture2D(W, H, TextureFormat.RGBA32, true);
+            Color baseCol = new Color(0.16f, 0.175f, 0.21f);
+            Color whiteLine = new Color(0.92f, 0.94f, 0.96f);
+            Color yellowLine = new Color(0.91f, 0.72f, 0.16f);
+            Color[] px = new Color[W * H];
+            for (int y = 0; y < H; y++)
+            {
+                for (int x = 0; x < W; x++)
+                {
+                    float n = (((x * 73 + y * 41) ^ (x * 19)) & 15) / 255f;
+                    px[y * W + x] = new Color(baseCol.r + n, baseCol.g + n, baseCol.b + n);
+                }
+            }
+            System.Action<int, int, int, int, Color> fillRect = (rx, ry, rw, rh, col) =>
+            {
+                for (int y = Mathf.Max(0, ry); y < Mathf.Min(H, ry + rh); y++)
+                    for (int x = Mathf.Max(0, rx); x < Mathf.Min(W, rx + rw); x++)
+                        px[y * W + x] = col;
+            };
+            if (lanes == 4)
+            {
+                fillRect(11, 0, 4, H, whiteLine);
+                fillRect(W - 15, 0, 4, H, whiteLine);
+                fillRect(123, 0, 3, H, yellowLine);
+                fillRect(130, 0, 3, H, yellowLine);
+                for (int y = 8; y < H; y += 64) { fillRect(68, y, 3, 35, whiteLine); fillRect(184, y, 3, 35, whiteLine); }
+            }
+            else
+            {
+                fillRect(33, 0, 4, H, whiteLine);
+                fillRect(W - 37, 0, 4, H, whiteLine);
+                for (int y = 8; y < H; y += 64) fillRect(126, y, 4, 36, yellowLine);
+            }
+            tex.SetPixels(px);
+            tex.wrapModeU = TextureWrapMode.Clamp;
+            tex.wrapModeV = TextureWrapMode.Repeat;
+            tex.anisoLevel = 4;
+            tex.Apply();
+            return tex;
+        }
+
+        private static Material MakeTexturedMat(Shader shader, Texture2D tex)
+        {
+            Material m = new Material(shader);
+            if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
+            if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", tex);
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", Color.white);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", Color.white);
+            return m;
         }
 
         private static Material MakeMat(Shader shader, Color col)
