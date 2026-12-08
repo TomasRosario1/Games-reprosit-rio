@@ -38,36 +38,38 @@ window.PinkStreetMasterplan = (function () {
 
     // --- 1 CASA DO PERSONAGEM PRINCIPAL (Azul-roxo Oeste, colada a Norte c/ Parque Oeste e a Sul c/ h_24!) ---
     { id: "hero_house", type: "hero_house", floors: 4, label: "Casa de Nero (1.º Direito)", color: 0x3b4886, poly: [[-440.19, 126.19], [-387.48, 126.19], [-387.48, -13.17], [-440.19, -13.17]] },
+    // Casa de canto Oeste (fecha o canto da cidade atrás do Parque Oeste, encostada à Casa de Nero e a h_32!)
+    { id: "h_west_corner", type: "house", floors: 4, label: "Moradia Canto Oeste", color: 0xb85a48, poly: [[-476.0, -13.17], [-440.19, -13.17], [-440.19, -57.0], [-476.0, -57.0]] },
 
     // --- 2 PARQUES DE ESTACIONAMENTO (Turquesa) ---
-    { id: "park_west",  type: "parking", floors: 0, slanted: true, label: "Parque de Estacionamento Oeste", poly: [[-440.19, -56.99], [-440.19, -13.17], [-387.48, -13.17], [-318.88, -56.99]] },
-    { id: "park_south", type: "parking", floors: 0, label: "Parque de Estacionamento Sul (30×10)", poly: [[59.69, 138.06], [144.4, 138.06], [144.4, 108.77], [59.69, 108.77]] },
+    { id: "park_west",  type: "parking", floors: 0, slanted: true, label: "Parque de Estacionamento Oeste", poly: [[-440.19, -57.0], [-440.19, -13.17], [-387.48, -13.17], [-318.88, -57.0]] },
+    { id: "park_south", type: "parking", floors: 0, label: "Parque de Estacionamento Sul (30×10)", poly: [[59.69, 138.3], [144.4, 138.3], [144.4, 110.2], [59.69, 110.2]] },
 
-    // --- 4 BARES E DISCOTECAS (Laranja) ---
-    { id: "bar_musicbox",  type: "bar", floors: 1, slanted: true, label: "Bar Music Box (R/C)",     color: 0xb8401e, poly: [[28.79, -56.99], [-111.4, -56.99], [-62.89, -20.15], [28.79, -20.15]] },
-    { id: "bar_pensao",    type: "bar", floors: 3, slanted: true, label: "Pensão Amor (3 Andares)", color: 0x9c2848, poly: [[-15.77, 52.74], [-77.6, 8.35], [-129.16, 8.35], [-129.16, 52.74]] },
-    { id: "bar_elecuente", type: "bar", floors: 2, slanted: true, label: "Discoteca Elecuente",     color: 0x6d28a8, poly: [[322.99, 28.67], [239.81, -95.81], [200.0, -69.21], [283.18, 55.27]] },
-    { id: "bar_tasca",     type: "bar", floors: 1, label: "Tasca do Cais (R/C)",                    color: 0x0f766e, poly: [[258.92, 164.31], [311.63, 164.31], [311.63, 55.3], [258.92, 55.3]] },
+    // --- 4 BARES E DISCOTECAS (Laranja — alinhados pelas fachadas das ruas e 0m de invasão nas estradas!) ---
+    { id: "bar_musicbox",  type: "bar", floors: 1, slanted: true, label: "Bar Music Box (R/C)",     color: 0xb8401e, poly: [[28.79, -57.0], [-111.4, -57.0], [-62.89, -20.6], [28.79, -20.6]] },
+    { id: "bar_pensao",    type: "bar", floors: 3, slanted: true, label: "Pensão Amor (3 Andares)", color: 0x9c2848, poly: [[-15.77, 53.8], [-77.6, 7.5], [-129.16, 7.5], [-129.16, 53.8]] },
+    { id: "bar_elecuente", type: "bar", floors: 2, slanted: true, label: "Discoteca Elecuente",     color: 0x6d28a8, poly: [[322.99, 28.67], [242.79, -91.35], [202.98, -64.75], [283.18, 55.27]] },
+    { id: "bar_tasca",     type: "bar", floors: 1, label: "Tasca do Cais (R/C)",                    color: 0x0f766e, poly: [[259.0, 164.31], [311.63, 164.31], [311.63, 55.3], [259.0, 55.3]] },
 
-    // --- 1 APENAS GARAGEM (Verde claro — Garagem do Videoclip na entrada do Pátio NE) ---
-    { id: "garage_main", type: "garage_only", floors: 1, slanted: true, label: "Garagem do Videoclip", color: 0x5c7a62, poly: [[229.22, -116.42], [144.02, -243.93], [90.31, -208.04], [175.51, -80.53]] },
+    // --- 1 APENAS GARAGEM (Verde claro — Garagem do Videoclip recortada limpa fora da estrada NE, entrada pelo Pátio NE!) ---
+    { id: "garage_main", type: "garage_only", floors: 1, slanted: true, label: "Garagem do Videoclip", color: 0x5c7a62, poly: [[223.29, -125.3], [144.02, -243.93], [90.31, -208.04], [169.58, -89.41]] },
 
-    // --- 17 CASAS COM GARAGEM POR BAIXO (Verde escuro — TODAS encostadas parede-a-parede aos vizinhos!) ---
-    // Fila Sul (5 blocos encostados às costas das moradias vermelhas e do Parque Sul!)
-    { id: "hg_20", type: "house_garage", floors: 4, label: "Moradia c/ Garagem Sul-1", color: 0x7c8a6b, poly: [[-303.63, 111.0], [-218.91, 111.0], [-218.91, 81.71], [-303.63, 81.71]] },
-    { id: "hg_18", type: "house_garage", floors: 3, label: "Moradia c/ Garagem Sul-2", color: 0x8b7e5c, poly: [[-191.11, 109.95], [-106.4, 109.95], [-106.4, 80.66], [-191.11, 80.66]] },
-    { id: "hg_16", type: "house_garage", floors: 4, label: "Moradia c/ Garagem Sul-3", color: 0x9c8b68, poly: [[-73.26, 109.36], [26.97, 109.36], [26.97, 80.07], [-73.26, 80.07]] },
-    { id: "hg_14", type: "house_garage", floors: 5, label: "Moradia c/ Garagem Sul-4", color: 0x7c8a6b, poly: [[59.42, 109.95], [144.14, 109.95], [144.14, 80.66], [59.42, 80.66]] },
-    { id: "hg_22", type: "house_garage", floors: 3, label: "Moradia c/ Garagem Sul-5", color: 0x9c8b68, poly: [[176.68, 108.54], [230.81, 108.54], [230.81, 79.25], [176.68, 79.25]] },
-    // Bairro Noroeste (6 blocos 100% encostados à volta do U amarelo pedonal!)
-    { id: "hg_26", type: "house_garage", floors: 4, label: "Moradia c/ Garagem NW-1",  color: 0x7c8a6b, poly: [[-379.5, -87.45], [-323.43, -87.45], [-323.43, -226.81], [-379.5, -226.81]] },
-    { id: "hg_31", type: "house_garage", floors: 5, label: "Moradia c/ Garagem NW-2",  color: 0x9c8b68, poly: [[-323.43, -192.67], [-217.17, -192.67], [-217.17, -260.5], [-323.43, -260.5]] },
-    { id: "hg_30", type: "house_garage", floors: 4, label: "Moradia c/ Garagem NW-3",  color: 0x8b7e5c, poly: [[-217.67, -192.67], [-111.4, -192.67], [-111.4, -260.5], [-217.67, -260.5]] },
-    { id: "hg_27", type: "house_garage", floors: 4, label: "Moradia c/ Garagem NW-4",  color: 0x8b7e5c, poly: [[-111.4, -87.45], [-58.7, -87.45], [-58.7, -226.81], [-111.4, -226.81]] },
-    { id: "hg_29", type: "house_garage", floors: 3, label: "Moradia c/ Garagem NW-5",  color: 0x7c8a6b, poly: [[-292.11, -85.63], [-218.65, -85.63], [-218.65, -157.13], [-292.11, -157.13]] },
-    { id: "hg_28", type: "house_garage", floors: 3, label: "Moradia c/ Garagem NW-6",  color: 0x9c8b68, poly: [[-218.99, -85.63], [-145.53, -85.63], [-145.53, -157.13], [-218.99, -157.13]] },
-    // Paredão Centro-Norte (encostado entre h_36 e h_38!)
-    { id: "hg_37", type: "house_garage", floors: 4, label: "Prédio c/ Garagem Norte",  color: 0x9c8b68, poly: [[16.8, -86.39], [93.74, -86.39], [93.74, -156.36], [16.8, -156.36]] },
+    // --- 17 CASAS COM GARAGEM POR BAIXO (Verde escuro — TODAS encostadas parede-a-parede e alinhadas por fila!) ---
+    // Fila Sul (5 blocos 100% alinhados entre Z = 82.00 e Z = 110.20, 0m invasão na Rua Centro-Sul!)
+    { id: "hg_20", type: "house_garage", floors: 4, label: "Moradia c/ Garagem Sul-1", color: 0x7c8a6b, poly: [[-303.63, 110.2], [-218.91, 110.2], [-218.91, 82.0], [-303.63, 82.0]] },
+    { id: "hg_18", type: "house_garage", floors: 3, label: "Moradia c/ Garagem Sul-2", color: 0x8b7e5c, poly: [[-191.11, 110.2], [-106.4, 110.2], [-106.4, 82.0], [-191.11, 82.0]] },
+    { id: "hg_16", type: "house_garage", floors: 4, label: "Moradia c/ Garagem Sul-3", color: 0x9c8b68, poly: [[-73.26, 110.2], [27.0, 110.2], [27.0, 82.0], [-73.26, 82.0]] },
+    { id: "hg_14", type: "house_garage", floors: 5, label: "Moradia c/ Garagem Sul-4", color: 0x7c8a6b, poly: [[59.69, 110.2], [144.4, 110.2], [144.4, 82.0], [59.69, 82.0]] },
+    { id: "hg_22", type: "house_garage", floors: 3, label: "Moradia c/ Garagem Sul-5", color: 0x9c8b68, poly: [[176.68, 110.2], [230.5, 110.2], [230.5, 82.0], [176.68, 82.0]] },
+    // Bairro Noroeste (6 blocos 100% alinhados na fachada Sul Z = -86.50, sem degraus!)
+    { id: "hg_26", type: "house_garage", floors: 4, label: "Moradia c/ Garagem NW-1",  color: 0x7c8a6b, poly: [[-379.5, -86.5], [-323.43, -86.5], [-323.43, -226.81], [-379.5, -226.81]] },
+    { id: "hg_31", type: "house_garage", floors: 5, label: "Moradia c/ Garagem NW-2",  color: 0x9c8b68, poly: [[-323.43, -192.67], [-217.4, -192.67], [-217.4, -260.5], [-323.43, -260.5]] },
+    { id: "hg_30", type: "house_garage", floors: 4, label: "Moradia c/ Garagem NW-3",  color: 0x8b7e5c, poly: [[-217.4, -192.67], [-111.4, -192.67], [-111.4, -260.5], [-217.4, -260.5]] },
+    { id: "hg_27", type: "house_garage", floors: 4, label: "Moradia c/ Garagem NW-4",  color: 0x8b7e5c, poly: [[-111.4, -86.5], [-58.7, -86.5], [-58.7, -226.81], [-111.4, -226.81]] },
+    { id: "hg_29", type: "house_garage", floors: 3, label: "Moradia c/ Garagem NW-5",  color: 0x7c8a6b, poly: [[-292.11, -86.5], [-218.8, -86.5], [-218.8, -157.13], [-292.11, -157.13]] },
+    { id: "hg_28", type: "house_garage", floors: 3, label: "Moradia c/ Garagem NW-6",  color: 0x9c8b68, poly: [[-218.8, -86.5], [-145.53, -86.5], [-145.53, -157.13], [-218.8, -157.13]] },
+    // Paredão Centro-Norte (encostado entre h_36 e h_38, EXATAMENTE na mesma linha Z = -86.50..-156.50!)
+    { id: "hg_37", type: "house_garage", floors: 4, label: "Prédio c/ Garagem Norte",  color: 0x9c8b68, poly: [[16.8, -86.5], [93.74, -86.5], [93.74, -156.5], [16.8, -156.5]] },
     // Pátio Nordeste (5 blocos exteriores inclinados 100% encostados uns aos outros!)
     { id: "hg_46", type: "house_garage", floors: 4, slanted: true, label: "Casa c/ Garagem NE-1", color: 0x9c8b68, poly: [[269.5, -264.2], [239.74, -308.26], [144.02, -243.93], [174.18, -201.37]] },
     { id: "hg_39", type: "house_garage", floors: 5, slanted: true, label: "Casa c/ Garagem NE-2", color: 0x8b7e5c, poly: [[313.44, -199.67], [270.26, -265.73], [230.45, -239.13], [273.63, -173.06]] },
@@ -75,33 +77,33 @@ window.PinkStreetMasterplan = (function () {
     { id: "hg_44", type: "house_garage", floors: 5, slanted: true, label: "Casa c/ Garagem NE-4", color: 0x7c8a6b, poly: [[399.26, -69.53], [356.38, -135.4], [316.57, -108.79], [358.78, -45.64]] },
     { id: "hg_45", type: "house_garage", floors: 3, slanted: true, label: "Casa c/ Garagem NE-5", color: 0x8b7e5c, poly: [[428.39, -25.92], [399.26, -69.53], [304.56, -6.25], [333.69, 37.36]] },
 
-    // --- 20 CASAS / MORADIAS DE 2 A 5 ANDARES (Vermelho — TODAS juntas aos vizinhos!) ---
-    // Extremidade Oeste (topo, fundo e vertical estreito colado ao bloco SW!)
-    { id: "h_32", type: "house", floors: 3, label: "Moradia Oeste-N",       color: 0xa64d3e, poly: [[-440.19, -56.99], [-359.73, -56.99], [-359.73, -88.13], [-440.19, -88.13]] },
-    { id: "h_24", type: "house", floors: 4, label: "Moradia Oeste-S",       color: 0xb85a48, poly: [[-440.19, 164.31], [-330.08, 164.31], [-330.08, 126.19], [-440.19, 126.19]] },
-    { id: "h_33", type: "house", floors: 3, label: "Casa Estreita Oeste",   color: 0xb85a48, poly: [[-361.13, 98.48], [-334.47, 98.48], [-334.47, 9.4], [-361.13, 9.4]] },
-    // Paredão Centro-Norte (encostados a hg_27, hg_37 e à Garagem do Videoclip!)
-    { id: "h_36", type: "house", floors: 5, label: "Prédio Pombalino N-1",  color: 0xb85a48, poly: [[-60.14, -85.63], [16.8, -85.63], [16.8, -155.6], [-60.14, -155.6]] },
-    { id: "h_38", type: "house", floors: 4, slanted: true, label: "Prédio Pombalino N-2", color: 0xa64d3e, poly: [[92.55, -86.53], [169.49, -86.53], [124.75, -156.5], [92.55, -156.5]] },
-    // Interior do Pátio Nordeste (encostados à Garagem e à Elecuente!)
-    { id: "h_41", type: "house", floors: 3, slanted: true, label: "Casa Interior Pátio N", color: 0xa64d3e, poly: [[264.79, -138.85], [222.59, -202.01], [182.78, -175.41], [224.98, -112.25]] },
-    { id: "h_40", type: "house", floors: 3, slanted: true, label: "Casa Interior Pátio S", color: 0xc46b50, poly: [[321.3, -54.28], [279.1, -117.44], [239.29, -90.84], [281.49, -27.68]] },
-    // Faixa Central Norte (acima da Pink Street / estrada interior)
-    { id: "h_53", type: "house", floors: 3, slanted: true, label: "Moradia Centro-NW",     color: 0xa64d3e, poly: [[-326.8, -20.15], [-212.91, -20.15], [-212.91, -56.99], [-268.45, -56.99]] },
-    { id: "h_52", type: "house", floors: 4, slanted: true, label: "Moradia Diagonal-NW",   color: 0xc46b50, poly: [[-113.99, -20.15], [-159.5, -56.99], [-212.91, -56.99], [-212.91, -20.15]] },
-    { id: "h_13", type: "house", floors: 5, label: "Prédio Pink Street N1", color: 0xc46b50, poly: [[59.29, -20.15], [144.0, -20.15], [144.0, -56.99], [59.29, -56.99]] },
-    { id: "h_48", type: "house", floors: 3, slanted: true, label: "Casa Pink Street N2",   color: 0xb85a48, poly: [[200.0, -69.21], [176.84, -56.99], [175.08, -20.15], [232.78, -20.15]] },
-    // Faixa Central Sul (abaixo da Pink Street / beco amarelo)
-    { id: "h_34", type: "house", floors: 4, label: "Prédio Centro-SW1",     color: 0xc46b50, poly: [[-334.47, 52.74], [-202.43, 52.74], [-202.43, 8.35], [-334.47, 8.35]] },
-    { id: "h_35", type: "house", floors: 2, label: "Moradia Centro-SW2",    color: 0xa64d3e, poly: [[-203.77, 52.74], [-129.16, 52.74], [-129.16, 8.35], [-203.77, 8.35]] },
-    { id: "h_50", type: "house", floors: 3, slanted: true, label: "Casa Triângulo Sul",    color: 0xa64d3e, poly: [[28.79, 52.74], [28.79, 9.4], [-24.21, 8.35]] },
-    { id: "h_12", type: "house", floors: 4, label: "Prédio Pink Street S1", color: 0xb85a48, poly: [[59.29, 52.74], [144.0, 52.74], [144.0, 9.4], [59.29, 9.4]] },
-    { id: "h_11", type: "house", floors: 5, slanted: true, label: "Prédio Pink Street S2", color: 0xa64d3e, poly: [[175.08, 52.74], [281.49, 52.74], [249.5, 4.86], [175.08, 4.86]] },
-    // Fila Sul (4 blocos vermelhos colados às costas das casas com garagem!)
-    { id: "h_21", type: "house", floors: 4, label: "Prédio Cais-1",         color: 0xb85a48, poly: [[-303.36, 139.11], [-218.65, 139.11], [-218.65, 109.82], [-303.36, 109.82]] },
-    { id: "h_19", type: "house", floors: 3, label: "Prédio Cais-2",         color: 0xc46b50, poly: [[-190.85, 138.06], [-106.14, 138.06], [-106.14, 108.77], [-190.85, 108.77]] },
-    { id: "h_17", type: "house", floors: 5, label: "Prédio Cais-3",         color: 0xa64d3e, poly: [[-72.95, 137.47], [27.28, 137.47], [27.28, 108.18], [-72.95, 108.18]] },
-    { id: "h_23", type: "house", floors: 2, label: "Moradia Cais-5",        color: 0xa64d3e, poly: [[176.85, 136.65], [230.98, 136.65], [230.98, 107.36], [176.85, 107.36]] }
+    // --- 20 CASAS / MORADIAS DE 2 A 5 ANDARES (Vermelho — 100% alinhadas por fila e 0m invasão em estradas!) ---
+    // Extremidade Oeste (topo, fundo recortado fora da estrada e vertical estreito livre da Rua Oeste!)
+    { id: "h_32", type: "house", floors: 3, label: "Moradia Oeste-N",       color: 0xa64d3e, poly: [[-440.19, -57.0], [-359.73, -57.0], [-359.73, -86.5], [-440.19, -86.5]] },
+    { id: "h_24", type: "house", floors: 4, label: "Moradia Oeste-S",       color: 0xb85a48, poly: [[-440.19, 164.31], [-333.2, 164.31], [-333.2, 126.19], [-440.19, 126.19]] },
+    { id: "h_33", type: "house", floors: 3, label: "Casa Estreita Oeste",   color: 0xb85a48, poly: [[-358.1, 98.48], [-334.47, 98.48], [-334.47, 7.5], [-358.1, 7.5]] },
+    // Paredão Centro-Norte (h_36, hg_37 e h_38 na EXATA MESMA fachada Z = -86.50 e traseira Z = -156.50!)
+    { id: "h_36", type: "house", floors: 5, label: "Prédio Pombalino N-1",  color: 0xb85a48, poly: [[-58.7, -86.5], [16.8, -86.5], [16.8, -156.5], [-58.7, -156.5]] },
+    { id: "h_38", type: "house", floors: 4, slanted: true, label: "Prédio Pombalino N-2", color: 0xa64d3e, poly: [[93.74, -86.5], [169.58, -86.5], [169.58, -89.41], [124.75, -156.5], [93.74, -156.5]] },
+    // Interior do Pátio Nordeste (recortados fora da estrada NE e encostados à Garagem e Elecuente!)
+    { id: "h_41", type: "house", floors: 3, slanted: true, label: "Casa Interior Pátio N", color: 0xa64d3e, poly: [[261.58, -143.67], [222.59, -202.01], [187.64, -178.66], [226.62, -120.31]] },
+    { id: "h_40", type: "house", floors: 3, slanted: true, label: "Casa Interior Pátio S", color: 0xc46b50, poly: [[321.3, -54.28], [282.13, -112.9], [242.32, -86.3], [281.49, -27.68]] },
+    // Faixa Central Norte (todas alinhadas Z = -57.00..-20.60, com cantos limpos nas curvas das estradas!)
+    { id: "h_53", type: "house", floors: 3, slanted: true, label: "Moradia Centro-NW",     color: 0xa64d3e, poly: [[-321.5, -20.6], [-212.91, -20.6], [-212.91, -57.0], [-261.0, -57.0]] },
+    { id: "h_52", type: "house", floors: 4, slanted: true, label: "Moradia Diagonal-NW",   color: 0xc46b50, poly: [[-116.5, -20.6], [-162.0, -57.0], [-212.91, -57.0], [-212.91, -20.6]] },
+    { id: "h_13", type: "house", floors: 5, label: "Prédio Pink Street N1", color: 0xc46b50, poly: [[59.29, -20.6], [144.0, -20.6], [144.0, -57.0], [59.29, -57.0]] },
+    { id: "h_48", type: "house", floors: 3, slanted: true, label: "Casa Pink Street N2",   color: 0xb85a48, poly: [[202.98, -64.75], [176.84, -57.0], [175.08, -20.6], [232.48, -20.6]] },
+    // Faixa Central Sul (todas alinhadas Z = 7.50..53.80, com cantos limpos fora das estradas!)
+    { id: "h_34", type: "house", floors: 4, label: "Prédio Centro-SW1",     color: 0xc46b50, poly: [[-334.47, 53.8], [-203.1, 53.8], [-203.1, 7.5], [-334.47, 7.5]] },
+    { id: "h_35", type: "house", floors: 2, label: "Moradia Centro-SW2",    color: 0xa64d3e, poly: [[-203.1, 53.8], [-129.16, 53.8], [-129.16, 7.5], [-203.1, 7.5]] },
+    { id: "h_50", type: "house", floors: 3, slanted: true, label: "Casa Triângulo Sul",    color: 0xa64d3e, poly: [[28.79, 49.0], [28.79, 7.5], [-20.0, 7.5]] },
+    { id: "h_12", type: "house", floors: 4, label: "Prédio Pink Street S1", color: 0xb85a48, poly: [[59.29, 53.8], [144.0, 53.8], [144.0, 7.5], [59.29, 7.5]] },
+    { id: "h_11", type: "house", floors: 5, slanted: true, label: "Prédio Pink Street S2", color: 0xa64d3e, poly: [[175.08, 53.8], [282.2, 53.8], [251.26, 7.5], [175.08, 7.5]] },
+    // Fila Sul (4 blocos vermelhos 100% alinhados Z = 110.20..138.30, colados às costas das casas com garagem!)
+    { id: "h_21", type: "house", floors: 4, label: "Prédio Cais-1",         color: 0xb85a48, poly: [[-303.63, 138.3], [-218.91, 138.3], [-218.91, 110.2], [-303.63, 110.2]] },
+    { id: "h_19", type: "house", floors: 3, label: "Prédio Cais-2",         color: 0xc46b50, poly: [[-191.11, 138.3], [-106.4, 138.3], [-106.4, 110.2], [-191.11, 110.2]] },
+    { id: "h_17", type: "house", floors: 5, label: "Prédio Cais-3",         color: 0xa64d3e, poly: [[-73.26, 138.3], [27.0, 138.3], [27.0, 110.2], [-73.26, 110.2]] },
+    { id: "h_23", type: "house", floors: 2, label: "Moradia Cais-5",        color: 0xa64d3e, poly: [[176.68, 138.3], [230.5, 138.3], [230.5, 110.2], [176.68, 110.2]] }
   ];
 
   // Traçados exatos (28m largura!) das Estradas Principais para Carros, Passagens Pedonais e Pink Street!
@@ -476,16 +478,43 @@ window.PinkStreetMasterplan = (function () {
       root.add(um);
     }
 
-    // Pilaretes discretos nas pontas da Pink Street
-    const bollardGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.85, 6);
-    const bollardMat = new THREE.MeshStandardMaterial({ color: 0x1f242e, roughness: 0.5, metalness: 0.65 });
-    [-57.5, 232.0].forEach(bx => {
-      [-16, -11, -6.5, -2, 3].forEach(bz => {
-        const bm = new THREE.Mesh(bollardGeo, bollardMat);
-        bm.position.set(bx, 0.48, bz);
-        root.add(bm);
-      });
-    });
+    // Pinos físicos anti-carros (pilaretes de ferro c/ faixa refletora) em TODAS as 5 entradas da Pink Street!
+    // Espaçamento 1.55m (1.15m livre para peões passarem à vontade; 100% impossível um carro entrar na Pink Street!)
+    const bollardCoords = [];
+    // 1. Entrada Oeste da Pink Street (junto à diagonal)
+    for (let bz = -19.6; bz <= 6.8; bz += 1.55) bollardCoords.push([-57.5, bz]);
+    // 2 & 3. Travessa Pedonal 1 (Norte Z = -20.2 e Sul Z = +7.2)
+    for (let bx = 29.8; bx <= 58.6; bx += 1.55) {
+      bollardCoords.push([bx, -20.2]);
+      bollardCoords.push([bx,  7.2]);
+    }
+    // 4 & 5. Travessa Pedonal 2 (Norte Z = -20.2 e Sul Z = +7.2)
+    for (let bx = 144.8; bx <= 174.4; bx += 1.55) {
+      bollardCoords.push([bx, -20.2]);
+      bollardCoords.push([bx,  7.2]);
+    }
+    const bollardGeo = new THREE.CylinderGeometry(0.18, 0.21, 0.96, 8);
+    const bollardBandGeo = new THREE.CylinderGeometry(0.195, 0.195, 0.12, 8);
+    const bollardMat = new THREE.MeshStandardMaterial({ color: 0x1a1f29, roughness: 0.45, metalness: 0.72 });
+    const bollardBandMat = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
+    const bollardBodyInst = new THREE.InstancedMesh(bollardGeo, bollardMat, bollardCoords.length);
+    const bollardBandInst = new THREE.InstancedMesh(bollardBandGeo, bollardBandMat, bollardCoords.length);
+    const bDummy = new THREE.Object3D();
+    for (let bi = 0; bi < bollardCoords.length; bi++) {
+      const [bx, bz] = bollardCoords[bi];
+      bDummy.position.set(bx, 0.54, bz);
+      bDummy.updateMatrix();
+      bollardBodyInst.setMatrixAt(bi, bDummy.matrix);
+      bDummy.position.set(bx, 0.86, bz);
+      bDummy.updateMatrix();
+      bollardBandInst.setMatrixAt(bi, bDummy.matrix);
+      // Colisor físico sólido anti-carros (impede 100% carros de entrar na Pink Street!)
+      colliders.push({ minX: bx - 0.22, maxX: bx + 0.22, minZ: bz - 0.22, maxZ: bz + 0.22, minY: 0, maxY: 1.25 });
+    }
+    bollardBodyInst.instanceMatrix.needsUpdate = true;
+    bollardBandInst.instanceMatrix.needsUpdate = true;
+    root.add(bollardBodyInst);
+    root.add(bollardBandInst);
 
     // 6. Todas as 54 estruturas 3D (Edifícios encostados parede-a-parede, Parques, Barracas!)
     const roofHouseMat = new THREE.MeshStandardMaterial({ color: 0x7a3d2d, roughness: 0.88 });
@@ -538,12 +567,12 @@ window.PinkStreetMasterplan = (function () {
             colliders.push({ minX: wi.minX, maxX: wi.maxX, minZ: wi.minZ, maxZ: wi.maxZ, minY: 0, maxY: 14.5 });
           });
         } else if (b.id === "bar_musicbox") {
-          // Alas R/C apenas (4.4m) preenchendo o trapézio exato do PDF à volta do interior visitável (-28..-10, -36.1..-20.1)!
+          // Alas R/C apenas (4.4m) preenchendo o trapézio exato do PDF à volta do interior visitável (-28..-10, -36.1..-20.6)!
           const mbMat = getFacadeMat(0xb8401e, false);
           const wings = [
-            [[-62.89, -20.15], [-28.0, -20.15], [-28.0, -56.99], [-111.4, -56.99]],
-            [[-10.0, -20.15], [28.79, -20.15], [28.79, -56.99], [-10.0, -56.99]],
-            [[-28.0, -36.1], [-10.0, -36.1], [-10.0, -56.99], [-28.0, -56.99]]
+            [[-62.89, -20.6], [-28.0, -20.6], [-28.0, -57.0], [-111.4, -57.0]],
+            [[-10.0, -20.6], [28.79, -20.6], [28.79, -57.0], [-10.0, -57.0]],
+            [[-28.0, -36.1], [-10.0, -36.1], [-10.0, -57.0], [-28.0, -57.0]]
           ];
           wings.forEach((wp, wiIdx) => {
             const wm = createExtrudedPolygonMesh(THREE, wp, 4.4, 0.0, [roofMat, mbMat]);
