@@ -3435,7 +3435,7 @@
       });
     };
     const garPost = garToWorld(38.0, -20.0);
-    addSignPost("PINK STREET", "ZONA PEDONAL · BARES", -54.0, -14.0, Math.PI * 0.5);
+    addSignPost("PINK STREET", "ZONA PEDONAL · BARES", -45.5, -14.0, Math.PI * 0.5);
     addSignPost("PASSADIÇO TEJO", "9 BARRACAS · BEBIDA & COMIDA", 20.0, 175.0, 0);
     addSignPost("GARAGEM VIDEOCLIP", "PÁTIO NORDESTE", garPost.x, garPost.z, Math.PI * 0.5 + SLANT_YAW);
 

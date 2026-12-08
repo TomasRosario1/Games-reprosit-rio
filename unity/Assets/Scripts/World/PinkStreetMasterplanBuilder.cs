@@ -132,8 +132,9 @@ namespace AlbumExperimental.World
             };
             for (int i = 0; i < pedStrokes.Length; i++) BuildStrokeRibbon($"PassagemPedonal_{i + 1}", pedStrokes[i], 0.03f, 0.02f, pedMat);
 
-            StrokeDef pinkStroke = new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(-58.89f, -6.57f), new Vector2(244.84f, -6.57f) } };
-            BuildStrokeRibbon("PinkStreet_Pedonal", pinkStroke, 0.06f, 0.035f, pinkMat);
+            // Pink Street por baixo das estradas de carros (topo em y = 0.036 < estradas y = 0.048) para a estrada ficar sempre por cima!
+            StrokeDef pinkStroke = new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(-66.0f, -6.57f), new Vector2(244.84f, -6.57f) } };
+            BuildStrokeRibbon("PinkStreet_Pedonal", pinkStroke, 0.02f, 0.016f, pinkMat);
 
             // Pinos fisicos anti-carros (pilaretes de ferro c/ faixa dourada) nas 5 entradas da Pink Street
             BuildPinkStreetBollards(lit);
@@ -333,7 +334,12 @@ namespace AlbumExperimental.World
             Material bodyMat = MakeMat(lit, new Color(0.11f, 0.13f, 0.17f));
             Material bandMat = MakeMat(lit, new Color(0.95f, 0.72f, 0.02f));
             List<Vector2> pts = new List<Vector2>();
-            for (float bz = -19.6f; bz <= 6.8f; bz += 1.55f) pts.Add(new Vector2(-57.5f, bz));
+            for (int wi = 0; wi <= 29; wi++)
+            {
+                float wt = wi / 29f;
+                pts.Add(new Vector2(-62.0f + wt * 35.8f, -19.6f + wt * 26.4f));
+            }
+            for (float bx = -24.7f; bx <= -20.5f; bx += 1.50f) pts.Add(new Vector2(bx, 7.1f));
             for (float bx = 29.8f; bx <= 58.6f; bx += 1.55f) { pts.Add(new Vector2(bx, -20.2f)); pts.Add(new Vector2(bx, 7.2f)); }
             for (float bx = 144.4f; bx <= 174.4f; bx += 1.55f) { pts.Add(new Vector2(bx, -20.2f)); pts.Add(new Vector2(bx, 7.2f)); }
             for (int i = 0; i < pts.Count; i++)

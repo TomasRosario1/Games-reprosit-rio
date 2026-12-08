@@ -932,7 +932,14 @@ window.UIShell = (() => {
         }
       }
 
-      // Rede fechada de estradas principais para carros (4 vias no Cais Sul / 2 vias no resto com marcação central!)
+      // PINK STREET (por baixo das estradas de carros para a estrada principal passar sempre por cima!)
+      if (mp.PINK_STROKES) {
+        for (let i = 0; i < mp.PINK_STROKES.length; i++) {
+          drawStrokeRibbon(mp.PINK_STROKES[i], "#ec4899", "#181a1e");
+        }
+      }
+
+      // Rede fechada de estradas principais para carros (SEMPRE POR CIMA da Pink Street — 4 vias no Cais Sul / 2 vias no resto!)
       if (mp.ROAD_STROKES) {
         for (let i = 0; i < mp.ROAD_STROKES.length; i++) {
           drawStrokeRibbon(mp.ROAD_STROKES[i], "#646972", "#181a1e");
@@ -956,13 +963,6 @@ window.UIShell = (() => {
           }
         }
         ctx.restore();
-      }
-
-      // PINK STREET (destaque rosa real no coração do radar!)
-      if (mp.PINK_STROKES) {
-        for (let i = 0; i < mp.PINK_STROKES.length; i++) {
-          drawStrokeRibbon(mp.PINK_STROKES[i], "#ec4899", "#181a1e");
-        }
       }
 
       // Edifícios encostados parede-a-parede, Parques de Estacionamento e Barracas do Passadiço

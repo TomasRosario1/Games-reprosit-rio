@@ -136,7 +136,8 @@ window.PinkStreetMasterplan = (function () {
   ];
 
   const PINK_STROKES = [
-    { width: 28, closed: false, pts: [[-58.89, -6.57], [244.84, -6.57]] }
+    // Começa em X = -66 por baixo da estrada diagonal (y = 0.036 < 0.048) para a estrada ficar 100% por cima sem frestas!
+    { width: 28, closed: false, pts: [[-66.0, -6.57], [244.84, -6.57]] }
   ];
 
   // ============================================================================
@@ -1346,14 +1347,14 @@ window.PinkStreetMasterplan = (function () {
       root.add(jc);
     }
 
-    // 5. PINK STREET para Pedestres (Rosa — y = 0.068, contínua com guarda-chuvas e pilaretes!)
+    // 5. PINK STREET para Pedestres (Rosa — y = 0.036, POR BAIXO das estradas de carros y = 0.048 para a estrada ficar sempre por cima!)
     const pinkMat = new THREE.MeshStandardMaterial({
       map: pinkTex,
       roughness: 0.78,
       emissive: isNight ? new THREE.Color(0x3a0f24) : new THREE.Color(0x000000),
       emissiveIntensity: isNight ? 0.22 : 0
     });
-    PINK_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.068, pinkMat));
+    PINK_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.036, pinkMat));
 
     const umbColors = [0xffd23f, 0x38bdf8, 0xf472b6, 0x4ade80, 0xfb923c, 0xc084fc];
     const umbMats = umbColors.map(col => new THREE.MeshStandardMaterial({
@@ -1375,8 +1376,14 @@ window.PinkStreetMasterplan = (function () {
     // Pinos físicos anti-carros (pilaretes de ferro c/ faixa refletora) em TODAS as 5 entradas da Pink Street!
     // Espaçamento 1.55m (1.15m livre para peões passarem à vontade; 100% impossível um carro entrar na Pink Street!)
     const bollardCoords = [];
-    // 1. Entrada Oeste da Pink Street (junto à diagonal)
-    for (let bz = -19.6; bz <= 6.8; bz += 1.55) bollardCoords.push([-57.5, bz]);
+    // 1. Entrada Oeste da Pink Street — acompanha EXATAMENTE o bordo diagonal Este da Travessa do Corpo Santo (0 pinos dentro da estrada!)
+    const westPinSteps = 29;
+    for (let wi = 0; wi <= westPinSteps; wi++) {
+      const wt = wi / westPinSteps;
+      bollardCoords.push([-62.0 + wt * 35.8, -19.6 + wt * 26.4]);
+    }
+    // Fecho curto Sul entre o final da diagonal (-26.2, 6.8) e o canto do prédio h_50 (-20.5, 7.2)
+    for (let bx = -24.7; bx <= -20.5; bx += 1.50) bollardCoords.push([bx, 7.1]);
     // 2 & 3. Travessa Pedonal 1 (Norte Z = -20.2 e Sul Z = +7.2)
     for (let bx = 29.8; bx <= 58.6; bx += 1.55) {
       bollardCoords.push([bx, -20.2]);
