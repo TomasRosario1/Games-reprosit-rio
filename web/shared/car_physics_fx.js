@@ -2847,10 +2847,21 @@ window.CarPhysicsFX = (() => {
     for (let i = 0; i < cols.length; i++) {
       const c = cols[i];
       if (c.maxY < v.pos.y + 0.28 || c.minY > topY) continue;
-      const bcx = (c.minX + c.maxX) * 0.5, bcz = (c.minZ + c.maxZ) * 0.5;
-      const bhw = (c.maxX - c.minX) * 0.5, bhl = (c.maxZ - c.minZ) * 0.5;
-      const hit = satOBB(v.pos.x, v.pos.z, fxv, fzv, lxv, lzv, v.halfL, v.halfW, bcx, bcz, 0, 1, 1, 0, bhl, bhw);
-      if (!hit) continue;
+      let hit = null;
+      if (c.poly && window.PinkStreetMasterplan?.resolveCircleAgainstPoly) {
+        const tmp = { x: v.pos.x, z: v.pos.z };
+        const rad = Math.max(v.halfW || 0.95, 1.18);
+        if (!window.PinkStreetMasterplan.resolveCircleAgainstPoly(tmp, rad, c.poly)) continue;
+        const px = tmp.x - v.pos.x, pz = tmp.z - v.pos.z;
+        const depth = Math.hypot(px, pz);
+        if (depth <= 0.0005) continue;
+        hit = { nx: px / depth, nz: pz / depth, depth };
+      } else {
+        const bcx = (c.minX + c.maxX) * 0.5, bcz = (c.minZ + c.maxZ) * 0.5;
+        const bhw = (c.maxX - c.minX) * 0.5, bhl = (c.maxZ - c.minZ) * 0.5;
+        hit = satOBB(v.pos.x, v.pos.z, fxv, fzv, lxv, lzv, v.halfL, v.halfW, bcx, bcz, 0, 1, 1, 0, bhl, bhw);
+        if (!hit) continue;
+      }
 
       v.pos.x += hit.nx * (hit.depth + 0.015);
       v.pos.z += hit.nz * (hit.depth + 0.015);

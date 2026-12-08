@@ -448,17 +448,17 @@ window.AudioEngine = (() => {
     if (!initialized || !ctx) return;
     const groundLevel = playerPos.y < 3.0;
 
-    // Interiores reais na Pink Street: Music Box (x:22..38.2, z:-2..16), Elecuente (x:-56..-36, z:-56..-30), Pensão Amor (x:-18..-2, z:-26..-12)
-    const dxMB = Math.max(0, 21.2 - playerPos.x, playerPos.x - 38.5);
-    const dzMB = Math.max(0, -2.5 - playerPos.z, playerPos.z - 16.5);
+    // Interiores reais no Novo Mapa Principal: Music Box (-28..-10, -61..-45), Elecuente (235..255, -42..-16), Pensão Amor (-122..-15, -7..43)
+    const dxMB = Math.max(0, -28.5 - playerPos.x, playerPos.x - (-9.5));
+    const dzMB = Math.max(0, -61.5 - playerPos.z, playerPos.z - (-44.5));
     const edgeMB = groundLevel ? Math.hypot(dxMB, dzMB) : 999;
 
-    const dxEL = Math.max(0, -56.5 - playerPos.x, playerPos.x - (-35.2));
-    const dzEL = Math.max(0, -56.5 - playerPos.z, playerPos.z - (-29.5));
+    const dxEL = Math.max(0, 234.5 - playerPos.x, playerPos.x - 255.5);
+    const dzEL = Math.max(0, -42.5 - playerPos.z, playerPos.z - (-15.5));
     const edgeEL = groundLevel ? Math.hypot(dxEL, dzEL) : 999;
 
-    const dxPA = Math.max(0, -18.5 - playerPos.x, playerPos.x - (-1.5));
-    const dzPA = Math.max(0, -26.5 - playerPos.z, playerPos.z - (-11.2));
+    const dxPA = Math.max(0, -122.0 - playerPos.x, playerPos.x - (-15.0));
+    const dzPA = Math.max(0, -7.0 - playerPos.z, playerPos.z - 43.0);
     const edgePA = groundLevel ? Math.hypot(dxPA, dzPA) : 999;
 
     const inMB = edgeMB === 0;
