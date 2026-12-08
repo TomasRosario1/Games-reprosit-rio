@@ -52,14 +52,14 @@
     { id: 19, gender: "f", style: "Indie",       label: "Casaco Comprido",   height: 1.74 }
   ];
 
-  // Deslocamento exato (X, Z) da Casa de Nero (1.º Direito) e rotações exatas da planta PDF (880.4m × 644.0m)
-  const HOME_OX = -365.5;
+  // Deslocamento exato (X, Z) dos 4 edifícios heróis no mapa compactado (estradas 14m · pedonais 7m + piais · prédios 100% mesmo tamanho!)
+  const HOME_OX = -357.7;
   const HOME_OZ = 50.0;
   const SLANT_YAW = 0.589049; // +33.75° exato do PDF (Discoteca Elecuente & Garagem do Pátio NE)
   const SLANT_COS = 0.831470;
   const SLANT_SIN = 0.555570;
-  const EL_CX = 261.50, EL_CZ = -20.27;
-  const GAR_CX = 159.765, GAR_CZ = -162.23;
+  const EL_CX = 225.52, EL_CZ = -20.27;
+  const GAR_CX = 123.785, GAR_CZ = -160.23;
   const elToWorld = (lx, lz) => ({ x: EL_CX + lx * SLANT_COS + lz * SLANT_SIN, z: EL_CZ - lx * SLANT_SIN + lz * SLANT_COS });
   const worldToEl = (wx, wz) => { const dx = wx - EL_CX, dz = wz - EL_CZ; return { x: dx * SLANT_COS - dz * SLANT_SIN, z: dx * SLANT_SIN + dz * SLANT_COS }; };
   const garToWorld = (lx, lz) => ({ x: GAR_CX + lx * SLANT_COS + lz * SLANT_SIN, z: GAR_CZ - lx * SLANT_SIN + lz * SLANT_COS });
@@ -916,29 +916,29 @@
       return m;
     };
 
-    // 1. BAR «MUSIC BOX» (R/C APENAS! — Interior X: -28..-10, Z: -36.1..-20.6 encaixado 100% no trapézio PDF!)
+    // 1. BAR «MUSIC BOX» (R/C APENAS! — Interior X: -28..-10, Z: -20.6..-5.1 encaixado 100% no trapézio compactado!)
     const ext1 = makePBR(PBR_BASE + "Bricks029_Color.jpg", PBR_BASE + "Bricks029_Normal.jpg", 3, 2, { color: 0xb05336 });
     const woodW = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 2, { color: 0x4d2e1e });
     const floorW = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 4, { color: 0x6b4c35 });
     const roofTile = makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 4, 3);
-    makeBox(17.6, 0.18, 15.2, floorW, -19.0, 0.11, -28.35, false);
-    makeBox(18.2, 0.36, 15.8, roofTile, -19.0, 4.42, -28.35, false, "Telhado Music Box (R/C)", true);
-    makeBox(18.0, 4.22, 0.38, woodW, -19.0, 2.13, -35.9, true, null, true); // Parede Norte (fundo)
-    makeBox(0.38, 4.22, 15.6, woodW, -27.8, 2.13, -28.35, true, null, true); // Parede Oeste
-    makeBox(0.38, 4.22, 15.6, woodW, -10.2, 2.13, -28.35, true, null, true); // Parede Este
-    // Fachada Sul alinhada a Z = -20.60 virada para a Pink Street (vão livre de 4.8m centrado em X = -19.0!)
-    makeBox(6.6, 4.22, 0.40, ext1, -24.7, 2.13, -20.6, true, null, true);
-    makeBox(6.6, 4.22, 0.40, ext1, -13.3, 2.13, -20.6, true, null, true);
-    makeBox(4.8, 1.15, 0.40, ext1, -19.0, 3.66, -20.6, false, null, true);
-    // Balcão interior de 8.8m (X = -19.0, Z = -32.6)
-    makeBox(8.8, 1.15, 1.10, woodW, -19.0, 0.58, -32.6, true, "Balcão Music Box");
+    makeBox(17.6, 0.18, 15.2, floorW, -19.0, 0.11, -12.85, false);
+    makeBox(18.2, 0.36, 15.8, roofTile, -19.0, 4.42, -12.85, false, "Telhado Music Box (R/C)", true);
+    makeBox(18.0, 4.22, 0.38, woodW, -19.0, 2.13, -20.4, true, null, true); // Parede Norte (fundo)
+    makeBox(0.38, 4.22, 15.6, woodW, -27.8, 2.13, -12.85, true, null, true); // Parede Oeste
+    makeBox(0.38, 4.22, 15.6, woodW, -10.2, 2.13, -12.85, true, null, true); // Parede Este
+    // Fachada Sul alinhada a Z = -5.10 virada para a Pink Street (vão livre de 4.8m centrado em X = -19.0!)
+    makeBox(6.6, 4.22, 0.40, ext1, -24.7, 2.13, -5.1, true, null, true);
+    makeBox(6.6, 4.22, 0.40, ext1, -13.3, 2.13, -5.1, true, null, true);
+    makeBox(4.8, 1.15, 0.40, ext1, -19.0, 3.66, -5.1, false, null, true);
+    // Balcão interior de 8.8m (X = -19.0, Z = -17.1)
+    makeBox(8.8, 1.15, 1.10, woodW, -19.0, 0.58, -17.1, true, "Balcão Music Box");
 
     const mbSign = makeNeonSign("MUSIC BOX · PINK STREET", "#140c0a", "#ff8c42", 6.2, 1.2);
-    mbSign.position.set(-19.0, 3.85, -20.25); scene.add(mbSign);
-    const mbL = new THREE.PointLight(0xffa652, 2.1, 16, 1.8); mbL.position.set(-19.0, 3.6, -28.3); scene.add(mbL);
-    const mbExt = new THREE.PointLight(0xff7733, 2.0, 18, 1.8); mbExt.position.set(-19.0, 3.7, -17.5); scene.add(mbExt);
+    mbSign.position.set(-19.0, 3.85, -4.75); scene.add(mbSign);
+    const mbL = new THREE.PointLight(0xffa652, 2.1, 16, 1.8); mbL.position.set(-19.0, 3.6, -12.8); scene.add(mbL);
+    const mbExt = new THREE.PointLight(0xff7733, 2.0, 18, 1.8); mbExt.position.set(-19.0, 3.7, -2.0); scene.add(mbExt);
 
-    // Esplanada Music Box na Pink Street (4 mesas com guarda-sóis bordô a Z = -16.5)
+    // Esplanada Music Box no pial da Pink Street (4 mesas com guarda-sóis bordô em Z = -3.40)
     const tMat = new THREE.MeshStandardMaterial({ color: 0x22252c, metalness: 0.65, roughness: 0.35 });
     const uMat = makePBR(PBR_BASE + "Fabric032_Color.jpg", PBR_BASE + "Fabric032_Normal.jpg", 2, 2, { color: 0x8f1d22 });
     const tTopGeo = new THREE.CylinderGeometry(0.58, 0.58, 0.06, 12);
@@ -951,8 +951,8 @@
       const leg = new THREE.Mesh(tLegGeo, tMat); leg.position.y = 0.39; g.add(leg);
       const umb = new THREE.Mesh(tUmbGeo, uMat); umb.position.y = 2.45; g.add(umb);
       const pole = new THREE.Mesh(tPoleGeo, tMat); pole.position.y = 1.2; g.add(pole);
-      g.position.set(tx, 0.08, -16.5); scene.add(g);
-      addCollider(tx - 0.7, tx + 0.7, -17.2, -15.8, 0, 2.5);
+      g.position.set(tx, 0.14, -3.4); scene.add(g);
+      addCollider(tx - 0.7, tx + 0.7, -4.1, -2.7, 0, 2.5);
       registerEditable(g, `Mesa Esplanada Music Box ${i + 1}`, "esplanada", "#8f1d22");
     });
 
@@ -1059,15 +1059,15 @@
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.42, 1.45, 6), camMat);
     tr.position.set(13.0, 0.72, -5.5); garGroup.add(tr);
 
-    // 4. Esplanada da Tasca do Cais (encostada à fachada Oeste da Tasca em X = 256.8, livre da estrada!)
-    [104.0, 110.0, 116.0].forEach(tz => {
+    // 4. Esplanada da Tasca do Cais (no pial de 2.80m encostado à fachada Oeste da Tasca em X = 212.5, livre da estrada!)
+    [118.0, 124.0, 130.0].forEach(tz => {
       const g = new THREE.Group();
       const top = new THREE.Mesh(tTopGeo, tMat); top.position.y = 0.78; g.add(top);
       const leg = new THREE.Mesh(tLegGeo, tMat); leg.position.y = 0.39; g.add(leg);
-      g.position.set(256.8, 0.06, tz); scene.add(g);
+      g.position.set(212.5, 0.14, tz); scene.add(g);
     });
     const tascaL = new THREE.PointLight(0xffb85c, 1.7, 16, 1.8);
-    tascaL.position.set(256.5, 3.6, 110.0); scene.add(tascaL);
+    tascaL.position.set(212.0, 3.6, 124.0); scene.add(tascaL);
   }
 
   // ---------- MARCADORES 3D ----------
@@ -1110,7 +1110,7 @@
       new THREE.CylinderGeometry(1.15, 1.15, 1.85, 24, 1, true),
       new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
     );
-    blueCylinderMarker.position.set(-385.6, 1.06, 44.0);
+    blueCylinderMarker.position.set(-377.8, 1.06, 44.0);
     scene.add(blueCylinderMarker);
 
     // Cilindro dourado pulsante + seta sobre o NPC/destino para concluir a missão (ex.: falar com o Gerente no Music Box!)
@@ -1144,7 +1144,7 @@
     createSignifierRing(-23.6 + HOME_OX, 4.245, 10.4 + HOME_OZ, 0xf2b705, 0.72); // Piano (1.º Direito — apenas círculo no chão!)
     createSignifierRing(-25.0 + HOME_OX, 4.225, HOME_OZ,        0xf2b705, 0.78); // Elevador (1.º Andar)
     createSignifierRing(-25.8 + HOME_OX, 0.205, HOME_OZ,        0xf2b705, 0.78); // Elevador (Átrio R/C)
-    createSignifierRing(-19.0,           0.225, -30.2,          0xf2b705, 0.92); // Gerente Music Box (conclusão M1!)
+    createSignifierRing(-19.0,           0.225, -14.7,          0xf2b705, 0.92); // Gerente Music Box (conclusão M1!)
     const djRingW = elToWorld(1.0, 0);
     createSignifierRing(djRingW.x,       0.70,  djRingW.z,      0xec4899, 0.95); // Palco DJ (Elecuente)
   }
