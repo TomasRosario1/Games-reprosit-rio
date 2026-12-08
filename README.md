@@ -43,10 +43,13 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **07/12/2026 15:05** (branch `main`)_
+_Atualizado em: **08/12/2026 02:21** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 07/12 17:24 | `b73d44a` | Jogo + Código | Adicionar coordenadas X Y Z e nome do local ao HUD (Jogo, Sandbox e Unity) |
+| 07/12 15:07 | `98d663a` | Jogo + Código | Manter velocidade constante nos circulos de chao (elevador e portas) ao correr |
+| 07/12 15:05 | `d0fb684` | Código / Docs | Otimizar desempenho para PCs portateis: pool de 4 luzes, sombras leves, antialias off e LOD de animacao (Web e Unity) |
 | 04/12 00:54 | `dca78c9` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-04 00:54) — `web/sandbox/index.html, web/sandbox/sandbox_test.js, web/shared/car_physics_fx.js (+3)` |
 | 03/12 20:36 | `d0a9d72` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-03 20:36) — `unity/Assets/Scripts/Core/PerformanceOptimizer.cs, web/index.html, web/sandbox/index.html (+4)` |
 | 03/12 20:27 | `af6dca1` | Código / Docs | Oval a volta da zona central, carrocaria por pecas na Unity, rodas redondas, gravidade real em saltos, despawn fora de vista e titulo uniforme no menu |
@@ -56,9 +59,6 @@ _Atualizado em: **07/12/2026 15:05** (branch `main`)_
 | 03/12 18:56 | `7099ffc` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-03 18:56) — `web/sandbox/sandbox_test.js` |
 | 03/12 01:18 | `9453292` | Jogo + Código | Exploracao completa do mapa: interiores ricos, portao Chiado, Carris, semaforos, cancelas e placas dupla-face |
 | 03/12 01:14 | `fe95c69` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 01:14) — `web/sandbox/index.html, web/versao-a/index.html, web/versao-a/pink_street_details.js` |
-| 03/12 01:09 | `ff8d992` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 01:09) — `web/shared/destructible_props.js, web/shared/game_ui.css, web/versao-a/game_a.js` |
-| 03/12 00:24 | `3229640` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 00:24) — `web/versao-a/game_a.js, web/versao-a/index.html` |
-| 03/12 00:19 | `da7ebb8` | Jogo / Visual | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 00:19) — `web/sandbox/index.html` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
