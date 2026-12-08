@@ -108,19 +108,22 @@ window.PinkStreetMasterplan = (function () {
 
   // Traçados exatos (28m largura!) das Estradas Principais para Carros, Passagens Pedonais e Pink Street!
   // Avenida Sul junto ao Cais (ROAD_STROKES[3] segmento 0) = 4 VIAS (2 por sentido); restantes estradas = 2 VIAS (1 por sentido)!
+  // segY define hierarquia de altura estrita por segmento (zero z-fighting / zero piscar em cruzamentos oblíquos ou em T!):
+  //   • Artérias horizontais principais (Av. Ribeira das Naus, Rua da Boavista, Rua de São Paulo): y = 0.058
+  //   • Ligações verticais N-S (Rua Bernardino Costa, Rua dos Remolares, Rua do Alecrim):          y = 0.052
+  //   • Diagonais e ligações secundárias (Travessa do Corpo Santo, Calçada do Ferragial, etc.):    y = 0.046 / 0.041
   const ROAD_STROKES = [
-    { width: 28, closed: false, segLanes: [2],          pts: [[-154.58, -70.96], [28.79, 67.93]] },
-    { width: 28, closed: false, segLanes: [2],          pts: [[-258.52, -6.57], [-69.57, -6.57]] },
-    { width: 28, closed: false, segLanes: [2, 2],       pts: [[270.9, -125.55], [172.22, -70.96], [-359.73, -70.96]] },
-    { width: 28, closed: true,  segLanes: [4, 2, 2, 2], pts: [[-318.88, 152.35], [244.84, 152.35], [244.84, 67.93], [-318.88, 67.93]] },
-    { width: 28, closed: false, segLanes: [2, 2, 2],    pts: [[-274.4, -66.42], [-372.44, -8.32], [-372.44, 112.41], [-318.88, 112.41]] }
+    { width: 28, closed: false, segLanes: [2],          segY: [0.046],                       pts: [[-154.58, -70.96], [28.79, 67.93]] },
+    { width: 28, closed: false, segLanes: [2],          segY: [0.041],                       pts: [[-258.52, -6.57], [-69.57, -6.57]] },
+    { width: 28, closed: false, segLanes: [2, 2],       segY: [0.046, 0.058],                pts: [[270.9, -125.55], [172.22, -70.96], [-359.73, -70.96]] },
+    { width: 28, closed: true,  segLanes: [4, 2, 2, 2], segY: [0.058, 0.052, 0.058, 0.052],  pts: [[-318.88, 152.35], [244.84, 152.35], [244.84, 67.93], [-318.88, 67.93]] },
+    { width: 28, closed: false, segLanes: [2, 2, 2],    segY: [0.046, 0.052, 0.046],         pts: [[-274.4, -66.42], [-372.44, -8.32], [-372.44, 112.41], [-318.88, 112.41]] }
   ];
 
-  // Cruzamentos e curvas rodoviárias (tampas lisas de asfalto escuro para marcações nunca se cruzarem mal!)
+  // Tampas lisas de asfalto nos 7 cantos/curvas reais de 90°/dobra (nos cruzamentos em T, a artéria principal fica limpa por cima!)
   const ROAD_JUNCTIONS = [
     [-318.88, 152.35], [244.84, 152.35], [244.84, 67.93], [-318.88, 67.93],
-    [-318.88, 112.41], [-372.44, 112.41], [-372.44, -8.32], [-274.40, -66.42],
-    [-154.58, -70.96], [28.79, 67.93], [-69.57, -6.57], [172.22, -70.96]
+    [-372.44, 112.41], [-372.44, -8.32], [172.22, -70.96]
   ];
 
   const PED_STROKES = [
@@ -1130,7 +1133,7 @@ window.PinkStreetMasterplan = (function () {
     const PARK_W = 2.35;     // Largura das vagas de estacionamento paralelo logo após o lancil!
     const PARK_BAY_LEN = 6.2; // Comprimento de cada lugar de estacionamento paralelo à frente de casa
     const LINE_W = 0.14;
-    const LINE_Y = 0.058;    // Acima das estradas (0.048) e cruzamentos (0.052) -> zero z-fighting!
+    const LINE_Y = 0.072;    // Acima de todas as estradas (0.041..0.058) e cantos (0.064) -> zero z-fighting!
 
     const newBuf = () => ({ pos: [], norm: [], uv: [], idx: [] });
     const swBuf = newBuf();    // Passeio em calçada portuguesa (1 draw call)
@@ -1403,15 +1406,17 @@ window.PinkStreetMasterplan = (function () {
     return mesh;
   }
 
-  function addMarkedRoadRibbon(THREE, parent, stroke, y, mat2Lane, mat4Lane) {
+  function addMarkedRoadRibbon(THREE, parent, stroke, defaultY, mat2Lane, mat4Lane) {
     const pts = stroke.pts;
     const hw = stroke.width * 0.5;
     const count = stroke.closed ? pts.length : pts.length - 1;
     const segLanes = stroke.segLanes || [];
+    const segY = stroke.segY || [];
     for (let i = 0; i < count; i++) {
       const a = pts[i];
       const b = pts[(i + 1) % pts.length];
       const lanes = segLanes[i] || 2;
+      const y = segY[i] !== undefined ? segY[i] : defaultY;
       const m = createMarkedRoadSegmentMesh(THREE, a, b, hw, y, lanes === 4 ? mat4Lane : mat2Lane, lanes === 4 ? 24.0 : 22.0);
       if (m) parent.add(m);
     }
@@ -1860,34 +1865,34 @@ window.PinkStreetMasterplan = (function () {
     const waterMesh = wf.waterMesh;
     const updateWaterfront = wf.updateWaterfront;
 
-    // 3. Passagens para Pedestres em Calçada (Amarelo — y = 0.032, por baixo das estradas principais para as respeitar 100%!)
+    // 3. Passagens para Pedestres em Calçada (Amarelo — y = 0.026, por baixo da Pink Street e das estradas!)
     const pedMat = new THREE.MeshStandardMaterial({ map: yellowPedTex, roughness: 0.86 });
-    PED_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.032, pedMat));
+    PED_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.026, pedMat));
 
-    // 4. Estradas Principais para Carros com MARCAÇÕES DE DOIS SENTIDOS (4 vias no Cais Sul / 2 vias no resto!)
-    const road2Mat = new THREE.MeshStandardMaterial({ map: makeMarkedRoadTexture(THREE, 2), roughness: 0.88 });
-    const road4Mat = new THREE.MeshStandardMaterial({ map: makeMarkedRoadTexture(THREE, 4), roughness: 0.88 });
-    const junctionMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.90 });
-    ROAD_STROKES.forEach(s => addMarkedRoadRibbon(THREE, root, s, 0.048, road2Mat, road4Mat));
-    // Tampas lisas de asfalto nos 12 cruzamentos e curvas (evita faixas cruzadas nas intersecções!)
+    // 4. Estradas Principais para Carros com MARCAÇÕES DE DOIS SENTIDOS e HIERARQUIA DE ALTURA (0 z-fighting!)
+    const road2Mat = new THREE.MeshStandardMaterial({ map: makeMarkedRoadTexture(THREE, 2), roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const road4Mat = new THREE.MeshStandardMaterial({ map: makeMarkedRoadTexture(THREE, 4), roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const junctionMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.90, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    ROAD_STROKES.forEach(s => addMarkedRoadRibbon(THREE, root, s, 0.052, road2Mat, road4Mat));
+    // Tampas lisas de asfalto apenas nos 7 cantos/curvas reais (y = 0.064, limpo acima de todas as estradas!)
     const jCapGeo = new THREE.CircleGeometry(14.0, 16);
     jCapGeo.rotateX(-Math.PI / 2);
     for (let ji = 0; ji < ROAD_JUNCTIONS.length; ji++) {
       const [jx, jz] = ROAD_JUNCTIONS[ji];
       const jc = new THREE.Mesh(jCapGeo, junctionMat);
-      jc.position.set(jx, 0.052, jz);
+      jc.position.set(jx, 0.064, jz);
       jc.receiveShadow = true;
       root.add(jc);
     }
 
-    // 5. PINK STREET para Pedestres (Rosa — y = 0.036, POR BAIXO das estradas de carros y = 0.048 para a estrada ficar sempre por cima!)
+    // 5. PINK STREET para Pedestres (Rosa — y = 0.034, POR BAIXO das estradas de carros y = 0.041..0.058 para a estrada ficar sempre por cima!)
     const pinkMat = new THREE.MeshStandardMaterial({
       map: pinkTex,
       roughness: 0.78,
       emissive: isNight ? new THREE.Color(0x3a0f24) : new THREE.Color(0x000000),
       emissiveIntensity: isNight ? 0.22 : 0
     });
-    PINK_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.036, pinkMat));
+    PINK_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.034, pinkMat));
 
     const umbColors = [0xffd23f, 0x38bdf8, 0xf472b6, 0x4ade80, 0xfb923c, 0xc084fc];
     const umbMats = umbColors.map(col => new THREE.MeshStandardMaterial({
@@ -1977,12 +1982,12 @@ window.PinkStreetMasterplan = (function () {
           });
           const psPlane = new THREE.Mesh(new THREE.PlaneGeometry(info.w, info.d), psMat);
           psPlane.rotation.x = -Math.PI / 2;
-          psPlane.position.set(info.cx, 0.06, info.cz);
+          psPlane.position.set(info.cx, 0.068, info.cz);
           psPlane.receiveShadow = true;
           root.add(psPlane);
         } else {
           // Parque Oeste com lugares de estacionamento pintados no chão (escala real 11.5m x 15.0m por bloco de 8 lugares!)
-          root.add(createPlanarUVPolygonMesh(THREE, b.poly, 0.055, parkWestMat, 11.5, 15.0));
+          root.add(createPlanarUVPolygonMesh(THREE, b.poly, 0.066, parkWestMat, 11.5, 15.0));
         }
         continue;
       }

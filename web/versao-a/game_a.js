@@ -3282,7 +3282,7 @@
     scene.background = new THREE.Color(0x0b101d);
     scene.fog = new THREE.Fog(0x101424, 140, 520);
 
-    camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.15, 1850);
+    camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.35, 1850);
     gltfLoader = new THREE.GLTFLoader();
     texLoader = new THREE.TextureLoader();
 

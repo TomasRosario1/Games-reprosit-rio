@@ -48,6 +48,7 @@ namespace AlbumExperimental.World
             public float Width;
             public bool Closed;
             public int[] SegLanes;
+            public float[] SegY;
             public Vector2[] Pts;
         }
 
@@ -94,20 +95,19 @@ namespace AlbumExperimental.World
             Material road4Mat = MakeTexturedMat(lit, MakeMarkedRoadTexture(4));
             StrokeDef[] roadStrokes =
             {
-                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2 },          Pts = new[] { new Vector2(-154.58f, -70.96f), new Vector2(28.79f, 67.93f) } },
-                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2 },          Pts = new[] { new Vector2(-258.52f, -6.57f), new Vector2(-69.57f, -6.57f) } },
-                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2, 2 },       Pts = new[] { new Vector2(270.90f, -125.55f), new Vector2(172.22f, -70.96f), new Vector2(-359.73f, -70.96f) } },
-                new StrokeDef { Width = 28f, Closed = true,  SegLanes = new[] { 4, 2, 2, 2 }, Pts = new[] { new Vector2(-318.88f, 152.35f), new Vector2(244.84f, 152.35f), new Vector2(244.84f, 67.93f), new Vector2(-318.88f, 67.93f) } },
-                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2, 2, 2 },    Pts = new[] { new Vector2(-274.40f, -66.42f), new Vector2(-372.44f, -8.32f), new Vector2(-372.44f, 112.41f), new Vector2(-318.88f, 112.41f) } }
+                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2 },          SegY = new[] { 0.046f },                           Pts = new[] { new Vector2(-154.58f, -70.96f), new Vector2(28.79f, 67.93f) } },
+                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2 },          SegY = new[] { 0.041f },                           Pts = new[] { new Vector2(-258.52f, -6.57f), new Vector2(-69.57f, -6.57f) } },
+                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2, 2 },       SegY = new[] { 0.046f, 0.058f },                   Pts = new[] { new Vector2(270.90f, -125.55f), new Vector2(172.22f, -70.96f), new Vector2(-359.73f, -70.96f) } },
+                new StrokeDef { Width = 28f, Closed = true,  SegLanes = new[] { 4, 2, 2, 2 }, SegY = new[] { 0.058f, 0.052f, 0.058f, 0.052f },   Pts = new[] { new Vector2(-318.88f, 152.35f), new Vector2(244.84f, 152.35f), new Vector2(244.84f, 67.93f), new Vector2(-318.88f, 67.93f) } },
+                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2, 2, 2 },    SegY = new[] { 0.046f, 0.052f, 0.046f },           Pts = new[] { new Vector2(-274.40f, -66.42f), new Vector2(-372.44f, -8.32f), new Vector2(-372.44f, 112.41f), new Vector2(-318.88f, 112.41f) } }
             };
-            for (int i = 0; i < roadStrokes.Length; i++) BuildMarkedRoadRibbon($"Estrada_{i + 1}", roadStrokes[i], 0.048f, road2Mat, road4Mat);
+            for (int i = 0; i < roadStrokes.Length; i++) BuildMarkedRoadRibbon($"Estrada_{i + 1}", roadStrokes[i], 0.052f, road2Mat, road4Mat);
 
-            // Tampas lisas de asfalto nos 12 cruzamentos rodoviarios (evita faixas sobrepostas nas curvas!)
+            // Tampas lisas de asfalto nos 7 cantos/curvas reais (y = 0.064 — zero z-fighting em cruzamentos obliquos!)
             Vector2[] junctions =
             {
                 new Vector2(-318.88f, 152.35f), new Vector2(244.84f, 152.35f), new Vector2(244.84f, 67.93f), new Vector2(-318.88f, 67.93f),
-                new Vector2(-318.88f, 112.41f), new Vector2(-372.44f, 112.41f), new Vector2(-372.44f, -8.32f), new Vector2(-274.40f, -66.42f),
-                new Vector2(-154.58f, -70.96f), new Vector2(28.79f, 67.93f), new Vector2(-69.57f, -6.57f), new Vector2(172.22f, -70.96f)
+                new Vector2(-372.44f, 112.41f), new Vector2(-372.44f, -8.32f), new Vector2(172.22f, -70.96f)
             };
             for (int ji = 0; ji < junctions.Length; ji++)
             {
@@ -117,7 +117,7 @@ namespace AlbumExperimental.World
                     float ang = (k / 16f) * Mathf.PI * 2f;
                     cap[k] = new Vector2(junctions[ji].x + Mathf.Cos(ang) * 14f, junctions[ji].y + Mathf.Sin(ang) * 14f);
                 }
-                BuildExtruded($"Cruzamento_{ji + 1}", cap, 0.02f, 0.034f, roadMat, false);
+                BuildExtruded($"Cruzamento_{ji + 1}", cap, 0.02f, 0.044f, roadMat, false);
             }
 
             // 3. Passagens Pedonais em Calcada (Amarelo abaixo das estradas) + Pink Street (Rosa acima)
@@ -217,7 +217,7 @@ namespace AlbumExperimental.World
                 BlockDef b = blocks[i];
                 if (b.Kind == "parking")
                 {
-                    BuildMarkedParkingLot(b.Name, b.Poly, 0.06f, parkMat);
+                    BuildMarkedParkingLot(b.Name, b.Poly, 0.068f, parkMat);
                 }
                 else if (b.Kind == "kiosk")
                 {
@@ -379,6 +379,7 @@ namespace AlbumExperimental.World
                 float len = d.magnitude;
                 if (len < 0.01f) continue;
                 int lanes = (st.SegLanes != null && i < st.SegLanes.Length) ? st.SegLanes[i] : 2;
+                float segY = (st.SegY != null && i < st.SegY.Length) ? st.SegY[i] : yTop;
                 float tileM = lanes == 4 ? 24f : 22f;
                 float vRep = Mathf.Max(0.5f, len / tileM);
                 Vector2 r = new Vector2(-d.y / len, d.x / len) * hw;
@@ -388,10 +389,10 @@ namespace AlbumExperimental.World
                 Mesh m = new Mesh();
                 m.vertices = new[]
                 {
-                    new Vector3(a.x - r.x, yTop, a.y - r.y),
-                    new Vector3(a.x + r.x, yTop, a.y + r.y),
-                    new Vector3(b.x + r.x, yTop, b.y + r.y),
-                    new Vector3(b.x - r.x, yTop, b.y - r.y)
+                    new Vector3(a.x - r.x, segY, a.y - r.y),
+                    new Vector3(a.x + r.x, segY, a.y + r.y),
+                    new Vector3(b.x + r.x, segY, b.y + r.y),
+                    new Vector3(b.x - r.x, segY, b.y - r.y)
                 };
                 m.uv = new[]
                 {
@@ -972,7 +973,7 @@ namespace AlbumExperimental.World
             const float ParkW = 2.35f;
             const float ParkBayLen = 6.2f;
             const float LineW = 0.14f;
-            const float LineY = 0.062f;
+            const float LineY = 0.072f;
 
             GameObject root = new GameObject("Masterplan_Passeios_EstacionamentoCasas");
             root.transform.SetParent(transform, false);
