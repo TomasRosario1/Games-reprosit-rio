@@ -869,9 +869,9 @@
       const g = cv.getContext("2d");
       g.fillStyle = bg; g.fillRect(0, 0, 512, 128);
       g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(8, 8, 496, 112);
-      g.fillStyle = fg; g.font = "bold 46px Helvetica, Arial, sans-serif";
+      g.fillStyle = fg; g.font = "bold 36px Helvetica, Arial, sans-serif";
       g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText(txt, 256, 66);
+      g.fillText(txt, 256, 66, 468);
       const tex = new THREE.CanvasTexture(cv);
       tex.encoding = THREE.sRGBEncoding;
       return new THREE.Mesh(

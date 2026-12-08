@@ -43,22 +43,22 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **08/12/2026 02:21** (branch `main`)_
+_Atualizado em: **08/12/2026 03:13** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 08/12 03:06 | `c46ac8f` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:06) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Editor/AlbumExperimentalSetup.cs, unity/Assets/Scripts/Missions/PinkStreetMissionManager.cs (+1)` |
+| 08/12 03:01 | `9eab429` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:01) — `web/versao-a/game_a.js` |
+| 08/12 02:56 | `3ca257a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 02:56) — `web/shared/npc_traffic_ai.js, web/shared/ui_shell.js, web/versao-a/game_a.js` |
+| 08/12 02:51 | `32a4b06` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 02:51) — `web/shared/audio_engine.js, web/shared/car_physics_fx.js, web/shared/missions_data.js (+2)` |
+| 08/12 02:29 | `049102d` | Código / Docs | Ligar Nero Dancho (.glb), carros reais (.glb), locomocao, audio, filtros e postes destrutiveis ao Novo Mapa 3D |
+| 08/12 02:26 | `2b74b2f` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 02:26) — `web/mapa-3d/index.html, web/mapa-3d/mapa3d.js, web/shared/pink_street_masterplan.js` |
+| 08/12 02:22 | `cec7d02` | Código / Docs | Calibrar escala real do novo mapa 3D (840m x 860m) pelo Parque Sul 30x10 carros (Web e Unity) |
+| 08/12 02:21 | `3fc630e` | Código / Docs | Passar estudo 2D oficial para 3D jogavel (Web mapa-3d e Unity PinkStreetMasterplanBuilder) |
 | 07/12 17:24 | `b73d44a` | Jogo + Código | Adicionar coordenadas X Y Z e nome do local ao HUD (Jogo, Sandbox e Unity) |
 | 07/12 15:07 | `98d663a` | Jogo + Código | Manter velocidade constante nos circulos de chao (elevador e portas) ao correr |
 | 07/12 15:05 | `d0fb684` | Código / Docs | Otimizar desempenho para PCs portateis: pool de 4 luzes, sombras leves, antialias off e LOD de animacao (Web e Unity) |
 | 04/12 00:54 | `dca78c9` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-04 00:54) — `web/sandbox/index.html, web/sandbox/sandbox_test.js, web/shared/car_physics_fx.js (+3)` |
-| 03/12 20:36 | `d0a9d72` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-03 20:36) — `unity/Assets/Scripts/Core/PerformanceOptimizer.cs, web/index.html, web/sandbox/index.html (+4)` |
-| 03/12 20:27 | `af6dca1` | Código / Docs | Oval a volta da zona central, carrocaria por pecas na Unity, rodas redondas, gravidade real em saltos, despawn fora de vista e titulo uniforme no menu |
-| 03/12 20:26 | `6324601` | Jogo / Visual | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-03 20:26) — `unity/Assets/Scripts/Editor/AlbumExperimentalSetup.cs, unity/Assets/Scripts/Vehicles/ArcadeCarPhysics.cs, unity/Assets/Scripts/Vehicles/CarDamageSystem.cs (+3)` |
-| 03/12 20:21 | `50eefce` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-03 20:21) — `unity/Assets/Scripts/Vehicles/ArcadeCarPhysics.cs, web/sandbox/sandbox_test.js, web/shared/car_physics_fx.js (+2)` |
-| 03/12 20:16 | `1b9631a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-03 20:16) — `unity/Assets/Scripts/World/CarTestTrackBuilder.cs, web/index.html, web/sandbox/sandbox_test.js` |
-| 03/12 18:56 | `7099ffc` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-03 18:56) — `web/sandbox/sandbox_test.js` |
-| 03/12 01:18 | `9453292` | Jogo + Código | Exploracao completa do mapa: interiores ricos, portao Chiado, Carris, semaforos, cancelas e placas dupla-face |
-| 03/12 01:14 | `fe95c69` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-03 01:14) — `web/sandbox/index.html, web/versao-a/index.html, web/versao-a/pink_street_details.js` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
