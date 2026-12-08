@@ -37,9 +37,9 @@
     return new Promise((resolve) => gltfLoader.load(url, resolve, undefined, () => resolve(null)));
   }
 
-  function normalizeModel(rawScene, targetHeight, isVehicle, targetLength, rotY = 0) {
+  function normalizeModel(rawScene, targetHeight, isVehicle, targetLength, rotY = 0, alreadyCloned = false) {
     const root = new THREE.Group();
-    const inner = rawScene.clone(true);
+    const inner = alreadyCloned ? rawScene : rawScene.clone(true);
     inner.rotation.y = rotY;
     root.add(inner);
     root.updateMatrixWorld(true);
@@ -107,7 +107,7 @@
         if (ch.material.map) ch.material.map.anisotropy = 2;
       }
     });
-    const wrap = normalizeModel(cloned, 1.82, false, 0, 0);
+    const wrap = normalizeModel(cloned, 1.82, false, 0, 0, true);
     const poseHolder = new THREE.Group();
     poseHolder.add(wrap);
     player.model = poseHolder;
@@ -168,10 +168,11 @@
   // 4 carros prontos a conduzir (Parque Oeste junto à Casa, Parque Sul 30x10 e Av. 24 de Julho)
   const toX = window.PinkStreetMasterplan.toX;
   const toZ = window.PinkStreetMasterplan.toZ;
-  spawnRealVehicle({ kind: "monza",  name: "Monza SL/E 84",     x: toX(0.050), z: toZ(0.425), yaw: Math.PI / 2, colorHex: "#8b1e24" });
-  spawnRealVehicle({ kind: "police", name: "Polícia PSP",       x: toX(0.615), z: toZ(0.656), yaw: Math.PI,     colorHex: "#f2f4f8" });
-  spawnRealVehicle({ kind: "taxi",   name: "Táxi de Lisboa",    x: toX(0.595), z: toZ(0.656), yaw: Math.PI,     colorHex: "#14161b" });
-  spawnRealVehicle({ kind: "sedan",  name: "Sedan Clássico",    x: toX(0.320), z: toZ(0.702), yaw: Math.PI / 2, colorHex: "#294f7a" });
+  spawnRealVehicle({ kind: "monza",  name: "Monza SL/E 84",     x: toX(0.050),      z: toZ(0.425), yaw: Math.PI / 2, colorHex: "#8b1e24" });
+  spawnRealVehicle({ kind: "police", name: "Polícia PSP",       x: toX(0.615),      z: toZ(0.656), yaw: Math.PI,     colorHex: "#f2f4f8" });
+  spawnRealVehicle({ kind: "taxi",   name: "Táxi de Lisboa",    x: toX(0.615) - 5.2, z: toZ(0.656), yaw: Math.PI,     colorHex: "#14161b" });
+  spawnRealVehicle({ kind: "monza",  name: "Monza SL/E 84",     x: toX(0.615) + 5.2, z: toZ(0.656), yaw: Math.PI,     colorHex: "#8b1e24" });
+  spawnRealVehicle({ kind: "sedan",  name: "Sedan Clássico",    x: toX(0.320),      z: toZ(0.702), yaw: Math.PI / 2, colorHex: "#294f7a" });
 
   let driving = null;
   let camMode = 0; // 0 = 3ª Pessoa, 1 = Vista Aérea 3D, 2 = Voo Livre
