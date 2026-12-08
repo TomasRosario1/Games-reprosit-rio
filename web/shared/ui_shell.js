@@ -917,10 +917,10 @@ window.UIShell = (() => {
     };
 
     if (mp) {
-      // Mancha urbana principal da planta exata (inclui casa de canto Oeste até X = -476)
-      const landTL = toLocal(-480, -mp.WORLD_D * 0.5);
+      // Mancha urbana da Península (termina em Z = +164.5 para o Tejo envolver os flancos do Passadiço!)
+      const landTL = toLocal(-477, -318);
       ctx.fillStyle = "#353942";
-      ctx.fillRect(landTL.x, landTL.y, (mp.WORLD_W + 44) * scale, mp.WORLD_D * scale);
+      ctx.fillRect(landTL.x, landTL.y, 919 * scale, 482.5 * scale);
 
       // Grande Passadiço ribeirinho junto ao Tejo
       fillPoly(mp.BOARDWALK_POLY, "#4c463d", "#181a1e", 1.2);

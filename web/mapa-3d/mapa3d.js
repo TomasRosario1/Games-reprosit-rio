@@ -18,7 +18,7 @@
   scene.background = new THREE.Color(0x6d8eb5);
   scene.fog = new THREE.Fog(0x7c9bc0, 260, 1150);
 
-  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 1600);
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 2200);
   const gltfLoader = new THREE.GLTFLoader();
 
   const hemi = new THREE.HemisphereLight(0xdce8ff, 0x3b332c, 0.90);
@@ -409,6 +409,7 @@
       player.group.rotation.y = player.yaw;
     }
 
+    if (mp.updateWaterfront) mp.updateWaterfront(elapsed);
     if (carFX) carFX.update(dt, camera);
     if (propsFX) propsFX.step(dt, vehicles, driving ? null : player, elapsed, camera);
     for (let i = 0; i < vehicles.length; i++) {

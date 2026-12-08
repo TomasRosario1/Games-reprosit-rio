@@ -115,6 +115,7 @@
   let renderer, scene, camera, gltfLoader, texLoader;
   let hemiLight, moonLight, waterMesh, carHeadlight;
   let masterplanDoors = [];
+  let masterplanUpdateWaterfront = null;
   const texCache = {};
   const colliders = [];
   const colliderGrid = new Map();
@@ -458,6 +459,7 @@
       });
       waterMesh = mp.waterMesh || null;
       masterplanDoors = mp.doors || [];
+      masterplanUpdateWaterfront = mp.updateWaterfront || null;
       for (let i = 0; i < mp.colliders.length; i++) {
         const c = mp.colliders[i];
         addCollider(c.minX, c.maxX, c.minZ, c.maxZ, c.minY, c.maxY, c.poly || null);
@@ -2927,7 +2929,8 @@
       garageDoorMesh.position.y = 3.84 - 1.92 * shutterRemain;
     }
 
-    if (waterMesh) waterMesh.position.y = -0.85 + Math.sin(elapsed * 1.1) * 0.08;
+    if (waterMesh) waterMesh.position.y = -1.85 + Math.sin(elapsed * 1.1) * 0.08;
+    if (masterplanUpdateWaterfront) masterplanUpdateWaterfront(elapsed);
 
     const m = getActiveMission();
     if (blueCylinderMarker) {
@@ -3169,8 +3172,8 @@
           renderer.shadowMap.enabled = !!cfg.shadows;
           if (moonLight) moonLight.castShadow = !!cfg.shadows;
         }
-        if (camera) { camera.far = Math.max(320, cfg.lod + 150); camera.updateProjectionMatrix(); }
-        if (scene?.fog) scene.fog.far = Math.max(260, cfg.lod + 120);
+        if (camera) { camera.far = Math.max(1850, cfg.lod + 950); camera.updateProjectionMatrix(); }
+        if (scene?.fog) scene.fog.far = Math.max(480, cfg.lod + 260);
       }
     });
 
@@ -3282,9 +3285,9 @@
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b101d);
-    scene.fog = new THREE.Fog(0x101424, 95, 340);
+    scene.fog = new THREE.Fog(0x101424, 140, 520);
 
-    camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.15, 420);
+    camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.15, 1850);
     gltfLoader = new THREE.GLTFLoader();
     texLoader = new THREE.TextureLoader();
 

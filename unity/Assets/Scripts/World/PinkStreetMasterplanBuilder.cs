@@ -64,19 +64,19 @@ namespace AlbumExperimental.World
             Material parkMat = MakeTexturedMat(lit, MakeParkingStallTexture());
             Material kioskMat = MakeMat(lit, new Color(0.12f, 0.25f, 0.69f));
 
-            // 1. Base urbana + Rio Tejo (Z > 322) + Grande Passadico (trapezio exato do PDF)
+            // 1. Plataforma da Peninsula (X [-476.5..+441.5], Z [-318..+164.5]) + Grande Estuario do Rio Tejo a envolver Sul, Oeste e Este!
             GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            ground.name = "Masterplan_BaseChao";
+            ground.name = "Masterplan_BasePeninsula";
             ground.transform.SetParent(transform, false);
-            ground.transform.position = new Vector3(0f, -0.56f, -40f);
-            ground.transform.localScale = new Vector3(1500f, 1f, 1200f);
+            ground.transform.position = new Vector3(-17.5f, -0.55f, -76.75f);
+            ground.transform.localScale = new Vector3(918f, 1f, 483f);
             ground.GetComponent<MeshRenderer>().sharedMaterial = baseMat;
 
             GameObject water = GameObject.CreatePrimitive(PrimitiveType.Cube);
             water.name = "Masterplan_RioTejo";
             water.transform.SetParent(transform, false);
-            water.transform.position = new Vector3(0f, -1.35f, 322f + 275f);
-            water.transform.localScale = new Vector3(1700f, 1f, 560f);
+            water.transform.position = new Vector3(0f, -2.35f, 580f);
+            water.transform.localScale = new Vector3(3800f, 1f, 2800f);
             water.GetComponent<MeshRenderer>().sharedMaterial = waterMat;
 
             Vector2[] boardwalkPoly =
@@ -85,6 +85,9 @@ namespace AlbumExperimental.World
                 new Vector2(440.19f, 321.99f),  new Vector2(311.63f, 164.31f)
             };
             BuildExtruded("Masterplan_Passadico", boardwalkPoly, 0.04f, 0f, boardMat, true);
+
+            // Barreira fisica do Cais + Cais das Colunas + muralhas da Peninsula + Cacilheiro + Ponte 25 de Abril + Cristo Rei!
+            BuildPeninsulaAndTejoHorizon(lit);
 
             // 2. Estradas Principais para Carros com MARCAÇÕES DE DOIS SENTIDOS (4 vias no Cais Sul / 2 vias no resto!)
             Material road2Mat = MakeTexturedMat(lit, MakeMarkedRoadTexture(2));
@@ -781,6 +784,179 @@ namespace AlbumExperimental.World
                     tm.color = Color.white;
                 }
             }
+        }
+
+        private void BuildPeninsulaAndTejoHorizon(Shader lit)
+        {
+            GameObject root = new GameObject("Masterplan_Peninsula_Cais_Tejo");
+            root.transform.SetParent(transform, false);
+            Material quayMat = MakeMat(lit, new Color(0.42f, 0.41f, 0.38f));
+            Material parapetMat = MakeMat(lit, new Color(0.56f, 0.54f, 0.50f));
+            Material ironMat = MakeMat(lit, new Color(0.11f, 0.13f, 0.17f));
+            Material bridgeRed = MakeMat(lit, new Color(0.60f, 0.16f, 0.13f));
+            Material almadaMat = MakeMat(lit, new Color(0.14f, 0.21f, 0.16f));
+            Material crMat = MakeMat(lit, new Color(0.90f, 0.87f, 0.81f));
+            Material orangeMat = MakeMat(lit, new Color(0.85f, 0.42f, 0.12f));
+            Material whiteMat = MakeMat(lit, new Color(0.92f, 0.94f, 0.96f));
+
+            System.Action<string, Vector2, Vector2> addCoast = (nm, a, b) =>
+            {
+                Vector2 d = b - a;
+                float len = d.magnitude;
+                if (len < 0.5f) return;
+                Vector2 m = (a + b) * 0.5f;
+                float yaw = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
+
+                GameObject sw = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                sw.name = $"{nm}_Muralha";
+                sw.transform.SetParent(root.transform, false);
+                sw.transform.position = new Vector3(m.x, -2.2f, m.y);
+                sw.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                sw.transform.localScale = new Vector3(1.4f, 4.4f, len + 0.8f);
+                sw.GetComponent<MeshRenderer>().sharedMaterial = quayMat;
+
+                GameObject par = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                par.name = $"{nm}_Barreira";
+                par.transform.SetParent(root.transform, false);
+                par.transform.position = new Vector3(m.x, 0.48f, m.y);
+                par.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                par.transform.localScale = new Vector3(0.85f, 0.96f, len + 0.4f);
+                par.GetComponent<MeshRenderer>().sharedMaterial = parapetMat;
+            };
+
+            // Barreiras costeiras do Cais Sul (com Cais das Colunas no centro), flancos do Passadico, Oeste e Este
+            addCoast("CaisSul_Poente", new Vector2(-440.2f, 321.6f), new Vector2(-12.0f, 321.6f));
+            addCoast("CaisSul_Nascente", new Vector2(12.0f, 321.6f), new Vector2(440.2f, 321.6f));
+            addCoast("Passadico_Oeste", new Vector2(-334.4f, 164.3f), new Vector2(-440.2f, 321.6f));
+            addCoast("Passadico_Este", new Vector2(311.6f, 164.3f), new Vector2(440.2f, 321.6f));
+            addCoast("Peninsula_SulOeste", new Vector2(-476.2f, 164.5f), new Vector2(-334.4f, 164.5f));
+            addCoast("Peninsula_SulEste", new Vector2(311.6f, 164.5f), new Vector2(441.2f, 164.5f));
+            addCoast("Peninsula_Oeste", new Vector2(-476.2f, -316.0f), new Vector2(-476.2f, 164.5f));
+            addCoast("Peninsula_Este", new Vector2(441.2f, -316.0f), new Vector2(441.2f, 164.5f));
+
+            // Gradeamento + 2 Colunas do Cais das Colunas (X = -12..+12, Z = 321.6)
+            GameObject rail = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            rail.name = "Gradeamento_CaisDasColunas";
+            rail.transform.SetParent(root.transform, false);
+            rail.transform.position = new Vector3(0f, 0.56f, 321.6f);
+            rail.transform.localScale = new Vector3(24.0f, 1.08f, 0.16f);
+            rail.GetComponent<MeshRenderer>().sharedMaterial = ironMat;
+            foreach (float cx in new[] { -11.8f, 11.8f })
+            {
+                GameObject col = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                col.transform.SetParent(root.transform, false);
+                col.transform.position = new Vector3(cx, 2.3f, 322.2f);
+                col.transform.localScale = new Vector3(1.08f, 2.3f, 1.08f);
+                col.GetComponent<MeshRenderer>().sharedMaterial = parapetMat;
+            }
+
+            // Muro de contencao da Encosta Norte (Chiado / Bairro Alto)
+            GameObject nWall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            nWall.name = "Muralha_EncostaNorte";
+            nWall.transform.SetParent(root.transform, false);
+            nWall.transform.position = new Vector3(-17.5f, 2.6f, -316.5f);
+            nWall.transform.localScale = new Vector3(920f, 5.2f, 1.8f);
+            nWall.GetComponent<MeshRenderer>().sharedMaterial = quayMat;
+
+            // Cacilheiro laranja no Rio Tejo
+            GameObject ferry = new GameObject("Cacilheiro_Tejo");
+            ferry.transform.SetParent(root.transform, false);
+            ferry.transform.position = new Vector3(-140f, -1.7f, 412f);
+            GameObject fHull = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            fHull.transform.SetParent(ferry.transform, false);
+            fHull.transform.localPosition = new Vector3(0f, 0.8f, 0f);
+            fHull.transform.localScale = new Vector3(30f, 2.8f, 8.8f);
+            fHull.GetComponent<MeshRenderer>().sharedMaterial = orangeMat;
+            GameObject fCab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            fCab.transform.SetParent(ferry.transform, false);
+            fCab.transform.localPosition = new Vector3(0f, 3.6f, 0f);
+            fCab.transform.localScale = new Vector3(21f, 3.0f, 7.2f);
+            fCab.GetComponent<MeshRenderer>().sharedMaterial = whiteMat;
+
+            // Ponte 25 de Abril Monumental sobre o Tejo (Sudoeste)
+            GameObject br = new GameObject("Ponte_25_de_Abril");
+            br.transform.SetParent(root.transform, false);
+            br.transform.position = new Vector3(-245f, 0f, 625f);
+            br.transform.rotation = Quaternion.Euler(0f, 20.6f, 0f);
+            GameObject deck = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            deck.transform.SetParent(br.transform, false);
+            deck.transform.localPosition = new Vector3(0f, 28f, 0f);
+            deck.transform.localScale = new Vector3(16f, 3.6f, 680f);
+            DestroyImmediate(deck.GetComponent<Collider>());
+            deck.GetComponent<MeshRenderer>().sharedMaterial = bridgeRed;
+            foreach (float tz in new[] { -145f, 145f })
+            {
+                foreach (float tx in new[] { -9.2f, 9.2f })
+                {
+                    GameObject leg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    leg.transform.SetParent(br.transform, false);
+                    leg.transform.localPosition = new Vector3(tx, 54f, tz);
+                    leg.transform.localScale = new Vector3(3.4f, 122f, 3.6f);
+                    DestroyImmediate(leg.GetComponent<Collider>());
+                    leg.GetComponent<MeshRenderer>().sharedMaterial = bridgeRed;
+                }
+                foreach (float ty in new[] { 48f, 78f, 108f })
+                {
+                    GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    bar.transform.SetParent(br.transform, false);
+                    bar.transform.localPosition = new Vector3(0f, ty, tz);
+                    bar.transform.localScale = new Vector3(21.4f, 3.0f, 2.8f);
+                    DestroyImmediate(bar.GetComponent<Collider>());
+                    bar.GetComponent<MeshRenderer>().sharedMaterial = bridgeRed;
+                }
+            }
+
+            // Margem Sul (Almada) + Colina e Cristo Rei Monumental
+            GameObject southBank = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            southBank.name = "MargemSul_Almada";
+            southBank.transform.SetParent(root.transform, false);
+            southBank.transform.position = new Vector3(0f, 14f, 920f);
+            southBank.transform.localScale = new Vector3(2400f, 42f, 160f);
+            DestroyImmediate(southBank.GetComponent<Collider>());
+            southBank.GetComponent<MeshRenderer>().sharedMaterial = almadaMat;
+
+            GameObject cr = new GameObject("Cristo_Rei_Almada");
+            cr.transform.SetParent(root.transform, false);
+            cr.transform.position = new Vector3(110f, 0f, 785f);
+            GameObject hill = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            hill.transform.SetParent(cr.transform, false);
+            hill.transform.localPosition = new Vector3(0f, 22f, 0f);
+            hill.transform.localScale = new Vector3(260f, 28f, 260f);
+            DestroyImmediate(hill.GetComponent<Collider>());
+            hill.GetComponent<MeshRenderer>().sharedMaterial = almadaMat;
+            foreach (Vector2 lp in new[] { new Vector2(-6f, -6f), new Vector2(6f, -6f), new Vector2(-6f, 6f), new Vector2(6f, 6f) })
+            {
+                GameObject leg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                leg.transform.SetParent(cr.transform, false);
+                leg.transform.localPosition = new Vector3(lp.x, 74f, lp.y);
+                leg.transform.localScale = new Vector3(3.6f, 58f, 3.6f);
+                DestroyImmediate(leg.GetComponent<Collider>());
+                leg.GetComponent<MeshRenderer>().sharedMaterial = crMat;
+            }
+            GameObject plat = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            plat.transform.SetParent(cr.transform, false);
+            plat.transform.localPosition = new Vector3(0f, 107f, 0f);
+            plat.transform.localScale = new Vector3(18.5f, 4.5f, 18.5f);
+            DestroyImmediate(plat.GetComponent<Collider>());
+            plat.GetComponent<MeshRenderer>().sharedMaterial = crMat;
+            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            body.transform.SetParent(cr.transform, false);
+            body.transform.localPosition = new Vector3(0f, 123f, 0f);
+            body.transform.localScale = new Vector3(6.4f, 14f, 6.4f);
+            DestroyImmediate(body.GetComponent<Collider>());
+            body.GetComponent<MeshRenderer>().sharedMaterial = crMat;
+            GameObject arms = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            arms.transform.SetParent(cr.transform, false);
+            arms.transform.localPosition = new Vector3(0f, 131f, 0f);
+            arms.transform.localScale = new Vector3(29f, 3.2f, 2.8f);
+            DestroyImmediate(arms.GetComponent<Collider>());
+            arms.GetComponent<MeshRenderer>().sharedMaterial = crMat;
+            GameObject head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            head.transform.SetParent(cr.transform, false);
+            head.transform.localPosition = new Vector3(0f, 139f, 0f);
+            head.transform.localScale = new Vector3(5.8f, 5.8f, 5.8f);
+            DestroyImmediate(head.GetComponent<Collider>());
+            head.GetComponent<MeshRenderer>().sharedMaterial = crMat;
         }
 
         public static string GetStreetName(float px, float pz)

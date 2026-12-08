@@ -43,10 +43,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **08/12/2026 14:51** (branch `main`)_
+_Atualizado em: **08/12/2026 14:59** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 08/12 14:51 | `51d56b9` | Jogo + Código | Estradas sempre por cima da Pink Street e pinos alinhados a diagonal (Web, Radar e Unity) |
 | 08/12 14:49 | `c0b0c65` | Jogo + Código | Parques de estacionamento: sinais quadrados azuis P e lugares pintados no chao (Web & Unity) |
 | 08/12 14:46 | `f5e1d8f` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:46) — `NOVIDADES.md, README.md, unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs (+5)` |
 | 08/12 14:41 | `fe2c92a` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:41) — `web/shared/pink_street_masterplan.js` |
@@ -58,7 +59,6 @@ _Atualizado em: **08/12/2026 14:51** (branch `main`)_
 | 08/12 14:11 | `b0364a7` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:11) — `web/shared/pink_street_masterplan.js` |
 | 08/12 03:59 | `edbf73a` | Código / Docs | Docs: registar reconstrucao vetorial exata do mapa 2D PDF (Web & Unity) |
 | 08/12 03:56 | `85bf4ea` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:56) — `unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Editor/AlbumExperimentalSetup.cs, unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs (+2)` |
-| 08/12 03:51 | `507e420` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 03:51) — `web/versao-a/game_a.js` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

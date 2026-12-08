@@ -1261,6 +1261,324 @@ window.PinkStreetMasterplan = (function () {
   }
 
   // ============================================================================
+  // PENÍNSULA DO CAIS DO SODRÉ, BARREIRA DO CAIS, RIO TEJO, CACILHEIRO,
+  // PONTE 25 DE ABRIL E CRISTO REI (RECUPERADOS E ADAPTADOS À ESCALA 880×644m!)
+  // ============================================================================
+  function buildPeninsulaAndTejoHorizon(THREE, root, colliders, boardwalkTex, isNight) {
+    const quayStoneMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x56544f : 0x7b7870, roughness: 0.92 });
+    const parapetMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x7e7b74 : 0x99958c, roughness: 0.86 });
+    const railIronMat = new THREE.MeshStandardMaterial({ color: 0x1a1f28, metalness: 0.78, roughness: 0.34 });
+    const benchWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.80 });
+    const northWallMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x4b4844 : 0x6b6760, roughness: 0.94 });
+
+    // 1. Plataforma urbana exata da Península (X ∈ [-476.5..+441.5], Z ∈ [-318..+164.5] — NUNCA tapa o Rio Tejo!)
+    const baseGround = new THREE.Mesh(
+      new THREE.PlaneGeometry(918, 483),
+      new THREE.MeshStandardMaterial({ color: isNight ? 0x262b36 : 0x3b404c, roughness: 0.94 })
+    );
+    baseGround.rotation.x = -Math.PI / 2;
+    baseGround.position.set(-17.5, -0.05, -76.75);
+    baseGround.receiveShadow = true;
+    root.add(baseGround);
+
+    // 2. Grande Estuário do Rio Tejo a envolver a Península a Sul, Oeste e Este!
+    const waterMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(3800, 2800),
+      new THREE.MeshStandardMaterial({
+        color: isNight ? 0x13385d : 0x185080,
+        emissive: isNight ? new THREE.Color(0x0b2442) : new THREE.Color(0x041224),
+        emissiveIntensity: isNight ? 0.62 : 0.15,
+        roughness: 0.24,
+        metalness: 0.45,
+        fog: false
+      })
+    );
+    waterMesh.rotation.x = -Math.PI / 2;
+    waterMesh.position.set(0, -1.85, 580);
+    root.add(waterMesh);
+
+    // Helper para adicionar muralha costeira + murete físico com colisor (incluindo flancos diagonais!)
+    const addCoastalEdge = (ax, az, bx, bz, withCollider = true) => {
+      const dx = bx - ax, dz = bz - az;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.5) return;
+      const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+      const yaw = Math.atan2(dx, dz);
+
+      const seawall = new THREE.Mesh(new THREE.BoxGeometry(1.4, 4.4, len + 0.8), quayStoneMat);
+      seawall.position.set(mx, -2.2, mz);
+      seawall.rotation.y = yaw;
+      root.add(seawall);
+
+      const parapet = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.96, len + 0.4), parapetMat);
+      parapet.position.set(mx, 0.48, mz);
+      parapet.rotation.y = yaw;
+      root.add(parapet);
+
+      if (withCollider) {
+        const hw = 0.65;
+        const nx = (-dz / len) * hw, nz = (dx / len) * hw;
+        const poly = [[ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]];
+        const bi = polyCenterAndBounds(poly);
+        colliders.push({ minX: bi.minX, maxX: bi.maxX, minZ: bi.minZ, maxZ: bi.maxZ, minY: 0, maxY: 4.0, poly });
+      }
+    };
+
+    // 3. Grande Passadiço Ribeirinho (Trapézio exato do PDF sobre o Rio Tejo!)
+    const boardwalkMat = new THREE.MeshStandardMaterial({ map: boardwalkTex, roughness: 0.88 });
+    root.add(createFlatPolygonMesh(THREE, BOARDWALK_POLY, 0.02, boardwalkMat));
+
+    // Muralha do Cais Sul (Z = 321.6) com Cais das Colunas no centro (X ∈ [-12..+12])!
+    addCoastalEdge(-440.2, 321.6, -12.0, 321.6, true);
+    addCoastalEdge(12.0, 321.6, 440.2, 321.6, true);
+    // Muralha submersa contínua sob o Cais das Colunas
+    const colSeawall = new THREE.Mesh(new THREE.BoxGeometry(26.0, 4.4, 1.4), quayStoneMat);
+    colSeawall.position.set(0, -2.2, 322.0);
+    root.add(colSeawall);
+
+    // Gradeamento em ferro forjado + 2 Colunas monumentais + escadaria de pedra do Cais das Colunas (X = -12..+12)
+    const topRail = new THREE.Mesh(new THREE.BoxGeometry(24.0, 0.10, 0.12), railIronMat);
+    topRail.position.set(0, 1.06, 321.6); root.add(topRail);
+    const midRail = new THREE.Mesh(new THREE.BoxGeometry(24.0, 0.07, 0.09), railIronMat);
+    midRail.position.set(0, 0.58, 321.6); root.add(midRail);
+    const railBarGeo = new THREE.CylinderGeometry(0.03, 0.03, 1.06, 6);
+    for (let rx = -11.0; rx <= 11.0; rx += 1.0) {
+      const bar = new THREE.Mesh(railBarGeo, railIronMat);
+      bar.position.set(rx, 0.53, 321.6);
+      root.add(bar);
+    }
+    colliders.push({ minX: -12.4, maxX: 12.4, minZ: 320.9, maxZ: 323.0, minY: 0, maxY: 4.0 });
+    // 2 Colunas clássicas do Cais das Colunas + 5 degraus a descer para o Rio Tejo!
+    const colGeo = new THREE.CylinderGeometry(0.50, 0.58, 4.6, 12);
+    const colCapGeo = new THREE.BoxGeometry(1.45, 0.36, 1.45);
+    [-11.8, 11.8].forEach(cx => {
+      const col = new THREE.Mesh(colGeo, parapetMat); col.position.set(cx, 2.3, 322.2); root.add(col);
+      const cap = new THREE.Mesh(colCapGeo, parapetMat); cap.position.set(cx, 4.72, 322.2); root.add(cap);
+    });
+    for (let st = 0; st < 5; st++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(22.4, 0.42, 1.1), quayStoneMat);
+      step.position.set(0, -0.18 - st * 0.40, 322.6 + st * 1.0);
+      root.add(step);
+    }
+
+    // Cabeços de amarração em ferro fundido + bancos ribeirinhos ao longo do Cais (Z = 319.8 / 316.0)
+    const moorGeo = new THREE.CylinderGeometry(0.24, 0.30, 0.62, 8);
+    const moorCapGeo = new THREE.CylinderGeometry(0.32, 0.25, 0.14, 8);
+    for (let mx = -380; mx <= 380; mx += 60) {
+      if (Math.abs(mx) < 18) continue;
+      const b1 = new THREE.Mesh(moorGeo, railIronMat); b1.position.set(mx, 0.32, 320.1); root.add(b1);
+      const b2 = new THREE.Mesh(moorCapGeo, railIronMat); b2.position.set(mx, 0.66, 320.1); root.add(b2);
+    }
+    const benchSeatGeo = new THREE.BoxGeometry(2.4, 0.10, 0.56);
+    const benchBackGeo = new THREE.BoxGeometry(2.4, 0.46, 0.08);
+    const benchLegGeo = new THREE.BoxGeometry(0.10, 0.48, 0.52);
+    [-320, -240, -160, -80, -34, 34, 80, 160, 240, 320].forEach(bx => {
+      const bg = new THREE.Group();
+      bg.position.set(bx, 0.04, 315.5);
+      const seat = new THREE.Mesh(benchSeatGeo, benchWoodMat); seat.position.y = 0.48; bg.add(seat);
+      const back = new THREE.Mesh(benchBackGeo, benchWoodMat); back.position.set(0, 0.74, -0.24); back.rotation.x = -0.15; bg.add(back);
+      [-0.95, 0.95].forEach(lx => { const lg = new THREE.Mesh(benchLegGeo, railIronMat); lg.position.set(lx, 0.24, 0); bg.add(lg); });
+      root.add(bg);
+    });
+
+    // Flancos costeiros diagonais do Passadiço + fecho costeiro Oeste/Este da Península sobre o Tejo!
+    addCoastalEdge(-334.4, 164.3, -440.2, 321.6, true); // Flanco Oeste Passadiço
+    addCoastalEdge(311.6,  164.3,  440.2, 321.6, true); // Flanco Este Passadiço
+    addCoastalEdge(-476.2, 164.5, -334.4, 164.5, true); // Fecho Sul-Oeste (atrás de h_24)
+    addCoastalEdge(311.6,  164.5,  441.2, 164.5, true); // Fecho Sul-Este (ao lado de Tasca do Cais)
+    addCoastalEdge(-476.2, -316.0, -476.2, 164.5, true); // Orla costeira Poente da Península
+    addCoastalEdge(441.2,  -316.0,  441.2, 164.5, true); // Orla costeira Nascente da Península
+
+    // 4. Fecho Urbano da Encosta Norte (Chiado / Bairro Alto — fecha a península a Norte em Z = -316!)
+    const northWall = new THREE.Mesh(new THREE.BoxGeometry(920, 5.2, 1.8), northWallMat);
+    northWall.position.set(-17.5, 2.6, -316.5);
+    root.add(northWall);
+    colliders.push({ minX: -480, maxX: 445, minZ: -322.0, maxZ: -315.2, minY: 0, maxY: 6.0 });
+
+    const northHill = new THREE.Mesh(
+      new THREE.BoxGeometry(1020, 34, 95),
+      new THREE.MeshStandardMaterial({ color: isNight ? 0x1b2029 : 0x3b443b, roughness: 0.96 })
+    );
+    northHill.position.set(-15, 13, -368);
+    northHill.rotation.x = 0.22;
+    root.add(northHill);
+
+    // 5. CACILHEIRO LARANJA ILUMINADO NO RIO TEJO (desliza suavemente em frente ao Cais!)
+    const cacilheiroGroup = new THREE.Group();
+    cacilheiroGroup.name = "Cacilheiro_Tejo";
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0xd96b1f, roughness: 0.52, metalness: 0.22, fog: false });
+    const cabinMat = new THREE.MeshStandardMaterial({ color: 0xe8ebf0, roughness: 0.45, fog: false });
+    const winGlow = new THREE.MeshBasicMaterial({ color: 0xffe09e, fog: false });
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(30.0, 2.8, 8.8), hullMat); hull.position.y = 0.8; cacilheiroGroup.add(hull);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(21.0, 3.0, 7.2), cabinMat); cabin.position.y = 3.6; cacilheiroGroup.add(cabin);
+    const wheelh = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.1, 5.4), cabinMat); wheelh.position.set(0, 6.0, 0); cacilheiroGroup.add(wheelh);
+    [-3.66, 3.66].forEach(wz => {
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(18.0, 1.05), winGlow);
+      strip.position.set(0, 3.7, wz);
+      if (wz < 0) strip.rotation.y = Math.PI;
+      cacilheiroGroup.add(strip);
+    });
+    const navG = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 6), new THREE.MeshBasicMaterial({ color: 0x22c55e, fog: false }));
+    navG.position.set(14.5, 2.8, 4.1); cacilheiroGroup.add(navG);
+    const navR = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444, fog: false }));
+    navR.position.set(14.5, 2.8, -4.1); cacilheiroGroup.add(navR);
+    cacilheiroGroup.position.set(-140, -1.7, 412);
+    root.add(cacilheiroGroup);
+
+    // 6. PONTE 25 DE ABRIL MONUMENTAL SOBRE O RIO TEJO (a Sudoeste do Cais, com torres, cabos parabólicos e balizas!)
+    const bridgeRed = new THREE.MeshStandardMaterial({
+      color: 0x992820,
+      emissive: isNight ? new THREE.Color(0x3a0d0a) : new THREE.Color(0x000000),
+      emissiveIntensity: isNight ? 0.45 : 0.0,
+      metalness: 0.48,
+      roughness: 0.46,
+      fog: false
+    });
+    const brPierMat = new THREE.MeshStandardMaterial({ color: 0x62666e, roughness: 0.90, fog: false });
+    const brLightMat = new THREE.MeshBasicMaterial({ color: 0xffd280, fog: false });
+    const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff2233, fog: false });
+
+    const brGroup = new THREE.Group();
+    brGroup.name = "Ponte_25_de_Abril";
+    brGroup.position.set(-245, 0, 625);
+    brGroup.rotation.y = 0.36; // Perspetiva panorâmica icónica sobre o Tejo vista do Cais do Sodré!
+
+    const deckLen = 680;
+    const deckY = 28.0;
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(16.0, 3.6, deckLen), bridgeRed);
+    deck.position.set(0, deckY, 0);
+    brGroup.add(deck);
+
+    // Luzes de sódio ao longo do tabuleiro da Ponte 25 de Abril
+    const deckLightGeo = new THREE.BoxGeometry(1.1, 0.9, 2.8);
+    for (let lz = -310; lz <= 310; lz += 28) {
+      const lm = new THREE.Mesh(deckLightGeo, brLightMat);
+      lm.position.set(0, deckY + 2.4, lz);
+      brGroup.add(lm);
+    }
+
+    // 2 Torres Monumentais Vermelhas (z = ±145, 114m altura!) com 3 travessas horizontais e balizas vermelhas no topo
+    const towerZ = 145;
+    const towerTopY = 114;
+    [-towerZ, towerZ].forEach(tz => {
+      [-9.2, 9.2].forEach(tx => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(3.4, towerTopY + 8, 3.6), bridgeRed);
+        leg.position.set(tx, (towerTopY - 6) * 0.5, tz);
+        brGroup.add(leg);
+        const bc = new THREE.Mesh(new THREE.SphereGeometry(1.5, 8, 8), beaconMat);
+        bc.position.set(tx, towerTopY + 2.0, tz);
+        brGroup.add(bc);
+      });
+      [48, 78, 108].forEach(ty => {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(21.4, 3.0, 2.8), bridgeRed);
+        bar.position.set(0, ty, tz);
+        brGroup.add(bar);
+      });
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(28.0, 12.0, 14.0), brPierMat);
+      pier.position.set(0, -1.5, tz);
+      brGroup.add(pier);
+    });
+
+    // Cabos parabólicos de suspensão + pendurais verticais
+    const cableY = (z) => {
+      if (z < -towerZ) {
+        const t = Math.max(0, Math.min(1, (z - (-330)) / (330 - towerZ)));
+        return deckY + 2 + (towerTopY - deckY - 4) * Math.pow(t, 1.45);
+      }
+      if (z > towerZ) {
+        const t = Math.max(0, Math.min(1, (330 - z) / (330 - towerZ)));
+        return deckY + 2 + (towerTopY - deckY - 4) * Math.pow(t, 1.45);
+      }
+      return (deckY + 11) + (towerTopY - deckY - 13) * Math.pow(z / towerZ, 2.0);
+    };
+    const addBridgeBeam = (ax, ay, az, bx, by, bz, r) => {
+      const vA = new THREE.Vector3(ax, ay, az), vB = new THREE.Vector3(bx, by, bz);
+      const len = vA.distanceTo(vB);
+      if (len < 0.2) return;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(r, r, len), bridgeRed);
+      m.position.copy(vA).add(vB).multiplyScalar(0.5);
+      m.lookAt(vB);
+      brGroup.add(m);
+    };
+    for (const side of [-9.0, 9.0]) {
+      for (let z = -330; z < 330; z += 22) {
+        const zN = Math.min(330, z + 22);
+        addBridgeBeam(side, cableY(z), z, side, cableY(zN), zN, 1.05);
+        const cy = cableY(z);
+        const drop = cy - deckY;
+        if (drop > 2.0 && Math.abs(Math.abs(z) - towerZ) > 8) {
+          const susp = new THREE.Mesh(new THREE.BoxGeometry(0.32, drop, 0.32), bridgeRed);
+          susp.position.set(side, deckY + drop * 0.5, z);
+          brGroup.add(susp);
+        }
+      }
+    }
+    root.add(brGroup);
+
+    // 7. MARGEM SUL (ALMADA) + COLINA & CRISTO REI ILUMINADO EM FRENTE AO CAIS!
+    const almadaMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x18211c : 0x2f4332,
+      roughness: 0.96,
+      fog: false
+    });
+    const crMat = new THREE.MeshStandardMaterial({
+      color: 0xe6dfd0,
+      emissive: new THREE.Color(isNight ? 0xffe4b3 : 0x302818),
+      emissiveIntensity: isNight ? 0.52 : 0.10,
+      roughness: 0.65,
+      fog: false
+    });
+
+    // Encosta contínua da Margem Sul ao fundo do estuário + luzinhas da ribeira de Almada
+    const southBank = new THREE.Mesh(new THREE.BoxGeometry(2400, 42, 160), almadaMat);
+    southBank.position.set(0, 14, 920);
+    root.add(southBank);
+    const almadaDotGeo = new THREE.BoxGeometry(2.6, 1.6, 1.6);
+    for (let ax = -760; ax <= 760; ax += 38) {
+      const dot = new THREE.Mesh(almadaDotGeo, brLightMat);
+      dot.position.set(ax, 3.5 + ((Math.abs(ax) * 7) % 14), 838);
+      root.add(dot);
+    }
+
+    // Colina de Almada & Santuário Monumental do Cristo Rei (visível da Av. Sul e do Passadiço!)
+    const crGroup = new THREE.Group();
+    crGroup.name = "Cristo_Rei_Almada";
+    crGroup.position.set(110, 0, 785);
+    const hill = new THREE.Mesh(new THREE.ConeGeometry(210, 62, 12), almadaMat);
+    hill.position.y = 26; crGroup.add(hill);
+    // Pedestal monumental de 4 pilares inclinados/retos + arco superior
+    [[-6.0, -6.0], [6.0, -6.0], [-6.0, 6.0], [6.0, 6.0]].forEach(([cx, cz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(3.6, 58, 3.6), crMat);
+      leg.position.set(cx, 74, cz);
+      crGroup.add(leg);
+    });
+    const archCross = new THREE.Mesh(new THREE.BoxGeometry(15.6, 4.2, 15.6), crMat);
+    archCross.position.y = 104; crGroup.add(archCross);
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(18.5, 4.5, 18.5), crMat);
+    plat.position.y = 107; crGroup.add(plat);
+    // Estátua do Cristo Rei com braços abertos voltada para Lisboa (-Z)!
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.8, 28, 10), crMat);
+    body.position.y = 123; crGroup.add(body);
+    const arms = new THREE.Mesh(new THREE.BoxGeometry(29.0, 3.2, 2.8), crMat);
+    arms.position.y = 131; crGroup.add(arms);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(2.9, 10, 10), crMat);
+    head.position.y = 139; crGroup.add(head);
+    root.add(crGroup);
+
+    const updateWaterfront = (elapsed) => {
+      const t = elapsed || 0;
+      const pulse = (Math.sin(t * 2.8) > 0.15) ? 0xff2233 : 0x4a0b10;
+      beaconMat.color.setHex(pulse);
+      const cx = Math.sin(t * 0.032) * 320;
+      cacilheiroGroup.position.x = cx;
+      cacilheiroGroup.position.y = -1.70 + Math.sin(t * 1.5) * 0.10;
+      cacilheiroGroup.rotation.y = Math.cos(t * 0.032) >= 0 ? 0 : Math.PI;
+    };
+
+    return { waterMesh, updateWaterfront };
+  }
+
+  // ============================================================================
   // CONSTRUTOR 3D COMPLETO DO MAPA PRINCIPAL (100% FIEL AO PDF + 60 FPS!)
   // ============================================================================
   function buildMasterplan3D(THREE, scene, opts = {}) {
@@ -1293,39 +1611,11 @@ window.PinkStreetMasterplan = (function () {
       return mat;
     };
 
-    // 1. Base urbana envolvente + Rio Tejo a Sul (Z > 322)
-    const baseGround = new THREE.Mesh(
-      new THREE.PlaneGeometry(1500, 1200),
-      new THREE.MeshStandardMaterial({ color: isNight ? 0x262b36 : 0x3b404c, roughness: 0.94 })
-    );
-    baseGround.rotation.x = -Math.PI / 2;
-    baseGround.position.set(0, -0.06, -40);
-    root.add(baseGround);
-
-    const waterMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1700, 560),
-      new THREE.MeshStandardMaterial({
-        color: isNight ? 0x103152 : 0x16446e,
-        emissive: isNight ? new THREE.Color(0x091d36) : new THREE.Color(0x000000),
-        emissiveIntensity: isNight ? 0.45 : 0,
-        roughness: 0.28,
-        metalness: 0.35
-      })
-    );
-    waterMesh.rotation.x = -Math.PI / 2;
-    waterMesh.position.set(0, -0.85, 322 + 275);
-    root.add(waterMesh);
-
-    // 2. Grande Passadiço ao pé do Rio (Trapézio exato do PDF!)
-    const boardwalkMat = new THREE.MeshStandardMaterial({ map: boardwalkTex, roughness: 0.88 });
-    root.add(createFlatPolygonMesh(THREE, BOARDWALK_POLY, 0.02, boardwalkMat));
-    const railWall = new THREE.Mesh(
-      new THREE.BoxGeometry(WORLD_W, 0.95, 0.85),
-      new THREE.MeshStandardMaterial({ color: 0x8d96a6, roughness: 0.82 })
-    );
-    railWall.position.set(0, 0.48, 321.5);
-    root.add(railWall);
-    colliders.push({ minX: -450, maxX: 450, minZ: 320.8, maxZ: 326.0, minY: 0, maxY: 4 });
+    // 1 & 2. Península cercada pelo Rio Tejo, Grande Passadiço, Barreira do Cais / Cais das Colunas,
+    //        Cacilheiro animado, Ponte 25 de Abril e Cristo Rei na Margem Sul!
+    const wf = buildPeninsulaAndTejoHorizon(THREE, root, colliders, boardwalkTex, isNight);
+    const waterMesh = wf.waterMesh;
+    const updateWaterfront = wf.updateWaterfront;
 
     // 3. Passagens para Pedestres em Calçada (Amarelo — y = 0.032, por baixo das estradas principais para as respeitar 100%!)
     const pedMat = new THREE.MeshStandardMaterial({ map: yellowPedTex, roughness: 0.86 });
@@ -1567,6 +1857,7 @@ window.PinkStreetMasterplan = (function () {
     return {
       root,
       waterMesh,
+      updateWaterfront,
       colliders,
       landmarks,
       buildingMeshes,
@@ -1581,7 +1872,7 @@ window.PinkStreetMasterplan = (function () {
         { kind: "police", name: "Polícia PSP",    x: 102.0,  z: 132.5, yaw: Math.PI,     colorHex: "#f2f4f8" },
         { kind: "sedan",  name: "Sedan Clássico", x: -120.0, z: 147.0, yaw: Math.PI / 2, colorHex: "#294f7a" }
       ],
-      bounds: { minX: -439, maxX: 439, minZ: -320, maxZ: 320 }
+      bounds: { minX: -475, maxX: 440, minZ: -315, maxZ: 320 }
     };
   }
 
