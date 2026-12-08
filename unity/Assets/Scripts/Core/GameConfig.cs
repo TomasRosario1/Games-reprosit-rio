@@ -36,12 +36,19 @@ namespace AlbumExperimental.Core
         public const float IndoorAmbientIntensity = 0.03f;
         public const float OutdoorAmbientIntensity = 0.25f;
 
-        // Locais canonicos centrados na Pink Street (0, 0)
-        public static readonly Vector3 SpawnFirstFloor = new Vector3(-25.4f, SurfaceY.FirstFloorParquet, 35.6f);
-        public static readonly Vector3 MusicBoxPos = new Vector3(30.0f, 0f, 7.0f);
-        public static readonly Vector3 PensaoAmorPos = new Vector3(-10.0f, 0f, -19.0f);
-        public static readonly Vector3 ElecuentePos = new Vector3(-46.0f, 0f, -43.0f);
-        public static readonly Vector3 TascaCaisPos = new Vector3(-64.0f, 0f, 65.0f);
-        public static readonly Vector3 GaragemPos = new Vector3(56.0f, 0f, 64.0f);
+        // Locais canonicos do Novo Mapa Principal 3D (Planta 2D -> 3D · 840m x 860m)
+        public static readonly Vector3 SpawnFirstFloor    = new Vector3(-374.8f, SurfaceY.FirstFloorParquet, 61.4f);
+        public static readonly Vector3 SpawnStreetHome    = new Vector3(-367.5f, 0.12f, 54.0f);
+        public static readonly Vector3 Mission1StartPos   = new Vector3(-367.5f, 0f, 49.0f);
+        public static readonly Vector3 MusicBoxPos        = new Vector3(-19.0f,  0f, -55.2f);
+        public static readonly Vector3 PensaoAmorPos      = new Vector3(-81.0f,  0f, 20.0f);
+        public static readonly Vector3 Mission2StartPos   = new Vector3(72.0f,   0f, -26.0f);
+        public static readonly Vector3 ElecuenteDoorPos   = new Vector3(233.0f,  0f, -29.0f);
+        public static readonly Vector3 ElecuentePos       = new Vector3(249.8f,  0.65f, -29.0f);
+        public static readonly Vector3 TascaCaisPos       = new Vector3(272.0f,  0f, 115.0f);
+        public static readonly Vector3 Mission3StartPos   = new Vector3(176.5f,  0f, -186.0f);
+        public static readonly Vector3 GaragemPos         = new Vector3(166.0f,  0f, -204.0f);
+        public static readonly Vector3 ParqueSulPos       = new Vector3(96.6f,   0f, 134.2f);
+        public static readonly Vector3 ParqueOestePos     = new Vector3(-378.0f, 0f, -68.0f);
     }
 }

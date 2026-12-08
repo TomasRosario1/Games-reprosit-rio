@@ -69,15 +69,15 @@ namespace AlbumExperimental.EditorTools
             moon.shadows = LightShadows.Soft;
             moonGo.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
 
-            // Mundo Pink Street
-            GameObject worldGo = new GameObject("PinkStreet_World");
-            PinkStreetBuilder builder = worldGo.AddComponent<PinkStreetBuilder>();
-            builder.BuildPinkStreetBase();
+            // Novo Mapa Principal 3D Oficial (Planta 2D -> 3D · 840m x 860m · 53 estruturas · Parque Sul 30x10!)
+            GameObject worldGo = new GameObject("PinkStreet_Masterplan_World");
+            PinkStreetMasterplanBuilder builder = worldGo.AddComponent<PinkStreetMasterplanBuilder>();
+            builder.BuildMasterplan();
 
-            // Protagonista Nero Dancho (pronto para receber o modelo .glb + Humanoid Animator!)
+            // Protagonista Nero Dancho (a porta da Casa de Nero / 1.o Direito na zona Oeste!)
             GameObject neroGo = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             neroGo.name = "NeroDancho_Player";
-            neroGo.transform.position = new Vector3(-18f, 1.05f, 14f);
+            neroGo.transform.position = GameConfig.SpawnStreetHome + new Vector3(0f, 0.95f, 0f);
             Object.DestroyImmediate(neroGo.GetComponent<CapsuleCollider>());
             CharacterController cc = neroGo.AddComponent<CharacterController>();
             cc.height = 1.8f;
@@ -86,17 +86,17 @@ namespace AlbumExperimental.EditorTools
             AnimationPackLibrary animLib = AnimationPackLibrary.LoadDefault();
             neroCtrl.animationLibrary = animLib;
 
-            // Publico da Discoteca Elecuente (14 dancarinos com distribuicao 90% Shy Dancing 1 / 9% MC Sample / 1% Human Dance)
+            // Publico da Discoteca Elecuente no extremo Este da Pink Street (12 dancarinos otimizados!)
             GameObject crowdRoot = new GameObject("Elecuente_PartyDancers");
-            for (int d = 0; d < 14; d++)
+            for (int d = 0; d < 12; d++)
             {
                 GameObject dGo = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 dGo.name = $"Dancer_Elecuente_{d + 1:00}";
                 dGo.transform.SetParent(crowdRoot.transform, false);
-                float sx = -39.5f - (d % 4) * 2.4f;
-                float sz = -36.5f - (d / 4) * 3.6f;
+                float sx = 238.8f + (d % 4) * 2.4f;
+                float sz = -35.5f + (d / 4) * 4.2f;
                 dGo.transform.position = new Vector3(sx, GameConfig.SurfaceY.RoadMain + 1.0f, sz);
-                dGo.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
+                dGo.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
                 UrbanNpcAgent agent = dGo.AddComponent<UrbanNpcAgent>();
                 agent.displayName = $"Público Elecuente #{d + 1}";
                 agent.group = (UrbanGroup)(d % 6);
@@ -111,6 +111,7 @@ namespace AlbumExperimental.EditorTools
             GameObject camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
             Camera cam = camGo.AddComponent<Camera>();
+            cam.farClipPlane = 420f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.02f, 0.025f, 0.045f);
             camGo.AddComponent<AudioListener>();
@@ -118,8 +119,9 @@ namespace AlbumExperimental.EditorTools
             camShield.target = neroGo.transform;
             neroCtrl.cameraPivot = camGo.transform;
 
-            // Sistemas Centrais (HUD 128px 4:3, Audio Sob Pedido, 3 Missoes Pink Street)
+            // Sistemas Centrais (HUD 128px 4:3, Audio Sob Pedido, 3 Missoes, Otimizador PCs fracos!)
             GameObject sysGo = new GameObject("AlbumExperimental_Systems");
+            sysGo.AddComponent<PerformanceOptimizer>();
             AlbumHudController hud = sysGo.AddComponent<AlbumHudController>();
             hud.player = neroCtrl;
 

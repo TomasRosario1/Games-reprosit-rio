@@ -106,7 +106,8 @@ namespace AlbumExperimental.World
                 RectN(0.762f, 0.552f, 0.794f, 0.725f),
                 PolyN(0.320f, 0.365f, 0.380f, 0.398f, 0.530f, 0.552f, 0.482f, 0.552f),
                 RectN(0.205f, 0.448f, 0.435f, 0.492f),
-                RotRectN(0.745f, 0.328f, 0.145f, 0.042f, -34f)
+                RotRectN(0.745f, 0.328f, 0.145f, 0.042f, -34f),
+                PolyN(0.680f, 0.270f, 0.718f, 0.270f, 0.724f, 0.382f, 0.686f, 0.382f)
             };
             for (int i = 0; i < roads.Length; i++) BuildExtruded($"Estrada_{i + 1}", roads[i], 0.04f, 0.02f, roadMat, true);
 
@@ -128,7 +129,7 @@ namespace AlbumExperimental.World
             {
                 new BlockDef { Name = "Casa_PersonagemPrincipal", Kind = "hero", Floors = 4, Poly = RectN(0.005f, 0.455f, 0.058f, 0.675f), Color = new Color(0.23f, 0.28f, 0.53f) },
                 new BlockDef { Name = "Parque_Oeste", Kind = "parking", Floors = 0, Poly = PolyN(0.005f, 0.392f, 0.132f, 0.392f, 0.068f, 0.450f, 0.005f, 0.450f), Color = parkMat.color },
-                new BlockDef { Name = "Parque_Sul", Kind = "parking", Floors = 0, Poly = RectN(0.568f, 0.635f, 0.662f, 0.680f), Color = parkMat.color },
+                new BlockDef { Name = "Parque_Sul_30x10", Kind = "parking", Floors = 0, Poly = RectN(0.568f, 0.630f, 0.662f, 0.682f), Color = parkMat.color },
                 new BlockDef { Name = "Garagem_Videoclip_NE", Kind = "garage", Floors = 1, Poly = RotRectN(0.678f, 0.242f, 0.068f, 0.145f, -34f), Color = new Color(0.36f, 0.48f, 0.38f) },
                 new BlockDef { Name = "Bar_MusicBox_RC", Kind = "bar", Floors = 1, Poly = PolyN(0.380f, 0.398f, 0.530f, 0.398f, 0.530f, 0.448f, 0.430f, 0.448f), Color = new Color(0.72f, 0.25f, 0.12f) },
                 new BlockDef { Name = "Bar_PensaoAmor_3F", Kind = "bar", Floors = 3, Poly = PolyN(0.354f, 0.492f, 0.415f, 0.492f, 0.482f, 0.550f, 0.354f, 0.550f), Color = new Color(0.61f, 0.16f, 0.28f) },
