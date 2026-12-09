@@ -43,22 +43,22 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **08/12/2026 15:15** (branch `main`)_
+_Atualizado em: **09/12/2026 15:17** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 09/12 15:16 | `4630109` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-09 15:16) — `NOVIDADES.md, unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Editor/AlbumExperimentalSetup.cs (+1)` |
+| 08/12 17:11 | `4e2d7dc` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 17:11) — `web/versao-a/game_a.js` |
+| 08/12 16:01 | `4af25e0` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 16:01) — `web/mapa-3d/mapa3d.js, web/shared/missions_data.js, web/shared/npc_traffic_ai.js (+2)` |
+| 08/12 15:56 | `c286432` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:56) — `unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs, web/shared/pink_street_masterplan.js` |
+| 08/12 15:41 | `58b2b81` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:41) — `web/shared/npc_traffic_ai.js, web/versao-a/game_a.js` |
+| 08/12 15:36 | `e568bc2` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:36) — `web/mapa-3d/index.html, web/mapa-3d/mapa3d.js, web/shared/missions_data.js (+2)` |
+| 08/12 15:31 | `80d8d3a` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:31) — `web/shared/pink_street_masterplan.js` |
+| 08/12 15:26 | `45abf95` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:26) — `unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs, web/shared/pink_street_masterplan.js` |
+| 08/12 15:15 | `059eb1f` | Jogo + Código | Parques de estacionamento: muros solidos perimetrais e cancelas automaticas ENTRADA/SAIDA (Web & Unity) |
 | 08/12 15:13 | `31dc4c9` | Jogo + Código | Cutscenes mostram destino, sinal dourado no NPC de conclusao, piano so com circulo e Ps distintos no radar (Web & Unity) |
 | 08/12 15:08 | `2caab4c` | Jogo + Código | Zero z-fighting nos cruzamentos: hierarquia de altura das estradas (0.041..0.058m) + camera.near 0.35 (Web & Unity) |
 | 08/12 15:06 | `4504c64` | Código / Docs | Passeios (2.8m = 4 bonecos) com lancil e estacionamento paralelo a frente das casas (Web & Unity) |
-| 08/12 15:06 | `519467d` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:06) — `web/mapa-3d/index.html, web/shared/npc_traffic_ai.js, web/shared/pink_street_masterplan.js (+2)` |
-| 08/12 14:59 | `6675be0` | Jogo + Código | Peninsula cercada pelo Tejo, barreira do Cais, Cacilheiro, Ponte 25 de Abril e Cristo Rei (Web & Unity) |
-| 08/12 14:51 | `51d56b9` | Jogo + Código | Estradas sempre por cima da Pink Street e pinos alinhados a diagonal (Web, Radar e Unity) |
-| 08/12 14:49 | `c0b0c65` | Jogo + Código | Parques de estacionamento: sinais quadrados azuis P e lugares pintados no chao (Web & Unity) |
-| 08/12 14:46 | `f5e1d8f` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:46) — `NOVIDADES.md, README.md, unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs (+5)` |
-| 08/12 14:41 | `fe2c92a` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:41) — `web/shared/pink_street_masterplan.js` |
-| 08/12 14:34 | `6a6e373` | Código / Docs | Estradas 2 sentidos marcadas: 4 vias Cais Sul, 2 vias restantes, mao direita e Unity 6 |
-| 08/12 14:26 | `89f2cfa` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:26) — `unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs` |
-| 08/12 14:21 | `a95784a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 14:21) — `web/mapa-3d/index.html, web/shared/npc_traffic_ai.js, web/shared/pink_street_masterplan.js (+3)` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
