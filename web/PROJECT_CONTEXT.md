@@ -53,3 +53,8 @@ Jogo 3D de navegador de mundo aberto para o álbum **«Álbum Experimental»** d
 6. **REGRA OBRIGATÓRIA ANTI-SOBREPOSIÇÃO DE TEXTURAS (Zero Z-Fighting):**
    - Nunca colocar duas texturas diferentes na mesma cota/plano exato `(X, Y, Z)`.
    - Usar sempre `web/shared/surface_layers.js` (`SurfaceLayers.Y`, `enforceBoxNoOverlap()`, `isFootprintClear()`) e garantir winding CCW `+Y` nas malhas planas OSM (`pinkTris`, `asphaltTris`).
+7. **REGRA DE RIGOR, RELEITURA COMPLETA (LOCAL + GITHUB) E PERGUNTAS OBRIGATÓRIAS:**
+   - Demorar além do tempo mínimo necessário quando preciso para garantir o mínimo de erros possível.
+   - Reler sempre na íntegra os ficheiros afetados, regras do projeto e histórico/estado remoto no GitHub (`git fetch origin`, comparar `HEAD` vs `origin/main`, rever `git status` e `git log` recentes) antes de agir, para nunca passar por cima de trabalho existente.
+   - Colocar sempre questões claras ao criador antes de implementar quando houver qualquer dúvida ou risco de sobreposição com algo já feito.
+   - Usar ligação direta ao Git/GitHub, leitura direta de ficheiros e auditorias locais rápidas — **NÃO** abrir o agente de browser automaticamente para poupar créditos (salvo pedido explícito).
