@@ -5,6 +5,14 @@
 
 ---
 
+## 🗓️ 9 de Dezembro de 2026 — Reconstrução Road-First do Mapa + Ponte 25 de Abril Completa até ao Norte (Web & Unity 6)
+
+### 🎮 O que mudou dentro do jogo
+- **Reconstrução Completa do Mapa Road-First (`11 m` estradas = 5 carros, `6,6 m` pedonais & Pink Street = 3 carros + `2,80 m` piais, 0 obstáculos, 0 rachas — Web & Unity):** rede rodoviária contínua com acesso direto à *Garagem do Videoclip* pelo *Pátio NE*, remoção de becos sem sentido (*Pink Street Oeste* pedonal contínua até à *Rua do Alecrim*), todos os **55 edifícios** selados parede-a-parede (`0` rachas em 35 junções), `0` invasões/obstáculos nas vias, e interiores, missões, cutscenes, trânsito AI e radar circular totalmente realinhados.
+- **Ponte 25 de Abril Completa da Margem Sul até ao Norte por Cima dos Prédios (`1360 m`, Web & Unity):** tabuleiro duplo cénico a `34 m` de altura (`+15 m` acima dos telhados, inacessível ao jogador), 2 torres vermelhas de `124 m` sobre o Tejo com cabos parabólicos e balizas, viaduto de Alcântara com 6 pilares auditados fora das estradas e encontros embutidos em Almada e na Encosta Norte (`camera.far = 2100 m`).
+
+---
+
 ## 🗓️ 2 de Dezembro de 2026 — Física Automóvel & Suspensão Centrífuga, Concerto 1:00–2:30, Arranque Direto WebGL e Edição Unity 6 LTS Paralela (`unity/`)
 
 ### 🎮 O que mudou dentro do jogo

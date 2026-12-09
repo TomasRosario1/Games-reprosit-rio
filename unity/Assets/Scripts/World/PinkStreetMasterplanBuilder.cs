@@ -4,17 +4,17 @@ using UnityEngine;
 namespace AlbumExperimental.World
 {
     /// <summary>
-    /// Construtor 3D do Mapa Principal Oficial (Planta Vetorial Exata do PDF -> 3D, 880.4m x 644.0m)
-    /// Espelha 1-para-1 web/shared/pink_street_masterplan.js (escala isotropica 1m/pt, Parque Sul 30x10):
-    /// - 54 estruturas exatas encostadas parede-a-parede aos vizinhos (0m folga):
-    ///     * 1 Casa de Nero (1.o Direito, azul-roxo Oeste)
+    /// Construtor 3D do Mapa Principal Oficial Road-First (894m x 444m peninsula + Passadico)
+    /// Espelha 1-para-1 web/shared/pink_street_masterplan.js (0 invasoes, 0 rachas, 0 obstaculos):
+    /// - 55 estruturas exatas encostadas parede-a-parede aos vizinhos (0m folga):
+    ///     * 1 Casa de Nero (1.o Direito, azul-roxo Oeste) + 1 Moradia Canto Oeste
     ///     * 20 Moradias de 2 a 5 andares (vermelho)
     ///     * 17 Casas com garagem por baixo (verde escuro)
     ///     * 1 Apenas garagem (verde claro — Garagem do Videoclip inclinada 33.75 deg)
     ///     * 4 Bares e Discotecas (Music Box R/C, Pensao Amor 3F, Elecuente 33.75 deg, Tasca do Cais R/C)
     ///     * 2 Parques de estacionamento (Parque Oeste + Parque Sul 30x10 = 300 carros)
     ///     * 9 Barracas de bebida e comida no Grande Passadico Ribeirinho junto ao Rio Tejo
-    /// - Estradas principais de 28m, Pink Street e passagens amarelas com juntas continuas sem frestas.
+    /// - Estradas principais de 11.0 m (5 carros), Pink Street e passagens amarelas de 6.6 m (3 carros) com piais de 2.80 m, e Ponte 25 de Abril completa (1360 m).
     /// </summary>
     public class PinkStreetMasterplanBuilder : MonoBehaviour
     {
@@ -65,12 +65,12 @@ namespace AlbumExperimental.World
             Material parkMat = MakeTexturedMat(lit, MakeParkingStallTexture());
             Material kioskMat = MakeMat(lit, new Color(0.12f, 0.25f, 0.69f));
 
-            // 1. Plataforma da Peninsula (X [-476.5..+441.5], Z [-318..+164.5]) + Grande Estuario do Rio Tejo a envolver Sul, Oeste e Este!
+            // 1. Plataforma da Peninsula Road-First (X [-496..+396], Z [-302..+141]) + Grande Estuario do Rio Tejo a envolver Sul, Oeste e Este!
             GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ground.name = "Masterplan_BasePeninsula";
             ground.transform.SetParent(transform, false);
-            ground.transform.position = new Vector3(-17.5f, -0.55f, -76.75f);
-            ground.transform.localScale = new Vector3(918f, 1f, 483f);
+            ground.transform.position = new Vector3(-50f, -0.55f, -80.5f);
+            ground.transform.localScale = new Vector3(894f, 1f, 444f);
             ground.GetComponent<MeshRenderer>().sharedMaterial = baseMat;
 
             GameObject water = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -82,32 +82,47 @@ namespace AlbumExperimental.World
 
             Vector2[] boardwalkPoly =
             {
-                new Vector2(-334.38f, 164.31f), new Vector2(-440.19f, 321.99f),
-                new Vector2(440.19f, 321.99f),  new Vector2(311.63f, 164.31f)
+                new Vector2(-295f, 141f), new Vector2(-415f, 298.7f),
+                new Vector2(395f, 298.7f), new Vector2(260.96f, 141f)
             };
             BuildExtruded("Masterplan_Passadico", boardwalkPoly, 0.04f, 0f, boardMat, true);
 
-            // Barreira fisica do Cais + Cais das Colunas + muralhas da Peninsula + Cacilheiro + Ponte 25 de Abril + Cristo Rei!
+            // Barreira fisica do Cais + Cais das Colunas + muralhas da Peninsula + Cacilheiro + Ponte 25 de Abril completa + Cristo Rei!
             BuildPeninsulaAndTejoHorizon(lit);
 
-            // 2. Estradas Principais para Carros com MARCAÇÕES DE DOIS SENTIDOS (4 vias no Cais Sul / 2 vias no resto!)
+            // 2. Estradas Principais para Carros de 11.0 m (5 carros lado a lado) com MARCAÇÕES DE DOIS SENTIDOS (4 vias no Cais Sul / 2 vias no resto!)
             Material road2Mat = MakeTexturedMat(lit, MakeMarkedRoadTexture(2));
             Material road4Mat = MakeTexturedMat(lit, MakeMarkedRoadTexture(4));
             StrokeDef[] roadStrokes =
             {
-                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2 },          SegY = new[] { 0.046f },                           Pts = new[] { new Vector2(-154.58f, -70.96f), new Vector2(28.79f, 67.93f) } },
-                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2 },          SegY = new[] { 0.041f },                           Pts = new[] { new Vector2(-258.52f, -6.57f), new Vector2(-69.57f, -6.57f) } },
-                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2, 2 },       SegY = new[] { 0.046f, 0.058f },                   Pts = new[] { new Vector2(270.90f, -125.55f), new Vector2(172.22f, -70.96f), new Vector2(-359.73f, -70.96f) } },
-                new StrokeDef { Width = 28f, Closed = true,  SegLanes = new[] { 4, 2, 2, 2 }, SegY = new[] { 0.058f, 0.052f, 0.058f, 0.052f },   Pts = new[] { new Vector2(-318.88f, 152.35f), new Vector2(244.84f, 152.35f), new Vector2(244.84f, 67.93f), new Vector2(-318.88f, 67.93f) } },
-                new StrokeDef { Width = 28f, Closed = false, SegLanes = new[] { 2, 2, 2 },    SegY = new[] { 0.046f, 0.052f, 0.046f },           Pts = new[] { new Vector2(-274.40f, -66.42f), new Vector2(-372.44f, -8.32f), new Vector2(-372.44f, 112.41f), new Vector2(-318.88f, 112.41f) } }
+                new StrokeDef { Width = 11f, Closed = false, SegLanes = new[] { 2 },             SegY = new[] { 0.046f },                            Pts = new[] { new Vector2(-142.0f, -50.80f), new Vector2(6.0f, 60.70f) } },
+                new StrokeDef { Width = 11f, Closed = false, SegLanes = new[] { 2, 2, 2, 2 },    SegY = new[] { 0.058f, 0.046f, 0.052f, 0.046f },    Pts = new[] { new Vector2(-421.0f, -50.80f), new Vector2(148.03f, -50.80f), new Vector2(255.33f, -122.50f), new Vector2(207.75f, -193.72f), new Vector2(167.94f, -167.12f) } },
+                new StrokeDef { Width = 11f, Closed = true,  SegLanes = new[] { 4, 2, 2, 2 },    SegY = new[] { 0.058f, 0.052f, 0.058f, 0.052f },    Pts = new[] { new Vector2(-273.58f, 135.50f), new Vector2(200.03f, 135.50f), new Vector2(200.03f, 60.70f), new Vector2(-273.58f, 60.70f) } },
+                new StrokeDef { Width = 11f, Closed = false, SegLanes = new[] { 2, 2, 2 },       SegY = new[] { 0.046f, 0.052f, 0.046f },            Pts = new[] { new Vector2(-310.0f, -50.80f), new Vector2(-368.30f, -8.91f), new Vector2(-368.30f, 105.40f), new Vector2(-273.58f, 105.40f) } }
             };
             for (int i = 0; i < roadStrokes.Length; i++) BuildMarkedRoadRibbon($"Estrada_{i + 1}", roadStrokes[i], 0.052f, road2Mat, road4Mat);
 
-            // Tampas lisas de asfalto nos 7 cantos/curvas reais (y = 0.064 — zero z-fighting em cruzamentos obliquos!)
+            // Berma asfaltada de 2.0 m a Norte da Av. Ribeira das Naus + rampa de acesso direto a Garagem do Videoclip
+            GameObject avParkApron = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            avParkApron.name = "AvSul_BermaEstacionamento";
+            avParkApron.transform.SetParent(transform, false);
+            avParkApron.transform.position = new Vector3(-36.78f, 0.034f, 129.0f);
+            avParkApron.transform.localScale = new Vector3(474f, 0.02f, 2.2f);
+            avParkApron.GetComponent<MeshRenderer>().sharedMaterial = roadMat;
+
+            BuildStrokeRibbon("Estrada_RampaGaragem", new StrokeDef
+            {
+                Width = 11f,
+                Closed = false,
+                Pts = new[] { new Vector2(167.94f, -167.12f), new Vector2(160.87f, -162.39f) }
+            }, 0.02f, 0.024f, roadMat);
+
+            // Tampas lisas de asfalto nos 9 cantos/curvas reais (raio 5.5 m = metade de 11.0 m, y = 0.064 — zero z-fighting!)
             Vector2[] junctions =
             {
-                new Vector2(-318.88f, 152.35f), new Vector2(244.84f, 152.35f), new Vector2(244.84f, 67.93f), new Vector2(-318.88f, 67.93f),
-                new Vector2(-372.44f, 112.41f), new Vector2(-372.44f, -8.32f), new Vector2(172.22f, -70.96f)
+                new Vector2(-273.58f, 135.50f), new Vector2(200.03f, 135.50f), new Vector2(200.03f, 60.70f), new Vector2(-273.58f, 60.70f),
+                new Vector2(-368.30f, 105.40f), new Vector2(-368.30f, -8.91f), new Vector2(148.03f, -50.80f), new Vector2(255.33f, -122.50f),
+                new Vector2(207.75f, -193.72f)
             };
             for (int ji = 0; ji < junctions.Length; ji++)
             {
@@ -115,31 +130,29 @@ namespace AlbumExperimental.World
                 for (int k = 0; k < 16; k++)
                 {
                     float ang = (k / 16f) * Mathf.PI * 2f;
-                    cap[k] = new Vector2(junctions[ji].x + Mathf.Cos(ang) * 14f, junctions[ji].y + Mathf.Sin(ang) * 14f);
+                    cap[k] = new Vector2(junctions[ji].x + Mathf.Cos(ang) * 5.5f, junctions[ji].y + Mathf.Sin(ang) * 5.5f);
                 }
                 BuildExtruded($"Cruzamento_{ji + 1}", cap, 0.02f, 0.044f, roadMat, false);
             }
 
-            // 3. Passagens Pedonais em Calcada (Amarelo abaixo das estradas) + Pink Street (Rosa acima)
+            // 3. Passagens Pedonais em Calcada de 6.6 m = 3 carros (Amarelo abaixo das estradas) + Pink Street de 6.6 m
             StrokeDef[] pedStrokes =
             {
-                new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(183.06f, -185.44f), new Vector2(230.45f, -215.79f), new Vector2(339.92f, -49.15f), new Vector2(295.20f, -18.01f) } },
-                new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(-308.83f, -82.43f), new Vector2(-308.83f, -176.66f), new Vector2(-129.16f, -176.66f), new Vector2(-129.16f, -82.43f) } },
-                new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(-258.52f, -6.57f), new Vector2(-359.73f, -6.57f) } },
-                new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(-207.42f, 74.88f), new Vector2(-207.42f, 152.35f) } },
-                new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(-89.83f, 74.88f), new Vector2(-89.83f, 152.35f) } },
-                new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(43.12f, 73.67f), new Vector2(43.12f, 151.15f) } },
-                new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(160.70f, 73.67f), new Vector2(160.70f, 151.15f) } },
-                new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(160.70f, -78.99f), new Vector2(160.70f, 74.89f) } },
-                new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(43.12f, -72.61f), new Vector2(43.12f, 70.90f) } }
+                new StrokeDef { Width = 6.6f, Closed = false, Pts = new[] { new Vector2(255.33f, -122.50f), new Vector2(302.56f, -51.83f), new Vector2(260.92f, -24.00f) } },
+                new StrokeDef { Width = 6.6f, Closed = false, Pts = new[] { new Vector2(-352.90f, -50.80f), new Vector2(-352.90f, -135.83f), new Vector2(-169.10f, -135.83f), new Vector2(-169.10f, -50.80f) } },
+                new StrokeDef { Width = 6.6f, Closed = false, Pts = new[] { new Vector2(-368.30f, 0.0f), new Vector2(-74.57f, 0.0f) } },
+                new StrokeDef { Width = 6.6f, Closed = false, Pts = new[] { new Vector2(-174.47f, 60.70f), new Vector2(-174.47f, 135.50f) } },
+                new StrokeDef { Width = 6.6f, Closed = false, Pts = new[] { new Vector2(-77.56f, 60.70f), new Vector2(-77.56f, 135.50f) } },
+                new StrokeDef { Width = 6.6f, Closed = false, Pts = new[] { new Vector2(34.90f, -50.80f), new Vector2(34.90f, 135.50f) } },
+                new StrokeDef { Width = 6.6f, Closed = false, Pts = new[] { new Vector2(131.81f, -50.80f), new Vector2(131.81f, 135.50f) } }
             };
-            for (int i = 0; i < pedStrokes.Length; i++) BuildStrokeRibbon($"PassagemPedonal_{i + 1}", pedStrokes[i], 0.03f, 0.02f, pedMat);
+            for (int i = 0; i < pedStrokes.Length; i++) BuildStrokeRibbon($"PassagemPedonal_{i + 1}", pedStrokes[i], 0.01f, 0.016f, pedMat);
 
-            // Pink Street por baixo das estradas de carros (topo em y = 0.036 < estradas y = 0.048) para a estrada ficar sempre por cima!
-            StrokeDef pinkStroke = new StrokeDef { Width = 28f, Closed = false, Pts = new[] { new Vector2(-66.0f, -6.57f), new Vector2(244.84f, -6.57f) } };
-            BuildStrokeRibbon("PinkStreet_Pedonal", pinkStroke, 0.02f, 0.016f, pinkMat);
+            // Pink Street de 6.6 m por baixo das estradas de carros (topo em y = 0.034 < estradas y = 0.046..0.058) para a estrada ficar sempre por cima!
+            StrokeDef pinkStroke = new StrokeDef { Width = 6.6f, Closed = false, Pts = new[] { new Vector2(-74.57f, 0.0f), new Vector2(212.03f, 0.0f) } };
+            BuildStrokeRibbon("PinkStreet_Pedonal", pinkStroke, 0.018f, 0.016f, pinkMat);
 
-            // Pinos fisicos anti-carros (pilaretes de ferro c/ faixa dourada) nas 5 entradas da Pink Street
+            // Pinos fisicos anti-carros (pilaretes de ferro c/ faixa dourada) auditados fora das estradas de 11.0 m
             BuildPinkStreetBollards(lit);
 
             // 4. Todas as 55 estruturas alinhadas por fila e com 0m invasao nas estradas (espelho 1-para-1 da Web!)
@@ -166,7 +179,7 @@ namespace AlbumExperimental.World
                 new BlockDef { Name = "bar_musicbox", Kind = "bar", Floors = 1, Street = "RUA NOVA DO CARVALHO", DoorEdge = 2, DoorNums = new[] { 24 }, DoorTs = new[] { 0.478f }, Poly = new[] { new Vector2(28.8f, -42.5f), new Vector2(-117.19f, -42.5f), new Vector2(-68.87f, -6.1f), new Vector2(28.8f, -6.1f) }, Color = new Color(0.72f, 0.25f, 0.12f) },
                 new BlockDef { Name = "bar_pensao", Kind = "bar", Floors = 3, Street = "RUA NOVA DO CARVALHO", DoorEdge = 1, DoorNums = new[] { 19 }, DoorTs = new[] { 0.46f }, Poly = new[] { new Vector2(-18.81f, 52.4f), new Vector2(-80.27f, 6.1f), new Vector2(-131f, 6.1f), new Vector2(-131f, 52.4f) }, Color = new Color(0.61f, 0.16f, 0.28f) },
                 new BlockDef { Name = "bar_elecuente", Kind = "bar", Floors = 2, Street = "RUA NOVA DO CARVALHO", DoorEdge = 2, DoorNums = new[] { 58 }, DoorTs = new[] { 0.483f }, Poly = new[] { new Vector2(293.44f, 35.64f), new Vector2(213.23f, -84.39f), new Vector2(173.42f, -57.79f), new Vector2(253.62f, 62.24f) }, Color = new Color(0.43f, 0.16f, 0.66f) },
-                new BlockDef { Name = "bar_tasca", Kind = "bar", Floors = 1, Street = "RUA BERNARDINO COSTA", DoorEdge = 3, DoorNums = new[] { 4 }, DoorTs = new[] { 0.50f }, Poly = new[] { new Vector2(208.33f, 178f), new Vector2(260.96f, 178f), new Vector2(260.96f, 57.34f), new Vector2(253.62f, 62.24f), new Vector2(247.05f, 52.4f), new Vector2(208.33f, 52.4f) }, Color = new Color(0.06f, 0.46f, 0.43f) },
+                new BlockDef { Name = "bar_tasca", Kind = "bar", Floors = 1, Street = "RUA BERNARDINO COSTA", DoorEdge = 5, DoorNums = new[] { 4 }, DoorTs = new[] { 0.55f }, Poly = new[] { new Vector2(208.33f, 178f), new Vector2(260.96f, 178f), new Vector2(260.96f, 57.34f), new Vector2(253.62f, 62.24f), new Vector2(247.05f, 52.4f), new Vector2(208.33f, 52.4f) }, Color = new Color(0.06f, 0.46f, 0.43f) },
                 new BlockDef { Name = "garage_main", Kind = "garage_only", Floors = 1, Poly = new[] { new Vector2(204.01f, -98.19f), new Vector2(124.74f, -216.82f), new Vector2(71.03f, -180.93f), new Vector2(150.3f, -62.3f) }, Color = new Color(0.36f, 0.48f, 0.38f) },
 
                 // 17 Casas com Garagem por baixo (alinhadas por fila sem degraus nem invasoes!)
@@ -189,7 +202,7 @@ namespace AlbumExperimental.World
                 new BlockDef { Name = "hg_45", Kind = "house_garage", Floors = 3, Street = "PÁTIO DO CORPO SANTO", DoorEdge = 1, DoorNums = new[] { 18 }, DoorTs = new[] { 0.68f }, Poly = new[] { new Vector2(386.96f, -26.85f), new Vector2(352.76f, -78.03f), new Vector2(259.23f, -15.54f), new Vector2(293.44f, 35.64f) }, Color = new Color(0.55f, 0.49f, 0.36f) },
 
                 // 20 Moradias de 2 a 5 andares (alinhadas por fila e com cantos limpos fora das estradas!)
-                new BlockDef { Name = "h_32", Kind = "house", Floors = 3, Street = "RUA DO ALECRIM", DoorEdge = 0, DoorNums = new[] { 4, 6 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-496f, -59.1f), new Vector2(-415f, -59.1f), new Vector2(-415f, -88.6f), new Vector2(-496f, -88.6f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
+                new BlockDef { Name = "h_32", Kind = "house", Floors = 3, Street = "RUA DO ALECRIM", DoorEdge = 0, DoorNums = new[] { 4, 6 }, DoorTs = new[] { 0.20f, 0.90f }, Poly = new[] { new Vector2(-496f, -59.1f), new Vector2(-415f, -59.1f), new Vector2(-415f, -88.6f), new Vector2(-496f, -88.6f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
                 new BlockDef { Name = "h_24", Kind = "house", Floors = 4, Street = "AV. RIBEIRA DAS NAUS", DoorEdge = 1, DoorNums = new[] { 1 }, DoorTs = new[] { 0.50f }, Poly = new[] { new Vector2(-429.31f, 141f), new Vector2(-281.88f, 141f), new Vector2(-281.88f, 113.7f), new Vector2(-429.31f, 113.7f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
                 new BlockDef { Name = "h_33", Kind = "house", Floors = 3, Street = "RUA DO ALECRIM", DoorEdge = 3, DoorNums = new[] { 11, 15 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-360f, 97.1f), new Vector2(-336.4f, 97.1f), new Vector2(-336.4f, 6.1f), new Vector2(-360f, 6.1f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
                 new BlockDef { Name = "h_36", Kind = "house", Floors = 5, Street = "RUA DE SÃO PAULO", DoorEdge = 0, DoorNums = new[] { 22, 24 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-110.3f, -59.1f), new Vector2(-34.8f, -59.1f), new Vector2(-34.8f, -129.1f), new Vector2(-110.3f, -129.1f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
@@ -199,7 +212,7 @@ namespace AlbumExperimental.World
                 new BlockDef { Name = "h_53", Kind = "house", Floors = 3, Street = "RUA NOVA DO CARVALHO", DoorEdge = 0, DoorNums = new[] { 4, 6 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-357.99f, -6.1f), new Vector2(-199f, -6.1f), new Vector2(-199f, -42.5f), new Vector2(-307.33f, -42.5f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
                 new BlockDef { Name = "h_52", Kind = "house", Floors = 4, Street = "RUA NOVA DO CARVALHO", DoorEdge = 3, DoorNums = new[] { 10, 12 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-96.46f, -6.1f), new Vector2(-144.78f, -42.5f), new Vector2(-199f, -42.5f), new Vector2(-199f, -6.1f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
                 new BlockDef { Name = "h_13", Kind = "house", Floors = 5, Street = "RUA NOVA DO CARVALHO", DoorEdge = 0, DoorNums = new[] { 32, 34 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(41f, -6.1f), new Vector2(125.71f, -6.1f), new Vector2(125.71f, -42.5f), new Vector2(41f, -42.5f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
-                new BlockDef { Name = "h_48", Kind = "house", Floors = 3, Street = "RUA NOVA DO CARVALHO", DoorEdge = 2, DoorNums = new[] { 40 }, DoorTs = new[] { 0.46f }, Poly = new[] { new Vector2(137.91f, -6.1f), new Vector2(207.96f, -6.1f), new Vector2(173.42f, -57.79f), new Vector2(150.54f, -42.5f), new Vector2(137.91f, -42.5f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
+                new BlockDef { Name = "h_48", Kind = "house", Floors = 3, Street = "RUA NOVA DO CARVALHO", DoorEdge = 0, DoorNums = new[] { 40 }, DoorTs = new[] { 0.46f }, Poly = new[] { new Vector2(137.91f, -6.1f), new Vector2(207.96f, -6.1f), new Vector2(173.42f, -57.79f), new Vector2(150.54f, -42.5f), new Vector2(137.91f, -42.5f) }, Color = new Color(0.72f, 0.35f, 0.28f) },
                 new BlockDef { Name = "h_34", Kind = "house", Floors = 4, Street = "RUA DA BOAVISTA", DoorEdge = 0, DoorNums = new[] { 2, 4, 6 }, DoorTs = new[] { 0.20f, 0.50f, 0.80f }, Poly = new[] { new Vector2(-336.4f, 52.4f), new Vector2(-205f, 52.4f), new Vector2(-205f, 6.1f), new Vector2(-336.4f, 6.1f) }, Color = new Color(0.77f, 0.42f, 0.31f) },
                 new BlockDef { Name = "h_35", Kind = "house", Floors = 2, Street = "RUA DA BOAVISTA", DoorEdge = 0, DoorNums = new[] { 8, 10 }, DoorTs = new[] { 0.28f, 0.72f }, Poly = new[] { new Vector2(-205f, 52.4f), new Vector2(-131f, 52.4f), new Vector2(-131f, 6.1f), new Vector2(-205f, 6.1f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
                 new BlockDef { Name = "h_50", Kind = "house", Floors = 3, Street = "RUA NOVA DO CARVALHO", DoorEdge = 1, DoorNums = new[] { 25 }, DoorTs = new[] { 0.45f }, Poly = new[] { new Vector2(28.8f, 52.4f), new Vector2(28.8f, 6.1f), new Vector2(-52.68f, 6.1f), new Vector2(8.78f, 52.4f) }, Color = new Color(0.65f, 0.30f, 0.24f) },
@@ -341,14 +354,13 @@ namespace AlbumExperimental.World
             Material bodyMat = MakeMat(lit, new Color(0.11f, 0.13f, 0.17f));
             Material bandMat = MakeMat(lit, new Color(0.95f, 0.72f, 0.02f));
             List<Vector2> pts = new List<Vector2>();
-            for (int wi = 0; wi <= 29; wi++)
+            for (int wi = 0; wi <= 10; wi++)
             {
-                float wt = wi / 29f;
-                pts.Add(new Vector2(-62.0f + wt * 35.8f, -19.6f + wt * 26.4f));
+                float wt = wi / 10f;
+                pts.Add(new Vector2(-69.34f + wt * 15.13f, -5.7f + wt * 11.4f));
             }
-            for (float bx = -24.7f; bx <= -20.5f; bx += 1.50f) pts.Add(new Vector2(bx, 7.1f));
-            for (float bx = 29.8f; bx <= 58.6f; bx += 1.55f) { pts.Add(new Vector2(bx, -20.2f)); pts.Add(new Vector2(bx, 7.2f)); }
-            for (float bx = 144.4f; bx <= 174.4f; bx += 1.55f) { pts.Add(new Vector2(bx, -20.2f)); pts.Add(new Vector2(bx, 7.2f)); }
+            for (float bx = 29.8f; bx <= 40.2f; bx += 1.55f) { pts.Add(new Vector2(bx, -5.8f)); pts.Add(new Vector2(bx, 5.8f)); }
+            for (float bx = 126.7f; bx <= 137.1f; bx += 1.55f) { pts.Add(new Vector2(bx, -5.8f)); pts.Add(new Vector2(bx, 5.8f)); }
             for (int i = 0; i < pts.Count; i++)
             {
                 GameObject pin = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -435,18 +447,18 @@ namespace AlbumExperimental.World
             };
             if (lanes == 4)
             {
-                // Faixa Norte reservada ao passeio (2.80m) + estacionamento a frente das casas (2.35m); 4 vias ocupam x=48..244!
-                fillRect(48, 0, 3, H, whiteLine);
-                fillRect(242, 0, 3, H, whiteLine);
-                fillRect(143, 0, 3, H, yellowLine);
-                fillRect(148, 0, 3, H, yellowLine);
-                for (int y = 8; y < H; y += 64) { fillRect(95, y, 3, 35, whiteLine); fillRect(193, y, 3, 35, whiteLine); }
+                // Av. Ribeira das Naus = 11.0 m (4 vias reais x 2.75 m + faixa de estacionamento 2.0 m fora a Norte = 5 carros!)
+                fillRect(4, 0, 3, H, whiteLine);
+                fillRect(W - 7, 0, 3, H, whiteLine);
+                fillRect(123, 0, 3, H, yellowLine);
+                fillRect(129, 0, 3, H, yellowLine);
+                for (int y = 8; y < H; y += 64) { fillRect(63, y, 3, 35, whiteLine); fillRect(190, y, 3, 35, whiteLine); }
             }
             else
             {
-                // Faixas exteriores livres para passeio (2.80m) + estacionamento paralelo a frente das casas!
-                fillRect(48, 0, 3, H, whiteLine);
-                fillRect(W - 51, 0, 3, H, whiteLine);
+                // Bermas exteriores de estacionamento paralelo = 1.95 m cada lado logo apos o pial (2.80 m) na estrada de 11.0 m!
+                fillRect(45, 0, 3, H, whiteLine);
+                fillRect(W - 48, 0, 3, H, whiteLine);
                 for (int y = 8; y < H; y += 64) fillRect(126, y, 4, 36, yellowLine);
             }
             tex.SetPixels(px);
@@ -606,17 +618,17 @@ namespace AlbumExperimental.World
                 new StreetSignDef { Title = "RUA DA BOAVISTA", Sub = "CENTRO-SUL", BuildingId = "h_34", Edge = 0, T = 0.06f },
                 new StreetSignDef { Title = "RUA DA BOAVISTA", Sub = "CENTRO-SUL", BuildingId = "hg_20", Edge = 2, T = 0.92f },
                 new StreetSignDef { Title = "RUA DA BOAVISTA", Sub = "CENTRO-SUL", BuildingId = "hg_16", Edge = 2, T = 0.06f },
-                new StreetSignDef { Title = "RUA DA BOAVISTA", Sub = "CENTRO-SUL", BuildingId = "h_11", Edge = 0, T = 0.72f },
+                new StreetSignDef { Title = "RUA DA BOAVISTA", Sub = "CENTRO-SUL", BuildingId = "h_11", Edge = 0, T = 0.35f },
                 new StreetSignDef { Title = "RUA DA BOAVISTA", Sub = "CENTRO-SUL", BuildingId = "hg_22", Edge = 2, T = 0.12f },
-                new StreetSignDef { Title = "RUA BERNARDINO COSTA", Sub = "CAIS DO SODRÉ", BuildingId = "bar_tasca", Edge = 3, T = 0.08f },
-                new StreetSignDef { Title = "RUA BERNARDINO COSTA", Sub = "CAIS DO SODRÉ", BuildingId = "bar_tasca", Edge = 3, T = 0.88f },
+                new StreetSignDef { Title = "RUA BERNARDINO COSTA", Sub = "CAIS DO SODRÉ", BuildingId = "bar_tasca", Edge = 5, T = 0.18f },
+                new StreetSignDef { Title = "RUA BERNARDINO COSTA", Sub = "CAIS DO SODRÉ", BuildingId = "bar_tasca", Edge = 5, T = 0.85f },
                 new StreetSignDef { Title = "RUA BERNARDINO COSTA", Sub = "CAIS DO SODRÉ", BuildingId = "hg_22", Edge = 1, T = 0.78f },
                 new StreetSignDef { Title = "RUA DOS REMOLARES", Sub = "ZONA OESTE", BuildingId = "hg_20", Edge = 3, T = 0.22f },
                 new StreetSignDef { Title = "RUA DOS REMOLARES", Sub = "ZONA OESTE", BuildingId = "h_21", Edge = 3, T = 0.78f },
                 new StreetSignDef { Title = "TRAVESSA DO CORPO SANTO", Sub = "LIGAÇÃO CENTRAL", BuildingId = "bar_musicbox", Edge = 1, T = 0.30f },
                 new StreetSignDef { Title = "TRAVESSA DO CORPO SANTO", Sub = "LIGAÇÃO CENTRAL", BuildingId = "h_50", Edge = 2, T = 0.70f },
                 new StreetSignDef { Title = "CALÇADA DO FERRAGIAL", Sub = "ACESSO PÁTIO NE", BuildingId = "h_40", Edge = 1, T = 0.50f },
-                new StreetSignDef { Title = "CALÇADA DO FERRAGIAL", Sub = "ACESSO PÁTIO NE", BuildingId = "h_48", Edge = 0, T = 0.50f },
+                new StreetSignDef { Title = "CALÇADA DO FERRAGIAL", Sub = "ACESSO PÁTIO NE", BuildingId = "h_48", Edge = 2, T = 0.50f },
                 new StreetSignDef { Title = "PÁTIO DO CORPO SANTO", Sub = "PÁTIO NORDESTE", BuildingId = "h_41", Edge = 0, T = 0.12f },
                 new StreetSignDef { Title = "PÁTIO DO CORPO SANTO", Sub = "PÁTIO NORDESTE", BuildingId = "hg_44", Edge = 2, T = 0.86f },
                 new StreetSignDef { Title = "TRAVESSA DE SÃO PAULO", Sub = "ZONA PEDONAL NORTE", BuildingId = "hg_31", Edge = 0, T = 0.10f },
@@ -740,11 +752,11 @@ namespace AlbumExperimental.World
 
             Vector3[] posList =
             {
-                new Vector3(62.5f, 0.05f, 138.9f),
-                new Vector3(94.5f, 0.05f, 138.9f),
-                new Vector3(141.5f, 0.05f, 138.9f),
-                new Vector3(-384.2f, 0.05f, -14.2f),
-                new Vector3(-324.5f, 0.05f, -55.8f)
+                new Vector3(44.0f, 0.05f, 126.2f),
+                new Vector3(75.8f, 0.05f, 126.2f),
+                new Vector3(122.8f, 0.05f, 126.2f),
+                new Vector3(-376.0f, 0.05f, -14.0f),
+                new Vector3(-339.8f, 0.05f, -42.0f)
             };
             float[] yawDeg = { 0f, 0f, 0f, 68f, 112f };
 
@@ -801,6 +813,8 @@ namespace AlbumExperimental.World
             Material parapetMat = MakeMat(lit, new Color(0.56f, 0.54f, 0.50f));
             Material ironMat = MakeMat(lit, new Color(0.11f, 0.13f, 0.17f));
             Material bridgeRed = MakeMat(lit, new Color(0.60f, 0.16f, 0.13f));
+            Material bridgeTruss = MakeMat(lit, new Color(0.44f, 0.11f, 0.09f));
+            Material brPierMat = MakeMat(lit, new Color(0.42f, 0.44f, 0.47f));
             Material almadaMat = MakeMat(lit, new Color(0.14f, 0.21f, 0.16f));
             Material crMat = MakeMat(lit, new Color(0.90f, 0.87f, 0.81f));
             Material orangeMat = MakeMat(lit, new Color(0.85f, 0.42f, 0.12f));
@@ -831,39 +845,48 @@ namespace AlbumExperimental.World
                 par.GetComponent<MeshRenderer>().sharedMaterial = parapetMat;
             };
 
-            // Barreiras costeiras do Cais Sul (com Cais das Colunas no centro), flancos do Passadico, Oeste e Este
-            addCoast("CaisSul_Poente", new Vector2(-440.2f, 321.6f), new Vector2(-12.0f, 321.6f));
-            addCoast("CaisSul_Nascente", new Vector2(12.0f, 321.6f), new Vector2(440.2f, 321.6f));
-            addCoast("Passadico_Oeste", new Vector2(-334.4f, 164.3f), new Vector2(-440.2f, 321.6f));
-            addCoast("Passadico_Este", new Vector2(311.6f, 164.3f), new Vector2(440.2f, 321.6f));
-            addCoast("Peninsula_SulOeste", new Vector2(-476.2f, 164.5f), new Vector2(-334.4f, 164.5f));
-            addCoast("Peninsula_SulEste", new Vector2(311.6f, 164.5f), new Vector2(441.2f, 164.5f));
-            addCoast("Peninsula_Oeste", new Vector2(-476.2f, -316.0f), new Vector2(-476.2f, 164.5f));
-            addCoast("Peninsula_Este", new Vector2(441.2f, -316.0f), new Vector2(441.2f, 164.5f));
+            // Barreiras costeiras do Cais Sul (Z = 298.7 com Cais das Colunas no centro), flancos do Passadico, Oeste e Este
+            addCoast("CaisSul_Poente", new Vector2(-415.0f, 298.7f), new Vector2(-12.0f, 298.7f));
+            addCoast("CaisSul_Nascente", new Vector2(12.0f, 298.7f), new Vector2(395.0f, 298.7f));
+            addCoast("Passadico_Oeste", new Vector2(-295.0f, 141.0f), new Vector2(-415.0f, 298.7f));
+            addCoast("Passadico_Este", new Vector2(260.96f, 141.0f), new Vector2(395.0f, 298.7f));
+            addCoast("Peninsula_SulOeste", new Vector2(-496.0f, 141.2f), new Vector2(-295.0f, 141.2f));
+            addCoast("Peninsula_SulEste", new Vector2(260.96f, 141.2f), new Vector2(396.0f, 141.2f));
+            addCoast("Peninsula_Oeste", new Vector2(-496.0f, -302.0f), new Vector2(-496.0f, 141.2f));
+            addCoast("Peninsula_Este", new Vector2(396.0f, -302.0f), new Vector2(396.0f, 141.2f));
 
-            // Gradeamento + 2 Colunas do Cais das Colunas (X = -12..+12, Z = 321.6)
+            // Gradeamento + 2 Colunas do Cais das Colunas (X = -12..+12, Z = 298.7)
             GameObject rail = GameObject.CreatePrimitive(PrimitiveType.Cube);
             rail.name = "Gradeamento_CaisDasColunas";
             rail.transform.SetParent(root.transform, false);
-            rail.transform.position = new Vector3(0f, 0.56f, 321.6f);
+            rail.transform.position = new Vector3(0f, 0.56f, 298.7f);
             rail.transform.localScale = new Vector3(24.0f, 1.08f, 0.16f);
             rail.GetComponent<MeshRenderer>().sharedMaterial = ironMat;
             foreach (float cx in new[] { -11.8f, 11.8f })
             {
                 GameObject col = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 col.transform.SetParent(root.transform, false);
-                col.transform.position = new Vector3(cx, 2.3f, 322.2f);
+                col.transform.position = new Vector3(cx, 2.3f, 299.3f);
                 col.transform.localScale = new Vector3(1.08f, 2.3f, 1.08f);
                 col.GetComponent<MeshRenderer>().sharedMaterial = parapetMat;
             }
 
-            // Muro de contencao da Encosta Norte (Chiado / Bairro Alto)
+            // Muro de contencao e Encosta Norte (Chiado / Alcantara — recebe o encontro Norte da Ponte 25 de Abril)
             GameObject nWall = GameObject.CreatePrimitive(PrimitiveType.Cube);
             nWall.name = "Muralha_EncostaNorte";
             nWall.transform.SetParent(root.transform, false);
-            nWall.transform.position = new Vector3(-17.5f, 2.6f, -316.5f);
-            nWall.transform.localScale = new Vector3(920f, 5.2f, 1.8f);
+            nWall.transform.position = new Vector3(-50f, 2.6f, -302f);
+            nWall.transform.localScale = new Vector3(896f, 5.2f, 1.8f);
             nWall.GetComponent<MeshRenderer>().sharedMaterial = quayMat;
+
+            GameObject northHill = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            northHill.name = "EncostaNorte_Lisboa";
+            northHill.transform.SetParent(root.transform, false);
+            northHill.transform.position = new Vector3(-80f, 22f, -372f);
+            northHill.transform.rotation = Quaternion.Euler(9.2f, 0f, 0f);
+            northHill.transform.localScale = new Vector3(1320f, 54f, 120f);
+            DestroyImmediate(northHill.GetComponent<Collider>());
+            northHill.GetComponent<MeshRenderer>().sharedMaterial = almadaMat;
 
             // Cacilheiro laranja no Rio Tejo
             GameObject ferry = new GameObject("Cacilheiro_Tejo");
@@ -880,45 +903,163 @@ namespace AlbumExperimental.World
             fCab.transform.localScale = new Vector3(21f, 3.0f, 7.2f);
             fCab.GetComponent<MeshRenderer>().sharedMaterial = whiteMat;
 
-            // Ponte 25 de Abril Monumental sobre o Tejo (Sudoeste)
+            // Ponte 25 de Abril Completa (Almada Sul -> Torres 124m no Tejo -> Viaduto sobre os predios -> Encosta Norte, 1360 m)
             GameObject br = new GameObject("Ponte_25_de_Abril");
             br.transform.SetParent(root.transform, false);
-            br.transform.position = new Vector3(-245f, 0f, 625f);
-            br.transform.rotation = Quaternion.Euler(0f, 20.6f, 0f);
+            br.transform.position = new Vector3(-362.5f, 0f, 275.0f);
+            br.transform.rotation = Quaternion.Euler(0f, Mathf.Atan2(245f, 1330f) * Mathf.Rad2Deg, 0f);
+            const float deckLen = 1360f;
+            const float deckY = 34.0f;
+
             GameObject deck = GameObject.CreatePrimitive(PrimitiveType.Cube);
             deck.transform.SetParent(br.transform, false);
-            deck.transform.localPosition = new Vector3(0f, 28f, 0f);
-            deck.transform.localScale = new Vector3(16f, 3.6f, 680f);
+            deck.transform.localPosition = new Vector3(0f, deckY + 1.1f, 0f);
+            deck.transform.localScale = new Vector3(16f, 2.2f, deckLen);
             DestroyImmediate(deck.GetComponent<Collider>());
             deck.GetComponent<MeshRenderer>().sharedMaterial = bridgeRed;
-            foreach (float tz in new[] { -145f, 145f })
+
+            GameObject trussDeck = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            trussDeck.transform.SetParent(br.transform, false);
+            trussDeck.transform.localPosition = new Vector3(0f, deckY - 1.9f, 0f);
+            trussDeck.transform.localScale = new Vector3(14.2f, 3.8f, deckLen);
+            DestroyImmediate(trussDeck.GetComponent<Collider>());
+            trussDeck.GetComponent<MeshRenderer>().sharedMaterial = bridgeTruss;
+
+            foreach (float gx in new[] { -7.8f, 7.8f })
+            {
+                GameObject guard = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                guard.transform.SetParent(br.transform, false);
+                guard.transform.localPosition = new Vector3(gx, deckY + 2.6f, 0f);
+                guard.transform.localScale = new Vector3(0.6f, 1.3f, deckLen);
+                DestroyImmediate(guard.GetComponent<Collider>());
+                guard.GetComponent<MeshRenderer>().sharedMaterial = bridgeRed;
+            }
+
+            const float tNorthZ = 168.0f;
+            const float tSouthZ = 473.0f;
+            const float towerMidZ = (tNorthZ + tSouthZ) * 0.5f;
+            const float towerHalfSpan = (tSouthZ - tNorthZ) * 0.5f;
+            const float towerTopY = 124.0f;
+            foreach (float tz in new[] { tNorthZ, tSouthZ })
             {
                 foreach (float tx in new[] { -9.2f, 9.2f })
                 {
                     GameObject leg = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     leg.transform.SetParent(br.transform, false);
-                    leg.transform.localPosition = new Vector3(tx, 54f, tz);
-                    leg.transform.localScale = new Vector3(3.4f, 122f, 3.6f);
+                    leg.transform.localPosition = new Vector3(tx, 59f, tz);
+                    leg.transform.localScale = new Vector3(3.5f, 132f, 3.8f);
                     DestroyImmediate(leg.GetComponent<Collider>());
                     leg.GetComponent<MeshRenderer>().sharedMaterial = bridgeRed;
                 }
-                foreach (float ty in new[] { 48f, 78f, 108f })
+                foreach (float ty in new[] { 54f, 86f, 118f })
                 {
                     GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     bar.transform.SetParent(br.transform, false);
                     bar.transform.localPosition = new Vector3(0f, ty, tz);
-                    bar.transform.localScale = new Vector3(21.4f, 3.0f, 2.8f);
+                    bar.transform.localScale = new Vector3(21.4f, 3.2f, 2.8f);
                     DestroyImmediate(bar.GetComponent<Collider>());
                     bar.GetComponent<MeshRenderer>().sharedMaterial = bridgeRed;
                 }
+                GameObject waterPier = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                waterPier.transform.SetParent(br.transform, false);
+                waterPier.transform.localPosition = new Vector3(0f, -1.5f, tz);
+                waterPier.transform.localScale = new Vector3(28f, 14f, 14f);
+                DestroyImmediate(waterPier.GetComponent<Collider>());
+                waterPier.GetComponent<MeshRenderer>().sharedMaterial = brPierMat;
+            }
+
+            const float anchorNorthZ = 46.0f;
+            const float anchorSouthZ = 670.0f;
+            System.Func<float, float> cableY = (z) =>
+            {
+                if (z < tNorthZ)
+                {
+                    float t = Mathf.Clamp01((z - anchorNorthZ) / (tNorthZ - anchorNorthZ));
+                    return deckY + 2.5f + (towerTopY - deckY - 4.5f) * Mathf.Pow(t, 1.45f);
+                }
+                if (z > tSouthZ)
+                {
+                    float t = Mathf.Clamp01((anchorSouthZ - z) / (anchorSouthZ - tSouthZ));
+                    return deckY + 2.5f + (towerTopY - deckY - 4.5f) * Mathf.Pow(t, 1.45f);
+                }
+                float norm = (z - towerMidZ) / towerHalfSpan;
+                return (deckY + 12.0f) + (towerTopY - deckY - 14.0f) * (norm * norm);
+            };
+            foreach (float side in new[] { -9.0f, 9.0f })
+            {
+                for (float z = anchorNorthZ; z < anchorSouthZ; z += 22f)
+                {
+                    float zN = Mathf.Min(anchorSouthZ, z + 22f);
+                    Vector3 vA = new Vector3(side, cableY(z), z);
+                    Vector3 vB = new Vector3(side, cableY(zN), zN);
+                    Vector3 cDir = vB - vA;
+                    float segLen = cDir.magnitude;
+                    if (segLen >= 0.2f)
+                    {
+                        GameObject cab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        cab.transform.SetParent(br.transform, false);
+                        cab.transform.localPosition = (vA + vB) * 0.5f;
+                        cab.transform.localRotation = Quaternion.LookRotation(cDir);
+                        cab.transform.localScale = new Vector3(1.05f, 1.05f, segLen);
+                        DestroyImmediate(cab.GetComponent<Collider>());
+                        cab.GetComponent<MeshRenderer>().sharedMaterial = bridgeRed;
+                    }
+                    float cy = cableY(z);
+                    float drop = cy - deckY;
+                    if (drop > 2.2f && Mathf.Abs(z - tNorthZ) > 9f && Mathf.Abs(z - tSouthZ) > 9f)
+                    {
+                        GameObject susp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        susp.transform.SetParent(br.transform, false);
+                        susp.transform.localPosition = new Vector3(side, deckY + drop * 0.5f, z);
+                        susp.transform.localScale = new Vector3(0.32f, drop, 0.32f);
+                        DestroyImmediate(susp.GetComponent<Collider>());
+                        susp.GetComponent<MeshRenderer>().sharedMaterial = bridgeRed;
+                    }
+                }
+            }
+
+            GameObject anchorBlockN = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            anchorBlockN.transform.SetParent(br.transform, false);
+            anchorBlockN.transform.localPosition = new Vector3(0f, 16f, anchorNorthZ);
+            anchorBlockN.transform.localScale = new Vector3(22f, 38f, 14f);
+            DestroyImmediate(anchorBlockN.GetComponent<Collider>());
+            anchorBlockN.GetComponent<MeshRenderer>().sharedMaterial = brPierMat;
+
+            foreach (float pz in new[] { -149f, -244f, -356f, -447f, -549f, -641f })
+            {
+                foreach (float px in new[] { -5.6f, 5.6f })
+                {
+                    GameObject col = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    col.transform.SetParent(br.transform, false);
+                    col.transform.localPosition = new Vector3(px, 15.25f, pz);
+                    col.transform.localScale = new Vector3(2.6f, 32.5f, 4.2f);
+                    DestroyImmediate(col.GetComponent<Collider>());
+                    col.GetComponent<MeshRenderer>().sharedMaterial = brPierMat;
+                }
+                GameObject capBeam = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                capBeam.transform.SetParent(br.transform, false);
+                capBeam.transform.localPosition = new Vector3(0f, 30.4f, pz);
+                capBeam.transform.localScale = new Vector3(16.2f, 2.8f, 4.6f);
+                DestroyImmediate(capBeam.GetComponent<Collider>());
+                capBeam.GetComponent<MeshRenderer>().sharedMaterial = brPierMat;
+            }
+
+            foreach (float az in new[] { -676f, 676f })
+            {
+                GameObject abut = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                abut.transform.SetParent(br.transform, false);
+                abut.transform.localPosition = new Vector3(0f, 18f, az);
+                abut.transform.localScale = new Vector3(24f, 42f, 18f);
+                DestroyImmediate(abut.GetComponent<Collider>());
+                abut.GetComponent<MeshRenderer>().sharedMaterial = brPierMat;
             }
 
             // Margem Sul (Almada) + Colina e Cristo Rei Monumental
             GameObject southBank = GameObject.CreatePrimitive(PrimitiveType.Cube);
             southBank.name = "MargemSul_Almada";
             southBank.transform.SetParent(root.transform, false);
-            southBank.transform.position = new Vector3(0f, 14f, 920f);
-            southBank.transform.localScale = new Vector3(2400f, 42f, 160f);
+            southBank.transform.position = new Vector3(0f, 22f, 920f);
+            southBank.transform.localScale = new Vector3(2400f, 56f, 180f);
             DestroyImmediate(southBank.GetComponent<Collider>());
             southBank.GetComponent<MeshRenderer>().sharedMaterial = almadaMat;
 
@@ -971,7 +1112,7 @@ namespace AlbumExperimental.World
             const float SidewalkW = 2.80f; // 4 bonecos de largura (~4 x 0.70m)
             const float CurbW = 0.24f;
             const float SidewalkH = 0.14f;
-            const float ParkW = 2.35f;
+            const float ParkW = 1.95f; // Largura das vagas paralelas logo apos o pial (encaixa nas estradas de 11.0 m = 5 carros!)
             const float ParkBayLen = 6.2f;
             const float LineW = 0.14f;
             const float LineY = 0.072f;
@@ -1082,21 +1223,41 @@ namespace AlbumExperimental.World
                 if (b.Kind == "garage_only" || b.Kind == "parking" || b.Kind == "kiosk") continue;
                 if (b.DoorNums == null) continue;
                 bool isPedOnly = b.Name == "h_west_corner" || b.Name == "hg_31" || b.Name == "hg_30" ||
-                                 (b.Street == "RUA NOVA DO CARVALHO" && b.Name != "h_53" && b.Name != "h_52");
+                                 b.Street == "PÁTIO DO CORPO SANTO" || b.Street == "RUA NOVA DO CARVALHO";
                 float ts = b.Name == "hg_45" ? 0.46f : 0f;
                 float te = b.Name == "hg_46" ? 0.55f : 1f;
                 addFront(b, b.DoorEdge, ts, te, !isPedOnly);
             }
 
-            (string id, int edge, float t0, float t1)[] extraFronts =
+            (string id, int edge, float t0, float t1)[] extraRoadFronts =
             {
-                ("h_12", 0, 0f, 1f), ("h_11", 0, 0f, 0.85f), ("bar_pensao", 3, 0f, 0.90f),
-                ("h_13", 2, 0f, 1f), ("bar_musicbox", 0, 0f, 0.88f), ("h_53", 2, 0f, 0.90f), ("h_52", 1, 0f, 0.90f)
+                ("h_12", 0, 0f, 1f), ("h_11", 0, 0f, 0.62f), ("bar_pensao", 3, 0f, 0.90f), ("h_50", 3, 0f, 1f),
+                ("h_13", 2, 0f, 1f), ("bar_musicbox", 0, 0f, 0.88f), ("h_53", 2, 0f, 0.90f), ("h_52", 1, 0f, 0.90f),
+                ("bar_musicbox", 1, 0f, 1f), ("h_50", 2, 0f, 1f), ("h_52", 0, 0f, 1f), ("bar_pensao", 0, 0f, 1f),
+                ("h_24", 2, 0.36f, 1f), ("h_40", 1, 0f, 1f), ("h_41", 3, 0f, 1f), ("h_41", 1, 0f, 1f)
             };
-            for (int i = 0; i < extraFronts.Length; i++)
+            for (int i = 0; i < extraRoadFronts.Length; i++)
             {
-                if (blockMap.TryGetValue(extraFronts[i].id, out BlockDef eb))
-                    addFront(eb, extraFronts[i].edge, extraFronts[i].t0, extraFronts[i].t1, true);
+                if (blockMap.TryGetValue(extraRoadFronts[i].id, out BlockDef eb))
+                    addFront(eb, extraRoadFronts[i].edge, extraRoadFronts[i].t0, extraRoadFronts[i].t1, true);
+            }
+
+            (string id, int edge)[] extraPedFronts =
+            {
+                ("hg_20", 1), ("h_21", 1), ("hg_18", 3), ("h_19", 3),
+                ("hg_18", 1), ("h_19", 1), ("hg_16", 3), ("h_17", 3),
+                ("hg_16", 1), ("h_17", 1), ("hg_14", 3),
+                ("bar_musicbox", 3), ("h_50", 0), ("h_13", 3), ("h_12", 3),
+                ("hg_14", 1), ("hg_22", 3), ("h_23", 3),
+                ("h_13", 1), ("h_12", 1), ("h_48", 4), ("h_11", 3),
+                ("h_34", 2), ("h_35", 2),
+                ("hg_29", 2), ("hg_28", 2), ("hg_29", 3), ("hg_28", 1),
+                ("h_40", 3)
+            };
+            for (int i = 0; i < extraPedFronts.Length; i++)
+            {
+                if (blockMap.TryGetValue(extraPedFronts[i].id, out BlockDef pb))
+                    addFront(pb, extraPedFronts[i].edge, 0f, 1f, false);
             }
         }
 
@@ -1191,18 +1352,18 @@ namespace AlbumExperimental.World
             };
 
             // 1. Parque Sul (muros Oeste, Este, Sul-Poente, Sul-Nascente + cancelas centrais SAIDA/ENTRADA)
-            addWall("Muro_ParqueSul_Oeste", new Vector2(59.69f, 110.20f), new Vector2(59.69f, 138.30f));
-            addWall("Muro_ParqueSul_Este", new Vector2(144.40f, 110.20f), new Vector2(144.40f, 138.30f));
-            addWall("Muro_ParqueSul_SulW", new Vector2(59.69f, 138.30f), new Vector2(95.60f, 138.30f));
-            addWall("Muro_ParqueSul_SulE", new Vector2(108.40f, 138.30f), new Vector2(144.40f, 138.30f));
-            addDualGate("Cancela_ParqueSul", new Vector2(95.60f, 138.30f), new Vector2(108.40f, 138.30f));
+            addWall("Muro_ParqueSul_Oeste", new Vector2(41.00f, 97.10f), new Vector2(41.00f, 125.20f));
+            addWall("Muro_ParqueSul_Este", new Vector2(125.71f, 97.10f), new Vector2(125.71f, 125.20f));
+            addWall("Muro_ParqueSul_SulW", new Vector2(41.00f, 125.20f), new Vector2(77.00f, 125.20f));
+            addWall("Muro_ParqueSul_SulE", new Vector2(89.80f, 125.20f), new Vector2(125.71f, 125.20f));
+            addDualGate("Cancela_ParqueSul", new Vector2(77.00f, 125.20f), new Vector2(89.80f, 125.20f));
 
             // 2. Parque Oeste (muro Norte + muros diagonais SW/NE + cancelas centrais SAIDA/ENTRADA)
-            addWall("Muro_ParqueOeste_Norte", new Vector2(-359.73f, -57.0f), new Vector2(-318.88f, -57.0f));
-            Vector2 wA = new Vector2(-387.48f, -13.17f);
-            Vector2 wB = new Vector2(-318.88f, -57.0f);
-            Vector2 gStart = Vector2.Lerp(wA, wB, 0.41f);
-            Vector2 gEnd = Vector2.Lerp(wA, wB, 0.57f);
+            addWall("Muro_ParqueOeste_Norte", new Vector2(-429.31f, -42.50f), new Vector2(-335.78f, -42.50f));
+            Vector2 wA = new Vector2(-376.60f, -13.17f);
+            Vector2 wB = new Vector2(-335.78f, -42.50f);
+            Vector2 gStart = Vector2.Lerp(wA, wB, 0.36f);
+            Vector2 gEnd = Vector2.Lerp(wA, wB, 0.62f);
             addWall("Muro_ParqueOeste_DiagSW", wA, gStart);
             addWall("Muro_ParqueOeste_DiagNE", gEnd, wB);
             addDualGate("Cancela_ParqueOeste", gStart, gEnd);
@@ -1210,24 +1371,34 @@ namespace AlbumExperimental.World
 
         public static string GetStreetName(float px, float pz)
         {
-            if (px >= 59.5f && px <= 144.5f && pz >= 109.5f && pz <= 138.3f) return "Parque de Estacionamento Sul (30x10)";
-            if (px >= -440f && px <= -318f && pz >= -57f && pz <= -13f) return "Parque de Estacionamento Oeste";
-            if (pz >= 164.3f) return "Largo do Cais do Sodré · Passadiço & Tejo";
-            if (pz >= 138f && pz <= 165f && px >= -334f && px <= 262f) return "Av. Ribeira das Naus (4 Vias) · Cais do Sodré";
-            if (px >= -59f && px <= 245f && pz >= -21f && pz <= 8f) return "Rua Nova do Carvalho · Pink Street";
-            if (px >= -388f && px <= -356f && pz >= -14f && pz <= 126f) return "Rua do Alecrim · Casa de Nero";
-            if (px >= -334f && px <= -303f && pz >= 53f && pz <= 152f) return "Rua dos Remolares · Cais do Sodré";
-            if (px >= 230f && px <= 260f && pz >= 53f && pz <= 164f) return "Rua Bernardino Costa · Cais do Sodré";
-            if (pz >= 53f && pz <= 82f && px >= -334f && px <= 260f) return "Rua da Boavista · Centro-Sul";
-            if (pz >= -86.5f && pz <= -56f && px >= -375f && px <= 185f) return "Rua de São Paulo · Bairro Norte";
-            if (px >= -323f && px <= -112f && pz >= -193f && pz <= -157f) return "Travessa de São Paulo · Pedonal";
-            if (px >= 165f && pz <= -65f)
+            if (px >= 40.8f && px <= 126.0f && pz >= 96.8f && pz <= 125.5f) return "Parque de Estacionamento Sul (30×10)";
+            if (px >= -430.0f && px <= -335.0f && pz >= -42.8f && pz <= -13.0f) return "Parque de Estacionamento Oeste";
+            if (pz >= 141.0f) return "Largo do Cais do Sodré · Passadiço & Tejo";
+            if (pz >= 125.0f && pz <= 141.2f && px >= -285f && px <= 210f) return "Av. Ribeira das Naus (4 Vias) · Cais do Sodré";
+            if (px >= -72f && px <= 214f && pz >= -6.3f && pz <= 6.3f) return "Rua Nova do Carvalho · Pink Street";
+            if (px >= -378f && px <= -358f && pz >= -14f && pz <= 115f) return "Rua do Alecrim · Casa de Nero";
+            if (px >= -283f && px <= -264f && pz >= 52f && pz <= 141f) return "Rua dos Remolares · Cais do Sodré";
+            if (px >= 191f && px <= 210f && pz >= 52f && pz <= 141f) return "Rua Bernardino Costa · Cais do Sodré";
+            if (pz >= 52f && pz <= 69.5f && px >= -283f && px <= 210f) return "Rua da Boavista · Centro-Sul";
+            if (pz >= -59.5f && pz <= -42.0f && px >= -426f && px <= 156f) return "Rua de São Paulo · Bairro Norte";
+            if (px >= -360f && px <= -162f && pz >= -142.5f && pz <= -129.0f) return "Travessa de São Paulo · Pedonal";
+            if (px >= 140f && pz <= -42f)
             {
-                float dDiag = Mathf.Abs((pz - (-70.96f)) + 0.553f * (px - 172.22f));
-                if (dDiag < 20f && px <= 278f && pz >= -135f) return "Calçada do Ferragial · Acesso NE";
+                float v = px * 0.555570f + pz * 0.831470f;
+                if (Mathf.Abs(v - 40.0f) <= 9.5f) return "Calçada do Ferragial · Acesso NE";
                 return "Pátio do Corpo Santo · Garagem NE";
             }
-            if (pz >= -21f && pz <= 8f && px >= -360f && px < -59f) return "Rua Nova do Carvalho (Oeste)";
+            if (px >= -150f && px <= 16f && pz >= -52f && pz <= 62f)
+            {
+                float t = ((px + 142.0f) * 148.0f + (pz + 50.80f) * 111.5f) / (148.0f * 148.0f + 111.5f * 111.5f);
+                if (t >= 0f && t <= 1f)
+                {
+                    float cx = -142.0f + t * 148.0f;
+                    float cz = -50.80f + t * 111.5f;
+                    if (Mathf.Sqrt((px - cx) * (px - cx) + (pz - cz) * (pz - cz)) <= 10.5f) return "Travessa do Corpo Santo";
+                }
+            }
+            if (pz >= -6.3f && pz <= 6.3f && px >= -370f && px < -72f) return "Rua Nova do Carvalho (Oeste · Pedonal)";
             return "Pink Street & Cais do Sodré · Lisboa";
         }
     }

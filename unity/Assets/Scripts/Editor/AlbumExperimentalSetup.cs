@@ -96,8 +96,8 @@ namespace AlbumExperimental.EditorTools
                 dGo.transform.SetParent(crowdRoot.transform, false);
                 float lx = -14.5f + (d % 4) * 3.0f;
                 float lz = -6.5f + (d / 4) * 4.5f;
-                float sx = 261.50f + lx * elCos + lz * elSin;
-                float sz = -20.27f - lx * elSin + lz * elCos;
+                float sx = 231.94f + lx * elCos + lz * elSin;
+                float sz = -13.30f - lx * elSin + lz * elCos;
                 dGo.transform.position = new Vector3(sx, GameConfig.SurfaceY.RoadMain + 1.0f, sz);
                 dGo.transform.rotation = Quaternion.Euler(0f, 123.75f, 0f);
                 UrbanNpcAgent agent = dGo.AddComponent<UrbanNpcAgent>();
@@ -114,7 +114,7 @@ namespace AlbumExperimental.EditorTools
             GameObject camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
             Camera cam = camGo.AddComponent<Camera>();
-            cam.farClipPlane = 420f;
+            cam.farClipPlane = 2100f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.02f, 0.025f, 0.045f);
             camGo.AddComponent<AudioListener>();

@@ -36,20 +36,20 @@ namespace AlbumExperimental.Core
         public const float IndoorAmbientIntensity = 0.03f;
         public const float OutdoorAmbientIntensity = 0.25f;
 
-        // Locais canonicos da Planta Vetorial Exata do PDF (880.4m x 644.0m · 54 estruturas · Parque Sul 30x10)
-        public static readonly Vector3 SpawnFirstFloor    = new Vector3(-390.3f, SurfaceY.FirstFloorParquet, 56.4f);
-        public static readonly Vector3 SpawnStreetHome    = new Vector3(-385.6f, SurfaceY.SidewalkTop, 48.0f);
-        public static readonly Vector3 Mission1StartPos   = new Vector3(-385.6f, SurfaceY.SidewalkTop, 44.0f);
-        public static readonly Vector3 MusicBoxPos        = new Vector3(-19.0f,  0.20f, -30.2f);
-        public static readonly Vector3 PensaoAmorPos      = new Vector3(-78.0f,  0f, 33.0f);
-        public static readonly Vector3 Mission2StartPos   = new Vector3(98.0f,   0f, -6.6f);
-        public static readonly Vector3 ElecuenteDoorPos   = new Vector3(239.0f,  0f, -5.3f);
-        public static readonly Vector3 ElecuentePos       = new Vector3(262.3f,  0.65f, -20.8f);
-        public static readonly Vector3 TascaCaisPos       = new Vector3(285.3f,  0f, 110.4f);
-        public static readonly Vector3 Mission3StartPos   = new Vector3(189.6f,  0f, -185.1f);
-        public static readonly Vector3 GaragemPos         = new Vector3(168.8f,  0f, -181.9f);
-        public static readonly Vector3 ParqueSulPos       = new Vector3(102.0f,  0f, 124.2f);
-        public static readonly Vector3 ParqueOestePos     = new Vector3(-390.0f, 0f, -35.0f);
+        // Locais canonicos Road-First (11m estradas = 5 carros, 6.6m pedonais = 3 carros + 2.80m piais · 55 estruturas · Parque Sul 30x10)
+        public static readonly Vector3 SpawnFirstFloor    = new Vector3(-379.42f, SurfaceY.FirstFloorParquet, 56.4f);
+        public static readonly Vector3 SpawnStreetHome    = new Vector3(-374.8f,  SurfaceY.SidewalkTop, 48.0f);
+        public static readonly Vector3 Mission1StartPos   = new Vector3(-374.8f,  SurfaceY.SidewalkTop, 44.0f);
+        public static readonly Vector3 MusicBoxPos        = new Vector3(-19.0f,   0.20f, -15.7f);
+        public static readonly Vector3 PensaoAmorPos      = new Vector3(-80.0f,   0f, 33.0f);
+        public static readonly Vector3 Mission2StartPos   = new Vector3(80.0f,    0.05f, 0.0f);
+        public static readonly Vector3 ElecuenteDoorPos   = new Vector3(210.32f,  0f, 1.14f);
+        public static readonly Vector3 ElecuentePos       = new Vector3(232.77f,  0.65f, -13.86f);
+        public static readonly Vector3 TascaCaisPos       = new Vector3(234.6f,   0f, 118.0f);
+        public static readonly Vector3 Mission3StartPos   = new Vector3(167.8f,   0.14f, -158.7f);
+        public static readonly Vector3 GaragemPos         = new Vector3(149.6f,   0.16f, -154.8f);
+        public static readonly Vector3 ParqueSulPos       = new Vector3(83.4f,    0f, 111.2f);
+        public static readonly Vector3 ParqueOestePos     = new Vector3(-390.0f,  0f, -27.8f);
 
         // Letras de missao 100% unicas (nunca repetem P de Parque nem N de Norte!)
         public const string Mission1StartLetter  = "A";
