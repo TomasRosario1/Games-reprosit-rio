@@ -5,6 +5,15 @@
 
 ---
 
+## 🗓️ 11 de Dezembro de 2026 — Ruas de 3 Carros (Amarelo & Pink Street), Estradas de 5 Carros com Piais (12,50 m) e Circulação Contínua Sem Becos (Web & Unity 6)
+
+### 🎮 O que mudou dentro do jogo
+- **Ruas a Amarelo e Pink Street com 3 Carros Lado a Lado (`7,50 m` livres de fachada a fachada — Web & Unity):** todas as passagens pedonais amarelas (`PED_STROKES`) e a *Rua Nova do Carvalho / Pink Street* (`PINK_STROKES`) passam a ter exatamente `7,50 m` contínuos sem passeios laterais elevados a estreitar o corredor, mantendo espaço confortável para 3 carros lado a lado e mantendo os guarda-chuvas e pilaretes encostados aos cantos seguros.
+- **Estradas de Carros com 5 Carros de Parede a Parede Incluindo os Piais (`12,50 m` — Web & Unity):** estradas de 2 vias com `8,80 m` de asfalto útil + `2 × 1,85 m` de piais laterais em calçada (`12,50 m` totais fachada-a-fachada), *Av. Ribeira das Naus* com `10,65 m` em 4 vias + `1,85 m` de pial Norte (`12,50 m` totais antes do Passadiço) e zero baias de estacionamento ou obstáculos dentro das faixas de rodagem.
+- **Circulação Automóvel Coerente, Fechada e Sem Ruas Sem Saída (Web & Unity):** removidos todos os becos sem saída — ligada a *Rua Nova do Carvalho (Oeste)* em dois sentidos da *Rua do Alecrim* até à *Travessa do Corpo Santo*, completado o anel Este em dois sentidos pela *Calçada do Ferragial*, ajustado o recorte mínimo apenas nos prédios necessários (`bar_tasca` afastada de `k_4`, zero colisões prédio-com-prédio) e realinhados `ROAD_NODES`, `PED_NODES`, trânsito AI, missões, cutscenes, veículos, minimapa e edição paralela Unity 6 (`PinkStreetMasterplanBuilder.cs`).
+
+---
+
 ## 🗓️ 9 de Dezembro de 2026 — Reconstrução Road-First do Mapa + Ponte 25 de Abril Completa até ao Norte (Web & Unity 6)
 
 ### 🎮 O que mudou dentro do jogo

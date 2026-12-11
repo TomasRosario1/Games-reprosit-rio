@@ -1,14 +1,14 @@
 /* ============================================================================
-   PROTAGONISTA, 3 MISSÕES, 6 CUTSCENES & RADAR POIs — MAPA ROAD-FIRST (ESTRADAS 11 m · PEDONAIS 6,6 m + PIAIS)
-   Coordenadas 100% calibradas aos blocos selados (0 invasões, 0 obstáculos nas estradas, 0 rachas):
-     • Casa de Nero (1.º Direito · Bloco Azul-Roxo Oeste): (-379.4, 4.2, 56.4)
-     • Bar «Music Box» (R/C · Laranja 1 a Norte da Pink Street): (-19.0, 0, -13.9)
-     • Pensão Amor (3F · Laranja 2 na Diagonal): (-80.0, 0, +33.0)
-     • Discoteca «Elecuente» (Laranja 3 inclinada 33.75° · Extremo Este Pink Street): (+231.9, 0, -13.3)
-     • Tasca do Cais (R/C · Laranja 4 · Esquina SE junto ao Passadiço): (+234.6, 0, +118.0)
-     • Garagem do Videoclip (Verde-Claro inclinada 33.75° · Pátio NE): (+149.6, 0, -154.8)
-     • Parque de Estacionamento Sul (30×10 = 300 carros): (+83.4, 0, +111.2)
-     • Parque de Estacionamento Oeste (encostado a Norte da Casa de Nero): (-390.0, 0, -27.8)
+   PROTAGONISTA, 3 MISSÕES, 6 CUTSCENES & RADAR POIs — MAPA FINAL (ESTRADAS 12,5m c/ PIAL · PEDONAIS & PINK 7,5m)
+   Coordenadas 100% calibradas aos blocos selados (0 invasões, 0 obstáculos nas estradas, 0 becos sem saída):
+     • Casa de Nero (1.º Direito · Bloco Azul-Roxo Oeste): (-375.4, 4.2, 56.4)
+     • Bar «Music Box» (R/C · Laranja 1 a Norte da Pink Street): (-19.0, 0, -12.9)
+     • Pensão Amor (3F · Laranja 2 na Diagonal): (-80.0, 0, +28.0)
+     • Discoteca «Elecuente» (Laranja 3 inclinada 33.75° · Extremo Este Pink Street): (+222.1, 0, -14.7)
+     • Tasca do Cais (R/C · Laranja 4 · Esquina SE junto ao Passadiço): (+221.1, 0, +112.0)
+     • Garagem do Videoclip (Verde-Claro inclinada 33.75° · Pátio NE): (+141.8, 0, -155.9)
+     • Parque de Estacionamento Sul (30×10 = 300 carros): (+78.7, 0, +103.5)
+     • Parque de Estacionamento Oeste (encostado a Norte da Casa de Nero): (-385.0, 0, -34.0)
    ============================================================================ */
 window.MissionsData = (() => {
   const PROTAGONISTS = [
@@ -30,9 +30,9 @@ window.MissionsData = (() => {
       targetLetter: "M",
       title: "Noite no Music Box",
       reward: 150,
-      startPos: { x: -374.8, y: 0.14, z: 44.0 },
+      startPos: { x: -371.5, y: 0.14, z: 44.0 },
       startNpcName: "Amigo da Esquina",
-      targetPos: { x: -19.0, y: 0.20, z: -15.7 },
+      targetPos: { x: -19.0, y: 0.20, z: -14.7 },
       targetLabel: "Gerente do Bar «Music Box»",
       briefing: {
         resumo: "Desce do 1.º Direito (pela escada em caracol ou elevador central), fala com o teu contacto mesmo à porta de casa e segue até à Pink Street para entrares no Bar «Music Box» (R/C) e confirmares a noite do álbum com o Gerente.",
@@ -67,16 +67,16 @@ window.MissionsData = (() => {
             dur: 4.2,
             speaker: "Destino · Bar «Music Box» (Pink Street)",
             text: "Vai até à Pink Street — o Bar «Music Box» fica logo a norte do pavimento rosa, debaixo dos guarda-chuvas coloridos (letra M no radar).",
-            camPos: { x: -11.5, y: 4.4, z: 2.5 },
-            lookPos: { x: -19.0, y: 2.4, z: -6.1 }
+            camPos: { x: -11.5, y: 4.4, z: 3.5 },
+            lookPos: { x: -19.0, y: 2.4, z: -5.1 }
           },
           {
             style: "ref5_fg_depth",
             dur: 3.8,
             speaker: "Destino · Falar com o Gerente",
             text: "Entra no Music Box e fala com o Gerente ao balcão (marcado a dourado) para fechar a noite do álbum.",
-            camPos: { x: -14.8, y: 2.2, z: -9.3 },
-            lookPos: { x: -19.0, y: 1.45, z: -16.0 }
+            camPos: { x: -14.8, y: 2.2, z: -8.3 },
+            lookPos: { x: -19.0, y: 1.45, z: -15.0 }
           }
         ]
       },
@@ -88,24 +88,24 @@ window.MissionsData = (() => {
             dur: 4.2,
             speaker: "Gerente do Music Box",
             text: "Entra, entra! A esplanada na Pink Street está cheia e o som lá fora já está a chamar malta da rua inteira.",
-            camPos: { x: -13.5, y: 3.1, z: -8.5 },
-            lookPos: { x: -19.0, y: 1.3, z: -16.5 }
+            camPos: { x: -13.5, y: 3.1, z: -7.5 },
+            lookPos: { x: -19.0, y: 1.3, z: -15.5 }
           },
           {
             style: "ref3_face_two",
             dur: 4.4,
             speaker: "Nero Dancho",
             text: "Trazemos o som novo de «Ódio Puro no Meu Peito». Se correr bem aqui, seguimos logo pela Pink Street até à Elecuente.",
-            camPos: { x: -16.8, y: 1.52, z: -13.7 },
-            lookPos: { x: -19.2, y: 1.55, z: -16.7 }
+            camPos: { x: -16.8, y: 1.52, z: -12.7 },
+            lookPos: { x: -19.2, y: 1.55, z: -15.7 }
           },
           {
             style: "ref5_fg_depth",
             dur: 4.0,
             speaker: "Gerente do Music Box",
             text: "Fechado! Toma €150 de adiantamento pela divulgação. Vai falar com o Contacto da Noite (letra C no radar) ali mesmo a meio da Pink Street.",
-            camPos: { x: -21.8, y: 1.42, z: -14.5 },
-            lookPos: { x: -18.8, y: 1.45, z: -16.7 }
+            camPos: { x: -21.8, y: 1.42, z: -13.5 },
+            lookPos: { x: -18.8, y: 1.45, z: -15.7 }
           }
         ]
       }
@@ -117,10 +117,10 @@ window.MissionsData = (() => {
       targetLetter: "E",
       title: "Estreia na Elecuente",
       reward: 250,
-      startPos: { x: 80.0, y: 0.05, z: 0.0 },
+      startPos: { x: 78.0, y: 0.05, z: -1.35 },
       startNpcName: "Contacto da Noite",
-      clubDoorPos: { x: 210.32, y: 0, z: 1.14 },
-      targetPos: { x: 232.77, y: 0.65, z: -13.86 },
+      clubDoorPos: { x: 200.5, y: 0, z: -0.2 },
+      targetPos: { x: 222.94, y: 0.65, z: -15.21 },
       targetLabel: "Palco DJ da Discoteca «Elecuente»",
       briefing: {
         resumo: "O Contacto da Noite conseguiu abrir a pista principal da Discoteca «Elecuente», mesmo no fundo Este da Pink Street. Fala com ele sob os guarda-chuvas, visita o clube e sobe ao palco para a atuação em 5 pistas.",
@@ -155,8 +155,8 @@ window.MissionsData = (() => {
             dur: 4.2,
             speaker: "Destino · Discoteca «Elecuente» (Extremo Este)",
             text: "Segue em frente pela Pink Street até à entrada néon púrpura da Elecuente (letra E no radar) para subir ao palco.",
-            camPos: { x: 196.4, y: 5.0, z: 10.5 },
-            lookPos: { x: 213.9, y: 2.6, z: -1.3 }
+            camPos: { x: 186.6, y: 5.0, z: 9.1 },
+            lookPos: { x: 204.1, y: 2.6, z: -2.7 }
           }
         ]
       },
@@ -168,24 +168,24 @@ window.MissionsData = (() => {
             dur: 4.0,
             speaker: "Reconhecimento · Elecuente",
             text: "Entrada néon púrpura da Elecuente no extremo da Pink Street — o porteiro já tem o vosso nome na lista.",
-            camPos: { x: 204.9, y: 4.2, z: 11.5 },
-            lookPos: { x: 213.9, y: 2.0, z: -1.3 }
+            camPos: { x: 195.1, y: 4.2, z: 10.1 },
+            lookPos: { x: 204.1, y: 2.0, z: -2.7 }
           },
           {
             style: "ref4_high_wide",
             dur: 4.2,
             speaker: "Reconhecimento · Pista Principal",
             text: "Pista em xadrez com holofotes reativos ao grave. O público entra e sai consoante a energia do teu concerto.",
-            camPos: { x: 223.0, y: 3.8, z: 5.0 },
-            lookPos: { x: 224.4, y: 1.3, z: -8.3 }
+            camPos: { x: 213.2, y: 3.8, z: 3.6 },
+            lookPos: { x: 214.6, y: 1.3, z: -9.7 }
           },
           {
             style: "ref5_fg_depth",
             dur: 4.0,
             speaker: "Reconhecimento · Palco DJ",
             text: "Sobe ao palco ao fundo e carrega em E junto à mesa de mistura para começar o espetáculo em 5 pistas.",
-            camPos: { x: 220.7, y: 1.9, z: -16.9 },
-            lookPos: { x: 233.2, y: 1.4, z: -14.2 }
+            camPos: { x: 210.9, y: 1.9, z: -18.3 },
+            lookPos: { x: 223.4, y: 1.4, z: -15.6 }
           }
         ]
       }
@@ -197,9 +197,9 @@ window.MissionsData = (() => {
       targetLetter: "G",
       title: "Carro para o Videoclip",
       reward: 400,
-      startPos: { x: 167.8, y: 0.14, z: -158.7 },
+      startPos: { x: 153.79, y: 0.14, z: -170.29 },
       startNpcName: "Realizador do Videoclip",
-      targetPos: { x: 149.6, y: 0.16, z: -154.8 },
+      targetPos: { x: 141.79, y: 0.16, z: -155.85 },
       targetLabel: "Garagem do Videoclip (Holofotes)",
       briefing: {
         resumo: "Falta a peça final da noite: gravar o videoclip oficial na Garagem de estúdio virada para o Pátio Nordeste. Fala com o Realizador, arranja um carro na rua ou no Parque Sul (30×10) e estaciona-o debaixo dos holofotes brancos lá dentro.",
@@ -226,16 +226,16 @@ window.MissionsData = (() => {
             dur: 3.8,
             speaker: "Destino · Arranjar um Carro (Parque Sul / Ruas)",
             text: "Apanha um carro estacionado à frente das casas ou no Parque Sul junto à Av. Ribeira das Naus (Tecla F).",
-            camPos: { x: 99.0, y: 8.5, z: 133.0 },
-            lookPos: { x: 83.4, y: 1.2, z: 111.2 }
+            camPos: { x: 94.0, y: 8.5, z: 125.0 },
+            lookPos: { x: 78.65, y: 1.2, z: 103.5 }
           },
           {
             style: "ref4_high_wide",
             dur: 4.2,
             speaker: "Destino · Garagem do Videoclip (Pátio NE)",
             text: "Traz o carro de volta aqui para dentro pelo pátio — o portão metálico abre sozinho e estacionas na marca dourada (letra G no radar)!",
-            camPos: { x: 169.8, y: 4.4, z: -174.0 },
-            lookPos: { x: 149.6, y: 1.8, z: -154.8 }
+            camPos: { x: 162.0, y: 4.4, z: -175.0 },
+            lookPos: { x: 141.79, y: 1.8, z: -155.85 }
           }
         ]
       },
@@ -247,16 +247,16 @@ window.MissionsData = (() => {
             dur: 4.2,
             speaker: "Realizador do Videoclip",
             text: "Corta! Lindo! Esse carro debaixo dos holofotes brancos na garagem escura parece saído de um filme de culto!",
-            camPos: { x: 157.5, y: 1.5, z: -160.1 },
-            lookPos: { x: 149.6, y: 1.1, z: -154.8 }
+            camPos: { x: 149.7, y: 1.5, z: -161.1 },
+            lookPos: { x: 141.79, y: 1.1, z: -155.85 }
           },
           {
             style: "ref5_fg_depth",
             dur: 4.4,
             speaker: "Nero Dancho",
             text: "Álbum apresentado no Music Box, pista da Elecuente cheia e videoclip fechado. A Pink Street e o Cais são nossos esta noite.",
-            camPos: { x: 142.8, y: 1.8, z: -152.3 },
-            lookPos: { x: 149.6, y: 1.2, z: -154.8 }
+            camPos: { x: 135.0, y: 1.8, z: -153.3 },
+            lookPos: { x: 141.79, y: 1.2, z: -155.85 }
           }
         ]
       }

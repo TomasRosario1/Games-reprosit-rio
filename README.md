@@ -9,9 +9,10 @@
 <a id="ultimas-alteracoes"></a>
 ## 🆕 Últimas Alterações — O Que Mudou no Jogo e no Código
 
-> **Resumo da fase atual (2 de Dezembro de 2026):** **Duas Edições Oficiais em Paralelo (`web/` + `unity/`) · 100% Pink Street / Cais do Sodré!** A Edição Web continua jogável 24/7 no browser (com física automóvel avançada, parque de estacionamento e IA completa de condutores), e arrancou em simultâneo a **Edição Unity 6 LTS (URP + `glTFast`)** em [unity/](unity/README.md) com partilha direta dos mesmos modelos `.glb`, texturas PBR, mapa OSM e músicas, preparada para o sistema **Humanoid Animator** e para os **6 vídeos essenciais de gravação** ([docs/LISTA_GRAVACOES_ANIMACAO.md](docs/LISTA_GRAVACOES_ANIMACAO.md)).
+> **Resumo da fase atual (11 de Dezembro de 2026):** **Reconstrução Viária 3/5 Carros + Circulação Fechada Sem Becos (`web/` + `unity/`)!** Todas as ruas pedonais a amarelo e a Pink Street medem agora `7,50 m` exatos (**3 carros** lado a lado), e todas as estradas medem `12,50 m` parede-a-parede incluindo os dois piais de `1,85 m` (`8,80 m` em 2 vias / `10,65 m` em 4 vias na Av. Ribeira das Naus = **5 carros** de parede a parede, zero obstáculos nas faixas), com circulação fechada em dois sentidos sem becos nem prédios no meio das vias — em paralelo na Edição Web 3D e na **Edição Unity 6 LTS** ([unity/](unity/README.md)).
 
 ### 🎮 O que aconteceu dentro do jogo
+- **Ruas de 3 Carros (`7,50 m`), Estradas de 5 Carros com Piais (`12,50 m`) e Zero Becos Sem Saída (`web/` + `unity/`):** *Rua Nova do Carvalho / Pink Street* e todas as travessas amarelas livres a `7,50 m` fachada-a-fachada (3 carros), estradas de `8,80 m` (2 vias) + `2 × 1,85 m` de pial (`12,50 m` = 5 carros parede-a-parede sem baias dentro da pista), circulação contínua da *Rua do Alecrim* até ao *Anel Este / Calçada do Ferragial* sem ruas sem saída e ajuste mínimo de blocos (`0` sobreposições), totalmente sincronizado com trânsito AI, spawns, missões, minimapa e `PinkStreetMasterplanBuilder.cs`.
 - **Nova Edição Unity 6 LTS em Paralelo com a Edição Web ([unity/](unity/README.md)):** Projeto Unity pronto a abrir nos 2 PCs com paridade base da **Pink Street**, **HUD compacto `128px`** (`4:3` no PC / ecrã inteiro em telemóvel / FPS opcional `F3`), **candeeiros com halo radial + difração nas pestanas**, **6 grupos urbanos de NPCs** (com reações e falas PT-PT próprias), **música sob pedido**, **3 missões da Pink Street** e **Humanoid Animator** pronto para animações Unity/Mixamo + os 6 vídeos gravados.
 - **Lista Enxuta de Gravações (`6` vídeos · ~45 s):** [docs/LISTA_GRAVACOES_ANIMACAO.md](docs/LISTA_GRAVACOES_ANIMACAO.md) simplificada para apenas os 6 movimentos de identidade (*Nero Dancho*, Piano, Palco Elecuente, Dança de Pista, Conversa de Cutscenes e Reações Chunga/Beto).
 - **Mapa 100% Dedicado à Pink Street & Cais do Sodré:** O jogo concentra-se integralmente na zona real da **Pink Street** (Rua Nova do Carvalho, Rua do Alecrim, Rua de São Paulo, Travessa do Corpo Santo, Praça do Duque da Terceira, Avenida 24 de Julho e frente ribeirinha do Rio Tejo com o Cacilheiro e o horizonte da Ponte 25 de Abril + Cristo Rei).
@@ -43,10 +44,15 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **09/12/2026 15:17** (branch `main`)_
+_Atualizado em: **11/12/2026 18:15** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 04/12 23:59 | `27f4fc0` | Código / Docs | Sync automatico (DESKTOP-PD7LLOA - 2026-12-04 23:59) — `web/sincronizar_pcs.ps1` |
+| 04/12 18:29 | `d664de9` | Código / Docs | Sync automatico (DESKTOP-PD7LLOA - 2026-12-04 18:29) — `arquivo/IMG_1950.mov, arquivo/IMG_1951.mov, arquivo/IMG_1952.mov (+11)` |
+| 04/12 18:24 | `d444cbb` | Código / Docs | Sync automatico (DESKTOP-PD7LLOA - 2026-12-04 18:24) — `arquivo/IMG_1950.mov, arquivo/IMG_1951.mov, arquivo/IMG_1952.mov (+4)` |
+| 09/12 16:06 | `64463c4` | Código / Docs | Adiciona regra permanente de rigor, releitura do GitHub e perguntas obrigatorias (AGENTS.md e PROJECT_CONTEXT.md) |
+| 09/12 15:17 | `495a9ed` | Código / Docs | Atualiza README com historico Road-First e Ponte 25 de Abril |
 | 09/12 15:16 | `4630109` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-09 15:16) — `NOVIDADES.md, unity/Assets/Scripts/Core/GameConfig.cs, unity/Assets/Scripts/Editor/AlbumExperimentalSetup.cs (+1)` |
 | 08/12 17:11 | `4e2d7dc` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 17:11) — `web/versao-a/game_a.js` |
 | 08/12 16:01 | `4af25e0` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 16:01) — `web/mapa-3d/mapa3d.js, web/shared/missions_data.js, web/shared/npc_traffic_ai.js (+2)` |
@@ -54,11 +60,6 @@ _Atualizado em: **09/12/2026 15:17** (branch `main`)_
 | 08/12 15:41 | `58b2b81` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:41) — `web/shared/npc_traffic_ai.js, web/versao-a/game_a.js` |
 | 08/12 15:36 | `e568bc2` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:36) — `web/mapa-3d/index.html, web/mapa-3d/mapa3d.js, web/shared/missions_data.js (+2)` |
 | 08/12 15:31 | `80d8d3a` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:31) — `web/shared/pink_street_masterplan.js` |
-| 08/12 15:26 | `45abf95` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:26) — `unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs, web/shared/pink_street_masterplan.js` |
-| 08/12 15:15 | `059eb1f` | Jogo + Código | Parques de estacionamento: muros solidos perimetrais e cancelas automaticas ENTRADA/SAIDA (Web & Unity) |
-| 08/12 15:13 | `31dc4c9` | Jogo + Código | Cutscenes mostram destino, sinal dourado no NPC de conclusao, piano so com circulo e Ps distintos no radar (Web & Unity) |
-| 08/12 15:08 | `2caab4c` | Jogo + Código | Zero z-fighting nos cruzamentos: hierarquia de altura das estradas (0.041..0.058m) + camera.near 0.35 (Web & Unity) |
-| 08/12 15:06 | `4504c64` | Código / Docs | Passeios (2.8m = 4 bonecos) com lancil e estacionamento paralelo a frente das casas (Web & Unity) |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

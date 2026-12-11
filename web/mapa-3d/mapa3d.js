@@ -170,12 +170,12 @@
     vehicles.push(v);
   }
 
-  // 5 carros prontos a conduzir (Casa de Nero, Parque Sul 30x10 e Avenida Sul — mapa Road-First!)
-  spawnRealVehicle({ kind: "monza",  name: "Monza SL/E 84",     x: -372.8, z: 58.0,  yaw: 0,           colorHex: "#8b1e24" });
-  spawnRealVehicle({ kind: "police", name: "Polícia PSP",       x: 58.0,   z: 119.0, yaw: Math.PI,     colorHex: "#f2f4f8" });
-  spawnRealVehicle({ kind: "taxi",   name: "Táxi de Lisboa",    x: 68.0,   z: 119.0, yaw: Math.PI,     colorHex: "#14161b" });
-  spawnRealVehicle({ kind: "monza",  name: "Monza SL/E 84",     x: 98.0,   z: 119.0, yaw: Math.PI,     colorHex: "#8b1e24" });
-  spawnRealVehicle({ kind: "sedan",  name: "Sedan Clássico",    x: -120.0, z: 129.0, yaw: Math.PI / 2, colorHex: "#294f7a" });
+  // 5 carros prontos a conduzir (Casa de Nero, Parque Sul 30x10 e Parque Oeste — 0 obstáculos nas estradas!)
+  spawnRealVehicle({ kind: "monza",  name: "Monza SL/E 84",     x: -368.5, z: 58.0,  yaw: 0,           colorHex: "#8b1e24" });
+  spawnRealVehicle({ kind: "police", name: "Polícia PSP",       x: 52.0,   z: 111.2, yaw: Math.PI,     colorHex: "#f2f4f8" });
+  spawnRealVehicle({ kind: "taxi",   name: "Táxi de Lisboa",    x: 62.0,   z: 111.2, yaw: Math.PI,     colorHex: "#14161b" });
+  spawnRealVehicle({ kind: "monza",  name: "Monza SL/E 84",     x: 92.0,   z: 111.2, yaw: Math.PI,     colorHex: "#8b1e24" });
+  spawnRealVehicle({ kind: "sedan",  name: "Sedan Clássico",    x: -385.0, z: -34.0, yaw: Math.PI / 2, colorHex: "#294f7a" });
 
   let driving = null;
   let camMode = 0; // 0 = 3ª Pessoa, 1 = Vista Aérea 3D, 2 = Voo Livre
@@ -245,11 +245,11 @@
 
   function teleportTo(id) {
     const spots = {
-      hero:  { x: -374.8, z: 50.0 },
-      pink:  { x: 80.0,   z: 0.0 },
-      patio: { x: 207.7,  z: -193.7 },
-      cais:  { x: 20.0,   z: 162.0 },
-      park:  { x: 83.4,   z: 111.2 }
+      hero:  { x: -371.5, z: 50.0 },
+      pink:  { x: 78.0,   z: -1.35 },
+      patio: { x: 188.38, z: -193.40 },
+      cais:  { x: 20.0,   z: 150.0 },
+      park:  { x: 78.65,  z: 103.5 }
     };
     const s = spots[id];
     if (!s) return;

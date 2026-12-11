@@ -52,14 +52,14 @@
     { id: 19, gender: "f", style: "Indie",       label: "Casaco Comprido",   height: 1.74 }
   ];
 
-  // Deslocamento exato (X, Z) dos 4 edifícios heróis no mapa Road-First (estradas 11 m · pedonais 6,6 m + piais · 0 rachas!)
-  const HOME_OX = -354.62;
+  // Deslocamento exato (X, Z) dos 4 edifícios heróis (estradas 8.80m+2×1.85m pial = 12.50m = 5 carros; pedonais & Pink Street = 7.50m = 3 carros!)
+  const HOME_OX = -350.62;
   const HOME_OZ = 50.0;
   const SLANT_YAW = 0.589049; // +33.75° exato do PDF (Discoteca Elecuente & Garagem do Pátio NE)
   const SLANT_COS = 0.831470;
   const SLANT_SIN = 0.555570;
-  const EL_CX = 231.94, EL_CZ = -13.30;
-  const GAR_CX = 140.49, GAR_CZ = -135.12;
+  const EL_CX = 222.11, EL_CZ = -14.65;
+  const GAR_CX = 132.72, GAR_CZ = -136.14;
   const elToWorld = (lx, lz) => ({ x: EL_CX + lx * SLANT_COS + lz * SLANT_SIN, z: EL_CZ - lx * SLANT_SIN + lz * SLANT_COS });
   const worldToEl = (wx, wz) => { const dx = wx - EL_CX, dz = wz - EL_CZ; return { x: dx * SLANT_COS - dz * SLANT_SIN, z: dx * SLANT_SIN + dz * SLANT_COS }; };
   const garToWorld = (lx, lz) => ({ x: GAR_CX + lx * SLANT_COS + lz * SLANT_SIN, z: GAR_CZ - lx * SLANT_SIN + lz * SLANT_COS });
@@ -916,29 +916,29 @@
       return m;
     };
 
-    // 1. BAR «MUSIC BOX» (R/C APENAS! — Interior X: -28..-10, Z: -21.6..-6.1 encaixado 100% no bloco Road-First!)
+    // 1. BAR «MUSIC BOX» (R/C APENAS! — Interior X: -28..-10, Z: -20.6..-5.1 encaixado 100% na Pink Street de 7.50m!)
     const ext1 = makePBR(PBR_BASE + "Bricks029_Color.jpg", PBR_BASE + "Bricks029_Normal.jpg", 3, 2, { color: 0xb05336 });
     const woodW = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 2, { color: 0x4d2e1e });
     const floorW = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 4, { color: 0x6b4c35 });
     const roofTile = makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 4, 3);
-    makeBox(17.6, 0.18, 15.2, floorW, -19.0, 0.11, -13.85, false);
-    makeBox(18.2, 0.36, 15.8, roofTile, -19.0, 4.42, -13.85, false, "Telhado Music Box (R/C)", true);
-    makeBox(18.0, 4.22, 0.38, woodW, -19.0, 2.13, -21.4, true, null, true); // Parede Norte (fundo)
-    makeBox(0.38, 4.22, 15.6, woodW, -27.8, 2.13, -13.85, true, null, true); // Parede Oeste
-    makeBox(0.38, 4.22, 15.6, woodW, -10.2, 2.13, -13.85, true, null, true); // Parede Este
-    // Fachada Sul alinhada a Z = -6.10 virada para a Pink Street (vão livre de 4.8m centrado em X = -19.0!)
-    makeBox(6.6, 4.22, 0.40, ext1, -24.7, 2.13, -6.1, true, null, true);
-    makeBox(6.6, 4.22, 0.40, ext1, -13.3, 2.13, -6.1, true, null, true);
-    makeBox(4.8, 1.15, 0.40, ext1, -19.0, 3.66, -6.1, false, null, true);
-    // Balcão interior de 8.8m (X = -19.0, Z = -18.1)
-    makeBox(8.8, 1.15, 1.10, woodW, -19.0, 0.58, -18.1, true, "Balcão Music Box");
+    makeBox(17.6, 0.18, 15.2, floorW, -19.0, 0.11, -12.85, false);
+    makeBox(18.2, 0.36, 15.8, roofTile, -19.0, 4.42, -12.85, false, "Telhado Music Box (R/C)", true);
+    makeBox(18.0, 4.22, 0.38, woodW, -19.0, 2.13, -20.4, true, null, true); // Parede Norte (fundo)
+    makeBox(0.38, 4.22, 15.6, woodW, -27.8, 2.13, -12.85, true, null, true); // Parede Oeste
+    makeBox(0.38, 4.22, 15.6, woodW, -10.2, 2.13, -12.85, true, null, true); // Parede Este
+    // Fachada Sul alinhada a Z = -5.10 virada para a Pink Street (vão livre de 4.8m centrado em X = -19.0!)
+    makeBox(6.6, 4.22, 0.40, ext1, -24.7, 2.13, -5.1, true, null, true);
+    makeBox(6.6, 4.22, 0.40, ext1, -13.3, 2.13, -5.1, true, null, true);
+    makeBox(4.8, 1.15, 0.40, ext1, -19.0, 3.66, -5.1, false, null, true);
+    // Balcão interior de 8.8m (X = -19.0, Z = -17.1)
+    makeBox(8.8, 1.15, 1.10, woodW, -19.0, 0.58, -17.1, true, "Balcão Music Box");
 
     const mbSign = makeNeonSign("MUSIC BOX · PINK STREET", "#140c0a", "#ff8c42", 6.2, 1.2);
-    mbSign.position.set(-19.0, 3.85, -5.75); scene.add(mbSign);
-    const mbL = new THREE.PointLight(0xffa652, 2.1, 16, 1.8); mbL.position.set(-19.0, 3.6, -13.8); scene.add(mbL);
-    const mbExt = new THREE.PointLight(0xff7733, 2.0, 18, 1.8); mbExt.position.set(-19.0, 3.7, -3.0); scene.add(mbExt);
+    mbSign.position.set(-19.0, 3.85, -4.75); scene.add(mbSign);
+    const mbL = new THREE.PointLight(0xffa652, 2.1, 16, 1.8); mbL.position.set(-19.0, 3.6, -12.8); scene.add(mbL);
+    const mbExt = new THREE.PointLight(0xff7733, 2.0, 18, 1.8); mbExt.position.set(-19.0, 3.7, -2.0); scene.add(mbExt);
 
-    // Esplanada Music Box no pial da Pink Street (4 mesas com guarda-sóis bordô em Z = -4.50)
+    // Esplanada Music Box encostada à fachada Norte da Pink Street (Z = -4.45)
     const tMat = new THREE.MeshStandardMaterial({ color: 0x22252c, metalness: 0.65, roughness: 0.35 });
     const uMat = makePBR(PBR_BASE + "Fabric032_Color.jpg", PBR_BASE + "Fabric032_Normal.jpg", 2, 2, { color: 0x8f1d22 });
     const tTopGeo = new THREE.CylinderGeometry(0.58, 0.58, 0.06, 12);
@@ -951,12 +951,12 @@
       const leg = new THREE.Mesh(tLegGeo, tMat); leg.position.y = 0.39; g.add(leg);
       const umb = new THREE.Mesh(tUmbGeo, uMat); umb.position.y = 2.45; g.add(umb);
       const pole = new THREE.Mesh(tPoleGeo, tMat); pole.position.y = 1.2; g.add(pole);
-      g.position.set(tx, 0.14, -4.5); scene.add(g);
-      addCollider(tx - 0.7, tx + 0.7, -5.2, -3.8, 0, 2.5);
+      g.position.set(tx, 0.14, -4.45); scene.add(g);
+      addCollider(tx - 0.65, tx + 0.65, -5.05, -3.85, 0, 2.5);
       registerEditable(g, `Mesa Esplanada Music Box ${i + 1}`, "esplanada", "#8f1d22");
     });
 
-    // 2. DISCOTECA «ELECUENTE» (Polígono EXATO do PDF rodado +33.75° · Centro (261.5, -20.27) · 0m invasão na estrada NE!)
+    // 2. DISCOTECA «ELECUENTE» (Polígono EXATO rodado +33.75° · Centro (222.11, -14.65) · 0m invasão na Rua da Boavista / Anel Este!)
     const darkClub = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 3, 2, { color: 0x1e1928, roughness: 0.85 });
     const ext2 = makePBR(TEX_BASE + "facade_2.png", TEX_BASE + "facade_2_normal.png", 3, 2, { color: 0x6d36a8, emissiveMap: TEX_BASE + "facade_2_emission.png", emissiveIntensity: 0.45 });
     const elGroup = new THREE.Group();
@@ -964,9 +964,9 @@
     elGroup.rotation.y = SLANT_YAW;
     scene.add(elGroup);
 
-    // 3 Alas sólidas preenchendo o polígono recortado fora da estrada NE (local Z ∈ [-69.50..+74.86]!)
-    addRotBox(elGroup, elToWorld, 47.88, 7.2, 55.50, ext2,  0.00, 3.60, -41.75, true, "Ala Norte Elecuente", true);
-    addRotBox(elGroup, elToWorld, 47.88, 7.2, 60.86, ext2,  0.00, 3.60,  44.43, true, "Ala Sul Elecuente", true);
+    // 3 Alas sólidas preenchendo o polígono (local Z ∈ [-72.18..+60.18] -> 0m invasão na estrada!)
+    addRotBox(elGroup, elToWorld, 47.88, 7.2, 58.18, ext2,  0.00, 3.60, -43.09, true, "Ala Norte Elecuente", true);
+    addRotBox(elGroup, elToWorld, 47.88, 7.2, 46.18, ext2,  0.00, 3.60,  37.09, true, "Ala Sul Elecuente", true);
     addRotBox(elGroup, elToWorld, 19.94, 7.2, 28.00, ext2, 13.97, 3.60,   0.00, true, "Ala Traseira Elecuente", true);
     addRotBox(elGroup, elToWorld, 27.94, 2.1, 28.00, ext2, -9.97, 6.15,   0.00, false, "Discoteca Elecuente (2.º Piso)");
 
@@ -1059,15 +1059,15 @@
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.42, 1.45, 6), camMat);
     tr.position.set(13.0, 0.72, -5.5); garGroup.add(tr);
 
-    // 4. Esplanada da Tasca do Cais (no pial de 2.80 m encostado à fachada Oeste da Tasca em X = 206.9, 100% fora da estrada!)
-    [110.0, 116.0, 122.0].forEach(tz => {
+    // 4. Esplanada da Tasca do Cais (no pial de 1.85m encostado à fachada Oeste da Tasca em X = 193.9, livre da estrada!)
+    [104.0, 110.0, 116.0].forEach(tz => {
       const g = new THREE.Group();
       const top = new THREE.Mesh(tTopGeo, tMat); top.position.y = 0.78; g.add(top);
       const leg = new THREE.Mesh(tLegGeo, tMat); leg.position.y = 0.39; g.add(leg);
-      g.position.set(206.9, 0.14, tz); scene.add(g);
+      g.position.set(193.9, 0.14, tz); scene.add(g);
     });
     const tascaL = new THREE.PointLight(0xffb85c, 1.7, 16, 1.8);
-    tascaL.position.set(206.5, 3.6, 116.0); scene.add(tascaL);
+    tascaL.position.set(193.5, 3.6, 110.0); scene.add(tascaL);
   }
 
   // ---------- MARCADORES 3D ----------
@@ -1110,7 +1110,7 @@
       new THREE.CylinderGeometry(1.15, 1.15, 1.85, 24, 1, true),
       new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
     );
-    blueCylinderMarker.position.set(-374.8, 1.06, 44.0);
+    blueCylinderMarker.position.set(-371.5, 1.06, 44.0);
     scene.add(blueCylinderMarker);
 
     // Cilindro dourado pulsante + seta sobre o NPC/destino para concluir a missão (ex.: falar com o Gerente no Music Box!)
@@ -1144,7 +1144,7 @@
     createSignifierRing(-23.6 + HOME_OX, 4.245, 10.4 + HOME_OZ, 0xf2b705, 0.72); // Piano (1.º Direito — apenas círculo no chão!)
     createSignifierRing(-25.0 + HOME_OX, 4.225, HOME_OZ,        0xf2b705, 0.78); // Elevador (1.º Andar)
     createSignifierRing(-25.8 + HOME_OX, 0.205, HOME_OZ,        0xf2b705, 0.78); // Elevador (Átrio R/C)
-    createSignifierRing(-19.0,           0.225, -15.7,          0xf2b705, 0.92); // Gerente Music Box (conclusão M1!)
+    createSignifierRing(-19.0,           0.225, -14.7,          0xf2b705, 0.92); // Gerente Music Box (conclusão M1!)
     const djRingW = elToWorld(1.0, 0);
     createSignifierRing(djRingW.x,       0.70,  djRingW.z,      0xec4899, 0.95); // Palco DJ (Elecuente)
   }
@@ -1438,28 +1438,28 @@
     player.group.add(inst.root);
   }
 
-  // Cota exata do solo no mapa Road-First para pés de NPCs nunca flutuarem!
+  // Cota exata do solo para pés de NPCs nunca flutuarem!
   function getNPCGroundY(x, z) {
-    if (x >= -27.9 && x <= -10.1 && z >= -21.5 && z <= -5.7) return 0.20; // Interior Music Box
+    if (x >= -27.9 && x <= -10.1 && z >= -20.6 && z <= -5.0) return 0.20; // Interior Music Box
     const el = worldToEl(x, z);
     if (el.x >= -23.8 && el.x <= 3.9 && Math.abs(el.z) <= 13.8) return 0.22; // Interior Elecuente (rodada 33.75°)
     const gr = worldToGar(x, z);
     if (gr.x >= 6.0 && gr.x <= 32.3 && gr.z >= -22.0 && gr.z <= -0.7) return 0.16; // Interior Garagem (Pátio NE)
     if (masterplanGetSidewalkY) { const swy = masterplanGetSidewalkY(x, z); if (swy > 0) return swy; }
-    if (x >= -72.0 && x <= 214.0 && z >= -6.2 && z <= 6.2) return 0.05;   // Pink Street
-    if (z >= 141.0) return 0.03; // Grande Passadiço Ribeirinho
+    if (x >= -71.0 && x <= 203.0 && z >= -5.2 && z <= 2.5) return 0.05;   // Pink Street (7.50m)
+    if (z >= 130.0) return 0.03; // Grande Passadiço Ribeirinho
     return 0.05;
   }
 
-  // ---------- POVOAMENTO VIVO DO MAPA ROAD-FIRST (OTIMIZADO PARA PCs MAIS FRACOS!) ----------
+  // ---------- POVOAMENTO VIVO DO MAPA (OTIMIZADO PARA PCs MAIS FRACOS!) ----------
   function spawnWorldNPCs() {
-    // 1. 5 NPCs de Missão (posições auditadas 100% sobre passeios/interiores!)
+    // 1. 5 NPCs de Missão (posições auditadas 100% sobre piais/interiores!)
     const elPorteiro = elToWorld(-26.5, 4.0);
-    const garRealizador = garToWorld(35.8, -4.4);
+    const garRealizador = garToWorld(36.5, -16.69);
     const mSpecs = [
-      { key: "m1_start",      name: "Amigo da Esquina",     modelId: 4, x: -374.8,          z: 44.0,            yaw: Math.PI * 0.5 },
-      { key: "m1_gerente",    name: "Gerente do Music Box", modelId: 1, x: -19.0,           z: -15.7,           yaw: 0 },
-      { key: "m2_promotor",   name: "Contacto da Noite",    modelId: 5, x: 80.0,            z: 0.0,             yaw: -Math.PI * 0.5 },
+      { key: "m1_start",      name: "Amigo da Esquina",     modelId: 4, x: -371.5,          z: 44.0,            yaw: Math.PI * 0.5 },
+      { key: "m1_gerente",    name: "Gerente do Music Box", modelId: 1, x: -19.0,           z: -14.7,           yaw: 0 },
+      { key: "m2_promotor",   name: "Contacto da Noite",    modelId: 5, x: 78.0,            z: -1.35,           yaw: -Math.PI * 0.5 },
       { key: "m2_porteiro",   name: "Porteiro Elecuente",   modelId: 2, x: elPorteiro.x,    z: elPorteiro.z,    yaw: -Math.PI * 0.5 + SLANT_YAW },
       { key: "m3_realizador", name: "Realizador Videoclip", modelId: 9, x: garRealizador.x, z: garRealizador.z, yaw: Math.PI * 0.5 + SLANT_YAW }
     ];
@@ -1513,48 +1513,48 @@
       });
     };
 
-    // 2. 16 Peões distribuídos pela Pink Street (Z=0), Passadiço, Casa de Nero, Travessas Amarelas e Pátio NE!
+    // 2. 16 Peões distribuídos pela Pink Street (Z=-1.35), Passadiço, Casa de Nero, Travessas Amarelas e Pátio NE!
     const walkers = [
-      // Pink Street sob os guarda-chuvas coloridos (Z = 0.0 ± 2.4 m!)
-      { modelId: 10, ax: -46,  az: -1.8, bx: 30,   bz: -1.8, tInit: 0.20, dir: 1 },
-      { modelId: 3,  ax: -35,  az:  2.2, bx: 85,   bz:  2.2, tInit: 0.55, dir: -1 },
-      { modelId: 13, ax: 15,   az: -1.2, bx: 135,  bz: -1.2, tInit: 0.35, dir: 1 },
-      { modelId: 6,  ax: 55,   az:  2.0, bx: 198,  bz:  2.0, tInit: 0.72, dir: -1 },
-      { modelId: 16, ax: 95,   az: -0.6, bx: 200,  bz: -0.6, tInit: 0.45, dir: 1 },
-      { modelId: 7,  ax: -50,  az:  0.8, bx: 115,  bz:  0.8, tInit: 0.85, dir: -1 },
-      // Grande Passadiço Ribeirinho junto às 9 barracas (Z = 158..164 e 268!)
-      { modelId: 12, ax: -290, az: 160,  bx: -80,  bz: 160,  tInit: 0.30, dir: 1 },
-      { modelId: 15, ax: -60,  az: 156,  bx: 140,  bz: 156,  tInit: 0.60, dir: -1 },
-      { modelId: 17, ax: 60,   az: 162,  bx: 205,  bz: 162,  tInit: 0.25, dir: 1 },
-      { modelId: 4,  ax: -90,  az: 268,  bx: 180,  bz: 268,  tInit: 0.70, dir: -1 },
-      // Passeio da Casa de Nero (X = -375.2 no pial!) & Pink-West Pedonal (Z = 0.0)
-      { modelId: 18, ax: -375.2, az: 41, bx: -375.2, bz: 73, tInit: 0.42, dir: 1 },
-      { modelId: 8,  ax: -350, az: 0.0,  bx: -115, bz: 0.0,  tInit: 0.50, dir: 1 },
-      // Travessas amarelas pedonais (X = 34.90 e X = 131.81!)
-      { modelId: 11, ax: 34.90,  az: -40, bx: 34.90,  bz: 48, tInit: 0.30, dir: 1 },
-      { modelId: 19, ax: 131.81, az: -40, bx: 131.81, bz: 48, tInit: 0.65, dir: -1 },
-      // Bairro Noroeste (Travessa de São Paulo Z = -135.83) & Pátio Nordeste Pedonal SE
-      { modelId: 0,  ax: -340, az: -135.83, bx: -180, bz: -135.83, tInit: 0.40, dir: 1 },
-      { modelId: 14, ax: 264,  az: -110,    bx: 298,  bz: -58,     tInit: 0.50, dir: -1 }
+      // Pink Street sob os guarda-chuvas coloridos (Z = -1.35 ± 1.8 m!)
+      { modelId: 10, ax: -46,  az: -2.6, bx: 30,   bz: -2.6, tInit: 0.20, dir: 1 },
+      { modelId: 3,  ax: -35,  az:  0.6, bx: 85,   bz:  0.6, tInit: 0.55, dir: -1 },
+      { modelId: 13, ax: 15,   az: -2.2, bx: 135,  bz: -2.2, tInit: 0.35, dir: 1 },
+      { modelId: 6,  ax: 55,   az:  0.4, bx: 192,  bz:  0.4, tInit: 0.72, dir: -1 },
+      { modelId: 16, ax: 95,   az: -1.4, bx: 195,  bz: -1.4, tInit: 0.45, dir: 1 },
+      { modelId: 7,  ax: -50,  az: -0.2, bx: 115,  bz: -0.2, tInit: 0.85, dir: -1 },
+      // Grande Passadiço Ribeirinho junto às 9 barracas (Z = 148..154 e 250!)
+      { modelId: 12, ax: -290, az: 150,  bx: -80,  bz: 150,  tInit: 0.30, dir: 1 },
+      { modelId: 15, ax: -60,  az: 146,  bx: 140,  bz: 146,  tInit: 0.60, dir: -1 },
+      { modelId: 17, ax: 60,   az: 152,  bx: 190,  bz: 152,  tInit: 0.25, dir: 1 },
+      { modelId: 4,  ax: -90,  az: 252,  bx: 180,  bz: 252,  tInit: 0.70, dir: -1 },
+      // Pial da Casa de Nero (X = -371.6) & Pial da Rua Nova do Carvalho (Oeste, Z = 6.5)
+      { modelId: 18, ax: -371.6, az: 41,  bx: -371.6, bz: 73,  tInit: 0.42, dir: 1 },
+      { modelId: 8,  ax: -325,   az: 6.5, bx: -215,   bz: 6.5, tInit: 0.50, dir: 1 },
+      // Travessas amarelas pedonais (X = 32.54 e X = 124.75!)
+      { modelId: 11, ax: 32.54,  az: -40, bx: 32.54,  bz: 45, tInit: 0.30, dir: 1 },
+      { modelId: 19, ax: 124.75, az: -40, bx: 124.75, bz: 45, tInit: 0.65, dir: -1 },
+      // Bairro Noroeste (Travessa de São Paulo Z = -128.38) & Pátio Nordeste (PED[0])
+      { modelId: 0,  ax: -340, az: -128.38, bx: -165,   bz: -128.38, tInit: 0.40, dir: 1 },
+      { modelId: 14, ax: 192,  az: -188,    bx: 230,    bz: -130,    tInit: 0.50, dir: -1 }
     ];
     walkers.forEach(w => addStreetNPC({ ...w, mode: "walk" }));
 
     // 3. 12 Lisboetas em 6 pares a conversar junto aos bares, esplanadas e barracas do passadiço (`talk`!)
-    const elChatA = elToWorld(-28.0, -5.5);
-    const elChatB = elToWorld(-29.2, -4.7);
+    const elChatA = elToWorld(-26.5, -5.5);
+    const elChatB = elToWorld(-27.7, -4.7);
     const socialPairs = [
-      // Esplanada do Bar Music Box (pial Pink Street)
-      { mA: 14, xA: -21.5,     zA: -4.2,      mB: 8,  xB: -20.2,     zB: -4.6 },
+      // Esplanada do Bar Music Box (Pink Street)
+      { mA: 14, xA: -21.5,     zA: -3.2,      mB: 8,  xB: -20.2,     zB: -3.6 },
       // Centro da Pink Street sob os guarda-chuvas
       { mA: 15, xA: 52.0,      zA: -2.2,      mB: 0,  xB: 53.3,      zB: -1.8 },
       // Frente à Discoteca Elecuente
       { mA: 13, xA: elChatA.x, zA: elChatA.z, mB: 3,  xB: elChatB.x, zB: elChatB.z },
-      // Esquina da Pensão Amor (pial Pink-West)
-      { mA: 11, xA: -102.0,    zA: 4.6,       mB: 5,  xB: -100.7,    zB: 4.3 },
+      // Esquina da Pensão Amor (pial Rua Nova Carvalho Oeste)
+      { mA: 11, xA: -102.0,    zA: 6.4,       mB: 5,  xB: -100.7,    zB: 6.1 },
       // Esplanada da Tasca do Cais (pial Rua Bernardino Costa)
-      { mA: 18, xA: 206.6,     zA: 113.0,     mB: 9,  xB: 207.5,     zB: 113.8 },
+      { mA: 18, xA: 193.9,     zA: 106.0,     mB: 9,  xB: 193.9,     zB: 107.3 },
       // Barracas do Passadiço junto ao Rio Tejo
-      { mA: 19, xA: 82.0,      zA: 162.0,     mB: 6,  xB: 83.3,      zB: 161.5 }
+      { mA: 19, xA: 82.0,      zA: 150.0,     mB: 6,  xB: 83.3,      zB: 149.5 }
     ];
     socialPairs.forEach(pr => {
       const yawA = Math.atan2(pr.xB - pr.xA, pr.zB - pr.zA);
@@ -1565,9 +1565,9 @@
 
     // 4. 3 Barmen & Seguranças dos espaços visitáveis
     const elSeg = elToWorld(-26.5, -4.0);
-    addStreetNPC({ name: "Barman · Music Box",     modelId: 0, x: -19.0,  z: -19.7,  yaw: 0,                        mode: "idle" });
+    addStreetNPC({ name: "Barman · Music Box",     modelId: 0, x: -19.0,  z: -18.7,  yaw: 0,                        mode: "idle" });
     addStreetNPC({ name: "Segurança · Elecuente",  modelId: 2, x: elSeg.x,z: elSeg.z,yaw: -Math.PI * 0.5 + SLANT_YAW, mode: "idle" });
-    addStreetNPC({ name: "Taberneiro · Tasca Cais",modelId: 7, x: 207.4,  z: 119.0,  yaw: -Math.PI * 0.5,           mode: "idle" });
+    addStreetNPC({ name: "Taberneiro · Tasca Cais",modelId: 7, x: 193.9,  z: 112.0,  yaw: -Math.PI * 0.5,           mode: "idle" });
 
     // 5. 12 Dançarinos dinâmicos dentro da Discoteca «Elecuente» rodada (pausam automaticamente >52m!)
     const elDoorSpawn = elToWorld(-26.5, 0);
@@ -1777,15 +1777,15 @@
   }
 
   function populateVehicles() {
-    // 1. 6 Carros Livres Estacionados Conduzíveis ([F]) nas vagas paralelas / Parques (0 carros no meio da estrada!)
-    const hatchGar = garToWorld(45.0, -15.6);
+    // 1. 6 Carros Livres Estacionados Conduzíveis ([F]) na Casa de Nero, Parques e Pátio NE (0 carros a tapar faixas!)
+    const hatchGar = garToWorld(42.0, -16.69);
     [
-      { kind: "monza",   name: "Monza SL/E 84 (Clássico)",       x: -372.8,     z: 58.0,       yaw: 0,                          colorHex: null },
-      { kind: "compact", name: "Compacto Citadino (Parque O.)",  x: -390.0,     z: -27.8,      yaw: Math.PI * 0.5,              colorHex: "#d4a020" },
-      { kind: "police",  name: "Polícia Municipal PSP Lisboa",   x: 58.0,       z: 119.0,      yaw: 0,                          colorHex: "#f2f4f8" },
-      { kind: "taxi",    name: "Táxi de Lisboa (Parque Sul)",    x: 68.0,       z: 119.0,      yaw: 0,                          colorHex: "#14161b" },
+      { kind: "monza",   name: "Monza SL/E 84 (Clássico)",       x: -368.5,     z: 58.0,       yaw: 0,                          colorHex: null },
+      { kind: "compact", name: "Compacto Citadino (Parque O.)",  x: -385.0,     z: -34.0,      yaw: Math.PI * 0.5,              colorHex: "#d4a020" },
+      { kind: "police",  name: "Polícia Municipal PSP Lisboa",   x: 92.0,       z: 111.2,      yaw: Math.PI,                    colorHex: "#f2f4f8" },
+      { kind: "taxi",    name: "Táxi de Lisboa (Parque Sul)",    x: 98.0,       z: 111.2,      yaw: Math.PI,                    colorHex: "#14161b" },
       { kind: "hatch",   name: "Hatchback Vermelho Videoclip",   x: hatchGar.x, z: hatchGar.z, yaw: SLANT_YAW - Math.PI * 0.5,  colorHex: "#b92b27" },
-      { kind: "wagon",   name: "Carrinha Familiar Prata",        x: 195.5,      z: 114.0,      yaw: 0,                          colorHex: "#9aa4b2" }
+      { kind: "wagon",   name: "Carrinha Familiar Prata",        x: 62.0,       z: 95.4,       yaw: 0,                          colorHex: "#9aa4b2" }
     ].forEach(e => createVehicleEntity({ ...e, ai: false }));
 
     // 2. SISTEMA DE IA DE CONDUTORES NPC NO CIRCUITO FECHADO EXATO DO PDF + PARQUE SUL (30×10)!
@@ -1828,16 +1828,16 @@
       return npc;
     };
 
-    // 8 Carros vivos com condutores reais em mão direita portuguesa (estradas 11 m = 5 carros · 4 vias Cais / 2 vias resto!)
+    // 8 Carros vivos com condutores reais em mão direita portuguesa (estradas 8.80m 2v + 10.65m 4v = 12.50m c/ pial!)
     const driverSpecs = [
-      { kind: "monza",   name: "Monza Azul Parque Sul",    color: "#294f7a", modelId: 1,  startMode: "parking_in",       parkBayId: "park_s_2", startX: 102.0, startZ: 131.38 },
+      { kind: "monza",   name: "Monza Azul Parque Sul",    color: "#294f7a", modelId: 1,  startMode: "parking_in",       parkBayId: "park_s_2", startX: 98.0,   startZ: 120.68 },
       { kind: "sedan",   name: "Sedan Clássico Noite",     color: "#2c4c7e", modelId: 14, startMode: "walking_city",     parkBayId: "park_n_2", walkStayTime: 22 },
-      { kind: "taxi",    name: "Táxi Avenida Sul (Via 3)", color: "#121418", modelId: 0,  startMode: "cruising", startNode: "av_e_mid",    x: -110,   z: 136.88, yaw: Math.PI * 0.5,  wantParkDelay: 18 },
-      { kind: "compact", name: "Compacto Casa de Nero",    color: "#c83834", modelId: 12, startMode: "cruising", startNode: "west_s_home", x: -370.08,z: 10.0,   yaw: 0,              wantParkDelay: 22 },
-      { kind: "suv",     name: "SUV Rua da Boavista",      color: "#223452", modelId: 15, startMode: "cruising", startNode: "cs_w_diag",   x: 105,    z: 58.92,  yaw: -Math.PI * 0.5, wantParkDelay: 18 },
-      { kind: "pickup",  name: "Pickup Rua de São Paulo",  color: "#7c1f28", modelId: 4,  startMode: "cruising", startNode: "north_e_mid", x: -95,    z: -49.02, yaw: Math.PI * 0.5,  wantParkDelay: 30 },
-      { kind: "police",  name: "Patrulha PSP Cais (Via 2)",color: "#f2f4f8", modelId: 2,  startMode: "cruising", startNode: "av_w2_mid",   x: 150,    z: 134.12, yaw: -Math.PI * 0.5, wantParkDelay: 42 },
-      { kind: "hatch",   name: "Hatchback Cais (Via 4)",   color: "#d49a1a", modelId: 10, startMode: "cruising", startNode: "av_e2_mid",   x: -175,   z: 139.62, yaw: Math.PI * 0.5,  wantParkDelay: 25 }
+      { kind: "taxi",    name: "Táxi Avenida Sul (Via 3)", color: "#121418", modelId: 0,  startMode: "cruising", startNode: "av_e_mid",    x: -110,   z: 126.01, yaw: Math.PI * 0.5,  wantParkDelay: 18 },
+      { kind: "compact", name: "Compacto Casa de Nero",    color: "#c83834", modelId: 12, startMode: "cruising", startNode: "west_s_home", x: -368.50,z: 10.0,   yaw: 0,              wantParkDelay: 22 },
+      { kind: "suv",     name: "SUV Rua da Boavista",      color: "#223452", modelId: 15, startMode: "cruising", startNode: "cs_w_diag",   x: 105,    z: 52.80,  yaw: -Math.PI * 0.5, wantParkDelay: 18 },
+      { kind: "pickup",  name: "Pickup Anel Este",         color: "#7c1f28", modelId: 4,  startMode: "cruising", startNode: "el_cw_ne",    x: 188.16, z: -83.70, yaw: Math.PI * 0.35, wantParkDelay: 30 },
+      { kind: "police",  name: "Patrulha PSP Cais (Via 2)",color: "#f2f4f8", modelId: 2,  startMode: "cruising", startNode: "av_w2_mid",   x: 150,    z: 123.34, yaw: -Math.PI * 0.5, wantParkDelay: 42 },
+      { kind: "hatch",   name: "Hatchback Carvalho Oeste", color: "#d49a1a", modelId: 10, startMode: "cruising", startNode: "carv_e_mid",  x: -280,   z: 3.30,   yaw: Math.PI * 0.5,  wantParkDelay: 25 }
     ];
 
     driverSpecs.forEach(sp => {
@@ -1845,8 +1845,8 @@
         kind: sp.kind,
         name: sp.name,
         colorHex: sp.color,
-        x: sp.x !== undefined ? sp.x : (sp.startX !== undefined ? sp.startX : 83.4),
-        z: sp.z !== undefined ? sp.z : (sp.startZ !== undefined ? sp.startZ : 119.0),
+        x: sp.x !== undefined ? sp.x : (sp.startX !== undefined ? sp.startX : 78.65),
+        z: sp.z !== undefined ? sp.z : (sp.startZ !== undefined ? sp.startZ : 111.2),
         yaw: sp.yaw !== undefined ? sp.yaw : 0,
         ai: true
       });
