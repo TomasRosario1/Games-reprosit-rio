@@ -44,10 +44,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **11/12/2026 18:15** (branch `main`)_
+_Atualizado em: **11/12/2026 18:38** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 11/12 18:29 | `c229df0` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-11 18:29) — `NOVIDADES.md, README.md, unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs (+8)` |
 | 04/12 23:59 | `27f4fc0` | Código / Docs | Sync automatico (DESKTOP-PD7LLOA - 2026-12-04 23:59) — `web/sincronizar_pcs.ps1` |
 | 04/12 18:29 | `d664de9` | Código / Docs | Sync automatico (DESKTOP-PD7LLOA - 2026-12-04 18:29) — `arquivo/IMG_1950.mov, arquivo/IMG_1951.mov, arquivo/IMG_1952.mov (+11)` |
 | 04/12 18:24 | `d444cbb` | Código / Docs | Sync automatico (DESKTOP-PD7LLOA - 2026-12-04 18:24) — `arquivo/IMG_1950.mov, arquivo/IMG_1951.mov, arquivo/IMG_1952.mov (+4)` |
@@ -59,7 +60,6 @@ _Atualizado em: **11/12/2026 18:15** (branch `main`)_
 | 08/12 15:56 | `c286432` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:56) — `unity/Assets/Scripts/World/PinkStreetMasterplanBuilder.cs, web/shared/pink_street_masterplan.js` |
 | 08/12 15:41 | `58b2b81` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:41) — `web/shared/npc_traffic_ai.js, web/versao-a/game_a.js` |
 | 08/12 15:36 | `e568bc2` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:36) — `web/mapa-3d/index.html, web/mapa-3d/mapa3d.js, web/shared/missions_data.js (+2)` |
-| 08/12 15:31 | `80d8d3a` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-08 15:31) — `web/shared/pink_street_masterplan.js` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

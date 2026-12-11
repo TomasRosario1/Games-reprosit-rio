@@ -1522,11 +1522,11 @@
       { modelId: 6,  ax: 55,   az:  0.4, bx: 192,  bz:  0.4, tInit: 0.72, dir: -1 },
       { modelId: 16, ax: 95,   az: -1.4, bx: 195,  bz: -1.4, tInit: 0.45, dir: 1 },
       { modelId: 7,  ax: -50,  az: -0.2, bx: 115,  bz: -0.2, tInit: 0.85, dir: -1 },
-      // Grande Passadiço Ribeirinho junto às 9 barracas (Z = 148..154 e 250!)
-      { modelId: 12, ax: -290, az: 150,  bx: -80,  bz: 150,  tInit: 0.30, dir: 1 },
-      { modelId: 15, ax: -60,  az: 146,  bx: 140,  bz: 146,  tInit: 0.60, dir: -1 },
-      { modelId: 17, ax: 60,   az: 152,  bx: 190,  bz: 152,  tInit: 0.25, dir: 1 },
-      { modelId: 4,  ax: -90,  az: 252,  bx: 180,  bz: 252,  tInit: 0.70, dir: -1 },
+      // Passadiço Ribeirinho reduzido a metade junto às 7 zonas de roulottes (Z = 146..152 e 197.5!)
+      { modelId: 12, ax: -290, az: 150,   bx: -80,  bz: 150,   tInit: 0.30, dir: 1 },
+      { modelId: 15, ax: -60,  az: 146,   bx: 140,  bz: 146,   tInit: 0.60, dir: -1 },
+      { modelId: 17, ax: 60,   az: 152,   bx: 190,  bz: 152,   tInit: 0.25, dir: 1 },
+      { modelId: 4,  ax: -90,  az: 197.5, bx: 180,  bz: 197.5, tInit: 0.70, dir: -1 },
       // Pial da Casa de Nero (X = -371.6) & Pial da Rua Nova do Carvalho (Oeste, Z = 6.5)
       { modelId: 18, ax: -371.6, az: 41,  bx: -371.6, bz: 73,  tInit: 0.42, dir: 1 },
       { modelId: 8,  ax: -325,   az: 6.5, bx: -215,   bz: 6.5, tInit: 0.50, dir: 1 },
@@ -3488,7 +3488,7 @@
     };
     const garPost = garToWorld(35.0, -18.3);
     addSignPost("PINK STREET", "ZONA PEDONAL · BARES", -45.5, -3.5, Math.PI * 0.5);
-    addSignPost("PASSADIÇO TEJO", "9 BARRACAS · BEBIDA & COMIDA", 20.0, 152.0, 0);
+    addSignPost("PASSADIÇO TEJO", "ROULOTTES · COMIDA & BEBIDA", 20.0, 145.0, 0);
     addSignPost("GARAGEM VIDEOCLIP", "PÁTIO NORDESTE", garPost.x, garPost.z, Math.PI * 0.5 + SLANT_YAW);
 
     const drawGraffiti = (text, fill, glow) => (ctx, W, H) => {
@@ -3697,7 +3697,7 @@
         else if (cpGar.x > 6.0 && cpGar.x < 32.5 && cpGar.z > -22.2 && cpGar.z < -0.5) locName = "Garagem Videoclip";
         else if (cp.x >= 40.8 && cp.x <= 126.0 && cp.z >= 96.8 && cp.z <= 125.5) locName = "Parque Sul (30×10)";
         else if (cp.x >= -430 && cp.x <= -335 && cp.z >= -42.8 && cp.z <= -13) locName = "Parque Oeste";
-        else if (cp.z >= 141.0) locName = "Passadiço / Rio Tejo";
+        else if (cp.z >= 130.0) locName = "Passadiço / Rio Tejo";
         else if (cp.z >= 125.0) locName = "Av. Ribeira das Naus";
         else if (cp.x >= -72 && cp.x <= 214 && cp.z >= -6.3 && cp.z <= 6.3) locName = "Pink Street";
         else if (cp.x >= 140 && cp.z <= -42) locName = "Pátio Nordeste";

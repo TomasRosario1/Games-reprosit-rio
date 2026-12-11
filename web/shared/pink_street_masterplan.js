@@ -24,19 +24,17 @@ window.PinkStreetMasterplan = (function () {
   // Geometria Road-First (auditada com 0 invasões, 0 sobreposições, 0 rachas entre prédios e 0 becos/obstáculos!):
   //   • Estradas Principais para Carros = 12.50m total fachada-a-fachada com piais (5 carros lado a lado: 8.80m rodagem 2 vias + 2×1.85m pial; Av. Ribeira = 10.65m 4 vias + 1.85m pial Norte)
   //   • Ruas pedonais amarelas & Pink Street = 7.50m livres de fachada a fachada (3 carros lado a lado!)
-  const BOARDWALK_POLY = [[-372.60, 130.00], [-440.00, 287.68], [395.00, 287.68], [266.80, 130.00]];
+  const BOARDWALK_POLY = [[-372.60, 130.00], [-406.30, 208.84], [330.90, 208.84], [266.80, 130.00]];
 
   const BUILDINGS = [
-    // --- 9 BARRACAS DE BEBIDA E COMIDA NO PASSADIÇO (Azul · ΔZ = -18.70m com o Passadiço) ---
-    { id: "k_1", type: "kiosk", floors: 1, label: "Barraca Cerveja Artesanal", poly: [[-327.8, 205.06], [-274.4, 205.06], [-274.4, 181.11], [-327.8, 181.11]] },
-    { id: "k_2", type: "kiosk", floors: 1, label: "Barraca Bifanas & Pregos",  poly: [[-202.43, 205.66], [-149.03, 205.66], [-149.03, 181.70], [-202.43, 181.70]] },
-    { id: "k_3", type: "kiosk", floors: 1, label: "Barraca Caipirinhas",       poly: [[-77.6, 184.30], [-24.21, 184.30], [-24.21, 160.35], [-77.6, 160.35]] },
-    { id: "k_4", type: "kiosk", floors: 1, label: "Barraca Petiscos do Rio",   poly: [[197.09, 191.49], [250.49, 191.49], [250.49, 167.53], [197.09, 167.53]] },
-    { id: "k_5", type: "kiosk", floors: 1, label: "Barraca Mojito & Sumos",    poly: [[125.22, 189.89], [178.62, 189.89], [178.62, 165.93], [125.22, 165.93]] },
-    { id: "k_6", type: "kiosk", floors: 1, label: "Quiosque Imperial",         poly: [[55.75, 189.89], [109.15, 189.89], [109.15, 165.93], [55.75, 165.93]] },
-    { id: "k_7", type: "kiosk", floors: 1, label: "Barraca do Tejo",           poly: [[-45.94, 235.41], [7.46, 235.41], [7.46, 211.45], [-45.94, 211.45]] },
-    { id: "k_8", type: "kiosk", floors: 1, label: "Barraca Gin & Tónica",      poly: [[-266.31, 205.66], [-212.91, 205.66], [-212.91, 181.70], [-266.31, 181.70]] },
-    { id: "k_9", type: "kiosk", floors: 1, label: "Quiosque do Cais (Sul)",    poly: [[-137.94, 263.51], [-113.99, 263.51], [-113.99, 210.11], [-137.94, 210.11]] },
+    // --- 7 ZONAS DE ROULOTTES DE COMIDA & BEBIDA NO PASSADIÇO (5 arquétipos distintos: 3 bebida + 2 comida!) ---
+    { id: "k_1", type: "kiosk", floors: 1, label: "Zona Roulottes · Cais Poente",   roulottes: ["drink_imperial", "food_bifanas"],  poly: [[-327.8, 189.45], [-274.4, 189.45], [-274.4, 165.50], [-327.8, 165.50]] },
+    { id: "k_8", type: "kiosk", floors: 1, label: "Zona Roulottes · Gin & Petiscos",roulottes: ["drink_gin", "food_petiscos"],      poly: [[-266.31, 189.45], [-212.91, 189.45], [-212.91, 165.50], [-266.31, 165.50]] },
+    { id: "k_2", type: "kiosk", floors: 1, label: "Zona Roulottes · Bifanas & Mojito",roulottes: ["food_bifanas", "drink_cocktail"],poly: [[-202.43, 189.45], [-149.03, 189.45], [-149.03, 165.50], [-202.43, 165.50]] },
+    { id: "k_3", type: "kiosk", floors: 1, label: "Zona Roulottes · Caipirinha & Burger",roulottes: ["drink_cocktail", "food_petiscos"],poly: [[-77.6, 184.30], [-24.21, 184.30], [-24.21, 160.35], [-77.6, 160.35]] },
+    { id: "k_6", type: "kiosk", floors: 1, label: "Zona Roulottes · Imperial & Bifana",roulottes: ["drink_imperial", "food_bifanas"],poly: [[55.75, 189.89], [109.15, 189.89], [109.15, 165.93], [55.75, 165.93]] },
+    { id: "k_5", type: "kiosk", floors: 1, label: "Zona Roulottes · Gin & Petiscos",roulottes: ["drink_gin", "food_petiscos"],      poly: [[125.22, 189.89], [178.62, 189.89], [178.62, 165.93], [125.22, 165.93]] },
+    { id: "k_4", type: "kiosk", floors: 1, label: "Zona Roulottes · Petiscos & Imperial",roulottes: ["food_petiscos", "drink_imperial"],poly: [[197.09, 191.49], [250.49, 191.49], [250.49, 167.53], [197.09, 167.53]] },
 
     // --- 1 CASA DO PERSONAGEM PRINCIPAL (Azul-roxo Oeste · 12.50m c/ piais livre à frente na Rua do Alecrim!) ---
     { id: "hero_house", type: "hero_house", floors: 4, label: "Casa de Nero (1.º Direito)", color: 0x3b4886, street: "RUA DO ALECRIM", doorEdge: 1, doorNums: [16, 14, 12], doorTs: [0.19, 0.512, 0.80], poly: [[-425.31, 117.50], [-372.60, 117.50], [-372.60, -13.17], [-425.31, -13.17]] },
@@ -1789,53 +1787,53 @@ window.PinkStreetMasterplan = (function () {
     const boardwalkMat = new THREE.MeshStandardMaterial({ map: boardwalkTex, roughness: 0.88 });
     root.add(createFlatPolygonMesh(THREE, BOARDWALK_POLY, 0.02, boardwalkMat));
 
-    // Muralha do Cais Sul (Z = 287.68) com Cais das Colunas no centro (X ∈ [-12..+12])!
-    addCoastalEdge(-440.0, 287.68, -12.0, 287.68, true);
-    addCoastalEdge(12.0, 287.68, 395.0, 287.68, true);
+    // Muralha do Cais Sul (Z = 208.84 — metade do passadiço original!) com Cais das Colunas no centro (X ∈ [-12..+12])!
+    addCoastalEdge(-406.30, 208.84, -12.0, 208.84, true);
+    addCoastalEdge(12.0, 208.84, 330.90, 208.84, true);
     // Muralha submersa contínua sob o Cais das Colunas
     const colSeawall = new THREE.Mesh(new THREE.BoxGeometry(26.0, 4.4, 1.4), quayStoneMat);
-    colSeawall.position.set(0, -2.2, 288.08);
+    colSeawall.position.set(0, -2.2, 209.24);
     root.add(colSeawall);
 
     // Gradeamento em ferro forjado + 2 Colunas monumentais + escadaria de pedra do Cais das Colunas (X = -12..+12)
     const topRail = new THREE.Mesh(new THREE.BoxGeometry(24.0, 0.10, 0.12), railIronMat);
-    topRail.position.set(0, 1.06, 287.68); root.add(topRail);
+    topRail.position.set(0, 1.06, 208.84); root.add(topRail);
     const midRail = new THREE.Mesh(new THREE.BoxGeometry(24.0, 0.07, 0.09), railIronMat);
-    midRail.position.set(0, 0.58, 287.68); root.add(midRail);
+    midRail.position.set(0, 0.58, 208.84); root.add(midRail);
     const railBarGeo = new THREE.CylinderGeometry(0.03, 0.03, 1.06, 6);
     for (let rx = -11.0; rx <= 11.0; rx += 1.0) {
       const bar = new THREE.Mesh(railBarGeo, railIronMat);
-      bar.position.set(rx, 0.53, 287.68);
+      bar.position.set(rx, 0.53, 208.84);
       root.add(bar);
     }
-    colliders.push({ minX: -12.4, maxX: 12.4, minZ: 286.98, maxZ: 289.08, minY: 0, maxY: 4.0 });
+    colliders.push({ minX: -12.4, maxX: 12.4, minZ: 208.14, maxZ: 210.24, minY: 0, maxY: 4.0 });
     // 2 Colunas clássicas do Cais das Colunas + 5 degraus a descer para o Rio Tejo!
     const colGeo = new THREE.CylinderGeometry(0.50, 0.58, 4.6, 12);
     const colCapGeo = new THREE.BoxGeometry(1.45, 0.36, 1.45);
     [-11.8, 11.8].forEach(cx => {
-      const col = new THREE.Mesh(colGeo, parapetMat); col.position.set(cx, 2.3, 288.28); root.add(col);
-      const cap = new THREE.Mesh(colCapGeo, parapetMat); cap.position.set(cx, 4.72, 288.28); root.add(cap);
+      const col = new THREE.Mesh(colGeo, parapetMat); col.position.set(cx, 2.3, 209.44); root.add(col);
+      const cap = new THREE.Mesh(colCapGeo, parapetMat); cap.position.set(cx, 4.72, 209.44); root.add(cap);
     });
     for (let st = 0; st < 5; st++) {
       const step = new THREE.Mesh(new THREE.BoxGeometry(22.4, 0.42, 1.1), quayStoneMat);
-      step.position.set(0, -0.18 - st * 0.40, 288.68 + st * 1.0);
+      step.position.set(0, -0.18 - st * 0.40, 209.84 + st * 1.0);
       root.add(step);
     }
 
-    // Cabeços de amarração em ferro fundido + bancos ribeirinhos ao longo do Cais (Z = 286.18 / 281.88)
+    // Cabeços de amarração em ferro fundido + bancos ribeirinhos ao longo do Cais (Z = 207.34 / 203.04)
     const moorGeo = new THREE.CylinderGeometry(0.24, 0.30, 0.62, 8);
     const moorCapGeo = new THREE.CylinderGeometry(0.32, 0.25, 0.14, 8);
-    for (let mx = -360; mx <= 350; mx += 60) {
+    for (let mx = -360; mx <= 300; mx += 60) {
       if (Math.abs(mx) < 18) continue;
-      const b1 = new THREE.Mesh(moorGeo, railIronMat); b1.position.set(mx, 0.32, 286.18); root.add(b1);
-      const b2 = new THREE.Mesh(moorCapGeo, railIronMat); b2.position.set(mx, 0.66, 286.18); root.add(b2);
+      const b1 = new THREE.Mesh(moorGeo, railIronMat); b1.position.set(mx, 0.32, 207.34); root.add(b1);
+      const b2 = new THREE.Mesh(moorCapGeo, railIronMat); b2.position.set(mx, 0.66, 207.34); root.add(b2);
     }
     const benchSeatGeo = new THREE.BoxGeometry(2.4, 0.10, 0.56);
     const benchBackGeo = new THREE.BoxGeometry(2.4, 0.46, 0.08);
     const benchLegGeo = new THREE.BoxGeometry(0.10, 0.48, 0.52);
-    [-300, -220, -140, -70, -30, 30, 70, 140, 220, 300].forEach(bx => {
+    [-300, -220, -140, -70, -30, 30, 70, 140, 220, 280].forEach(bx => {
       const bg = new THREE.Group();
-      bg.position.set(bx, 0.04, 281.88);
+      bg.position.set(bx, 0.04, 203.04);
       const seat = new THREE.Mesh(benchSeatGeo, benchWoodMat); seat.position.y = 0.48; bg.add(seat);
       const back = new THREE.Mesh(benchBackGeo, benchWoodMat); back.position.set(0, 0.74, -0.24); back.rotation.x = -0.15; bg.add(back);
       [-0.95, 0.95].forEach(lx => { const lg = new THREE.Mesh(benchLegGeo, railIronMat); lg.position.set(lx, 0.24, 0); bg.add(lg); });
@@ -1843,8 +1841,8 @@ window.PinkStreetMasterplan = (function () {
     });
 
     // Flancos costeiros diagonais do Passadiço + fecho costeiro Oeste/Este da Península sobre o Tejo!
-    addCoastalEdge(-372.6, 130.0, -440.0, 287.68, true); // Flanco Oeste Passadiço
-    addCoastalEdge(266.8,  130.0,  395.0, 287.68, true); // Flanco Este Passadiço
+    addCoastalEdge(-372.6, 130.0, -406.30, 208.84, true); // Flanco Oeste Passadiço
+    addCoastalEdge(266.8,  130.0,  330.90, 208.84, true); // Flanco Este Passadiço
     addCoastalEdge(-496.0, 130.3, -372.6, 130.3, true);  // Fecho Sul-Oeste
     addCoastalEdge(266.8,  130.3,  396.0, 130.3, true);  // Fecho Sul-Este
     addCoastalEdge(-496.0, -302.0, -496.0, 130.3, true); // Orla costeira Poente da Península
@@ -1883,7 +1881,7 @@ window.PinkStreetMasterplan = (function () {
     navG.position.set(14.5, 2.8, 4.1); cacilheiroGroup.add(navG);
     const navR = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444, fog: false }));
     navR.position.set(14.5, 2.8, -4.1); cacilheiroGroup.add(navR);
-    cacilheiroGroup.position.set(-140, -1.7, 412);
+    cacilheiroGroup.position.set(-140, -1.7, 315);
     root.add(cacilheiroGroup);
 
     // 6. PONTE 25 DE ABRIL COMPLETA (MARGEM SUL ALMADA -> TORRES SOBRE O TEJO -> VIADUTO SOBRE OS PRÉDIOS -> ENCOSTA NORTE!)
@@ -2090,6 +2088,393 @@ window.PinkStreetMasterplan = (function () {
   }
 
   // ============================================================================
+  // 5 ROULOTTES DISTINTAS DE COMIDA & BEBIDA NO PASSADIÇO (3 BEBIDA + 2 COMIDA!)
+  // ============================================================================
+  const ROULOTTE_STYLES = {
+    drink_imperial: {
+      category: "bebida",
+      sign: "IMPERIAL · CERVEJA ARTESANAL",
+      signBg: "#451a03",
+      signFg: "#fbbf24",
+      upperHex: 0xf5efe0,
+      lowerHex: 0xb45309,
+      trimHex: 0xd97706,
+      stripeA: "#b45309",
+      stripeB: "#fef3c7",
+      counterHex: 0x784822,
+      glowHex: 0xffc864,
+      seatKind: "barrels"
+    },
+    drink_cocktail: {
+      category: "bebida",
+      sign: "CAIPIRINHAS · MOJITOS · SANGRIA",
+      signBg: "#064e3b",
+      signFg: "#6ee7b7",
+      upperHex: 0x06b6d4,
+      lowerHex: 0x0f766e,
+      trimHex: 0xa3e635,
+      stripeA: "#059669",
+      stripeB: "#ffffff",
+      counterHex: 0x8d6334,
+      glowHex: 0x67e8f9,
+      seatKind: "stools"
+    },
+    drink_gin: {
+      category: "bebida",
+      sign: "GIN TÓNICO · VINHO DO TEJO",
+      signBg: "#0f172a",
+      signFg: "#f59e0b",
+      upperHex: 0x1e293b,
+      lowerHex: 0xb87333,
+      trimHex: 0xd4944e,
+      stripeA: "#1e293b",
+      stripeB: "#e2e8f0",
+      counterHex: 0x3b2618,
+      glowHex: 0xfbbf24,
+      seatKind: "wine_barrels"
+    },
+    food_bifanas: {
+      category: "comida",
+      sign: "BIFANAS · PREGOS · CACHORROS",
+      signBg: "#7f1d1d",
+      signFg: "#fde047",
+      upperHex: 0xf8fafc,
+      lowerHex: 0xb91c1c,
+      trimHex: 0xdc2626,
+      stripeA: "#dc2626",
+      stripeB: "#ffffff",
+      counterHex: 0x94a3b8,
+      glowHex: 0xffe4a8,
+      seatKind: "picnic"
+    },
+    food_petiscos: {
+      category: "comida",
+      sign: "PETISCOS · BURGERS · FARTURAS",
+      signBg: "#18181b",
+      signFg: "#facc15",
+      upperHex: 0xeab308,
+      lowerHex: 0x1f2937,
+      trimHex: 0xfacc15,
+      stripeA: "#ca8a04",
+      stripeB: "#18181b",
+      counterHex: 0x6b4423,
+      glowHex: 0xfde047,
+      seatKind: "crates"
+    }
+  };
+
+  function makeAwningStripeTexture(THREE, colA, colB) {
+    const c = document.createElement("canvas");
+    c.width = 128; c.height = 64;
+    const ctx = c.getContext("2d");
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = (i % 2 === 0) ? colA : colB;
+      ctx.fillRect(i * 16, 0, 16, 64);
+    }
+    ctx.fillStyle = "rgba(0,0,0,0.16)";
+    ctx.fillRect(0, 56, 128, 8);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.repeat.set(3, 1);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function makeDeckWoodTexture(THREE) {
+    const c = document.createElement("canvas");
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#6c523b";
+    ctx.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 16) {
+      ctx.fillStyle = (y % 32 === 0) ? "#755a41" : "#654c36";
+      ctx.fillRect(0, y + 1, 128, 14);
+      ctx.fillStyle = "#413022";
+      ctx.fillRect(0, y, 128, 1);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(8, 4);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function createBoardwalkRoulotteSystem(THREE, root, colliders, isNight) {
+    const deckMat = new THREE.MeshStandardMaterial({ map: makeDeckWoodTexture(THREE), roughness: 0.90 });
+    const curbBlueMat = new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.72 });
+    const chassisMat = new THREE.MeshStandardMaterial({ color: 0x181b20, roughness: 0.65, metalness: 0.55 });
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.92 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.75 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.25, metalness: 0.85 });
+    const darkIntMat = new THREE.MeshStandardMaterial({ color: 0x17181d, roughness: 0.92 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c502c, roughness: 0.84 });
+    const copperMat = new THREE.MeshStandardMaterial({ color: 0xb87333, roughness: 0.35, metalness: 0.72 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4a024, roughness: 0.30, metalness: 0.80 });
+    const bulbMat = new THREE.MeshBasicMaterial({ color: isNight ? 0xffe49e : 0xfef3c7 });
+    const cableMat = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.8 });
+
+    // Geometrias partilhadas para manter 60–144 FPS
+    const upperHullGeo = new THREE.BoxGeometry(10.6, 1.55, 3.36);
+    const lowerSkirtGeo = new THREE.BoxGeometry(10.7, 1.15, 3.44);
+    const roofCapGeo = new THREE.BoxGeometry(10.9, 0.22, 3.56);
+    const windowAlcoveGeo = new THREE.BoxGeometry(5.8, 1.15, 0.45);
+    const counterGeo = new THREE.BoxGeometry(6.1, 0.14, 0.62);
+    const lightStripGeo = new THREE.BoxGeometry(5.6, 0.08, 0.12);
+    const hatchGeo = new THREE.BoxGeometry(5.85, 1.24, 0.07);
+    const strutGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.12, 6);
+    const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.28, 14);
+    const rimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.30, 10);
+    const fenderGeo = new THREE.BoxGeometry(1.08, 0.20, 0.36);
+    const hitchBeamGeo = new THREE.BoxGeometry(1.55, 0.10, 0.10);
+    const hitchLegGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.45, 6);
+    const fasciaBoardGeo = new THREE.BoxGeometry(5.6, 0.95, 0.16);
+    const fasciaFaceGeo = new THREE.PlaneGeometry(5.48, 0.86);
+
+    const barrelGeo = new THREE.CylinderGeometry(0.36, 0.34, 1.02, 12);
+    const tabletopGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.06, 12);
+    const stoolSeatGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.07, 10);
+    const stoolLegGeo = new THREE.CylinderGeometry(0.035, 0.045, 0.72, 6);
+    const picnicTopGeo = new THREE.BoxGeometry(2.1, 0.08, 0.92);
+    const picnicBenchGeo = new THREE.BoxGeometry(2.1, 0.06, 0.34);
+    const poleGeo = new THREE.CylinderGeometry(0.06, 0.075, 3.85, 8);
+    const bulbGeo = new THREE.SphereGeometry(0.085, 6, 6);
+
+    const styleMatCache = new Map();
+    const getStyleMats = (styleKey) => {
+      if (styleMatCache.has(styleKey)) return styleMatCache.get(styleKey);
+      const st = ROULOTTE_STYLES[styleKey] || ROULOTTE_STYLES.drink_imperial;
+      const signTex = makeSignTexture(THREE, st.sign, st.signBg, st.signFg);
+      const awningTex = makeAwningStripeTexture(THREE, st.stripeA, st.stripeB);
+      const mats = {
+        st,
+        upperMat: new THREE.MeshStandardMaterial({ color: st.upperHex, roughness: 0.48 }),
+        lowerMat: new THREE.MeshStandardMaterial({ color: st.lowerHex, roughness: 0.56 }),
+        trimMat: new THREE.MeshStandardMaterial({ color: st.trimHex, roughness: 0.38, metalness: 0.35 }),
+        counterMat: new THREE.MeshStandardMaterial({ color: st.counterHex, roughness: 0.65 }),
+        awningMat: new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.72 }),
+        glowMat: new THREE.MeshBasicMaterial({ color: st.glowHex }),
+        signMat: new THREE.MeshStandardMaterial({
+          map: signTex,
+          roughness: 0.4,
+          emissive: new THREE.Color(st.signBg),
+          emissiveMap: signTex,
+          emissiveIntensity: isNight ? 0.85 : 0.28
+        })
+      };
+      styleMatCache.set(styleKey, mats);
+      return mats;
+    };
+
+    const spawnPropBarrels = (parent, x, z, isCopper) => {
+      const b = new THREE.Mesh(barrelGeo, woodMat); b.position.set(x, 0.51, z); parent.add(b);
+      const top = new THREE.Mesh(tabletopGeo, isCopper ? copperMat : woodMat); top.position.set(x, 1.04, z); parent.add(top);
+    };
+
+    const spawnPropPicnic = (parent, x, z, umbrellaMat) => {
+      const top = new THREE.Mesh(picnicTopGeo, woodMat); top.position.set(x, 0.76, z); parent.add(top);
+      [-0.68, 0.68].forEach(dz => {
+        const b = new THREE.Mesh(picnicBenchGeo, woodMat); b.position.set(x, 0.44, z + dz); parent.add(b);
+      });
+      [-0.78, 0.78].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.74, 1.56), chassisMat);
+        leg.position.set(x + lx, 0.37, z);
+        parent.add(leg);
+      });
+      if (umbrellaMat) {
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.55, 6), chromeMat);
+        mast.position.set(x, 1.32, z); parent.add(mast);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(1.85, 0.58, 8), umbrellaMat);
+        cone.position.set(x, 2.65, z); parent.add(cone);
+      }
+    };
+
+    const spawnRoulotte = (styleKey, rx, rz, rotY) => {
+      const m = getStyleMats(styleKey);
+      const st = m.st;
+      const g = new THREE.Group();
+      g.name = `Roulotte_${styleKey}`;
+      g.position.set(rx, 0.06, rz);
+      g.rotation.y = rotY;
+
+      // Chassis e suspensão
+      const base = new THREE.Mesh(lowerSkirtGeo, m.lowerMat); base.position.y = 0.99; base.castShadow = true; g.add(base);
+      const upper = new THREE.Mesh(upperHullGeo, m.upperMat); upper.position.y = 2.34; upper.castShadow = true; g.add(upper);
+      const roof = new THREE.Mesh(roofCapGeo, m.trimMat); roof.position.y = 3.22; g.add(roof);
+
+      // Rodas + guarda-lamas em ambos os lados
+      [-0.75, 0.75].forEach(wx => {
+        [-1.70, 1.70].forEach(wz => {
+          const wh = new THREE.Mesh(wheelGeo, tireMat);
+          wh.rotation.x = Math.PI * 0.5;
+          wh.position.set(wx, 0.42, wz);
+          g.add(wh);
+          const rm = new THREE.Mesh(rimGeo, rimMat);
+          rm.rotation.x = Math.PI * 0.5;
+          rm.position.set(wx, 0.42, wz);
+          g.add(rm);
+        });
+      });
+      [-1.70, 1.70].forEach(wz => {
+        const fd = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.16, 0.34), chassisMat);
+        fd.position.set(0, 0.86, wz); g.add(fd);
+      });
+
+      // Lança / engate de reboque à frente (+X)
+      const beamL = new THREE.Mesh(hitchBeamGeo, chassisMat);
+      beamL.position.set(5.92, 0.46, -0.32); beamL.rotation.y = 0.24; g.add(beamL);
+      const beamR = new THREE.Mesh(hitchBeamGeo, chassisMat);
+      beamR.position.set(5.92, 0.46, 0.32); beamR.rotation.y = -0.24; g.add(beamR);
+      const jLeg = new THREE.Mesh(hitchLegGeo, chromeMat);
+      jLeg.position.set(6.48, 0.24, 0); g.add(jLeg);
+
+      // Nicho escuro da janela de atendimento (voltado a +Z) + balcão exterior + luz quente
+      const alcove = new THREE.Mesh(windowAlcoveGeo, darkIntMat);
+      alcove.position.set(0, 1.88, 1.54); g.add(alcove);
+      const counter = new THREE.Mesh(counterGeo, m.counterMat);
+      counter.position.set(0, 1.24, 1.84); g.add(counter);
+      const strip = new THREE.Mesh(lightStripGeo, m.glowMat);
+      strip.position.set(0, 2.48, 1.62); g.add(strip);
+
+      // Toldo / tampa articulada listrada aberta para +Z (~54°) com 2 hastes de suporte
+      const hatchPivot = new THREE.Group();
+      hatchPivot.position.set(0, 2.54, 1.72);
+      hatchPivot.rotation.x = -0.96;
+      const hatchMesh = new THREE.Mesh(hatchGeo, m.awningMat);
+      hatchMesh.position.set(0, -0.62, 0);
+      hatchPivot.add(hatchMesh);
+      g.add(hatchPivot);
+      [-2.75, 2.75].forEach(sx => {
+        const strut = new THREE.Mesh(strutGeo, chromeMat);
+        strut.position.set(sx, 1.98, 2.15);
+        strut.rotation.x = 0.65;
+        g.add(strut);
+      });
+
+      // Letreiro luminoso no tejadilho (legível pelo lado de atendimento +Z e verso escuro)
+      const fascia = new THREE.Mesh(fasciaBoardGeo, chassisMat);
+      fascia.position.set(0, 3.78, 1.25); g.add(fascia);
+      const faceF = new THREE.Mesh(fasciaFaceGeo, m.signMat);
+      faceF.position.set(0, 3.78, 1.34); g.add(faceF);
+      const faceB = new THREE.Mesh(fasciaFaceGeo, m.signMat);
+      faceB.position.set(0, 3.78, 1.16); faceB.rotation.y = Math.PI; g.add(faceB);
+
+      // Pormenores exclusivos de cada um dos 5 arquétipos (3 Bebida + 2 Comida)
+      if (styleKey === "drink_imperial") {
+        // 3 torneiras de cerveja douradas ao balcão + 2 barris metálicos ao lado da lança + barris de madeira fora
+        [-0.7, 0, 0.7].forEach(tx => {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.44, 8), brassMat);
+          col.position.set(tx, 1.50, 1.84); g.add(col);
+          const spout = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.14), brassMat);
+          spout.position.set(tx, 1.66, 1.90); g.add(spout);
+        });
+        [5.6, 6.2].forEach(kx => {
+          const keg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.64, 10), chromeMat);
+          keg.position.set(kx, 0.34, 1.35); g.add(keg);
+        });
+        spawnPropBarrels(g, -2.5, 3.75, false);
+        spawnPropBarrels(g, 2.5, 3.75, false);
+      } else if (styleKey === "drink_cocktail") {
+        // 6 garrafas coloridas + balde de gelo prateado + bancos altos coloridos
+        const botCols = [0x22c55e, 0xfacc15, 0xef4444, 0xf97316, 0x38bdf8, 0xa855f7];
+        botCols.forEach((hex, idx) => {
+          const bm = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.25 });
+          const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.28, 7), bm);
+          bt.position.set(-1.5 + idx * 0.35, 1.44, 1.80);
+          g.add(bt);
+        });
+        const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.26, 10), chromeMat);
+        bucket.position.set(1.45, 1.44, 1.85); g.add(bucket);
+        [-2.0, 0, 2.0].forEach(sx => {
+          const stSeat = new THREE.Mesh(stoolSeatGeo, m.upperMat); stSeat.position.set(sx, 0.74, 2.75); g.add(stSeat);
+          const stLeg = new THREE.Mesh(stoolLegGeo, chromeMat); stLeg.position.set(sx, 0.36, 2.75); g.add(stLeg);
+        });
+      } else if (styleKey === "drink_gin") {
+        // Prateleira traseira iluminada âmbar + friso em cobre + cavalete de giz + mesas barril com tampo cobre
+        const rack = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.10, 0.25), brassMat);
+        rack.position.set(0, 1.72, 1.44); g.add(rack);
+        for (let bi = 0; bi < 7; bi++) {
+          const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.30, 7), copperMat);
+          bt.position.set(-1.8 + bi * 0.60, 1.92, 1.44); g.add(bt);
+        }
+        const easel = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.15, 0.10), darkIntMat);
+        easel.position.set(-4.1, 0.60, 2.45); easel.rotation.y = 0.35; easel.rotation.x = -0.15; g.add(easel);
+        spawnPropBarrels(g, -2.2, 3.85, true);
+        spawnPropBarrels(g, 2.2, 3.85, true);
+      } else if (styleKey === "food_bifanas") {
+        // Chaminé cromada de exaustor no teto + chapa quente + dispensadores ketchup/mostarda + mesas picnic
+        const hood = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.34, 0.85), chromeMat);
+        hood.position.set(-1.2, 3.48, -0.35); g.add(hood);
+        const chim = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.24, 1.25, 10), chromeMat);
+        chim.position.set(-1.2, 4.15, -0.35); g.add(chim);
+        const grill = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.12, 0.42), chassisMat);
+        grill.position.set(-0.9, 1.36, 1.82); g.add(grill);
+        const redBot = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 6), m.lowerMat);
+        redBot.position.set(1.3, 1.42, 1.86); g.add(redBot);
+        const yelBot = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 6), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+        yelBot.position.set(1.5, 1.42, 1.86); g.add(yelBot);
+        spawnPropPicnic(g, -2.2, 4.1, m.awningMat);
+        spawnPropPicnic(g, 2.2, 4.1, m.awningMat);
+      } else {
+        // food_petiscos: 2 chaminés duplas no tejadilho + vitrina aquecida + caixotes madeira + mesa sombreada
+        [-1.8, 1.2].forEach(vx => {
+          const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.88, 10), chromeMat);
+          stack.position.set(vx, 3.74, -0.2); g.add(stack);
+        });
+        const vitrine = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.48, 0.40), m.glowMat);
+        vitrine.position.set(-1.1, 1.54, 1.84); g.add(vitrine);
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.72, 0.85), woodMat);
+        crate.position.set(5.7, 0.36, -1.25); g.add(crate);
+        spawnPropPicnic(g, 0, 4.1, m.awningMat);
+      }
+
+      root.add(g);
+      colliders.push({
+        minX: rx - 5.45, maxX: rx + 5.45,
+        minZ: rz - 1.80, maxZ: rz + 1.80,
+        minY: 0, maxY: 3.6
+      });
+    };
+
+    const addZone = (b, info) => {
+      // Plataforma de madeira sobre o passadiço com rebordo azul costeiro (caminhável sem colisor gigante!)
+      root.add(createExtrudedPolygonMesh(THREE, b.poly, 0.05, 0.02, deckMat));
+      const cThick = 0.28, cH = 0.09, cY = 0.065;
+      const edgeN = new THREE.Mesh(new THREE.BoxGeometry(info.w, cH, cThick), curbBlueMat);
+      edgeN.position.set(info.cx, cY, info.minZ + cThick * 0.5); root.add(edgeN);
+      const edgeS = new THREE.Mesh(new THREE.BoxGeometry(info.w, cH, cThick), curbBlueMat);
+      edgeS.position.set(info.cx, cY, info.maxZ - cThick * 0.5); root.add(edgeS);
+      const edgeW = new THREE.Mesh(new THREE.BoxGeometry(cThick, cH, info.d), curbBlueMat);
+      edgeW.position.set(info.minX + cThick * 0.5, cY, info.cz); root.add(edgeW);
+      const edgeE = new THREE.Mesh(new THREE.BoxGeometry(cThick, cH, info.d), curbBlueMat);
+      edgeE.position.set(info.maxX - cThick * 0.5, cY, info.cz); root.add(edgeE);
+
+      const pair = b.roulottes || ["drink_imperial", "food_bifanas"];
+      spawnRoulotte(pair[0], info.cx - 13.5, info.cz - 2.4, Math.PI);
+      spawnRoulotte(pair[1], info.cx + 13.5, info.cz + 2.4, 0);
+
+      // Postes centrais com grinalda de lâmpadas quentes sobre o pátio entre as 2 roulottes
+      [-7.2, 7.2].forEach(px => {
+        const post = new THREE.Mesh(poleGeo, woodMat);
+        post.position.set(info.cx + px, 1.95, info.cz);
+        root.add(post);
+      });
+      const wire = new THREE.Mesh(new THREE.BoxGeometry(14.4, 0.03, 0.03), cableMat);
+      wire.position.set(info.cx, 3.78, info.cz); root.add(wire);
+      for (let bi = -5; bi <= 5; bi += 2) {
+        const bl = new THREE.Mesh(bulbGeo, bulbMat);
+        bl.position.set(info.cx + bi * 1.15, 3.68, info.cz);
+        root.add(bl);
+      }
+      const midMat = getStyleMats(pair[0]).awningMat;
+      spawnPropPicnic(root, info.cx - 2.6, info.cz, midMat);
+      spawnPropPicnic(root, info.cx + 2.6, info.cz, null);
+    };
+
+    return { addZone };
+  }
+
+  // ============================================================================
   // CONSTRUTOR 3D COMPLETO DO MAPA PRINCIPAL (100% FIEL AO PDF + 60 FPS!)
   // ============================================================================
   function buildMasterplan3D(THREE, scene, opts = {}) {
@@ -2235,8 +2620,7 @@ window.PinkStreetMasterplan = (function () {
       map: makeParkingBayTileTexture(THREE),
       roughness: 0.88
     });
-    const kioskBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.65 });
-    const awningMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.55 });
+    const roulotteSys = createBoardwalkRoulotteSystem(THREE, root, colliders, isNight);
 
     for (let i = 0; i < BUILDINGS.length; i++) {
       const b = BUILDINGS[i];
@@ -2302,10 +2686,7 @@ window.PinkStreetMasterplan = (function () {
       }
 
       if (b.type === "kiosk") {
-        const kH = 2.7;
-        root.add(createExtrudedPolygonMesh(THREE, b.poly, kH, 0.02, kioskBodyMat));
-        root.add(createExtrudedPolygonMesh(THREE, b.poly, 0.35, kH + 0.02, awningMat));
-        colliders.push({ minX: info.minX, maxX: info.maxX, minZ: info.minZ, maxZ: info.maxZ, minY: 0, maxY: kH + 0.5 });
+        roulotteSys.addZone(b, info);
         continue;
       }
 
@@ -2365,8 +2746,8 @@ window.PinkStreetMasterplan = (function () {
       [-235, 49.6], [-120, 49.6], [85, 49.6], [170, 49.6],
       // Passeio da Casa de Nero na Rua do Alecrim (X = -371.7 -> 5.35m do eixo, dentro do pial de 1.85m!)
       [-371.7, 12], [-371.7, 36], [-371.7, 74], [-371.7, 102],
-      // Passadiço Ribeirinho
-      [-210, 224], [0, 240], [195, 224]
+      // Passadiço Ribeirinho (Sul junto ao novo Cais em Z = 208.84)
+      [-210, 198.5], [0, 198.5], [195, 198.5]
     ];
     for (let i = 0; i < lampCoords.length; i++) {
       const [lx, lz] = lampCoords[i];
@@ -2399,7 +2780,7 @@ window.PinkStreetMasterplan = (function () {
         { kind: "police", name: "Polícia PSP",    x: 68.0,   z: 111.2, yaw: Math.PI,     colorHex: "#f2f4f8" },
         { kind: "sedan",  name: "Sedan Clássico", x: 98.0,   z: 111.2, yaw: Math.PI,     colorHex: "#294f7a" }
       ],
-      bounds: { minX: -494, maxX: 394, minZ: -300, maxZ: 287 }
+      bounds: { minX: -494, maxX: 394, minZ: -300, maxZ: 208 }
     };
   }
 
@@ -2411,6 +2792,7 @@ window.PinkStreetMasterplan = (function () {
     PED_STROKES,
     PINK_STROKES,
     BOARDWALK_POLY,
+    ROULOTTE_STYLES,
     STREET_DEFS,
     STREET_SIGN_PLACEMENTS,
     getStreetName,
