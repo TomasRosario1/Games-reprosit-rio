@@ -84,6 +84,7 @@ window.Rhythm5Lane = (() => {
   let crowdCount = 8;
   let performanceMeter = 58; // 0..100 (Vermelho <33, Amarelo 33..66, Verde >66)
   let currentBeatDur = 0.5;
+  let beatOffset = 0; // Fase exata da 1.ª batida forte (partilhada 1:1 entre barras horizontais e notas!)
   let flashLane = [0, 0, 0, 0, 0];
   let feedbackText = "";
   let feedbackColor = "#ffffff";
@@ -96,6 +97,8 @@ window.Rhythm5Lane = (() => {
   let hwScene = null;
   let hwCamera = null;
   let hwFretBars = [];
+  let hwMeasureMat = null;
+  let hwBeatMat = null;
   let hwLaneFlashes = [];
   let hwReceptors = [];
   let hwNotePool = [];
@@ -163,13 +166,14 @@ window.Rhythm5Lane = (() => {
       hwScene.add(div);
     }
 
-    // 12 trastes horizontais (fret bars) que descem sincronizados com o BPM!
-    const fretMat = new THREE.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.22 });
-    const fretGeo = new THREE.BoxGeometry(5.44, 0.02, 0.06);
+    // 16 barras horizontais (compasso 4/4 mais forte + batidas intermédias) presas à mesma grelha das notas!
+    hwMeasureMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.52 });
+    hwBeatMat = new THREE.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.24 });
+    const fretGeo = new THREE.BoxGeometry(5.44, 0.02, 0.065);
     hwFretBars = [];
-    for (let i = 0; i < 12; i++) {
-      const fb = new THREE.Mesh(fretGeo, fretMat);
-      fb.position.set(0, 0.018, -i * 1.45);
+    for (let i = 0; i < 16; i++) {
+      const fb = new THREE.Mesh(fretGeo, hwBeatMat);
+      fb.visible = false;
       hwScene.add(fb);
       hwFretBars.push(fb);
     }
@@ -256,14 +260,23 @@ window.Rhythm5Lane = (() => {
     const lead = cfg.lead;
     const now = clockTime;
 
-    // 1. Trastes horizontais sincronizados com o BPM
-    const fretStep = (currentBeatDur / lead) * HW_LEN;
-    const safeStep = Math.max(1.2, Math.min(3.5, fretStep || 1.6));
-    const phase = ((now % currentBeatDur) / currentBeatDur) * safeStep;
-    for (let i = 0; i < hwFretBars.length; i++) {
-      const z = -15.5 + ((i * safeStep + phase) % 17.5);
-      hwFretBars[i].position.z = z;
-      hwFretBars[i].visible = z <= 1.2 && z >= -15.5;
+    // 1. Barras horizontais (Compasso 4/4 + Batidas) com a MESMA fórmula matemática das notas (z = -(dt / lead) * HW_LEN)!
+    const firstBeat = Math.floor((now - beatOffset) / currentBeatDur) - 1;
+    let barSlot = 0;
+    for (let k = firstBeat; k < firstBeat + 18 && barSlot < hwFretBars.length; k++) {
+      const tBar = beatOffset + k * currentBeatDur;
+      const dtBar = tBar - now;
+      const z = -(dtBar / lead) * HW_LEN;
+      if (z < -15.8 || z > 1.9) continue;
+      const fb = hwFretBars[barSlot++];
+      const isMeasure = (((k % 4) + 4) % 4) === 0;
+      fb.visible = true;
+      fb.position.set(0, 0.018, z);
+      fb.material = isMeasure ? hwMeasureMat : hwBeatMat;
+      fb.scale.set(1, 1, isMeasure ? 1.85 : 1.0);
+    }
+    for (let i = barSlot; i < hwFretBars.length; i++) {
+      hwFretBars[i].visible = false;
     }
 
     // 2. Recetores e brilho das pistas
@@ -493,16 +506,42 @@ window.Rhythm5Lane = (() => {
     }
   }
 
+  function estimateBeatOffset(peaks, beatDur) {
+    if (!peaks || peaks.length < 6 || !beatDur) return 0;
+    let bestOff = 0;
+    let bestScore = -1;
+    const steps = 32;
+    for (let s = 0; s < steps; s++) {
+      const off = (s / steps) * beatDur;
+      let sc = 0;
+      for (let i = 0; i < peaks.length; i++) {
+        const p = peaks[i];
+        const rel = ((p.time - off) % beatDur + beatDur) % beatDur;
+        const dist = Math.min(rel, beatDur - rel);
+        if (dist < beatDur * 0.14) {
+          sc += p.strength * (1 - dist / (beatDur * 0.14));
+        }
+      }
+      if (sc > bestScore) {
+        bestScore = sc;
+        bestOff = off;
+      }
+    }
+    return bestOff;
+  }
+
   function buildChartFromAnalysis(analysis, bpm, diffKey) {
     const cfg = DIFFS[diffKey] || DIFFS.medio;
     const out = [];
     const safeBpm = Math.max(65, Math.min(185, bpm || 120));
     const beatDur = 60 / safeBpm;
+    const detectedOffset = (analysis && analysis.peaks) ? estimateBeatOffset(analysis.peaks, beatDur) : 0;
 
     if (analysis && analysis.peaks && analysis.peaks.length >= 12) {
       const rawDur = Math.max(10, analysis.duration || 60);
       const targetDur = clampConcertDuration(rawDur, diffKey);
       const cycles = Math.max(1, Math.ceil(targetDur / rawDur));
+      const seenSlots = new Set();
       let lastTime = 2.4;
       let lastLane = 2;
       let stepCounter = 0;
@@ -511,14 +550,21 @@ window.Rhythm5Lane = (() => {
         const offset = cyc * rawDur;
         for (let i = 0; i < analysis.peaks.length; i++) {
           const pk = analysis.peaks[i];
-          const tNote = pk.time + offset;
+          const rawT = pk.time + offset;
           // Início calmo (3.2s de respiração inicial) + rampa progressiva suave até aos 31s!
-          if (tNote < 3.2 || tNote > targetDur - 0.85) continue;
-          const ramp = Math.min(1, Math.max(0, (tNote - 3.2) / 28.0));
+          if (rawT < 3.2 || rawT > targetDur - 0.85) continue;
+          const ramp = Math.min(1, Math.max(0, (rawT - 3.2) / 28.0));
           const effThreshold = cfg.thresholdMult * (1.28 - 0.28 * ramp);
           const effMinGap = cfg.minGap * (2.35 - 1.35 * ramp);
           if (pk.strength < effThreshold) continue;
-          if (tNote - lastTime < effMinGap) continue;
+
+          // Quantização estrita à grelha das barras horizontais (Fácil e início de Médio = 100% em cima da barra!)
+          const subdiv = (diffKey === "facil" || rawT < 18.0) ? 1 : (diffKey === "medio" ? 2 : 4);
+          const gridStep = beatDur / subdiv;
+          const gridIdx = Math.round((rawT - detectedOffset) / gridStep);
+          const tNote = detectedOffset + gridIdx * gridStep;
+          if (tNote < 3.2 || tNote > targetDur - 0.85) continue;
+          if (tNote - lastTime < effMinGap - 0.015) continue;
 
           // Nos primeiros 10s privilegia pistas centrais (G/H/J), abrindo depois para as 5 pistas (F..K)
           const bNorm = Math.max(0, Math.min(0.999, (pk.bright - 0.025) / 0.16));
@@ -526,6 +572,9 @@ window.Rhythm5Lane = (() => {
           if (lane === lastLane && (stepCounter % 2 === 1)) {
             lane = tNote < 10.0 ? (1 + ((lane) % 3)) : ((lane + (pk.strength > 1.7 ? 2 : 1)) % 5);
           }
+          const slotKey = `${gridIdx}_${lane}`;
+          if (seenSlots.has(slotKey)) continue;
+          seenSlots.add(slotKey);
           lastLane = lane;
           lastTime = tNote;
           stepCounter++;
@@ -536,36 +585,38 @@ window.Rhythm5Lane = (() => {
           const effChord = tNote < 16.0 ? 0 : cfg.chordChance * Math.min(1, (tNote - 16.0) / 18.0);
           if (effChord > 0 && pk.strength >= cfg.thresholdMult * 1.32 && ((stepCounter * 7) % 100) / 100 < effChord) {
             const lane2 = (lane + (lane <= 2 ? 2 : -2) + 5) % 5;
+            seenSlots.add(`${gridIdx}_${lane2}`);
             out.push({ time: tNote, lane: lane2, hit: false, missed: false });
           }
         }
       }
 
       if (out.length >= 10) {
-        return { notes: out, duration: targetDur, rawDuration: rawDur };
+        return { notes: out, duration: targetDur, rawDuration: rawDur, beatOffset: detectedOffset };
       }
     }
 
-    // Fallback determinístico ao BPM exato com início calmo e densidade progressiva!
+    // Fallback determinístico ao BPM exato 100% preso às barras horizontais!
     const rawFallback = window.AudioEngine?.getMusicDuration?.() || 90;
     const fallbackDur = clampConcertDuration(rawFallback, diffKey);
-    const baseStep = diffKey === "extrime" ? beatDur * 0.5 : (diffKey === "medio" ? beatDur : beatDur * 1.5);
-    let t = 3.2;
+    let beatIdx = Math.ceil(3.2 / beatDur);
     let lane = 2;
     let idx = 0;
     const introPattern = [1, 2, 3, 2, 1, 3];
     const pattern = [0, 1, 2, 3, 4, 3, 2, 1, 0, 2, 4, 2];
-    while (t < fallbackDur - 1.0) {
+    while (beatIdx * beatDur < fallbackDur - 1.0) {
+      const t = beatIdx * beatDur;
       const ramp = Math.min(1, Math.max(0, (t - 3.2) / 28.0));
       lane = t < 10.0 ? introPattern[idx % introPattern.length] : pattern[idx % pattern.length];
       out.push({ time: t, lane, hit: false, missed: false });
       if (t >= 18.0 && diffKey === "extrime" && idx % 4 === 0) {
         out.push({ time: t, lane: (lane + 2) % 5, hit: false, missed: false });
       }
-      t += baseStep * (2.2 - 1.2 * ramp);
+      const beatJump = diffKey === "extrime" ? (ramp > 0.5 ? 0.5 : 1) : (diffKey === "medio" ? (ramp > 0.35 ? 1 : 2) : 2);
+      beatIdx += beatJump;
       idx++;
     }
-    return { notes: out, duration: fallbackDur, rawDuration: Math.max(10, rawFallback) };
+    return { notes: out, duration: fallbackDur, rawDuration: Math.max(10, rawFallback), beatOffset: 0 };
   }
 
   async function startShow() {
@@ -595,6 +646,7 @@ window.Rhythm5Lane = (() => {
     notes = built.notes;
     songDuration = built.duration;
     rawAudioDuration = built.rawDuration || built.duration;
+    beatOffset = built.beatOffset || 0;
     needsAudioLoop = rawAudioDuration < (songDuration - 0.5);
     idleMissedStreak = 0;
 
