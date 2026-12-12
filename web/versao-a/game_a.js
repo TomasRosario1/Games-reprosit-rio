@@ -3660,6 +3660,41 @@
     if (!UIShell.isPaused() || UIShell.isLiveEditor()) {
       if (state.cutscene) {
         updateCutscene(dt);
+      } else if (window.Rhythm5Lane && window.Rhythm5Lane.isPlaying && window.Rhythm5Lane.isPlaying()) {
+        // Camada 1 — StageCamera independente da jogabilidade (alterna 4 planos suaves: pan, orbit, zoom, close-up!)
+        const isClub = window.Rhythm5Lane.getMode && window.Rhythm5Lane.getMode() === "elecuente";
+        const anchor = isClub
+          ? elToWorld(1.0, 0)
+          : { x: -23.2 + HOME_OX, z: 10.4 + HOME_OZ };
+        const baseY = isClub ? 0.8 : 4.2;
+        const shotIdx = Math.floor(elapsed / 7.5) % 4;
+        const u = (elapsed % 7.5) / 7.5;
+        let cx = anchor.x, cy = baseY + 1.9, cz = anchor.z;
+        let lx = anchor.x, ly = baseY + 1.25, lz = anchor.z;
+        if (shotIdx === 0) {
+          // Plano 1: Pan suave lateral sobre o músico ao piano / palco
+          cx = anchor.x - 2.6 + u * 1.4;
+          cy = baseY + 1.85;
+          cz = anchor.z - 2.4;
+        } else if (shotIdx === 1) {
+          // Plano 2: Órbita frontal diagonal baixa
+          const ang = -0.85 + u * 0.75;
+          cx = anchor.x + Math.sin(ang) * 3.1;
+          cy = baseY + 1.45 + u * 0.35;
+          cz = anchor.z - Math.cos(ang) * 2.9;
+        } else if (shotIdx === 2) {
+          // Plano 3: Plano aberto com zoom lento (dolly-in)
+          cx = anchor.x + 2.4 - u * 0.9;
+          cy = baseY + 2.35 - u * 0.25;
+          cz = anchor.z - 3.6 + u * 1.0;
+        } else {
+          // Plano 4: Close-up de perfil com ligeiro movimento vertical
+          cx = anchor.x - 1.9;
+          cy = baseY + 1.55 + Math.sin(u * Math.PI) * 0.22;
+          cz = anchor.z - 1.55 - u * 0.55;
+        }
+        camera.position.set(cx, cy, cz);
+        camera.lookAt(lx, ly, lz);
       } else if (!window.Rhythm5Lane.isActive()) {
         if (!UIShell.isLiveEditor()) {
           if (!state.drivingVehicle) updatePlayerOnFoot(dt, elapsed);
@@ -3727,7 +3762,17 @@
     }
 
     if (window.LightGlare) window.LightGlare.update(camera, elapsed);
-    renderer.render(scene, camera);
+    if (window.Rhythm5Lane && window.Rhythm5Lane.isPlaying && window.Rhythm5Lane.isPlaying()) {
+      // Separação estrita em 3 camadas: Camada 1 (StageCamera) -> clearDepth() -> Camada 2 (HighwayCamera fixa)!
+      renderer.autoClear = false;
+      renderer.clear();
+      renderer.render(scene, camera);
+      renderer.clearDepth();
+      window.Rhythm5Lane.renderHighway3D(renderer);
+      renderer.autoClear = true;
+    } else {
+      renderer.render(scene, camera);
+    }
   }
 
   window.addEventListener("DOMContentLoaded", init);

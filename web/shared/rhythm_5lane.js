@@ -82,11 +82,220 @@ window.Rhythm5Lane = (() => {
   let hits = 0;
   let misses = 0;
   let crowdCount = 8;
+  let performanceMeter = 58; // 0..100 (Vermelho <33, Amarelo 33..66, Verde >66)
+  let currentBeatDur = 0.5;
   let flashLane = [0, 0, 0, 0, 0];
   let feedbackText = "";
   let feedbackColor = "#ffffff";
   let feedbackTimer = 0;
   let rafId = null;
+
+  // Camada 2 isolada: Cena 3D + Câmara fixa dedicada (HighwayCamera) com depth buffer limpo!
+  const HW_LEN = 14.8;
+  const LANE_SPACING = 1.08;
+  let hwScene = null;
+  let hwCamera = null;
+  let hwFretBars = [];
+  let hwLaneFlashes = [];
+  let hwReceptors = [];
+  let hwNotePool = [];
+  let hwLaneMats = [];
+
+  function makeKeyCapTex(THREE, letter, hex) {
+    const c = document.createElement("canvas");
+    c.width = 96; c.height = 96;
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, 96, 96);
+    ctx.fillStyle = "rgba(12, 16, 26, 0.85)";
+    ctx.beginPath(); ctx.arc(48, 48, 36, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = hex; ctx.lineWidth = 6; ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 44px Helvetica, Arial, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(letter, 48, 50);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function ensureHighway3D() {
+    if (hwScene || !window.THREE) return;
+    const THREE = window.THREE;
+    hwScene = new THREE.Scene();
+    hwCamera = new THREE.PerspectiveCamera(42, 4 / 3, 0.1, 60);
+    hwCamera.position.set(0, 4.75, 6.15);
+    hwCamera.lookAt(0, 0.10, -3.10);
+
+    // Iluminação dedicada da pista (independente da iluminação do cenário 3D!)
+    hwScene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.88);
+    keyLight.position.set(2.5, 9.0, 5.5);
+    hwScene.add(keyLight);
+
+    // Base da pista 3D inclinada (semitransparente escura) + trilhos metálicos laterais
+    const deckGeo = new THREE.PlaneGeometry(5.55, 18.2);
+    const deckMat = new THREE.MeshStandardMaterial({
+      color: 0x0d121d,
+      roughness: 0.75,
+      metalness: 0.25,
+      transparent: true,
+      opacity: 0.88
+    });
+    const deck = new THREE.Mesh(deckGeo, deckMat);
+    deck.rotation.x = -Math.PI * 0.5;
+    deck.position.set(0, 0, -6.9);
+    hwScene.add(deck);
+
+    const railMat = new THREE.MeshStandardMaterial({ color: 0xd4a024, roughness: 0.35, metalness: 0.75 });
+    const railGeo = new THREE.BoxGeometry(0.11, 0.14, 18.2);
+    [-2.78, 2.78].forEach(rx => {
+      const r = new THREE.Mesh(railGeo, railMat);
+      r.position.set(rx, 0.07, -6.9);
+      hwScene.add(r);
+    });
+
+    // 4 divisórias interiores das 5 pistas
+    const divMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18 });
+    const divGeo = new THREE.BoxGeometry(0.03, 0.02, 18.0);
+    for (let i = 1; i < 5; i++) {
+      const div = new THREE.Mesh(divGeo, divMat);
+      div.position.set((i - 2.5) * LANE_SPACING, 0.015, -6.9);
+      hwScene.add(div);
+    }
+
+    // 12 trastes horizontais (fret bars) que descem sincronizados com o BPM!
+    const fretMat = new THREE.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.22 });
+    const fretGeo = new THREE.BoxGeometry(5.44, 0.02, 0.06);
+    hwFretBars = [];
+    for (let i = 0; i < 12; i++) {
+      const fb = new THREE.Mesh(fretGeo, fretMat);
+      fb.position.set(0, 0.018, -i * 1.45);
+      hwScene.add(fb);
+      hwFretBars.push(fb);
+    }
+
+    // 5 feixes de brilho por pista + 5 recetores 3D na linha de acerto (z = 0)
+    hwLaneFlashes = [];
+    hwReceptors = [];
+    hwLaneMats = [];
+    const flashGeo = new THREE.PlaneGeometry(LANE_SPACING - 0.08, 17.8);
+    const ringOuterGeo = new THREE.CylinderGeometry(0.45, 0.48, 0.08, 20);
+    const ringCoreGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.10, 18);
+    const keyPlaneGeo = new THREE.PlaneGeometry(0.74, 0.74);
+
+    for (let i = 0; i < 5; i++) {
+      const lx = (i - 2) * LANE_SPACING;
+      const col = new THREE.Color(LANES[i].color);
+      hwLaneMats.push(new THREE.MeshStandardMaterial({ color: col, roughness: 0.28, metalness: 0.25 }));
+
+      const fMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.0, depthWrite: false });
+      const fMesh = new THREE.Mesh(flashGeo, fMat);
+      fMesh.rotation.x = -Math.PI * 0.5;
+      fMesh.position.set(lx, 0.025, -6.9);
+      hwScene.add(fMesh);
+      hwLaneFlashes.push(fMesh);
+
+      const recGroup = new THREE.Group();
+      recGroup.position.set(lx, 0.05, 0);
+      const outer = new THREE.Mesh(ringOuterGeo, new THREE.MeshStandardMaterial({
+        color: col, emissive: col, emissiveIntensity: 0.35, roughness: 0.3, metalness: 0.5
+      }));
+      recGroup.add(outer);
+      const coreMat = new THREE.MeshStandardMaterial({
+        color: 0x10141e, emissive: col, emissiveIntensity: 0.08, roughness: 0.5
+      });
+      const core = new THREE.Mesh(ringCoreGeo, coreMat);
+      core.position.y = 0.01;
+      recGroup.add(core);
+      const lbl = new THREE.Mesh(keyPlaneGeo, new THREE.MeshBasicMaterial({
+        map: makeKeyCapTex(THREE, LANES[i].label, LANES[i].color),
+        transparent: true,
+        depthWrite: false
+      }));
+      lbl.rotation.x = -Math.PI * 0.5;
+      lbl.position.y = 0.075;
+      recGroup.add(lbl);
+      hwScene.add(recGroup);
+      hwReceptors.push({ group: recGroup, outer, coreMat });
+    }
+
+    // Pool de 64 notas 3D em disco chanfrado com tampo branco (zero GC durante a música!)
+    const baseGeo = new THREE.CylinderGeometry(0.45, 0.48, 0.06, 18);
+    const bodyGeo = new THREE.CylinderGeometry(0.38, 0.44, 0.17, 18);
+    const capGeo  = new THREE.CylinderGeometry(0.21, 0.24, 0.07, 16);
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x090b10, roughness: 0.85 });
+    const capMat  = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.25, roughness: 0.2 });
+
+    hwNotePool = [];
+    for (let i = 0; i < 64; i++) {
+      const ng = new THREE.Group();
+      ng.visible = false;
+      const b = new THREE.Mesh(baseGeo, baseMat); b.position.y = 0.03; ng.add(b);
+      const m = new THREE.Mesh(bodyGeo, hwLaneMats[0]); m.position.y = 0.12; ng.add(m);
+      const c = new THREE.Mesh(capGeo, capMat); c.position.y = 0.22; ng.add(c);
+      hwScene.add(ng);
+      hwNotePool.push({ group: ng, body: m });
+    }
+  }
+
+  function renderHighway3D(renderer) {
+    if (!active || !playing || !renderer) return;
+    ensureHighway3D();
+    if (!hwScene || !hwCamera) return;
+
+    const dom = renderer.domElement;
+    if (dom && dom.width > 0 && dom.height > 0) {
+      const asp = dom.width / dom.height;
+      if (Math.abs(hwCamera.aspect - asp) > 0.002) {
+        hwCamera.aspect = asp;
+        hwCamera.updateProjectionMatrix();
+      }
+    }
+
+    const cfg = DIFFS[difficulty] || DIFFS.medio;
+    const lead = cfg.lead;
+    const now = clockTime;
+
+    // 1. Trastes horizontais sincronizados com o BPM
+    const fretStep = (currentBeatDur / lead) * HW_LEN;
+    const safeStep = Math.max(1.2, Math.min(3.5, fretStep || 1.6));
+    const phase = ((now % currentBeatDur) / currentBeatDur) * safeStep;
+    for (let i = 0; i < hwFretBars.length; i++) {
+      const z = -15.5 + ((i * safeStep + phase) % 17.5);
+      hwFretBars[i].position.z = z;
+      hwFretBars[i].visible = z <= 1.2 && z >= -15.5;
+    }
+
+    // 2. Recetores e brilho das pistas
+    for (let i = 0; i < 5; i++) {
+      const fl = flashLane[i];
+      hwLaneFlashes[i].material.opacity = fl * 0.26;
+      hwReceptors[i].coreMat.emissiveIntensity = 0.08 + fl * 1.15;
+      hwReceptors[i].group.position.y = 0.05 - fl * 0.03;
+      const sc = 1.0 + fl * 0.08;
+      hwReceptors[i].group.scale.set(sc, 1.0, sc);
+    }
+
+    // 3. Notas 3D ativas na janela [now - window .. now + lead]
+    let poolIdx = 0;
+    for (let i = 0; i < notes.length && poolIdx < hwNotePool.length; i++) {
+      const n = notes[i];
+      if (n.hit || n.missed) continue;
+      const dtNote = n.time - now;
+      if (dtNote > lead || dtNote < -cfg.window) continue;
+      const p = 1 - dtNote / lead; // 0 no fundo -> 1 na linha de acerto (z = 0)
+      const z = -(1 - p) * HW_LEN;
+      const slot = hwNotePool[poolIdx++];
+      slot.group.visible = true;
+      slot.group.position.set((n.lane - 2) * LANE_SPACING, 0.02, z);
+      slot.body.material = hwLaneMats[n.lane];
+    }
+    for (let i = poolIdx; i < hwNotePool.length; i++) {
+      hwNotePool[i].group.visible = false;
+    }
+
+    renderer.render(hwScene, hwCamera);
+  }
 
   let onCrowdChange = null;
   let onFinishCallback = null;
@@ -294,7 +503,7 @@ window.Rhythm5Lane = (() => {
       const rawDur = Math.max(10, analysis.duration || 60);
       const targetDur = clampConcertDuration(rawDur, diffKey);
       const cycles = Math.max(1, Math.ceil(targetDur / rawDur));
-      let lastTime = 1.25;
+      let lastTime = 2.4;
       let lastLane = 2;
       let stepCounter = 0;
 
@@ -303,15 +512,19 @@ window.Rhythm5Lane = (() => {
         for (let i = 0; i < analysis.peaks.length; i++) {
           const pk = analysis.peaks[i];
           const tNote = pk.time + offset;
-          if (tNote < 1.35 || tNote > targetDur - 0.85) continue;
-          if (pk.strength < cfg.thresholdMult) continue;
-          if (tNote - lastTime < cfg.minGap) continue;
+          // Início calmo (3.2s de respiração inicial) + rampa progressiva suave até aos 31s!
+          if (tNote < 3.2 || tNote > targetDur - 0.85) continue;
+          const ramp = Math.min(1, Math.max(0, (tNote - 3.2) / 28.0));
+          const effThreshold = cfg.thresholdMult * (1.28 - 0.28 * ramp);
+          const effMinGap = cfg.minGap * (2.35 - 1.35 * ramp);
+          if (pk.strength < effThreshold) continue;
+          if (tNote - lastTime < effMinGap) continue;
 
-          // Mapear brilho espectral real (grave -> esquerda D/F, voz/caixa -> G, melodia/agudo -> J/K)
+          // Nos primeiros 10s privilegia pistas centrais (G/H/J), abrindo depois para as 5 pistas (F..K)
           const bNorm = Math.max(0, Math.min(0.999, (pk.bright - 0.025) / 0.16));
-          let lane = Math.floor(bNorm * 5);
+          let lane = tNote < 10.0 ? (1 + Math.floor(bNorm * 3)) : Math.floor(bNorm * 5);
           if (lane === lastLane && (stepCounter % 2 === 1)) {
-            lane = (lane + (pk.strength > 1.7 ? 2 : 1)) % 5;
+            lane = tNote < 10.0 ? (1 + ((lane) % 3)) : ((lane + (pk.strength > 1.7 ? 2 : 1)) % 5);
           }
           lastLane = lane;
           lastTime = tNote;
@@ -319,8 +532,9 @@ window.Rhythm5Lane = (() => {
 
           out.push({ time: tNote, lane, hit: false, missed: false });
 
-          // Acorde de 2 notas em picos fortes (Médio raro, Extrime frequente!)
-          if (cfg.chordChance > 0 && pk.strength >= cfg.thresholdMult * 1.32 && ((stepCounter * 7) % 100) / 100 < cfg.chordChance) {
+          // Acordes de 2 notas apenas após 16s (rampa progressiva de intensidade!)
+          const effChord = tNote < 16.0 ? 0 : cfg.chordChance * Math.min(1, (tNote - 16.0) / 18.0);
+          if (effChord > 0 && pk.strength >= cfg.thresholdMult * 1.32 && ((stepCounter * 7) % 100) / 100 < effChord) {
             const lane2 = (lane + (lane <= 2 ? 2 : -2) + 5) % 5;
             out.push({ time: tNote, lane: lane2, hit: false, missed: false });
           }
@@ -332,21 +546,23 @@ window.Rhythm5Lane = (() => {
       }
     }
 
-    // Fallback determinístico ao BPM exato da faixa (sempre entre 1:00 e maxDuration da dificuldade!)
+    // Fallback determinístico ao BPM exato com início calmo e densidade progressiva!
     const rawFallback = window.AudioEngine?.getMusicDuration?.() || 90;
     const fallbackDur = clampConcertDuration(rawFallback, diffKey);
-    const step = diffKey === "extrime" ? beatDur * 0.5 : (diffKey === "medio" ? beatDur : beatDur * 1.5);
-    let t = 1.6;
-    let lane = 0;
+    const baseStep = diffKey === "extrime" ? beatDur * 0.5 : (diffKey === "medio" ? beatDur : beatDur * 1.5);
+    let t = 3.2;
+    let lane = 2;
     let idx = 0;
+    const introPattern = [1, 2, 3, 2, 1, 3];
     const pattern = [0, 1, 2, 3, 4, 3, 2, 1, 0, 2, 4, 2];
     while (t < fallbackDur - 1.0) {
-      lane = pattern[idx % pattern.length];
+      const ramp = Math.min(1, Math.max(0, (t - 3.2) / 28.0));
+      lane = t < 10.0 ? introPattern[idx % introPattern.length] : pattern[idx % pattern.length];
       out.push({ time: t, lane, hit: false, missed: false });
-      if (diffKey === "extrime" && idx % 4 === 0) {
+      if (t >= 18.0 && diffKey === "extrime" && idx % 4 === 0) {
         out.push({ time: t, lane: (lane + 2) % 5, hit: false, missed: false });
       }
-      t += step;
+      t += baseStep * (2.2 - 1.2 * ramp);
       idx++;
     }
     return { notes: out, duration: fallbackDur, rawDuration: Math.max(10, rawFallback) };
@@ -399,12 +615,15 @@ window.Rhythm5Lane = (() => {
     maxCombo = 0;
     hits = 0;
     misses = 0;
+    performanceMeter = 58;
+    currentBeatDur = 60 / Math.max(65, Math.min(185, trackMeta.bpm || 120));
     crowdCount = mode === "elecuente" ? 9 : 1;
     flashLane = [0, 0, 0, 0, 0];
-    feedbackText = `${DIFFS[difficulty].name.toUpperCase()} · F · G · H · J · K`;
-    feedbackColor = "#f2b705";
-    feedbackTimer = 1.6;
+    feedbackText = "PREPARE-SE...";
+    feedbackColor = "#FACC15";
+    feedbackTimer = 2.4;
     if (onCrowdChange) onCrowdChange(crowdCount);
+    ensureHighway3D();
 
     document.getElementById("rhythm-setup").style.display = "none";
     document.getElementById("rhythm-overlay")?.classList.add("playing");
@@ -452,10 +671,12 @@ window.Rhythm5Lane = (() => {
       if (combo > maxCombo) maxCombo = combo;
       const signedErr = now - best.time;
       const perfect = bestErr < win * 0.45;
-      score += (perfect ? 120 : 75) + Math.min(80, combo * 5);
+      const mult = Math.min(4, 1 + Math.floor(combo / 10));
+      score += ((perfect ? 120 : 75) + Math.min(80, combo * 5)) * mult;
+      performanceMeter = Math.min(100, performanceMeter + (perfect ? 4.5 : 3.0));
       feedbackText = perfect ? "PERFEITO!" : (signedErr < 0 ? "CEDO" : "TARDE");
-      feedbackColor = perfect ? "#2ed573" : "#f2b705";
-      feedbackTimer = 0.50;
+      feedbackColor = perfect ? "#22C55E" : "#FACC15";
+      feedbackTimer = 0.55;
       if (mode === "elecuente" && combo % 3 === 0 && crowdCount < 22) {
         crowdCount++;
         if (onCrowdChange) onCrowdChange(crowdCount);
@@ -463,9 +684,10 @@ window.Rhythm5Lane = (() => {
     } else {
       combo = 0;
       misses++;
+      performanceMeter = Math.max(0, performanceMeter - 6.5);
       feedbackText = "FALHASTE";
-      feedbackColor = "#ff4757";
-      feedbackTimer = 0.45;
+      feedbackColor = "#EF4444";
+      feedbackTimer = 0.48;
       if (window.AudioEngine) window.AudioEngine.playMissNote();
       if (mode === "elecuente" && crowdCount > 1) {
         crowdCount--;
@@ -477,12 +699,6 @@ window.Rhythm5Lane = (() => {
 
   function loop(ts = performance.now()) {
     if (!playing) return;
-    const canvas = document.getElementById("rhythm-canvas");
-    if (!canvas) return;
-    if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
-      canvas.width = canvas.clientWidth;
-      canvas.height = canvas.clientHeight;
-    }
 
     const frameDt = Math.min(0.05, Math.max(0.001, (ts - lastFrameTs) / 1000));
     lastFrameTs = ts;
@@ -504,150 +720,60 @@ window.Rhythm5Lane = (() => {
       }
     }
 
-    const ctx = canvas.getContext("2d");
-    const w = canvas.width;
-    const h = canvas.height;
     const now = clockTime;
     const cfg = DIFFS[difficulty];
-    const lead = cfg.lead; // CONSTANTE fixa durante toda a atuação!
-
-    ctx.clearRect(0, 0, w, h);
-
-    const topW = w * 0.42;
-    const botW = w * 0.86;
-    const topY = h * 0.08;
-    const hitY = h * 0.84;
-    const botY = h * 0.96;
-
-    // Fundo da pista
-    ctx.fillStyle = "rgba(10, 12, 20, 0.94)";
-    ctx.beginPath();
-    ctx.moveTo((w - topW) / 2, topY);
-    ctx.lineTo((w + topW) / 2, topY);
-    ctx.lineTo((w + botW) / 2, botY);
-    ctx.lineTo((w - botW) / 2, botY);
-    ctx.closePath();
-    ctx.fill();
-
-    // Brilho vertical da pista ao premir cada tecla
     for (let i = 0; i < 5; i++) {
-      if (flashLane[i] <= 0.03) continue;
-      const f0 = i / 5, f1 = (i + 1) / 5;
-      const tx0 = (w - topW) / 2 + topW * f0, tx1 = (w - topW) / 2 + topW * f1;
-      const bx0 = (w - botW) / 2 + botW * f0, bx1 = (w - botW) / 2 + botW * f1;
-      ctx.save();
-      ctx.globalAlpha = flashLane[i] * 0.22;
-      ctx.fillStyle = LANES[i].color;
-      ctx.beginPath();
-      ctx.moveTo(tx0, topY); ctx.lineTo(tx1, topY);
-      ctx.lineTo(bx1, botY); ctx.lineTo(bx0, botY);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Linhas divisórias das 5 pistas
-    for (let i = 0; i <= 5; i++) {
-      const f = i / 5;
-      const x1 = (w - topW) / 2 + topW * f;
-      const x2 = (w - botW) / 2 + botW * f;
-      ctx.strokeStyle = i === 0 || i === 5 ? "rgba(242,183,5,0.58)" : "rgba(255,255,255,0.16)";
-      ctx.lineWidth = i === 0 || i === 5 ? 2 : 1;
-      ctx.beginPath();
-      ctx.moveTo(x1, topY);
-      ctx.lineTo(x2, botY);
-      ctx.stroke();
-    }
-
-    // Linha de acerto (Hit Line)
-    const hitFrac = (hitY - topY) / (botY - topY);
-    const hitW = topW + (botW - topW) * hitFrac;
-    const hitLeft = (w - hitW) / 2;
-
-    for (let i = 0; i < 5; i++) {
-      const cx = hitLeft + hitW * ((i + 0.5) / 5);
-      const r = hitW / 12.5;
       if (flashLane[i] > 0) flashLane[i] = Math.max(0, flashLane[i] - frameDt * 5.2);
-      ctx.beginPath();
-      ctx.ellipse(cx, hitY, r, r * 0.54, 0, 0, Math.PI * 2);
-      ctx.fillStyle = flashLane[i] > 0.05 ? LANES[i].color : "rgba(20,22,30,0.92)";
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = LANES[i].color;
-      ctx.stroke();
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "14px Helvetica, Arial, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(LANES[i].label, cx, hitY + 1);
     }
 
-    // Notas a descer com VELOCIDADE 100% LINEAR E CONSTANTE (sem shadowBlur pesado que travava frames!)
+    // Verificar notas perdidas
     for (let i = 0; i < notes.length; i++) {
       const n = notes[i];
       if (n.hit || n.missed) continue;
-      const dtNote = n.time - now;
-      if (dtNote < -cfg.window) {
+      if (n.time - now < -cfg.window) {
         n.missed = true;
         misses++;
         combo = 0;
         idleMissedStreak++;
+        performanceMeter = Math.max(0, performanceMeter - 7.0);
         if (mode === "elecuente" && crowdCount > 1) {
           crowdCount--;
           if (onCrowdChange) onCrowdChange(crowdCount);
         }
-        // Se o jogador parou de tocar (deixou passar 5 notas seguidas sem premir nenhuma tecla), para o concerto e a música!
         if (idleMissedStreak >= MAX_IDLE_MISSED_NOTES) {
           close(true, "Paraste de tocar — concerto e música parados.");
           return;
         }
-        continue;
       }
-      if (dtNote > lead) continue;
-
-      const p = 1 - dtNote / lead; // 0 no topo -> 1 na linha de acerto (100% linear = velocidade rigorosamente constante!)
-      const y = topY + (hitY - topY) * p;
-      const spanW = topW + (hitW - topW) * p;
-      const left = (w - spanW) / 2;
-      const cx = left + spanW * ((n.lane + 0.5) / 5);
-      const rad = spanW / 13.5;
-
-      // Aro externo suave (leve, 60 FPS estáveis!)
-      ctx.beginPath();
-      ctx.ellipse(cx, y, rad * 1.12, rad * 0.62, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(0,0,0,0.55)";
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.ellipse(cx, y, rad, rad * 0.54, 0, 0, Math.PI * 2);
-      ctx.fillStyle = LANES[n.lane].color;
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.ellipse(cx, y - rad * 0.10, rad * 0.48, rad * 0.24, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255,255,255,0.86)";
-      ctx.fill();
     }
 
-    // Feedback
-    if (feedbackTimer > 0) {
-      feedbackTimer -= frameDt;
-      ctx.fillStyle = feedbackColor;
-      ctx.font = "22px Helvetica, Arial, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(feedbackText, w / 2, h * 0.34);
+    // Camada 3 — HUD 2D (Topo): Pontuação/Combo (Inferior Esquerdo), Desempenho (Inferior Direito), Feedback e Tempo
+    const fbEl = document.getElementById("rhythm-feedback-banner");
+    if (fbEl) {
+      if (feedbackTimer > 0) {
+        feedbackTimer -= frameDt;
+        fbEl.textContent = feedbackText;
+        fbEl.style.color = feedbackColor;
+        fbEl.style.opacity = String(Math.min(1, feedbackTimer * 2.5));
+      } else {
+        fbEl.style.opacity = "0";
+      }
     }
 
-    // Barra HUD superior do modo 5 pistas
-    const scEl = document.getElementById("rhythm-score");
-    const cbEl = document.getElementById("rhythm-combo");
-    const crEl = document.getElementById("rhythm-crowd");
+    const mult = Math.min(4, 1 + Math.floor(combo / 10));
+    const dgEl = document.getElementById("rhythm-score-digits");
+    const mlEl = document.getElementById("rhythm-mult-badge");
+    const cbEl = document.getElementById("rhythm-combo-text");
+    const ndEl = document.getElementById("rhythm-meter-needle");
+    const mdEl = document.getElementById("rhythm-mode-badge");
     const tmEl = document.getElementById("rhythm-time");
-    if (scEl) scEl.textContent = `Pontos: ${score}`;
-    if (cbEl) cbEl.textContent = `Combo: x${combo}`;
-    if (crEl) crEl.textContent = mode === "elecuente"
-      ? `Público: ${crowdCount}/22 · ${cfg.name}`
-      : `Piano · ${cfg.name}`;
+    if (dgEl) dgEl.textContent = String(score).padStart(6, "0");
+    if (mlEl) mlEl.textContent = `${mult}x`;
+    if (cbEl) cbEl.textContent = `COMBO x${combo}`;
+    if (ndEl) ndEl.style.left = `${Math.max(4, Math.min(96, performanceMeter))}%`;
+    if (mdEl) mdEl.textContent = mode === "elecuente"
+      ? `ELECUENTE · ${cfg.name.toUpperCase()} · PÚBLICO ${crowdCount}/22`
+      : `PIANO · ${cfg.name.toUpperCase()}`;
     if (tmEl) tmEl.textContent = `${fmtTime(now)} / ${fmtTime(songDuration)}`;
 
     const audioEnded = (!needsAudioLoop && window.AudioEngine?.isMusicEnded) ? window.AudioEngine.isMusicEnded() : false;
@@ -711,6 +837,9 @@ window.Rhythm5Lane = (() => {
     startShow,
     previewTrack,
     handleKeyDown,
-    isActive: () => active
+    renderHighway3D,
+    isActive: () => active,
+    isPlaying: () => active && playing,
+    getMode: () => mode
   };
 })();

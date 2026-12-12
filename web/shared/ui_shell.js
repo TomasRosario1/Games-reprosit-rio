@@ -178,15 +178,31 @@ window.UIShell = (() => {
 
           <button id="rhythm-start-btn" class="rhythm-cta-btn" type="button"><span class="rhythm-ico">▶</span> COMEÇAR ATUAÇÃO</button>
         </div>
+        <!-- CAMADA 3 — HUD 2D (TOPO): Pontuação/Combo (Esq.), Medidor de Desempenho (Dir.) e Controlo -->
         <div id="rhythm-play-stage" class="rhythm-play-stage">
-          <div class="rhythm-hud-bar">
-            <span id="rhythm-score">Pontos: 0</span>
-            <span id="rhythm-combo">Combo: x0</span>
-            <span id="rhythm-crowd">Público: 8/22</span>
-            <span id="rhythm-time">28s</span>
-            <button id="rhythm-abort-btn" class="ui-btn">Parar</button>
+          <div class="rhythm-top-bar">
+            <span id="rhythm-mode-badge">PIANO · MÉDIO</span>
+            <span id="rhythm-time">0:00 / 2:00</span>
+            <button id="rhythm-abort-btn" type="button">PARAR</button>
           </div>
-          <canvas id="rhythm-canvas"></canvas>
+          <div id="rhythm-feedback-banner"></div>
+          <div id="rhythm-hud-score-box">
+            <div class="rhythm-hud-kicker">PONTUAÇÃO</div>
+            <div id="rhythm-score-digits">000000</div>
+            <div class="rhythm-combo-row">
+              <span id="rhythm-mult-badge">1x</span>
+              <span id="rhythm-combo-text">COMBO x0</span>
+            </div>
+          </div>
+          <div id="rhythm-hud-meter-box">
+            <div class="rhythm-hud-kicker">DESEMPENHO</div>
+            <div class="rhythm-meter-track">
+              <div class="rhythm-meter-zone red"></div>
+              <div class="rhythm-meter-zone yellow"></div>
+              <div class="rhythm-meter-zone green"></div>
+              <div id="rhythm-meter-needle"></div>
+            </div>
+          </div>
         </div>
       </div>
 
