@@ -140,29 +140,43 @@ window.UIShell = (() => {
       <div id="rhythm-overlay">
         <div id="rhythm-setup">
           <div class="rhythm-header">
-            <h2 id="rhythm-mode-title">Modo 5 Pistas</h2>
-            <button id="rhythm-close-btn" class="ui-btn">Sair</button>
+            <h2 id="rhythm-mode-title">TREINO NO PIANO</h2>
+            <button id="rhythm-close-btn" class="rhythm-btn-sec" type="button">SAIR</button>
           </div>
-          <div class="ui-field">
-            <label>Escolhe a Música (com pré-escuta)</label>
-            <div style="display:flex; gap:6px;">
-              <select id="rhythm-track-select"></select>
-              <button id="rhythm-preview-btn" class="ui-btn">Ouvir</button>
+
+          <div class="rhythm-section">
+            <label class="rhythm-label" for="rhythm-track-select">MÚSICA</label>
+            <div class="rhythm-music-row">
+              <select id="rhythm-track-select" class="rhythm-select"></select>
+              <button id="rhythm-preview-btn" class="rhythm-btn-sec rhythm-preview-btn" type="button"><span class="rhythm-ico">▶</span> OUVIR</button>
             </div>
-            <p id="rhythm-unlock-info" style="font-size:11px; color:#f2b705; margin-top:4px;"></p>
+            <div class="rhythm-progress-block">
+              <div id="rhythm-unlock-info" class="rhythm-progress-text">Progresso: 1/10</div>
+              <div id="rhythm-progress-bar" class="rhythm-progress-bar" aria-label="Progresso de músicas"></div>
+            </div>
           </div>
-          <div class="ui-field">
-            <label>Dificuldade (mín. 1:00 · máx. 2:30 em Extrime)</label>
-            <select id="rhythm-diff-select">
-              <option value="facil">Fácil (1:00 – 1:30 · Batida Principal)</option>
-              <option value="medio" selected>Médio (1:00 – 2:00 · Ritmo &amp; Melodia)</option>
-              <option value="extrime">Extrime (1:00 – 2:30 · Máxima Intensidade + Acordes)</option>
+
+          <div class="rhythm-section">
+            <label class="rhythm-label" for="rhythm-diff-select">DIFICULDADE</label>
+            <select id="rhythm-diff-select" class="rhythm-select rhythm-select-full">
+              <option value="facil">FÁCIL  ●○○</option>
+              <option value="medio" selected>MÉDIO  ●●○</option>
+              <option value="extrime">EXTRIME  ●●●</option>
             </select>
           </div>
-          <div class="ui-card" style="margin-top:10px;">
-            <p>Mapeamento Natural — Mão Esq.: <span style="color:#ff4757">D</span> · <span style="color:#f2b705">F</span> · <span style="color:#c850ff">G</span> &nbsp;|&nbsp; Mão Dir.: <span style="color:#2ed573">J</span> · <span style="color:#1e90ff">K</span></p>
+
+          <div class="rhythm-section">
+            <div class="rhythm-label">TECLAS</div>
+            <div class="rhythm-keys-row" aria-hidden="true">
+              <span class="rhythm-key-cap" style="background:#EF4444">F</span>
+              <span class="rhythm-key-cap" style="background:#F59E0B">G</span>
+              <span class="rhythm-key-cap" style="background:#22C55E">H</span>
+              <span class="rhythm-key-cap" style="background:#0EA5E9">J</span>
+              <span class="rhythm-key-cap" style="background:#C04CFD">K</span>
+            </div>
           </div>
-          <button id="rhythm-start-btn" class="ui-btn primary" style="width:100%; padding:10px;">Começar Atuação</button>
+
+          <button id="rhythm-start-btn" class="rhythm-cta-btn" type="button"><span class="rhythm-ico">▶</span> COMEÇAR ATUAÇÃO</button>
         </div>
         <div id="rhythm-play-stage" class="rhythm-play-stage">
           <div class="rhythm-hud-bar">
@@ -371,7 +385,7 @@ window.UIShell = (() => {
                 <p><strong>E</strong> — Interagir / Falar / Elevador / Piano / Palco</p>
                 <p><strong>F</strong> — Entrar / Roubar / Sair de Veículo</p>
                 <p><strong>H</strong> — Buzina no Veículo · <strong>M</strong> — Músicas</p>
-                <p><strong>F10</strong> — Mini-Blender + IA · <strong>D F G J K</strong> — 5 Pistas</p>
+                <p><strong>F10</strong> — Mini-Blender + IA · <strong>F G H J K</strong> — 5 Pistas</p>
                 <p><strong>ESC</strong> — Pausa / Briefing / Definições</p>
               </div>
             </div>

@@ -4,15 +4,15 @@
    - Velocidade de queda 100% LINEAR e CONSTANTE (nunca muda ao clicar nas teclas!)
    - Sincronização real com o relógio do áudio + deteção de batidas/melodia da faixa
    - Sistema de músicas desbloqueáveis: completar a música anterior desbloqueia a próxima!
-   Teclas: D (Vermelho), F (Amarelo), G (Roxo), J (Verde), K (Azul)
+   Teclas: F (Vermelho), G (Âmbar), H (Verde), J (Azul-ciano), K (Magenta)
    ============================================================================ */
 window.Rhythm5Lane = (() => {
   const LANES = [
-    { key: "KeyD", label: "D", color: "#ff4757" },
-    { key: "KeyF", label: "F", color: "#f2b705" },
-    { key: "KeyG", label: "G", color: "#c850ff" },
-    { key: "KeyJ", label: "J", color: "#2ed573" },
-    { key: "KeyK", label: "K", color: "#1e90ff" }
+    { key: "KeyF", label: "F", color: "#EF4444" },
+    { key: "KeyG", label: "G", color: "#F59E0B" },
+    { key: "KeyH", label: "H", color: "#22C55E" },
+    { key: "KeyJ", label: "J", color: "#0EA5E9" },
+    { key: "KeyK", label: "K", color: "#C04CFD" }
   ];
 
   // Velocidade constante fixa + duração rigorosa: mínimo 1:00 (60s), máximo no mais difícil 2:30 (150s)!
@@ -96,17 +96,39 @@ window.Rhythm5Lane = (() => {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   }
 
+  function formatTrackTitle(track, idx) {
+    const num = String(idx + 1).padStart(2, "0");
+    let raw = String(track.title || `Faixa ${num}`).replace(/\s+FINAL\b/gi, "").trim();
+    const parts = raw.split(/\s+—\s+/);
+    const keepLower = new Set(["na", "da", "de", "do", "no", "dos", "das", "nos", "nas", "e", "em"]);
+    const fmtSegment = (seg) => seg.split(/\s+/).map((w, wi) => {
+      if (!w || w.startsWith("(") || /^\d/.test(w)) return w;
+      if (/^bpm\b/i.test(w)) return w.toUpperCase();
+      const low = w.toLowerCase();
+      if (wi > 0 && keepLower.has(low)) return low;
+      return low.charAt(0).toUpperCase() + low.slice(1);
+    }).join(" ");
+    let clean = parts.map(fmtSegment).join(" — ");
+    if (!/\(\d+\s*BPM\)/i.test(clean) && track.bpm) {
+      clean = `${clean} (${track.bpm} BPM)`;
+    }
+    return `${num}. ${clean}`;
+  }
+
   function refreshTrackSelector() {
     const trackSel = document.getElementById("rhythm-track-select");
     const unlockInfo = document.getElementById("rhythm-unlock-info");
+    const progressBar = document.getElementById("rhythm-progress-bar");
     if (!trackSel || !window.AudioEngine) return;
     const list = window.AudioEngine.getPlaylist();
     const albumTracks = list.filter(t => t.source !== "MP3 Local");
-    const unlockedCount = Math.min(albumTracks.length, window.AudioEngine.getUnlockedCount ? window.AudioEngine.getUnlockedCount() : list.length);
+    const totalAlbum = Math.max(1, albumTracks.length);
+    const unlockedCount = Math.min(totalAlbum, window.AudioEngine.getUnlockedCount ? window.AudioEngine.getUnlockedCount() : list.length);
 
     trackSel.innerHTML = list.map((t, i) => {
       const unlocked = window.AudioEngine.isTrackUnlocked ? window.AudioEngine.isTrackUnlocked(i) : true;
-      const label = unlocked ? `${i + 1}. ${t.title}` : `🔒 ${i + 1}. ${t.title} [Bloqueada — completa a anterior]`;
+      const formatted = formatTrackTitle(t, i);
+      const label = unlocked ? formatted : `🔒 ${formatted}`;
       return `<option value="${i}" ${unlocked ? "" : "disabled"}>${label}</option>`;
     }).join("");
 
@@ -117,7 +139,12 @@ window.Rhythm5Lane = (() => {
     trackSel.value = String(selectedTrackIdx < list.length ? selectedTrackIdx : 0);
 
     if (unlockInfo) {
-      unlockInfo.textContent = `Progresso do Álbum: ${unlockedCount}/${albumTracks.length} músicas desbloqueadas (completa a música inteira para desbloquear a próxima).`;
+      unlockInfo.textContent = `Progresso: ${unlockedCount}/${totalAlbum}`;
+    }
+    if (progressBar) {
+      progressBar.innerHTML = Array.from({ length: totalAlbum }, (_, idx) =>
+        `<span class="rhythm-progress-seg${idx < unlockedCount ? " filled" : ""}"></span>`
+      ).join("");
     }
   }
 
@@ -141,17 +168,23 @@ window.Rhythm5Lane = (() => {
 
     if (title) {
       title.textContent = mode === "piano"
-        ? "Treino no Piano · 1.º Direito (5 Pistas)"
-        : "Concerto na Discoteca «Elecuente» (5 Pistas)";
+        ? "TREINO NO PIANO"
+        : "CONCERTO NA ELECUENTE";
     }
 
     refreshTrackSelector();
 
     const startBtn = document.getElementById("rhythm-start-btn");
-    if (startBtn) { startBtn.disabled = false; startBtn.textContent = "Começar Atuação"; }
+    if (startBtn) {
+      startBtn.disabled = false;
+      startBtn.innerHTML = '<span class="rhythm-ico">▶</span> COMEÇAR ATUAÇÃO';
+    }
 
-    if (overlay) overlay.classList.add("active");
-    if (setup) setup.style.display = "block";
+    if (overlay) {
+      overlay.classList.add("active");
+      overlay.classList.remove("playing");
+    }
+    if (setup) setup.style.display = "flex";
     if (stage) stage.classList.remove("active");
   }
 
@@ -166,7 +199,10 @@ window.Rhythm5Lane = (() => {
       window.AudioEngine.stopMusic();
     }
     const overlay = document.getElementById("rhythm-overlay");
-    if (overlay) overlay.classList.remove("active");
+    if (overlay) {
+      overlay.classList.remove("active");
+      overlay.classList.remove("playing");
+    }
     if (reasonMsg && window.UIShell) {
       window.UIShell.showFeedback(reasonMsg, "warn", true);
     }
@@ -350,7 +386,10 @@ window.Rhythm5Lane = (() => {
     const res = window.AudioEngine ? window.AudioEngine.playTrack(selectedTrackIdx, "rhythm", true) : trackMeta;
     if (res && res.locked) {
       loadingChart = false;
-      if (startBtn) { startBtn.disabled = false; startBtn.textContent = "Começar Atuação"; }
+      if (startBtn) {
+        startBtn.disabled = false;
+        startBtn.innerHTML = '<span class="rhythm-ico">▶</span> COMEÇAR ATUAÇÃO';
+      }
       return;
     }
     if (window.AudioEngine?.setMusicLoop) window.AudioEngine.setMusicLoop(needsAudioLoop);
@@ -362,12 +401,13 @@ window.Rhythm5Lane = (() => {
     misses = 0;
     crowdCount = mode === "elecuente" ? 9 : 1;
     flashLane = [0, 0, 0, 0, 0];
-    feedbackText = `${DIFFS[difficulty].name.toUpperCase()} · D · F · G · J · K`;
+    feedbackText = `${DIFFS[difficulty].name.toUpperCase()} · F · G · H · J · K`;
     feedbackColor = "#f2b705";
     feedbackTimer = 1.6;
     if (onCrowdChange) onCrowdChange(crowdCount);
 
     document.getElementById("rhythm-setup").style.display = "none";
+    document.getElementById("rhythm-overlay")?.classList.add("playing");
     document.getElementById("rhythm-play-stage").classList.add("active");
 
     clockTime = 0;
@@ -378,11 +418,12 @@ window.Rhythm5Lane = (() => {
   }
 
   function handleKeyDown(code) {
-    if (!active || !playing) return false;
+    if (!active) return false;
     if (code === "Escape") {
       close(true);
       return true;
     }
+    if (!playing) return false;
     const laneIdx = LANES.findIndex(l => l.key === code);
     if (laneIdx === -1) return false;
 
@@ -618,7 +659,10 @@ window.Rhythm5Lane = (() => {
         window.AudioEngine.stopMusic();
       }
       const overlay = document.getElementById("rhythm-overlay");
-      if (overlay) overlay.classList.remove("active");
+      if (overlay) {
+        overlay.classList.remove("active");
+        overlay.classList.remove("playing");
+      }
 
       // Desbloquear automaticamente a música seguinte ao completar esta faixa do início ao fim!
       const unlockedTrack = window.AudioEngine?.unlockAfterCompleting
