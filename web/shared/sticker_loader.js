@@ -1,31 +1,31 @@
 /* ============================================================================
-   ÁLBUM EXPERIMENTAL — ECRÃ DE LOADING EM PAREDE DE BETÃO CINZENTA
-   • Autocolante retangular preto com o logótipo branco "Ódio Puro no Meu Peito"
-     colado sobre uma parede de betão cinzenta realista.
-   • Cada autocolante sofre 5 puxadelas em que se rasga e separa em pedaços
-     irregulares distintos (que levantam e voam em várias direções), antes do
-     6.º rasgão final arrancar o núcleo restante.
-   • Pilha contínua de 4 autocolantes retangulares pretos: o 1.º direito, os
-     restantes ligeiramente inclinados para a esquerda/direita, voltando ao
-     1.º direito num loop infinito suave.
+   ÁLBUM EXPERIMENTAL — AUTOCOLANTE QUADRADO PRETO EM PAREDE DE BETÃO CINZENTA
+   • Autocolante quadrado preto (264×264) com "Ódio Puro no Meu Peito" sobre
+     parede de betão cinzenta realista.
+   • Imita o descascar natural demasiado depressa por causa da cola:
+     5 puxões rápidos com fissura fibrosa instantânea, resíduos irregulares de
+     cola e pasta de papel branca agarrada aos sítios onde rasgou, bordas
+     desfiadas no autocolante restante e separação brusca em pedaços.
+   • Pilha contínua de 4 autocolantes quadrados pretos (1.º direito -> esquerda
+     -> direita -> esquerda -> volta ao 1.º direito) acima de 3s (4.20s/ciclo).
    ============================================================================ */
 window.StickerLoader = (() => {
   const CW = 640;
   const CH = 480;
   const DPR = 2;
 
-  // Retângulo preto do autocolante centrado na parede de betão
-  const SW = 304;
-  const SH = 236;
+  // Autocolante verdadeiramente QUADRADO centrado na parede de betão cinzenta
+  const SW = 264;
+  const SH = 264;
   const HW = SW * 0.5;
   const HH = SH * 0.5;
-  const OFF_W = 340;
-  const OFF_H = 272;
+  const OFF_W = 300;
+  const OFF_H = 300;
   const CX = CW * 0.5;
   const CY = CH * 0.5 - 12;
   const CYCLE_SEC = 4.20;
 
-  // Pilha cíclica de 4 autocolantes retangulares pretos (1.º direito -> esq -> dir -> esq -> 1.º)
+  // Pilha cíclica de 4 autocolantes quadrados pretos (1.º direito -> esq -> dir -> esq -> 1.º)
   const STICKER_STACK = [
     {
       angleDeg: 0,
@@ -40,7 +40,7 @@ window.StickerLoader = (() => {
     },
     {
       angleDeg: -5.5,
-      ox: -20,
+      ox: -18,
       oy: 8,
       fx: -1,
       fy: 1,
@@ -51,7 +51,7 @@ window.StickerLoader = (() => {
     },
     {
       angleDeg: 6.2,
-      ox: 21,
+      ox: 19,
       oy: -7,
       fx: 1,
       fy: -1,
@@ -62,7 +62,7 @@ window.StickerLoader = (() => {
     },
     {
       angleDeg: -3.8,
-      ox: -14,
+      ox: -13,
       oy: -9,
       fx: -1,
       fy: -1,
@@ -73,22 +73,22 @@ window.StickerLoader = (() => {
     }
   ];
 
-  // 5 cortes guia não-intersetantes + núcleo final (6 pedaços no total)
+  // 5 cortes orgânicos com folga >= 26px + núcleo final (puxões rápidos por causa da cola)
   const BASE_CUTS = [
-    { a: [42, -HH],  b: [HW, -18],  eject: [0.80, -0.60], spin:  0.48, t0: 0.24, tCrack: 0.44, tEnd: 0.84 },
-    { a: [-28, -HH], b: [HW, 38],   eject: [0.90, -0.14], spin:  0.34, t0: 0.84, tCrack: 1.04, tEnd: 1.44 },
-    { a: [HW, 64],   b: [38, HH],   eject: [0.72,  0.69], spin: -0.44, t0: 1.44, tCrack: 1.64, tEnd: 2.04 },
-    { a: [-HW, 2],   b: [-56, -HH], eject: [-0.76, -0.65], spin: -0.46, t0: 2.04, tCrack: 2.24, tEnd: 2.64 },
-    { a: [-HW, 28],  b: [-22, HH],  eject: [-0.80,  0.60], spin:  0.42, t0: 2.64, tCrack: 2.86, tEnd: 3.26 }
+    { a: [46, -HH],  b: [HW, -24],  eject: [0.80, -0.60], spin:  0.52, t0: 0.22, tCrack: 0.40, tEnd: 0.84 },
+    { a: [-16, -HH], b: [HW, 34],   eject: [0.90, -0.14], spin:  0.38, t0: 0.82, tCrack: 1.00, tEnd: 1.44 },
+    { a: [HW, 60],   b: [32, HH],   eject: [0.72,  0.69], spin: -0.48, t0: 1.42, tCrack: 1.60, tEnd: 2.04 },
+    { a: [-HW, -2],  b: [-44, -HH], eject: [-0.76, -0.65], spin: -0.50, t0: 2.02, tCrack: 2.20, tEnd: 2.64 },
+    { a: [-HW, 26],  b: [-22, HH],  eject: [-0.80,  0.60], spin:  0.46, t0: 2.62, tCrack: 2.82, tEnd: 3.24 }
   ];
-  const FINAL_CORE_TIMING = { eject: [-0.24, 0.94], spin: -0.36, t0: 3.26, tCrack: 3.50, tEnd: 4.06 };
+  const FINAL_CORE_TIMING = { eject: [-0.22, 0.95], spin: -0.40, t0: 3.22, tCrack: 3.46, tEnd: 4.06 };
 
   const LOGO_LINES = [
-    { text: "Ódio",  size: 46, dy: -74 },
-    { text: "Puro",  size: 46, dy: -32 },
-    { text: "no",    size: 36, dy: 4 },
-    { text: "Meu",   size: 46, dy: 42 },
-    { text: "Peito", size: 48, dy: 84 }
+    { text: "Ódio",  size: 50, dy: -80 },
+    { text: "Puro",  size: 50, dy: -34 },
+    { text: "no",    size: 38, dy: 4 },
+    { text: "Meu",   size: 50, dy: 44 },
+    { text: "Peito", size: 52, dy: 90 }
   ];
 
   function noLiga(str) {
@@ -108,9 +108,9 @@ window.StickerLoader = (() => {
     return 1 - Math.pow(1 - t, 3);
   }
 
-  function easeInCubic(u) {
+  function easeOutQuart(u) {
     const t = clamp(u, 0, 1);
-    return t * t * t;
+    return 1 - Math.pow(1 - t, 4);
   }
 
   function makePrng(seed) {
@@ -142,7 +142,7 @@ window.StickerLoader = (() => {
     return [sx / n, sy / n];
   }
 
-  // Divide um polígono ao longo do segmento pA->pB com rasgão serrilhado orgânico
+  // Gera rasgão orgânico em 2 oitavas (desvio natural + micro-fibras de papel rasgado depressa)
   function splitPolygonByJaggedCut(poly, pA, pB, seed) {
     const dx = pB[0] - pA[0];
     const dy = pB[1] - pA[1];
@@ -168,8 +168,7 @@ window.StickerLoader = (() => {
         const t = sa / (sa - sb);
         hits.push({
           edgeIdx: i,
-          pt: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
-          fromPos: sa > 0
+          pt: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
         });
       }
     }
@@ -185,19 +184,25 @@ window.StickerLoader = (() => {
     const h0 = hits[0];
     const h1 = hits[1];
     const rnd = makePrng(seed);
-    const numSegs = 16;
+    const numSegs = 34;
+    const phase1 = rnd() * Math.PI * 2;
+    const phase2 = rnd() * Math.PI * 2;
+    const ampMacro = 3.2 + rnd() * 2.2; // máx ~5.4px
     const seamPts = [h0.pt];
+
     for (let k = 1; k < numSegs; k++) {
       const u = k / numSegs;
       const env = Math.sin(Math.PI * u);
-      const jag = (rnd() - 0.5) * 8.4 * (0.45 + 0.55 * env);
-      const bx = h0.pt[0] + (h1.pt[0] - h0.pt[0]) * u + nx * jag;
-      const by = h0.pt[1] + (h1.pt[1] - h0.pt[1]) * u + ny * jag;
+      const macro = Math.sin(u * Math.PI * 2.1 + phase1) * ampMacro * env
+        + Math.sin(u * Math.PI * 4.7 + phase2) * 1.4 * env;
+      const micro = (rnd() - 0.5) * 6.4 * (0.28 + 0.72 * env); // máx ±3.2px (soma total <= 8.6px < 26px/2)
+      const off = macro + micro;
+      const bx = h0.pt[0] + (h1.pt[0] - h0.pt[0]) * u + nx * off;
+      const by = h0.pt[1] + (h1.pt[1] - h0.pt[1]) * u + ny * off;
       seamPts.push([bx, by]);
     }
     seamPts.push(h1.pt);
 
-    // Polígono A: começa em h0 -> percorre vértices entre h0 e h1 -> volta por seamPts invertido
     const polyA = [];
     for (let k = 0; k < seamPts.length; k++) polyA.push(seamPts[k]);
     let idx = (h1.edgeIdx + 1) % nV;
@@ -206,7 +211,6 @@ window.StickerLoader = (() => {
       idx = (idx + 1) % nV;
     }
 
-    // Polígono B: percorre vértices entre h0 e h1 -> volta de h1 para h0 por seamPts invertido
     const polyB = [];
     idx = (h0.edgeIdx + 1) % nV;
     while (idx !== (h1.edgeIdx + 1) % nV) {
@@ -225,6 +229,72 @@ window.StickerLoader = (() => {
     };
   }
 
+  // Pré-calcula restos de cola translúcida e pedacinhos de pasta de papel branca rasgados depressa
+  function buildResidueForPiece(piecePoly, tearEdge, seed) {
+    const rnd = makePrng(seed + 7919);
+    const cent = polyCentroid(piecePoly);
+    const gluePatches = [];
+    const paperScraps = [];
+    const wisps = [];
+
+    for (let i = 0; i < 4; i++) {
+      const anchor = (tearEdge && tearEdge.length > 2)
+        ? tearEdge[Math.floor((0.15 + 0.7 * rnd()) * tearEdge.length)]
+        : cent;
+      const mix = 0.20 + rnd() * 0.55;
+      const gx = anchor[0] * (1 - mix) + cent[0] * mix + (rnd() - 0.5) * 14;
+      const gy = anchor[1] * (1 - mix) + cent[1] * mix + (rnd() - 0.5) * 14;
+      gluePatches.push({
+        x: gx,
+        y: gy,
+        rx: 11 + rnd() * 20,
+        ry: 6 + rnd() * 11,
+        rot: rnd() * Math.PI,
+        alpha: 0.14 + rnd() * 0.10
+      });
+    }
+
+    for (let i = 0; i < 5; i++) {
+      const basePt = (tearEdge && tearEdge.length > 2)
+        ? tearEdge[Math.floor((0.12 + 0.76 * rnd()) * tearEdge.length)]
+        : cent;
+      const towardsCent = 0.08 + rnd() * 0.34;
+      const cx = basePt[0] * (1 - towardsCent) + cent[0] * towardsCent + (rnd() - 0.5) * 8;
+      const cy = basePt[1] * (1 - towardsCent) + cent[1] * towardsCent + (rnd() - 0.5) * 8;
+      const pts = [];
+      const verts = 6 + Math.floor(rnd() * 3);
+      for (let v = 0; v < verts; v++) {
+        const ang = (v / verts) * Math.PI * 2 + (rnd() - 0.5) * 0.35;
+        const rad = 4 + rnd() * 11;
+        pts.push([cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad * 0.75]);
+      }
+      paperScraps.push({
+        pts,
+        alpha: 0.45 + rnd() * 0.24
+      });
+    }
+
+    if (tearEdge && tearEdge.length > 4) {
+      for (let i = 0; i < 6; i++) {
+        const idx = Math.floor((0.1 + 0.8 * rnd()) * (tearEdge.length - 1));
+        const pt = tearEdge[idx];
+        const dx = (cent[0] - pt[0]);
+        const dy = (cent[1] - pt[1]);
+        const d = Math.hypot(dx, dy) || 1;
+        const len = 5 + rnd() * 11;
+        wisps.push({
+          x0: pt[0],
+          y0: pt[1],
+          x1: pt[0] + (dx / d) * len + (rnd() - 0.5) * 4,
+          y1: pt[1] + (dy / d) * len + (rnd() - 0.5) * 4,
+          alpha: 0.42 + rnd() * 0.25
+        });
+      }
+    }
+
+    return { gluePatches, paperScraps, wisps };
+  }
+
   function buildTearPlan(spec) {
     let cur = [[-HW, -HH], [HW, -HH], [HW, HH], [-HW, HH]];
     const pieces = [];
@@ -239,6 +309,7 @@ window.StickerLoader = (() => {
         poly: split.piecePoly,
         centroid: polyCentroid(split.piecePoly),
         tearEdge: split.tearEdge,
+        residue: buildResidueForPiece(split.piecePoly, split.tearEdge, spec.seed + idx * 97),
         eject: [c.eject[0] * spec.fx, c.eject[1] * spec.fy],
         spin: c.spin * spec.fx * spec.fy,
         t0: c.t0,
@@ -248,12 +319,12 @@ window.StickerLoader = (() => {
       cur = split.remainPoly;
     });
 
-    // 6.º pedaço = núcleo restante no rasgão final
     remainBodies.push(cur);
     pieces.push({
       poly: cur,
       centroid: polyCentroid(cur),
       tearEdge: null,
+      residue: null,
       eject: [FINAL_CORE_TIMING.eject[0] * spec.fx, FINAL_CORE_TIMING.eject[1] * spec.fy],
       spin: FINAL_CORE_TIMING.spin * spec.fx,
       t0: FINAL_CORE_TIMING.t0,
@@ -282,7 +353,7 @@ window.StickerLoader = (() => {
   let visible = false;
   let loopForever = true;
   let currentMode = "piano";
-  let currentStatus = "A preparar atuação...";
+  let currentStatus = "A carregar atuação...";
   let currentSubtitle = "«Ódio Puro no Meu Peito» · Pink Street, Lisboa";
   let shownAt = 0;
   let lastTs = 0;
@@ -307,7 +378,6 @@ window.StickerLoader = (() => {
     const off = makeOffscreen(CW, CH);
     const g = off.g;
 
-    // 1. Parede de betão cinzenta natural (iluminação urbana suave ao centro)
     const bgGrad = g.createRadialGradient(CX, CY, 30, CX, CY, CW * 0.72);
     bgGrad.addColorStop(0.0, "#7c8187");
     bgGrad.addColorStop(0.58, "#64696f");
@@ -315,7 +385,6 @@ window.StickerLoader = (() => {
     g.fillStyle = bgGrad;
     g.fillRect(0, 0, CW, CH);
 
-    // Textura PBR real de betão quando carregada
     if (concreteTexImg && concreteTexImg.complete && concreteTexImg.naturalWidth > 0) {
       g.save();
       g.globalAlpha = 0.28;
@@ -327,7 +396,6 @@ window.StickerLoader = (() => {
       g.restore();
     }
 
-    // Juntas subtis de placas de cofragem de betão
     g.strokeStyle = "rgba(32, 35, 40, 0.24)";
     g.lineWidth = 1.2;
     [136, 304].forEach(yLine => {
@@ -343,7 +411,6 @@ window.StickerLoader = (() => {
       g.stroke();
     });
 
-    // Poros, manchas e grão fino determinístico do betão cinzento
     const rnd = makePrng(9421);
     for (let i = 0; i < 2400; i++) {
       const x = rnd() * CW;
@@ -362,7 +429,6 @@ window.StickerLoader = (() => {
       g.fill();
     }
 
-    // Vinheta ligeira para destacar o autocolante preto no centro
     const vig = g.createRadialGradient(CX, CY, 110, CX, CY, CW * 0.72);
     vig.addColorStop(0, "rgba(0,0,0,0)");
     vig.addColorStop(1, "rgba(10,12,15,0.42)");
@@ -380,14 +446,13 @@ window.StickerLoader = (() => {
     const x0 = cMidX - HW;
     const y0 = cMidY - HH;
 
-    // Retângulo preto puro sem moldura branca larga
+    // Autocolante quadrado preto fosco puro
     const grad = g.createLinearGradient(x0, y0, x0 + SW, y0 + SH);
     grad.addColorStop(0, spec.bgTop);
     grad.addColorStop(1, spec.bgBot);
     g.fillStyle = grad;
     g.fillRect(x0, y0, SW, SH);
 
-    // Micro-desgaste de vinil preto fosco
     const rnd = makePrng(2111 + idx * 607);
     for (let i = 0; i < 360; i++) {
       const gx = x0 + rnd() * SW;
@@ -400,7 +465,7 @@ window.StickerLoader = (() => {
     g.lineWidth = 1.4;
     g.strokeRect(x0 + 0.7, y0 + 0.7, SW - 1.4, SH - 1.4);
 
-    // Logótipo "Ódio / Puro / no / Meu / Peito" centrado no retângulo preto
+    // Logótipo "Ódio / Puro / no / Meu / Peito" centrado no quadrado preto
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.lineJoin = "round";
@@ -437,6 +502,18 @@ window.StickerLoader = (() => {
     return true;
   }
 
+  function strokeTearPath(g, pts, maxCount) {
+    if (!pts || pts.length < 2) return;
+    const lim = Math.min(pts.length, maxCount || pts.length);
+    if (lim < 2) return;
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let k = 1; k < lim; k++) {
+      g.lineTo(pts[k][0], pts[k][1]);
+    }
+    g.stroke();
+  }
+
   function drawStaticLayer(g, idx, shadowAlpha) {
     const spec = STICKER_STACK[idx];
     const bmp = stickerCanvases[idx];
@@ -455,15 +532,52 @@ window.StickerLoader = (() => {
     g.restore();
   }
 
+  function drawGlueAndPulpResidue(g, pc, fadeAlpha) {
+    if (!pc || !pc.residue || !pc.poly || fadeAlpha <= 0.01) return;
+    g.save();
+    if (!tracePoly(g, pc.poly)) { g.restore(); return; }
+    g.clip();
+
+    // Manchas translúcidas de cola que ficaram presas ao descolar rápido
+    pc.residue.gluePatches.forEach(gp => {
+      g.save();
+      g.translate(gp.x, gp.y);
+      g.rotate(gp.rot);
+      g.fillStyle = `rgba(222, 219, 210, ${gp.alpha * fadeAlpha})`;
+      g.beginPath();
+      g.ellipse(0, 0, gp.rx, gp.ry, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    });
+
+    // Pedacinhos irregulares de pasta branca do papel delaminado presos na cola
+    pc.residue.paperScraps.forEach(sc => {
+      g.fillStyle = `rgba(236, 232, 224, ${sc.alpha * fadeAlpha})`;
+      if (tracePoly(g, sc.pts)) g.fill();
+    });
+
+    // Fios curtos rasgados agarrados à borda
+    g.lineWidth = 1.2;
+    g.lineCap = "round";
+    pc.residue.wisps.forEach(w => {
+      g.strokeStyle = `rgba(238, 234, 226, ${w.alpha * fadeAlpha})`;
+      g.beginPath();
+      g.moveTo(w.x0, w.y0);
+      g.lineTo(w.x1, w.y1);
+      g.stroke();
+    });
+
+    g.restore();
+  }
+
   function drawTearingSticker(g, idx, t) {
     const spec = STICKER_STACK[idx];
     const bmp = stickerCanvases[idx];
     const plan = tearPlans[idx];
-    if (!bmp || !plan) return;
+    if (!bmp || !plan) return 0;
 
     const baseRad = (spec.angleDeg * Math.PI) / 180;
 
-    // Descobrir fase atual: intacto (0), pedaços 1..5, ou rasgão final 6
     let activeStep = 0; // 0 = intacto, 1..5 = pedaços 0..4, 6 = núcleo final
     for (let i = 0; i < plan.pieces.length; i++) {
       if (t >= plan.pieces[i].t0) {
@@ -475,12 +589,26 @@ window.StickerLoader = (() => {
     g.translate(CX + spec.ox, CY + spec.oy);
     g.rotate(baseRad);
 
-    // 1. Corpo ainda inteiro/colado à parede (apenas antes do 6.º núcleo sair)
+    // Durante o rasgão final do núcleo, os resíduos de cola antigos desaparecem para limpar a camada seguinte
+    const corePc = plan.pieces[5];
+    let residueFade = 1;
+    if (corePc && t >= corePc.tCrack) {
+      residueFade = clamp(1 - (t - corePc.tCrack) / Math.max(0.1, corePc.tEnd - corePc.tCrack), 0, 1);
+    }
+
+    // 1. Resíduos de cola + pasta de papel nos sítios já arrancados
+    for (let i = 0; i < 5; i++) {
+      const pc = plan.pieces[i];
+      if (t >= pc.tCrack) {
+        drawGlueAndPulpResidue(g, pc, residueFade);
+      }
+    }
+
+    // 2. Corpo ainda colado à superfície (antes do núcleo final sair)
     if (activeStep < 6) {
-      const intactIdx = Math.min(plan.remainBodies.length - 1, activeStep);
       const curPiece = activeStep >= 1 ? plan.pieces[activeStep - 1] : null;
-      // Se o pedaço atual ainda está na fase de tensão/fissura (antes de se separar), inclui-o no corpo!
       const isStraining = curPiece && t < curPiece.tCrack;
+      const intactIdx = Math.min(plan.remainBodies.length - 1, activeStep);
       const bodyPoly = isStraining
         ? plan.remainBodies[activeStep - 1]
         : plan.remainBodies[intactIdx];
@@ -488,7 +616,7 @@ window.StickerLoader = (() => {
       if (bodyPoly && bodyPoly.length >= 3) {
         g.save();
         if (tracePoly(g, bodyPoly)) {
-          g.shadowColor = "rgba(0, 0, 0, 0.52)";
+          g.shadowColor = "rgba(0, 0, 0, 0.54)";
           g.shadowBlur = 11;
           g.shadowOffsetX = 1;
           g.shadowOffsetY = 4;
@@ -497,42 +625,69 @@ window.StickerLoader = (() => {
           g.shadowColor = "transparent";
           g.clip();
           g.drawImage(bmp, -OFF_W * 0.5, -OFF_H * 0.5, OFF_W, OFF_H);
+
+          // Borda interna desfiada de papel rasgado nas arestas já arrancadas
+          const tornCount = isStraining ? activeStep - 1 : activeStep;
+          g.lineJoin = "round";
+          g.lineCap = "round";
+          for (let i = 0; i < tornCount && i < 5; i++) {
+            const edge = plan.pieces[i].tearEdge;
+            if (!edge) continue;
+            g.strokeStyle = "rgba(232, 228, 220, 0.52)";
+            g.lineWidth = 3.2;
+            strokeTearPath(g, edge);
+            g.strokeStyle = "rgba(248, 246, 240, 0.85)";
+            g.lineWidth = 1.1;
+            strokeTearPath(g, edge);
+          }
         }
         g.restore();
 
-        // Fissura fina de rasgão a crescer na fase de tensão
+        // Fissura fibrosa rápida durante o puxão inicial antes de partir
         if (isStraining && curPiece.tearEdge) {
-          const uCrack = clamp((t - curPiece.t0) / Math.max(0.05, curPiece.tCrack - curPiece.t0), 0, 1);
-          const maxPt = Math.max(2, Math.floor(uCrack * curPiece.tearEdge.length));
+          const uCrack = clamp((t - curPiece.t0) / Math.max(0.04, curPiece.tCrack - curPiece.t0), 0, 1);
+          const maxPt = Math.max(2, Math.floor(easeOutQuart(uCrack) * curPiece.tearEdge.length));
           g.save();
-          g.strokeStyle = "rgba(235, 232, 224, 0.78)";
-          g.lineWidth = 1.6;
           g.lineCap = "round";
-          g.beginPath();
-          g.moveTo(curPiece.tearEdge[0][0], curPiece.tearEdge[0][1]);
-          for (let k = 1; k < maxPt; k++) {
-            g.lineTo(curPiece.tearEdge[k][0], curPiece.tearEdge[k][1]);
-          }
-          g.stroke();
+          g.lineJoin = "round";
+          g.strokeStyle = "rgba(236, 232, 224, 0.88)";
+          g.lineWidth = 1.7;
+          strokeTearPath(g, curPiece.tearEdge, maxPt);
           g.restore();
         }
       }
     }
 
-    // 2. Renderizar cada pedaço rasgado a separar-se e voar em direções distintas
+    // 3. Pedaços rasgados a arrancar bruscamente e a voar em várias direções
     for (let i = 0; i < plan.pieces.length; i++) {
       const pc = plan.pieces[i];
-      if (t < pc.tCrack || !pc.poly || pc.poly.length < 3) continue;
+      if (!pc.poly || pc.poly.length < 3) continue;
 
+      // Micro-puxão vibratório antes de desprender
+      if (t >= pc.t0 && t < pc.tCrack) {
+        const uPull = clamp((t - pc.t0) / Math.max(0.04, pc.tCrack - pc.t0), 0, 1);
+        const pullPx = uPull * 3.6 + Math.sin(uPull * 42) * 1.4;
+        g.save();
+        g.translate(pc.eject[0] * pullPx, pc.eject[1] * pullPx);
+        if (tracePoly(g, pc.poly)) {
+          g.clip();
+          g.drawImage(bmp, -OFF_W * 0.5, -OFF_H * 0.5, OFF_W, OFF_H);
+        }
+        g.restore();
+        continue;
+      }
+
+      if (t < pc.tCrack) continue;
       const uSep = clamp((t - pc.tCrack) / Math.max(0.08, pc.tEnd - pc.tCrack), 0, 1);
       if (uSep >= 1) continue;
 
-      const eDist = easeInCubic(uSep) * (i === 5 ? 250 : 185);
-      const liftScale = 1 + Math.sin(Math.min(1, uSep * 2) * Math.PI * 0.5) * 0.055;
+      const burst = easeOutQuart(uSep);
+      const eDist = (18 + burst * (i === 5 ? 245 : 185));
+      const liftScale = 1 + Math.sin(Math.min(1, uSep * 1.8) * Math.PI * 0.5) * 0.06;
       const rot = easeOutCubic(uSep) * pc.spin;
-      const alpha = uSep < 0.70 ? 1 : clamp(1 - (uSep - 0.70) / 0.30, 0, 1);
+      const alpha = uSep < 0.72 ? 1 : clamp(1 - (uSep - 0.72) / 0.28, 0, 1);
       const txOff = pc.eject[0] * eDist;
-      const tyOff = pc.eject[1] * eDist - Math.sin(uSep * Math.PI) * 14;
+      const tyOff = pc.eject[1] * eDist - Math.sin(uSep * Math.PI) * 16;
 
       g.save();
       g.globalAlpha = alpha;
@@ -542,48 +697,30 @@ window.StickerLoader = (() => {
       g.translate(-pc.centroid[0], -pc.centroid[1]);
 
       if (tracePoly(g, pc.poly)) {
-        // Sombra do pedaço erguido acima do autocolante/parede
-        g.shadowColor = `rgba(0, 0, 0, ${0.58 * alpha})`;
+        g.shadowColor = `rgba(0, 0, 0, ${0.60 * alpha})`;
         g.shadowBlur = 14 + uSep * 12;
-        g.shadowOffsetX = pc.eject[0] * (3 + uSep * 10);
-        g.shadowOffsetY = 5 + uSep * 12;
+        g.shadowOffsetX = pc.eject[0] * (4 + uSep * 10);
+        g.shadowOffsetY = 6 + uSep * 12;
         g.fillStyle = spec.bgBot;
         g.fill();
         g.shadowColor = "transparent";
 
         g.clip();
         g.drawImage(bmp, -OFF_W * 0.5, -OFF_H * 0.5, OFF_W, OFF_H);
-      }
 
-      // Margem fina de fibra branca rasgada (2px) APENAS ao longo da linha do rasgão
-      if (pc.tearEdge && pc.tearEdge.length >= 2) {
-        g.strokeStyle = "rgba(232, 229, 222, 0.85)";
-        g.lineWidth = 1.9;
-        g.lineJoin = "round";
-        g.beginPath();
-        g.moveTo(pc.tearEdge[0][0], pc.tearEdge[0][1]);
-        for (let k = 1; k < pc.tearEdge.length; k++) {
-          g.lineTo(pc.tearEdge[k][0], pc.tearEdge[k][1]);
+        // Rebordo fino de papel rasgado (delaminação por descascar rápido, apenas 2px na linha do corte)
+        if (pc.tearEdge && pc.tearEdge.length >= 2) {
+          g.strokeStyle = "rgba(234, 230, 222, 0.78)";
+          g.lineWidth = 2.6;
+          g.lineJoin = "round";
+          strokeTearPath(g, pc.tearEdge);
+          g.strokeStyle = "rgba(255, 255, 255, 0.90)";
+          g.lineWidth = 1.0;
+          strokeTearPath(g, pc.tearEdge);
         }
-        g.stroke();
       }
 
       g.restore();
-    }
-
-    // 3. Pequeno tremor na zona da borda durante a tensão inicial do rasgão
-    if (activeStep >= 1 && activeStep <= 6) {
-      const pc = plan.pieces[activeStep - 1];
-      if (pc && t >= pc.t0 && t < pc.tCrack && pc.tearEdge && pc.tearEdge.length > 0) {
-        const midPt = pc.tearEdge[Math.floor(pc.tearEdge.length * 0.5)];
-        const uS = (t - pc.t0) / Math.max(0.05, pc.tCrack - pc.t0);
-        g.save();
-        g.fillStyle = `rgba(255, 255, 255, ${0.22 * uS})`;
-        g.beginPath();
-        g.arc(midPt[0], midPt[1], 3 + uS * 4, 0, Math.PI * 2);
-        g.fill();
-        g.restore();
-      }
     }
 
     g.restore();
@@ -630,7 +767,6 @@ window.StickerLoader = (() => {
         ctx.fillRect(0, 0, CW, CH);
       }
 
-      // Pilha contínua por baixo: o próximo autocolante já está inclinado no sítio
       const under2 = (stickerIndex + 2) % STICKER_STACK.length;
       const under1 = (stickerIndex + 1) % STICKER_STACK.length;
       drawStaticLayer(ctx, under2, 0.36);
@@ -651,7 +787,7 @@ window.StickerLoader = (() => {
 
     const refresh = () => rebuildStickers();
     if (document.fonts) {
-      if (document.fonts.load) document.fonts.load('400 48px "AlbumWordmark"').then(refresh).catch(() => {});
+      if (document.fonts.load) document.fonts.load('400 52px "AlbumWordmark"').then(refresh).catch(() => {});
       if (document.fonts.ready) document.fonts.ready.then(refresh).catch(() => {});
     }
 
@@ -674,7 +810,7 @@ window.StickerLoader = (() => {
       <div class="sticker-load-footer">
         <div class="sticker-load-top">
           <span id="sticker-load-mode" class="sticker-load-mode">PIANO</span>
-          <span id="sticker-load-status" class="sticker-load-status">A preparar atuação...</span>
+          <span id="sticker-load-status" class="sticker-load-status">A carregar atuação...</span>
           <span id="sticker-load-attempt" class="sticker-load-attempt">RASGÃO 1/5</span>
         </div>
         <div class="sticker-load-segments" aria-hidden="true">
@@ -708,8 +844,8 @@ window.StickerLoader = (() => {
 
     currentMode = opts.mode || "piano";
     currentStatus = opts.status || (currentMode === "piano"
-      ? "A ir para o Piano..."
-      : "A preparar atuação DJ na Elecuente...");
+      ? "A carregar música no Piano..."
+      : "A carregar atuação DJ na Elecuente...");
     currentSubtitle = opts.subtitle || "«Ódio Puro no Meu Peito» · Pink Street, Lisboa";
     loopForever = opts.loopForever !== false;
 
