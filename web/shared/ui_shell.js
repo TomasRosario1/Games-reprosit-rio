@@ -157,12 +157,13 @@ window.UIShell = (() => {
           </div>
 
           <div class="rhythm-section">
-            <label class="rhythm-label" for="rhythm-diff-select">DIFICULDADE</label>
-            <select id="rhythm-diff-select" class="rhythm-select rhythm-select-full">
-              <option value="facil">FÁCIL  ●○○</option>
-              <option value="medio" selected>MÉDIO  ●●○</option>
-              <option value="extrime">EXTRIME  ●●●</option>
-            </select>
+            <div class="rhythm-label">DIFICULDADE</div>
+            <div class="rhythm-diff-row" role="group" aria-label="Dificuldade">
+              <button type="button" class="rhythm-diff-btn" data-diff="facil" aria-pressed="false">FÁCIL</button>
+              <button type="button" class="rhythm-diff-btn active" data-diff="medio" aria-pressed="true">MÉDIO</button>
+              <button type="button" class="rhythm-diff-btn" data-diff="extrime" aria-pressed="false">DIFÍCIL</button>
+            </div>
+            <input type="hidden" id="rhythm-diff-select" value="medio">
           </div>
 
           <div class="rhythm-section">
@@ -507,6 +508,20 @@ window.UIShell = (() => {
     document.getElementById("rhythm-abort-btn")?.addEventListener("click", () => window.Rhythm5Lane.close(true));
     document.getElementById("rhythm-start-btn")?.addEventListener("click", () => window.Rhythm5Lane.startShow());
     document.getElementById("rhythm-preview-btn")?.addEventListener("click", () => window.Rhythm5Lane.previewTrack());
+    document.querySelectorAll("#rhythm-setup .rhythm-diff-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const diff = btn.dataset.diff || "medio";
+        document.querySelectorAll("#rhythm-setup .rhythm-diff-btn").forEach(b => {
+          const on = b === btn;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        const hiddenDiff = document.getElementById("rhythm-diff-select");
+        if (hiddenDiff) hiddenDiff.value = diff;
+        if (window.Rhythm5Lane?.setDifficulty) window.Rhythm5Lane.setDifficulty(diff);
+        if (window.AudioEngine?.playUiClick) window.AudioEngine.playUiClick();
+      });
+    });
 
     // Filtros
     document.querySelectorAll("[data-filter]").forEach(btn => {

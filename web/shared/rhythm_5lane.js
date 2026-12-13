@@ -40,7 +40,7 @@ window.Rhythm5Lane = (() => {
       maxDuration: 120
     },
     extrime: {
-      name: "Extrime",
+      name: "Difícil",
       lead: 1.22,
       minGap: 0.155,
       thresholdMult: 1.08,
@@ -371,6 +371,18 @@ window.Rhythm5Lane = (() => {
     }
   }
 
+  function setDifficulty(diffKey) {
+    const key = DIFFS[diffKey] ? diffKey : "medio";
+    difficulty = key;
+    const hiddenDiff = document.getElementById("rhythm-diff-select");
+    if (hiddenDiff) hiddenDiff.value = key;
+    document.querySelectorAll("#rhythm-setup .rhythm-diff-btn").forEach(b => {
+      const on = b.dataset.diff === key;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
   function open(opts = {}) {
     mode = opts.mode || "piano";
     onCrowdChange = opts.onCrowdChange || null;
@@ -379,7 +391,6 @@ window.Rhythm5Lane = (() => {
     playing = false;
     loadingChart = false;
     transitionToken++;
-    const myTok = transitionToken;
     if (window.AudioEngine) window.AudioEngine.stopMusic();
 
     if (document.pointerLockElement && document.exitPointerLock) {
@@ -398,6 +409,7 @@ window.Rhythm5Lane = (() => {
     }
 
     refreshTrackSelector();
+    setDifficulty(difficulty);
 
     const startBtn = document.getElementById("rhythm-start-btn");
     if (startBtn) {
@@ -405,33 +417,12 @@ window.Rhythm5Lane = (() => {
       startBtn.innerHTML = '<span class="rhythm-ico">▶</span> COMEÇAR ATUAÇÃO';
     }
 
-    const revealSetup = () => {
-      if (!active || myTok !== transitionToken) return;
-      if (overlay) {
-        overlay.classList.add("active");
-        overlay.classList.remove("playing");
-      }
-      if (setup) setup.style.display = "flex";
-      if (stage) stage.classList.remove("active");
-    };
-
-    if (window.StickerLoader) {
-      if (overlay) {
-        overlay.classList.remove("active");
-        overlay.classList.remove("playing");
-      }
-      window.StickerLoader.show({
-        mode,
-        reset: true,
-        status: mode === "piano" ? "A ir para o Piano..." : "A preparar atuação DJ na Elecuente...",
-        subtitle: "«Ódio Puro no Meu Peito» · Pink Street, Lisboa"
-      });
-      window.StickerLoader.waitAndHide(4100).then((ok) => {
-        if (ok) revealSetup();
-      });
-    } else {
-      revealSetup();
+    if (overlay) {
+      overlay.classList.add("active");
+      overlay.classList.remove("playing");
     }
+    if (setup) setup.style.display = "flex";
+    if (stage) stage.classList.remove("active");
   }
 
   function close(cancelled = true, reasonMsg = null) {
@@ -676,11 +667,11 @@ window.Rhythm5Lane = (() => {
     if (window.StickerLoader) {
       window.StickerLoader.show({
         mode,
-        reset: false,
-        status: mode === "piano" ? "A carregar partitura de Piano..." : "A carregar faixa para o Palco DJ...",
+        reset: true,
+        status: mode === "piano" ? "A carregar música no Piano..." : "A carregar atuação DJ na Elecuente...",
         subtitle: trackMeta.title || "«Ódio Puro no Meu Peito»"
       });
-      stickerPromise = window.StickerLoader.waitAndHide(4100);
+      stickerPromise = window.StickerLoader.waitAndHide(4250);
     }
 
     const analysisPromise = trackMeta.url ? analyzeTrackAudio(trackMeta.url) : Promise.resolve(null);
@@ -934,6 +925,7 @@ window.Rhythm5Lane = (() => {
     open,
     close,
     startShow,
+    setDifficulty,
     previewTrack,
     handleKeyDown,
     renderHighway3D,
