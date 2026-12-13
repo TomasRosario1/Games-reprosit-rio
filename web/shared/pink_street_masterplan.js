@@ -47,9 +47,9 @@ window.PinkStreetMasterplan = (function () {
 
     // --- 4 BARES E DISCOTECAS (Laranja — alinhados pelas fachadas das ruas e 0m sobreposição!) ---
     { id: "bar_musicbox",  type: "bar", floors: 1, slanted: true, label: "Bar Music Box (R/C)",     color: 0xb8401e, street: "RUA NOVA DO CARVALHO", doorEdge: 2, doorNums: [24], doorTs: [0.478], poly: [[28.79, -41.50], [-111.40, -41.50], [-62.89, -5.10], [28.79, -5.10]] },
-    { id: "bar_pensao",    type: "bar", floors: 3, slanted: true, label: "Pensão Amor (3 Andares)", color: 0x9c2848, street: "RUA NOVA DO CARVALHO", doorEdge: 1, doorNums: [19], doorTs: [0.46], poly: [[-17.77, 48.70], [-73.00, 7.40], [-131.16, 7.40], [-131.16, 48.70]] },
+    { id: "bar_pensao",    type: "bar", floors: 3, slanted: true, label: "Pensão Amor (3 Andares)", color: 0x9c2848, street: "RUA NOVA DO CARVALHO", doorEdge: 0, doorNums: [], doorTs: [], poly: [[-17.77, 48.70], [-73.00, 7.40], [-131.16, 7.40], [-131.16, 48.70]] },
     { id: "bar_elecuente", type: "bar", floors: 2, slanted: true, label: "Discoteca Elecuente",     color: 0x6d28a8, street: "RUA NOVA DO CARVALHO", doorEdge: 2, doorNums: [58], doorTs: [0.5453], poly: [[275.44, 22.08], [201.91, -87.96], [162.10, -61.36], [235.63, 48.68]] },
-    { id: "bar_tasca",     type: "bar", floors: 1, label: "Tasca do Cais (R/C)",                    color: 0x0f766e, street: "RUA BERNARDINO COSTA", doorEdge: 3, doorNums: [4], doorTs: [0.50], poly: [[194.82, 159.20], [247.45, 159.20], [247.45, 61.20], [194.82, 61.20]] },
+    { id: "bar_tasca",     type: "bar", floors: 1, label: "Tasca do Cais (R/C)",                    color: 0x0f766e, street: "RUA BERNARDINO COSTA", doorEdge: 3, doorNums: [], doorTs: [], poly: [[194.82, 159.20], [247.45, 159.20], [247.45, 61.20], [194.82, 61.20]] },
 
     // --- 1 APENAS GARAGEM (Verde claro — SEM porta de prédio / SEM número, entrada automóvel pelo Pátio NE!) ---
     { id: "garage_main", type: "garage_only", floors: 1, slanted: true, label: "Garagem do Videoclip", color: 0x5c7a62, poly: [[196.24, -99.20], [116.97, -217.84], [63.26, -181.95], [142.53, -63.32]] },
@@ -2679,6 +2679,52 @@ window.PinkStreetMasterplan = (function () {
               minX: wi.minX, maxX: wi.maxX, minZ: wi.minZ, maxZ: wi.maxZ,
               minY: 0, maxY: 5.0,
               poly: wiIdx === 0 ? wp : null
+            });
+          });
+        } else if (b.id === "bar_pensao") {
+          // Pensão Amor: edifício de 3 andares (10.4m) com R/C recortado na fachada diagonal NE (18m × 14m) para bar habitável!
+          const paMat = getFacadeMat(b.color || 0x9c2848, false);
+          const upperPa = createExtrudedPolygonMesh(THREE, b.poly, 6.0, 4.4, [roofBarMat, paMat]);
+          root.add(upperPa);
+          buildingMeshes.push(upperPa);
+          const paWings = [
+            // Ala SE (entre vértice P0 e recorte frontal-SE A..D..E_s)
+            [[-17.77, 48.70], [-47.01, 26.83], [-55.39, 38.04], [-63.36, 48.70]],
+            // Ala NW (entre recorte frontal-NW B..C e vértice P1..P2)
+            [[-61.43, 16.05], [-73.00, 7.40], [-131.16, 7.40], [-69.81, 27.26]],
+            // Ala SW Traseira (fecha o polígono atrás do salão C..D..E_s..P3..P2)
+            [[-69.81, 27.26], [-131.16, 7.40], [-131.16, 48.70], [-63.36, 48.70], [-55.39, 38.04]]
+          ];
+          paWings.forEach(wp => {
+            const wm = createExtrudedPolygonMesh(THREE, wp, 4.4, 0.0, [roofBarMat, paMat]);
+            root.add(wm);
+            buildingMeshes.push(wm);
+            const wi = polyCenterAndBounds(wp);
+            colliders.push({
+              minX: wi.minX, maxX: wi.maxX, minZ: wi.minZ, maxZ: wi.maxZ,
+              minY: 0, maxY: 5.0,
+              poly: wp
+            });
+          });
+        } else if (b.id === "bar_tasca") {
+          // Tasca do Cais (R/C): recorte de 18m × 20m na fachada Oeste (Z ∈ [100.20..120.20]) para interior explorável!
+          const tsMat = getFacadeMat(b.color || 0x0f766e, false);
+          const tsWings = [
+            // Ala Norte (Z: 61.20..100.20)
+            [[194.82, 100.20], [247.45, 100.20], [247.45, 61.20], [194.82, 61.20]],
+            // Ala Sul (Z: 120.20..159.20)
+            [[194.82, 159.20], [247.45, 159.20], [247.45, 120.20], [194.82, 120.20]],
+            // Ala Este Traseira (X: 212.82..247.45, Z: 100.20..120.20)
+            [[212.82, 120.20], [247.45, 120.20], [247.45, 100.20], [212.82, 100.20]]
+          ];
+          tsWings.forEach(wp => {
+            const wm = createExtrudedPolygonMesh(THREE, wp, 4.4, 0.0, [roofBarMat, tsMat]);
+            root.add(wm);
+            buildingMeshes.push(wm);
+            const wi = polyCenterAndBounds(wp);
+            colliders.push({
+              minX: wi.minX, maxX: wi.maxX, minZ: wi.minZ, maxZ: wi.maxZ,
+              minY: 0, maxY: 5.0
             });
           });
         }

@@ -64,6 +64,12 @@
   const worldToEl = (wx, wz) => { const dx = wx - EL_CX, dz = wz - EL_CZ; return { x: dx * SLANT_COS - dz * SLANT_SIN, z: dx * SLANT_SIN + dz * SLANT_COS }; };
   const garToWorld = (lx, lz) => ({ x: GAR_CX + lx * SLANT_COS + lz * SLANT_SIN, z: GAR_CZ - lx * SLANT_SIN + lz * SLANT_COS });
   const worldToGar = (wx, wz) => { const dx = wx - GAR_CX, dz = wz - GAR_CZ; return { x: dx * SLANT_COS - dz * SLANT_SIN, z: dx * SLANT_SIN + dz * SLANT_COS }; };
+  // Pensão Amor (fachada diagonal NE voltada para a Pink Street / Travessa do Corpo Santo)
+  const PA_CX = -58.41, PA_CZ = 27.05;
+  const PA_YAW = Math.atan2(0.59881, -0.80090);
+  const PA_COS = -0.80090, PA_SIN = 0.59881;
+  const paToWorld = (lx, lz) => ({ x: PA_CX + lx * PA_COS + lz * PA_SIN, z: PA_CZ - lx * PA_SIN + lz * PA_COS });
+  const worldToPa = (wx, wz) => { const dx = wx - PA_CX, dz = wz - PA_CZ; return { x: dx * PA_COS - dz * PA_SIN, z: dx * PA_SIN + dz * PA_COS }; };
 
   const state = {
     started: false,
@@ -458,7 +464,7 @@
       const mp = window.PinkStreetMasterplan.buildMasterplan3D(THREE, scene, {
         isNight: true,
         propsFX,
-        skipIds: ["hero_house", "bar_musicbox", "bar_elecuente", "garage_main"]
+        skipIds: ["hero_house", "bar_musicbox", "bar_pensao", "bar_elecuente", "garage_main"]
       });
       waterMesh = mp.waterMesh || null;
       masterplanDoors = mp.doors || [];
@@ -1068,6 +1074,76 @@
     });
     const tascaL = new THREE.PointLight(0xffb85c, 1.7, 16, 1.8);
     tascaL.position.set(193.5, 3.6, 110.0); scene.add(tascaL);
+
+    // 5. PENSÃO AMOR (R/C Bar & Lounge Carmim — Entrada diagonal NE voltada para a Pink Street / Travessa do Corpo Santo!)
+    const paGroup = new THREE.Group();
+    paGroup.position.set(PA_CX, 0, PA_CZ);
+    paGroup.rotation.y = PA_YAW;
+    scene.add(paGroup);
+
+    const paExtMat = makePBR(TEX_BASE + "facade_1.png", TEX_BASE + "facade_1_normal.png", 2, 1, { color: 0x9c2848, roughness: 0.78 });
+    const paVelvetMat = new THREE.MeshStandardMaterial({ color: 0x5c1026, roughness: 0.88 });
+    const paFloorMat = new THREE.MeshStandardMaterial({ color: 0x3b2216, roughness: 0.48 });
+    const paCarpetMat = new THREE.MeshStandardMaterial({ color: 0x7c1430, roughness: 0.92 });
+    const paCeilMat = new THREE.MeshStandardMaterial({ color: 0x1e0e16, roughness: 0.9 });
+    const paGoldMat = new THREE.MeshStandardMaterial({ color: 0xd4a448, roughness: 0.35, metalness: 0.65 });
+    const paDarkWoodMat = new THREE.MeshStandardMaterial({ color: 0x2b1710, roughness: 0.55 });
+
+    // Chão, tapete central e teto do R/C (18m × 14m × 4.4m)
+    addRotBox(paGroup, paToWorld, 18.0, 0.16, 14.0, paFloorMat, 0, 0.08, 0, false);
+    addRotBox(paGroup, paToWorld, 4.4, 0.03, 12.6, paCarpetMat, 0, 0.175, 0.8, false);
+    addRotBox(paGroup, paToWorld, 18.0, 0.24, 14.0, paCeilMat, 0, 4.30, 0, false, null, true);
+
+    // Paredes interiores (laterais e fundo) + fachada frontal diagonal (local Z = +6.85) com vão aberto de 4.6m (local X ∈ [-2.3..+2.3])
+    addRotBox(paGroup, paToWorld, 0.36, 4.4, 14.0, paVelvetMat, -8.82, 2.2, 0, true, null, true);
+    addRotBox(paGroup, paToWorld, 0.36, 4.4, 14.0, paVelvetMat,  8.82, 2.2, 0, true, null, true);
+    addRotBox(paGroup, paToWorld, 18.0, 4.4, 0.36, paVelvetMat,  0.0,  2.2, -6.82, true, null, true);
+    addRotBox(paGroup, paToWorld, 6.7,  4.4, 0.36, paExtMat,    -5.65, 2.2,  6.82, true, null, true);
+    addRotBox(paGroup, paToWorld, 6.7,  4.4, 0.36, paExtMat,     5.65, 2.2,  6.82, true, null, true);
+    addRotBox(paGroup, paToWorld, 4.6,  0.85, 0.36, paExtMat,    0.0,  3.98, 6.82, false, null, true);
+    // Moldura dourada da porta + letreiro néon voltado para a Pink Street
+    addRotBox(paGroup, paToWorld, 0.16, 3.6, 0.44, paGoldMat, -2.32, 1.8, 6.84, false);
+    addRotBox(paGroup, paToWorld, 0.16, 3.6, 0.44, paGoldMat,  2.32, 1.8, 6.84, false);
+    addRotBox(paGroup, paToWorld, 4.80, 0.18, 0.44, paGoldMat, 0.0,  3.56, 6.84, false);
+    const paSign = makeNeonSign("PENSÃO AMOR · BAR", "#2a0814", "#ff70a6", 5.8, 1.05);
+    paSign.position.set(0, 3.98, 7.12); paGroup.add(paSign);
+
+    // Balcão de Bar (9m) ao fundo + prateleira iluminada + 6 bancos de veludo
+    addRotBox(paGroup, paToWorld, 9.2, 1.12, 0.92, paDarkWoodMat, 0, 0.72, -4.4, true, "Balcão Pensão Amor");
+    addRotBox(paGroup, paToWorld, 9.4, 0.08, 1.04, paGoldMat,     0, 1.30, -4.4, false);
+    addRotBox(paGroup, paToWorld, 8.2, 2.10, 0.40, new THREE.MeshStandardMaterial({ color: 0x3b1220, emissive: 0x8a1c3c, emissiveIntensity: 0.45 }), 0, 2.15, -6.42, false);
+    [-3.6, -2.16, -0.72, 0.72, 2.16, 3.6].forEach(sx => {
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.20, 0.72, 10), paVelvetMat);
+      st.position.set(sx, 0.52, -3.55); paGroup.add(st);
+    });
+
+    // 4 mesas de lounge veludo carmim com cadeiras laterais
+    [[-5.4, 2.2], [5.4, 2.2], [-5.4, -1.2], [5.4, -1.2]].forEach(([tx, tz], idx) => {
+      addRotBox(paGroup, paToWorld, 1.25, 0.08, 1.25, paDarkWoodMat, tx, 0.90, tz, true, `Mesa Pensão Amor ${idx + 1}`);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 0.72, 8), paGoldMat);
+      leg.position.set(tx, 0.52, tz); paGroup.add(leg);
+      [-1.0, 1.0].forEach(ox => {
+        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.52, 0.54), paVelvetMat);
+        ch.position.set(tx + ox, 0.42, tz); paGroup.add(ch);
+      });
+    });
+
+    // Quadros emoldurados nas paredes laterais
+    [-2.5, 2.5].forEach(pz => {
+      addRotBox(paGroup, paToWorld, 0.08, 1.35, 1.9, paGoldMat, -8.58, 2.35, pz, false);
+      addRotBox(paGroup, paToWorld, 0.08, 1.35, 1.9, paGoldMat,  8.58, 2.35, pz, false);
+    });
+
+    // Iluminação quente interior e exterior na entrada
+    const paEntPt = paToWorld(0, 8.8);
+    const paEntL = new THREE.PointLight(0xff8ab8, 2.2, 22, 1.7);
+    paEntL.position.set(paEntPt.x, 3.8, paEntPt.z); scene.add(paEntL);
+    const paIn1 = paToWorld(0, 1.8);
+    const paInL1 = new THREE.PointLight(0xffb074, 2.1, 20, 1.6);
+    paInL1.position.set(paIn1.x, 3.6, paIn1.z); scene.add(paInL1);
+    const paIn2 = paToWorld(0, -3.5);
+    const paInL2 = new THREE.PointLight(0xff6b9d, 1.9, 18, 1.6);
+    paInL2.position.set(paIn2.x, 3.5, paIn2.z); scene.add(paInL2);
   }
 
   // ---------- MARCADORES 3D ----------
@@ -1566,6 +1642,8 @@
     // 4. 3 Barmen & Seguranças dos espaços visitáveis
     const elSeg = elToWorld(-26.5, -4.0);
     addStreetNPC({ name: "Barman · Music Box",     modelId: 0, x: -19.0,  z: -18.7,  yaw: 0,                        mode: "idle" });
+    const paBarmanPt = paToWorld(0, -5.5);
+    addStreetNPC({ name: "Barman · Pensão Amor",   modelId: 2, x: paBarmanPt.x, z: paBarmanPt.z, yaw: PA_YAW, mode: "idle" });
     addStreetNPC({ name: "Segurança · Elecuente",  modelId: 2, x: elSeg.x,z: elSeg.z,yaw: -Math.PI * 0.5 + SLANT_YAW, mode: "idle" });
     addStreetNPC({ name: "Taberneiro · Tasca Cais",modelId: 7, x: 193.9,  z: 112.0,  yaw: -Math.PI * 0.5,           mode: "idle" });
 
@@ -3147,12 +3225,13 @@
       teleport(dest) {
         const elTP = elToWorld(-34.0, 0);
         const garTP = garToWorld(40.0, -11.35);
+        const paTP = paToWorld(0, 11.2);
         const spots = {
           casa:        { x: -24.8 + HOME_OX, y: 4.2,  z: 6.4 + HOME_OZ, yaw: 0.4,   camYaw: 2.65 },
           rua_casa:    { x: -374.8,          y: 0.14, z: 48.0,          yaw: 1.57,  camYaw: -1.57 },
           pink_street: { x: 42.0,            y: 0.08, z: 0.0,           yaw: 1.57,  camYaw: -1.57 },
           musicbox:    { x: -19.0,           y: 0.08, z: -0.5,          yaw: Math.PI, camYaw: 0.0 },
-          pensao:      { x: -102.0,          y: 0.14, z: 4.5,           yaw: 0.0,   camYaw: Math.PI },
+          pensao:      { x: paTP.x,          y: 0.14, z: paTP.z,        yaw: PA_YAW + Math.PI, camYaw: PA_YAW },
           elecuente:   { x: elTP.x,          y: 0.08, z: elTP.z,        yaw: Math.PI * 0.5 + SLANT_YAW, camYaw: -Math.PI * 0.5 + SLANT_YAW },
           tasca:       { x: 206.5,           y: 0.14, z: 116.0,         yaw: 1.57,  camYaw: -1.57 },
           parque:      { x: 83.4,            y: 0.08, z: 128.0,         yaw: Math.PI, camYaw: 0.0 },
@@ -3724,10 +3803,12 @@
         const cp = state.drivingVehicle ? state.drivingVehicle.pos : player.pos;
         const cpEl = worldToEl(cp.x, cp.z);
         const cpGar = worldToGar(cp.x, cp.z);
+        const cpPa = worldToPa(cp.x, cp.z);
         let locName = "Pink Street · Lisboa";
         if (cp.x < -376.4 && cp.z > 39 && cp.z < 75 && cp.y > 2.8) locName = "1.º Direito (Casa de Nero)";
         else if (cp.x < -374.0 && cp.z > 38 && cp.z < 75) locName = "Casa de Nero (R/C)";
         else if (cp.x > -28.5 && cp.x < -9.5 && cp.z > -21.8 && cp.z < -5.6) locName = "Bar Music Box (R/C)";
+        else if (Math.abs(cpPa.x) < 8.8 && Math.abs(cpPa.z) < 6.8) locName = "Pensão Amor (Bar)";
         else if (cpEl.x > -24.5 && cpEl.x < 4.5 && Math.abs(cpEl.z) < 14.5) locName = "Discoteca Elecuente";
         else if (cpGar.x > 6.0 && cpGar.x < 32.5 && cpGar.z > -22.2 && cpGar.z < -0.5) locName = "Garagem Videoclip";
         else if (cp.x >= 40.8 && cp.x <= 126.0 && cp.z >= 96.8 && cp.z <= 125.5) locName = "Parque Sul (30×10)";
