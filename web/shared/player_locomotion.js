@@ -1133,17 +1133,19 @@ window.PlayerLocomotion = (() => {
     if (b.forearmL) mulFn(b.forearmL.node, -(elbowCar * Math.max(grabL * 0.55, s)), 0, 0, apiObj);
     if (b.forearmR) mulFn(b.forearmR.node, -(elbowCar * Math.max(grabR * 0.55, s)), 0, 0, apiObj);
 
-    // Pernas bem recolhidas sob o tablier (nunca passam abaixo do chassis de carros baixos!)
+    // Pernas e pés bem elevados para a frente nos pedais (nunca saem abaixo do chão do carro!)
     const swingL = side < 0 ? m.legSwing : 0;
     const swingR = side > 0 ? m.legSwing : 0;
-    const thighL = 1.62 * s + swingL * 0.42 + swingR * 0.18;
-    const thighR = 1.62 * s + swingR * 0.42 + swingL * 0.18;
-    const shinL = 1.56 * s;
-    const shinR = 1.52 * s;
+    const thighL = 1.78 * s + swingL * 0.35 + swingR * 0.14;
+    const thighR = 1.78 * s + swingR * 0.35 + swingL * 0.14;
+    const shinL = 0.58 * s;
+    const shinR = 0.54 * s;
     if (b.thighL) mulFn(b.thighL.node, -thighL * fs, 0, 0.08 * s, apiObj);
     if (b.thighR) mulFn(b.thighR.node, -thighR * fs, 0, -0.08 * s, apiObj);
     if (b.shinL) mulFn(b.shinL.node, shinL * fs, 0, 0, apiObj);
     if (b.shinR) mulFn(b.shinR.node, shinR * fs, 0, 0, apiObj);
+    if (b.footL) mulFn(b.footL.node, -0.45 * s * fs, 0, 0, apiObj);
+    if (b.footR) mulFn(b.footR.node, -0.45 * s * fs, 0, 0, apiObj);
   }
 
   // GARANTIA GEOMÉTRICA ABSOLUTA: mede o osso real da cabeça no espaço do mundo

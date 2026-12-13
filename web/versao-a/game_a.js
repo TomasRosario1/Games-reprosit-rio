@@ -464,7 +464,7 @@
       const mp = window.PinkStreetMasterplan.buildMasterplan3D(THREE, scene, {
         isNight: true,
         propsFX,
-        skipIds: ["hero_house", "bar_musicbox", "bar_pensao", "bar_elecuente", "garage_main"]
+        skipIds: ["hero_house", "bar_musicbox", "bar_pensao", "bar_elecuente", "bar_tasca", "garage_main"]
       });
       waterMesh = mp.waterMesh || null;
       masterplanDoors = mp.doors || [];
@@ -1065,15 +1065,73 @@
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.42, 1.45, 6), camMat);
     tr.position.set(13.0, 0.72, -5.5); garGroup.add(tr);
 
-    // 4. Esplanada da Tasca do Cais (no pial de 1.85m encostado à fachada Oeste da Tasca em X = 193.9, livre da estrada!)
-    [104.0, 110.0, 116.0].forEach(tz => {
+    // 4. TASCA DO CAIS (R/C Bar Tradicional Explorável: X ∈ [194.82..212.82], Z ∈ [100.20..120.20], entrada aberta em X = 194.82, Z = 110.20!)
+    const addBox = (w, h, d, mat, x, y, z, collide = false, editName = null, camBlock = false) =>
+      addRotBox(scene, (lx, lz) => ({ x: lx, z: lz }), w, h, d, mat, x, y, z, collide, editName, camBlock);
+    const tsExtMat = makePBR(TEX_BASE + "facade_1.png", TEX_BASE + "facade_1_normal.png", 2, 1, { color: 0x0f766e, roughness: 0.78 });
+    const tsWallMat = new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.85 });
+    const tsTileMat = new THREE.MeshStandardMaterial({ color: 0x1e4e68, roughness: 0.55 });
+    const tsFloorMat = new THREE.MeshStandardMaterial({ color: 0x7c4a32, roughness: 0.65 });
+    const tsCeilMat = new THREE.MeshStandardMaterial({ color: 0x2a1d15, roughness: 0.9 });
+    const tsWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c341a, roughness: 0.55 });
+    const tsMarbleMat = new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 0.32 });
+    const tsClothMat = new THREE.MeshStandardMaterial({ color: 0xb8292f, roughness: 0.85 });
+
+    // Chão, teto e paredes interiores (18m × 20m × 4.4m)
+    addBox(18.0, 0.16, 20.0, tsFloorMat, 203.82, 0.08, 110.20, false);
+    addBox(18.0, 0.24, 20.0, tsCeilMat,  203.82, 4.30, 110.20, false, null, true);
+    addBox(18.0, 4.4, 0.36, tsWallMat,   203.82, 2.20, 100.38, true, null, true);
+    addBox(18.0, 4.4, 0.36, tsWallMat,   203.82, 2.20, 120.02, true, null, true);
+    addBox(0.36, 4.4, 20.0, tsWallMat,   212.64, 2.20, 110.20, true, null, true);
+    // Lambril de azulejo azul a meia parede
+    addBox(17.6, 1.35, 0.08, tsTileMat,  203.82, 0.78, 100.60, false);
+    addBox(17.6, 1.35, 0.08, tsTileMat,  203.82, 0.78, 119.80, false);
+    addBox(0.08, 1.35, 19.6, tsTileMat,  212.42, 0.78, 110.20, false);
+
+    // Fachada Oeste voltada para a Rua Bernardino Costa com vão aberto de 4.6m (Z ∈ [107.90..112.50])
+    addBox(0.36, 4.4, 7.70, tsExtMat,    195.00, 2.20, 104.05, true, null, true);
+    addBox(0.36, 4.4, 7.70, tsExtMat,    195.00, 2.20, 116.35, true, null, true);
+    addBox(0.36, 0.90, 4.60, tsExtMat,   195.00, 3.95, 110.20, false, null, true);
+    // Moldura de madeira da entrada + letreiro néon virado a Oeste
+    addBox(0.44, 3.55, 0.16, tsWoodMat,  194.98, 1.78, 107.88, false);
+    addBox(0.44, 3.55, 0.16, tsWoodMat,  194.98, 1.78, 112.52, false);
+    addBox(0.44, 0.18, 4.80, tsWoodMat,  194.98, 3.52, 110.20, false);
+    const tsSign = makeNeonSign("TASCA DO CAIS · BAR", "#082f2c", "#fbbf24", 5.8, 1.05);
+    tsSign.position.set(194.66, 3.96, 110.20); tsSign.rotation.y = -Math.PI / 2; scene.add(tsSign);
+
+    // Balcão tradicional de tasca (10m) ao fundo Este + tampo mármore + prateleira iluminada + 6 bancos
+    addBox(0.95, 1.12, 10.4, tsWoodMat,   209.60, 0.72, 110.20, true, "Balcão Tasca do Cais");
+    addBox(1.08, 0.08, 10.6, tsMarbleMat, 209.60, 1.30, 110.20, false);
+    addBox(0.42, 2.10, 9.2,  new THREE.MeshStandardMaterial({ color: 0x3b2412, emissive: 0xd97706, emissiveIntensity: 0.4 }), 212.18, 2.15, 110.20, false);
+    [106.2, 107.8, 109.4, 111.0, 112.6, 114.2].forEach(sz => {
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.19, 0.72, 10), tsWoodMat);
+      st.position.set(208.65, 0.52, sz); scene.add(st);
+    });
+
+    // 6 mesas de tasca com toalha vermelha e bancos (3 a Norte, 3 a Sul, corredor central livre!)
+    [[198.8, 104.2], [203.6, 104.2], [198.8, 116.2], [203.6, 116.2], [206.4, 102.6], [206.4, 117.8]].forEach(([tx, tz], idx) => {
+      addBox(1.30, 0.08, 1.30, tsClothMat, tx, 0.88, tz, true, `Mesa Tasca ${idx + 1}`);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 0.72, 8), tsWoodMat);
+      leg.position.set(tx, 0.50, tz); scene.add(leg);
+      [-0.95, 0.95].forEach(ox => {
+        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.48), tsWoodMat);
+        ch.position.set(tx + ox, 0.40, tz); scene.add(ch);
+      });
+    });
+
+    // Esplanada exterior no pial de 1.85m (afastada da porta para passagem livre)
+    [104.0, 116.4].forEach(tz => {
       const g = new THREE.Group();
       const top = new THREE.Mesh(tTopGeo, tMat); top.position.y = 0.78; g.add(top);
       const leg = new THREE.Mesh(tLegGeo, tMat); leg.position.y = 0.39; g.add(leg);
       g.position.set(193.9, 0.14, tz); scene.add(g);
     });
-    const tascaL = new THREE.PointLight(0xffb85c, 1.7, 16, 1.8);
-    tascaL.position.set(193.5, 3.6, 110.0); scene.add(tascaL);
+    const tascaL = new THREE.PointLight(0xffb85c, 2.0, 18, 1.7);
+    tascaL.position.set(193.2, 3.6, 110.2); scene.add(tascaL);
+    const tascaIn1 = new THREE.PointLight(0xffcc7a, 2.2, 22, 1.6);
+    tascaIn1.position.set(201.5, 3.6, 110.2); scene.add(tascaIn1);
+    const tascaIn2 = new THREE.PointLight(0xffa94d, 2.0, 20, 1.6);
+    tascaIn2.position.set(209.0, 3.5, 110.2); scene.add(tascaIn2);
 
     // 5. PENSÃO AMOR (R/C Bar & Lounge Carmim — Entrada diagonal NE voltada para a Pink Street / Travessa do Corpo Santo!)
     const paGroup = new THREE.Group();
@@ -1644,6 +1702,7 @@
     addStreetNPC({ name: "Barman · Music Box",     modelId: 0, x: -19.0,  z: -18.7,  yaw: 0,                        mode: "idle" });
     const paBarmanPt = paToWorld(0, -5.5);
     addStreetNPC({ name: "Barman · Pensão Amor",   modelId: 2, x: paBarmanPt.x, z: paBarmanPt.z, yaw: PA_YAW, mode: "idle" });
+    addStreetNPC({ name: "Taberneiro · Tasca",     modelId: 4, x: 211.0, z: 110.2, yaw: -Math.PI * 0.5, mode: "idle" });
     addStreetNPC({ name: "Segurança · Elecuente",  modelId: 2, x: elSeg.x,z: elSeg.z,yaw: -Math.PI * 0.5 + SLANT_YAW, mode: "idle" });
     addStreetNPC({ name: "Taberneiro · Tasca Cais",modelId: 7, x: 193.9,  z: 112.0,  yaw: -Math.PI * 0.5,           mode: "idle" });
 
@@ -3233,7 +3292,7 @@
           musicbox:    { x: -19.0,           y: 0.08, z: -0.5,          yaw: Math.PI, camYaw: 0.0 },
           pensao:      { x: paTP.x,          y: 0.14, z: paTP.z,        yaw: PA_YAW + Math.PI, camYaw: PA_YAW },
           elecuente:   { x: elTP.x,          y: 0.08, z: elTP.z,        yaw: Math.PI * 0.5 + SLANT_YAW, camYaw: -Math.PI * 0.5 + SLANT_YAW },
-          tasca:       { x: 206.5,           y: 0.14, z: 116.0,         yaw: 1.57,  camYaw: -1.57 },
+          tasca:       { x: 190.5,           y: 0.14, z: 110.2,         yaw: Math.PI * 0.5, camYaw: -Math.PI * 0.5 },
           parque:      { x: 83.4,            y: 0.08, z: 128.0,         yaw: Math.PI, camYaw: 0.0 },
           garagem:     { x: garTP.x,         y: 0.08, z: garTP.z,       yaw: -Math.PI * 0.5 + SLANT_YAW, camYaw: Math.PI * 0.5 + SLANT_YAW },
           cais:        { x: 20.0,            y: 0.06, z: 162.0,         yaw: 0.25,  camYaw: -2.89 }
@@ -3809,6 +3868,7 @@
         else if (cp.x < -374.0 && cp.z > 38 && cp.z < 75) locName = "Casa de Nero (R/C)";
         else if (cp.x > -28.5 && cp.x < -9.5 && cp.z > -21.8 && cp.z < -5.6) locName = "Bar Music Box (R/C)";
         else if (Math.abs(cpPa.x) < 8.8 && Math.abs(cpPa.z) < 6.8) locName = "Pensão Amor (Bar)";
+        else if (cp.x > 194.8 && cp.x < 212.8 && cp.z > 100.2 && cp.z < 120.2) locName = "Tasca do Cais (Bar)";
         else if (cpEl.x > -24.5 && cpEl.x < 4.5 && Math.abs(cpEl.z) < 14.5) locName = "Discoteca Elecuente";
         else if (cpGar.x > 6.0 && cpGar.x < 32.5 && cpGar.z > -22.2 && cpGar.z < -0.5) locName = "Garagem Videoclip";
         else if (cp.x >= 40.8 && cp.x <= 126.0 && cp.z >= 96.8 && cp.z <= 125.5) locName = "Parque Sul (30×10)";
