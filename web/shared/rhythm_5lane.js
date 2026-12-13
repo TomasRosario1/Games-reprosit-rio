@@ -90,6 +90,7 @@ window.Rhythm5Lane = (() => {
   let feedbackColor = "#ffffff";
   let feedbackTimer = 0;
   let rafId = null;
+  let transitionToken = 0;
 
   // Camada 2 isolada: Cena 3D + Câmara fixa dedicada (HighwayCamera) com depth buffer limpo!
   const HW_LEN = 14.8;
@@ -377,6 +378,8 @@ window.Rhythm5Lane = (() => {
     active = true;
     playing = false;
     loadingChart = false;
+    transitionToken++;
+    const myTok = transitionToken;
     if (window.AudioEngine) window.AudioEngine.stopMusic();
 
     if (document.pointerLockElement && document.exitPointerLock) {
@@ -402,18 +405,41 @@ window.Rhythm5Lane = (() => {
       startBtn.innerHTML = '<span class="rhythm-ico">▶</span> COMEÇAR ATUAÇÃO';
     }
 
-    if (overlay) {
-      overlay.classList.add("active");
-      overlay.classList.remove("playing");
+    const revealSetup = () => {
+      if (!active || myTok !== transitionToken) return;
+      if (overlay) {
+        overlay.classList.add("active");
+        overlay.classList.remove("playing");
+      }
+      if (setup) setup.style.display = "flex";
+      if (stage) stage.classList.remove("active");
+    };
+
+    if (window.StickerLoader) {
+      if (overlay) {
+        overlay.classList.remove("active");
+        overlay.classList.remove("playing");
+      }
+      window.StickerLoader.show({
+        mode,
+        reset: true,
+        status: mode === "piano" ? "A ir para o Piano..." : "A preparar atuação DJ na Elecuente...",
+        subtitle: "«Ódio Puro no Meu Peito» · Pink Street, Lisboa"
+      });
+      window.StickerLoader.waitAndHide(4100).then((ok) => {
+        if (ok) revealSetup();
+      });
+    } else {
+      revealSetup();
     }
-    if (setup) setup.style.display = "flex";
-    if (stage) stage.classList.remove("active");
   }
 
   function close(cancelled = true, reasonMsg = null) {
+    transitionToken++;
     active = false;
     playing = false;
     loadingChart = false;
+    if (window.StickerLoader) window.StickerLoader.hide(true);
     if (rafId) cancelAnimationFrame(rafId);
     rafId = null;
     if (window.AudioEngine) {
@@ -636,11 +662,30 @@ window.Rhythm5Lane = (() => {
     const list = window.AudioEngine ? window.AudioEngine.getPlaylist() : [];
     const trackMeta = list[selectedTrackIdx] || { bpm: 120, title: "Demo", url: "" };
 
+    // Desbloqueia o AudioContext sincronamente no clique antes de aguardar o ecrã de carregamento
+    if (window.AudioEngine && window.AudioEngine.ensureInit) {
+      window.AudioEngine.ensureInit();
+    }
+
     loadingChart = true;
+    transitionToken++;
+    const myTok = transitionToken;
     if (startBtn) { startBtn.disabled = true; startBtn.textContent = "A sincronizar notas com a música..."; }
 
-    const analysis = trackMeta.url ? await analyzeTrackAudio(trackMeta.url) : null;
-    if (!active) { loadingChart = false; return; }
+    let stickerPromise = Promise.resolve(true);
+    if (window.StickerLoader) {
+      window.StickerLoader.show({
+        mode,
+        reset: false,
+        status: mode === "piano" ? "A carregar partitura de Piano..." : "A carregar faixa para o Palco DJ...",
+        subtitle: trackMeta.title || "«Ódio Puro no Meu Peito»"
+      });
+      stickerPromise = window.StickerLoader.waitAndHide(4100);
+    }
+
+    const analysisPromise = trackMeta.url ? analyzeTrackAudio(trackMeta.url) : Promise.resolve(null);
+    const [analysis, stickerOk] = await Promise.all([analysisPromise, stickerPromise]);
+    if (!active || !stickerOk || myTok !== transitionToken) { loadingChart = false; return; }
 
     const built = buildChartFromAnalysis(analysis, trackMeta.bpm, difficulty);
     notes = built.notes;
@@ -677,6 +722,7 @@ window.Rhythm5Lane = (() => {
     if (onCrowdChange) onCrowdChange(crowdCount);
     ensureHighway3D();
 
+    document.getElementById("rhythm-overlay")?.classList.add("active");
     document.getElementById("rhythm-setup").style.display = "none";
     document.getElementById("rhythm-overlay")?.classList.add("playing");
     document.getElementById("rhythm-play-stage").classList.add("active");
@@ -694,6 +740,7 @@ window.Rhythm5Lane = (() => {
       close(true);
       return true;
     }
+    if (window.StickerLoader && window.StickerLoader.isVisible()) return true;
     if (!playing) return false;
     const laneIdx = LANES.findIndex(l => l.key === code);
     if (laneIdx === -1) return false;
