@@ -99,7 +99,11 @@
     ambientBoost: 0,
     elecuenteCrowdTarget: 10,
     trafficLoopTime: 0,
-    doorTransition: null
+    doorTransition: null,
+    mouseSens: 1.0,
+    invertY: false,
+    invertX: false,
+    currentFps: 60
   };
 
   const keys = {};
@@ -3693,6 +3697,9 @@
       },
       onGraphicsChange: (cfg) => {
         state.lodDistance = cfg.lod; state.npcRadius = cfg.npcRadius; state.shadows = cfg.shadows;
+        if (cfg.mouseSens !== undefined) state.mouseSens = Number(cfg.mouseSens) || 1.0;
+        if (cfg.invertY !== undefined) state.invertY = !!cfg.invertY;
+        if (cfg.invertX !== undefined) state.invertX = !!cfg.invertX;
         if (cfg.showBarriers !== undefined) {
           showInvisibleBarriers = !!cfg.showBarriers;
           if (invisibleBarrierGroup) invisibleBarrierGroup.visible = showInvisibleBarriers;
@@ -4040,6 +4047,7 @@
       if (e.code === "Escape" && state.started) { UIShell.setPause(!UIShell.isPaused()); return; }
       if (e.code === "F10" && state.started) { e.preventDefault(); UIShell.setPause(!UIShell.isPaused() || !UIShell.isLiveEditor(), "editor", true); return; }
       if (e.code === "KeyM" && state.started && !UIShell.isPaused()) { UIShell.setPause(true, "musicas", false); return; }
+      if (UIShell.isPaused()) return;
       if (state.started && !UIShell.isPaused() && !state.cutscene && !window.Rhythm5Lane.isActive() && ["KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) {
         lockPointer();
       }
@@ -4090,8 +4098,8 @@
         }
         lastHoverX = e.clientX; lastHoverY = e.clientY;
       } else return;
-      dx = Math.max(-0.28, Math.min(0.28, dx));
-      dy = Math.max(-0.22, Math.min(0.22, dy));
+      dx = Math.max(-0.28, Math.min(0.28, dx * (state.mouseSens || 1.0) * (state.invertX ? -1 : 1)));
+      dy = Math.max(-0.22, Math.min(0.22, dy * (state.mouseSens || 1.0) * (state.invertY ? -1 : 1)));
       if (Math.abs(dx) > 0.0001 || Math.abs(dy) > 0.0001) {
         if (state.drivingVehicle) {
           carCamYawOff = window.PlayerLocomotion.wrapAngle(carCamYawOff - dx);
@@ -4115,7 +4123,7 @@
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
-  let lastTs = performance.now(), fpsFrames = 0, fpsAcc = 0;
+  let lastTs = performance.now(), fpsFrames = 0, fpsAcc = 0, lastSnapTs = 0;
   function animate(now = performance.now()) {
     requestAnimationFrame(animate);
     const dt = Math.min(0.05, (now - lastTs) / 1000);
@@ -4124,8 +4132,9 @@
 
     fpsFrames++; fpsAcc += dt;
     if (fpsAcc >= 0.6) {
+      state.currentFps = Math.round(fpsFrames / fpsAcc);
       const el = document.getElementById("hud-fps");
-      if (el) el.textContent = `${Math.round(fpsFrames / fpsAcc)} FPS`;
+      if (el) el.textContent = `${state.currentFps} FPS`;
       fpsFrames = 0; fpsAcc = 0;
     }
 
@@ -4226,6 +4235,23 @@
         else if (cp.x >= -72 && cp.x <= 214 && cp.z >= -6.3 && cp.z <= 6.3) locName = "Pink Street";
         else if (cp.x >= 140 && cp.z <= -42) locName = "Pátio Nordeste";
         UIShell.updateCoords(cp.x, cp.y, cp.z, locName);
+        if (now - lastSnapTs > 250 || UIShell.isPaused()) {
+          lastSnapTs = now;
+          UIShell.updateGameSnapshot?.({
+            money: state.money,
+            health: state.health,
+            stamina: state.stamina,
+            zone: locName,
+            missionId: state.missionId,
+            driving: !!state.drivingVehicle,
+            vehicleName: state.drivingVehicle?.name || "",
+            vehicleCount: vehicles.length,
+            npcCount: npcs.length,
+            fps: state.currentFps || 60,
+            elapsed,
+            gameMinutes: state.gameMinutes
+          });
+        }
       }
 
       if (window.AudioEngine) {

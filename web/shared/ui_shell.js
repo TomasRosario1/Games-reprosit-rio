@@ -843,19 +843,58 @@ window.UIShell = (() => {
 
     // Tabs do menu de pausa
     document.querySelectorAll(".pause-tab").forEach(tab => {
-      tab.addEventListener("click", () => switchPauseTab(tab.dataset.tab));
+      tab.addEventListener("click", () => {
+        window.AudioEngine?.playUiClick?.();
+        switchPauseTab(tab.dataset.tab);
+      });
     });
 
     document.getElementById("pause-resume-btn")?.addEventListener("click", () => setPause(false));
     document.getElementById("pause-exit-game-btn")?.addEventListener("click", () => {
       window.location.href = "../index.html?menu=1";
     });
-    document.getElementById("pause-live-toggle")?.addEventListener("click", () => {
+    const toggleLiveEditor = () => {
       liveEditorMode = !liveEditorMode;
-      document.getElementById("pause-modal")?.classList.toggle("editor-live", liveEditorMode);
-    });
+      const modal = document.getElementById("pause-modal");
+      modal?.classList.toggle("editor-live", liveEditorMode);
+      const btnInline = document.getElementById("pause-live-toggle-inline");
+      const btnTop = document.getElementById("pause-live-toggle");
+      if (btnInline) btnInline.textContent = liveEditorMode ? "Ecrã Inteiro" : "Vista 3D Ao Vivo";
+      if (btnTop) btnTop.textContent = liveEditorMode ? "Ecrã Inteiro" : "Vista 3D Ao Vivo";
+    };
+    document.getElementById("pause-live-toggle")?.addEventListener("click", toggleLiveEditor);
+    document.getElementById("pause-live-toggle-inline")?.addEventListener("click", toggleLiveEditor);
     document.getElementById("btn-switch-story")?.addEventListener("click", () => {
       window.location.href = "../index.html?menu=1";
+    });
+
+    // Sub-navegação de Estatísticas
+    document.querySelectorAll("#stats-cat-list [data-stat-cat]").forEach(row => {
+      row.addEventListener("click", () => {
+        window.AudioEngine?.playUiClick?.();
+        selectStatsCategory(row.dataset.statCat);
+      });
+    });
+
+    // Sub-navegação de Controlos
+    document.querySelectorAll("#ctrl-cat-list [data-ctrl-cat]").forEach(row => {
+      row.addEventListener("click", () => {
+        window.AudioEngine?.playUiClick?.();
+        selectControlCategory(row.dataset.ctrlCat);
+      });
+    });
+
+    // Sub-navegação de Jogo (Retomar, Teletransporte, Editor 3D, Sítio de Testes, Sair)
+    document.querySelectorAll("#jogo-menu-list .pm-nav-row").forEach(row => {
+      row.addEventListener("click", () => {
+        window.AudioEngine?.playUiClick?.();
+        const act = row.dataset.jogoAction;
+        const pnl = row.dataset.jogoPanel;
+        if (act === "resume") setPause(false);
+        else if (act === "sandbox") window.location.href = "../sandbox/index.html";
+        else if (act === "exit") window.location.href = "../index.html?menu=1";
+        else if (pnl) selectJogoPanel(pnl);
+      });
     });
 
     // Rhythm buttons
@@ -889,32 +928,33 @@ window.UIShell = (() => {
         }
       });
     });
-    const bindRange = (id, key, labelId, mult = 1, suffix = "") => {
+    const bindRange = (id, key, labelId, mult = 1, suffix = "", decimals = 2) => {
       const el = document.getElementById(id);
       if (!el) return;
       el.addEventListener("input", () => {
         window.FiltersSystem.updateParam(key, el.value);
-        if (labelId) {
-          const lb = document.getElementById(labelId);
-          if (lb) lb.textContent = Math.round(el.value * mult) + suffix;
-        }
+        updateFlatBarVisual(id, el.value, Number(el.min || 0), Number(el.max || 1), labelId, mult, suffix, decimals);
       });
     };
-    bindRange("flt-int", "intensity", "flt-int-val", 100, "%");
-    bindRange("flt-con", "contrast");
-    bindRange("flt-sat", "saturate");
-    bindRange("flt-bri", "brightness");
-    bindRange("flt-scn", "scan");
+    bindRange("flt-int", "intensity", "flt-int-val", 100, "%", 0);
+    bindRange("flt-con", "contrast", "flt-con-val", 1, "", 2);
+    bindRange("flt-sat", "saturate", "flt-sat-val", 1, "", 2);
+    bindRange("flt-bri", "brightness", "flt-bri-val", 1, "", 2);
+    bindRange("flt-scn", "scan", "flt-scn-val", 1, "", 2);
 
-    // Gráficos (sincronizados via localStorage com o painel Opções do Menu Inicial!)
+    // Gráficos, Áudio, Ecrã & Controlos (sincronizados via localStorage)
     const SETTINGS_KEY = "album_exp_settings_v1";
-    const DEFAULT_GFX = { preset: "med", res: 0.9, lod: 165, npcRadius: 38, vol: 0.72, subs: true, shadows: false, showFps: false, showBarriers: true };
+    const DEFAULT_GFX = {
+      preset: "med", res: 0.9, lod: 165, npcRadius: 38, vol: 0.72, sfxVol: 0.90, musicVol: 0.85,
+      subs: true, shadows: false, showFps: false, showBarriers: true,
+      showRadar: true, showHud: true, gpsRoute: true, crosshairMode: "complex",
+      mouseSens: 1.0, invertY: false, invertX: false, touchMode: "auto", audioOutput: "stereo"
+    };
     let savedGfx = { ...DEFAULT_GFX };
     try {
       const rawGfx = localStorage.getItem(SETTINGS_KEY);
       if (rawGfx) {
         const parsed = JSON.parse(rawGfx);
-        // Migração leve v2: se estava no preset "med" antigo com sombras ativas, aplica o novo "med" leve (60 FPS em portáteis)
         if (parsed.preset === "med" && parsed.shadows === true && !parsed.perfV2) {
           parsed.shadows = false; parsed.res = 0.9; parsed.lod = 165; parsed.npcRadius = 38; parsed.perfV2 = true;
         }
@@ -926,71 +966,145 @@ window.UIShell = (() => {
       }
     } catch (_) {}
 
+    window._pauseExtraState = {
+      preset: savedGfx.preset,
+      showRadar: savedGfx.showRadar,
+      showHud: savedGfx.showHud,
+      gpsRoute: savedGfx.gpsRoute,
+      crosshairMode: savedGfx.crosshairMode,
+      invertY: savedGfx.invertY,
+      invertX: savedGfx.invertX,
+      touchMode: savedGfx.touchMode,
+      audioOutput: savedGfx.audioOutput
+    };
+
     const setElVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
     const setElChk = (id, v) => { const e = document.getElementById(id); if (e) e.checked = !!v; };
     setElVal("gfx-res", savedGfx.res);
     setElVal("gfx-lod", savedGfx.lod);
     setElVal("gfx-npc-radius", savedGfx.npcRadius);
     setElVal("gfx-vol", savedGfx.vol);
+    setElVal("aud-sfx", savedGfx.sfxVol);
+    setElVal("aud-music", savedGfx.musicVol);
+    setElVal("ctrl-sens", savedGfx.mouseSens);
     setElChk("gfx-subs", savedGfx.subs);
     setElChk("gfx-shadows", savedGfx.shadows);
     setElChk("gfx-barriers", savedGfx.showBarriers);
+    setElChk("gfx-fps", savedGfx.showFps);
 
-    const highlightGfxPreset = (presetId) => {
-      document.querySelectorAll("[data-gfx-preset]").forEach(b => {
-        b.classList.toggle("primary", b.dataset.gfxPreset === presetId);
-      });
+    const applyDisplayVisibility = () => {
+      const st = window._pauseExtraState || {};
+      const radarWrap = document.querySelector(".hud-radar-wrap");
+      if (radarWrap) radarWrap.style.display = st.showRadar === false ? "none" : "";
+      const topRight = document.querySelector(".hud-topright");
+      const coordsEl = document.getElementById("hud-coords");
+      const speedoEl = document.getElementById("hud-speedo");
+      const hudVis = st.showHud !== false;
+      if (topRight) topRight.style.display = hudVis ? "" : "none";
+      if (coordsEl) coordsEl.style.display = hudVis ? "" : "none";
+      if (speedoEl && !hudVis) speedoEl.style.display = "none";
+      else if (speedoEl) speedoEl.style.display = "";
+      const ch = document.getElementById("fight-crosshair");
+      if (ch) {
+        ch.classList.toggle("simple", st.crosshairMode === "simple");
+        ch.classList.toggle("disabled", st.crosshairMode === "off");
+      }
+      const fpsEl = document.getElementById("hud-fps");
+      const showFps = !!document.getElementById("gfx-fps")?.checked;
+      if (fpsEl) fpsEl.classList.toggle("visible", showFps && hudVis);
     };
-    highlightGfxPreset(savedGfx.preset);
+    window._applyDisplayVisibility = applyDisplayVisibility;
 
-    document.querySelectorAll("[data-gfx-preset]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const p = btn.dataset.gfxPreset;
-        const map = { low: { res: 0.7, lod: 120, shadows: false, label: "Baixo" }, med: { res: 0.9, lod: 165, shadows: false, label: "Médio" }, high: { res: 1.0, lod: 220, shadows: true, label: "Alto" } }[p];
-        if (!map) return;
-        document.getElementById("gfx-res").value = map.res;
-        document.getElementById("gfx-lod").value = map.lod;
-        document.getElementById("gfx-shadows").checked = map.shadows;
-        highlightGfxPreset(p);
-        emitGraphics(p);
-        showFeedback(`Gráficos: ${map.label}`, "ok", true);
+    const applyGfxPreset = (p, notify = true) => {
+      const map = {
+        low: { res: 0.7, lod: 120, npcRadius: 28, shadows: false, label: "Baixo" },
+        med: { res: 0.9, lod: 165, npcRadius: 38, shadows: false, label: "Médio" },
+        high: { res: 1.0, lod: 230, npcRadius: 55, shadows: true, label: "Alto" }
+      }[p];
+      if (!map) return;
+      document.getElementById("gfx-res").value = map.res;
+      document.getElementById("gfx-lod").value = map.lod;
+      document.getElementById("gfx-npc-radius").value = map.npcRadius;
+      document.getElementById("gfx-shadows").checked = map.shadows;
+      window._pauseExtraState.preset = p;
+      emitGraphics(p);
+      if (notify) showFeedback(`Gráficos: ${map.label}`, "ok", true);
+    };
+    window._applyGfxPreset = applyGfxPreset;
+
+    ["gfx-res", "gfx-lod", "gfx-shadows"].forEach(id => {
+      document.getElementById(id)?.addEventListener("input", () => {
+        window._pauseExtraState.preset = "custom";
+        emitGraphics("custom");
+      });
+      document.getElementById(id)?.addEventListener("change", () => {
+        window._pauseExtraState.preset = "custom";
+        emitGraphics("custom");
       });
     });
-    ["gfx-res", "gfx-lod", "gfx-shadows"].forEach(id => {
-      document.getElementById(id)?.addEventListener("input", () => { highlightGfxPreset("custom"); emitGraphics("custom"); });
-      document.getElementById(id)?.addEventListener("change", () => { highlightGfxPreset("custom"); emitGraphics("custom"); });
-    });
-    ["gfx-npc-radius", "gfx-vol", "gfx-subs", "gfx-barriers"].forEach(id => {
+    ["gfx-npc-radius", "gfx-vol", "gfx-subs", "gfx-barriers", "gfx-fps", "aud-sfx", "aud-music", "ctrl-sens"].forEach(id => {
       document.getElementById(id)?.addEventListener("input", () => emitGraphics());
       document.getElementById(id)?.addEventListener("change", () => emitGraphics());
     });
 
-    // Contador FPS opcional (oculto por omissão; só aparece se o jogador ativar em Opções ou Gráficos / LOD)
-    const applyFpsVisibility = (show) => {
-      const fpsEl = document.getElementById("hud-fps");
-      if (fpsEl) fpsEl.classList.toggle("visible", !!show);
-      try {
-        localStorage.setItem("album_exp_show_fps", show ? "1" : "0");
-        const cur = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
-        cur.showFps = !!show;
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...DEFAULT_GFX, ...cur }));
-      } catch (_) {}
+    const setRangeFromPointer = (track, clientX) => {
+      const targetId = track.dataset.barTarget;
+      const input = document.getElementById(targetId);
+      if (!input) return;
+      const rect = track.getBoundingClientRect();
+      if (!rect.width) return;
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const min = Number(input.min || 0);
+      const max = Number(input.max || 1);
+      const step = Number(input.step || 0.05);
+      const raw = min + ratio * (max - min);
+      const snapped = Math.max(min, Math.min(max, Math.round(raw / step) * step));
+      input.value = String(Number(snapped.toFixed(4)));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
     };
-    const gfxFpsCb = document.getElementById("gfx-fps");
-    if (gfxFpsCb) {
-      gfxFpsCb.checked = !!savedGfx.showFps;
-      gfxFpsCb.addEventListener("change", () => {
-        applyFpsVisibility(gfxFpsCb.checked);
-        showFeedback(gfxFpsCb.checked ? "Contador FPS ativado" : "Contador FPS oculto", "info", true);
+
+    document.querySelectorAll("#pause-modal .pm-bar-track").forEach(track => {
+      let barDragging = false;
+      track.addEventListener("mousedown", (e) => {
+        e.stopPropagation();
+        barDragging = true;
+        const row = track.closest(".pm-opt-row, .pm-filter-row");
+        if (row) setActiveOptRow(row);
+        setRangeFromPointer(track, e.clientX);
       });
-    }
-    applyFpsVisibility(!!savedGfx.showFps);
+      window.addEventListener("mousemove", (e) => {
+        if (!barDragging) return;
+        setRangeFromPointer(track, e.clientX);
+      });
+      window.addEventListener("mouseup", () => {
+        if (barDragging) {
+          barDragging = false;
+          window.AudioEngine?.playUiClick?.();
+        }
+      });
+    });
+
+    document.querySelectorAll("#pause-modal .pm-opt-row").forEach(row => {
+      row.addEventListener("mouseenter", () => setActiveOptRow(row));
+      row.addEventListener("click", (e) => {
+        if (e.target.closest(".pm-bar-track")) return;
+        setActiveOptRow(row);
+        triggerOptRow(row, 1);
+      });
+    });
+    document.querySelectorAll("#pause-modal .pm-filter-row").forEach(row => {
+      row.addEventListener("mouseenter", () => setActiveOptRow(row));
+    });
+
+    applyDisplayVisibility();
     emitGraphics(savedGfx.preset, false);
+    syncExtraOptionLabels();
 
     // Upload MP3 e Parar Música
     document.getElementById("music-stop-btn")?.addEventListener("click", () => {
       if (window.AudioEngine) window.AudioEngine.stopMusic();
       renderPlaylistUI();
+      syncExtraOptionLabels();
       showFeedback("Música parada", "info", true);
     });
     document.getElementById("music-upload-input")?.addEventListener("change", async (e) => {
@@ -998,37 +1112,270 @@ window.UIShell = (() => {
       await window.AudioEngine.addLocalFiles(e.target.files);
       renderPlaylistUI();
     });
+
+    bindPauseMapEvents();
+    bindPauseKeyboardNav();
+  }
+
+  function updateFlatBarVisual(id, val, min, max, labelId, mult = 1, suffix = "", decimals = 0) {
+    const pct = max > min ? Math.max(0, Math.min(100, ((Number(val) - min) / (max - min)) * 100)) : 0;
+    const fill = document.getElementById("bar-" + id);
+    if (fill) fill.style.width = `${pct.toFixed(1)}%`;
+    if (labelId) {
+      const lbl = document.getElementById(labelId);
+      if (lbl) {
+        const n = Number(val) * mult;
+        lbl.textContent = (decimals > 0 ? n.toFixed(decimals) : String(Math.round(n))) + suffix;
+      }
+    }
+  }
+
+  function setActiveOptRow(row) {
+    if (!row) return;
+    const container = row.closest(".pm-rows-list, .pm-filter-sliders");
+    if (container) {
+      container.querySelectorAll(".pm-opt-row, .pm-filter-row").forEach(r => r.classList.remove("selected"));
+    }
+    row.classList.add("selected");
+    const descEl = document.getElementById("gfx-desc-text");
+    if (descEl && row.closest("#tab-graficos") && row.dataset.desc) {
+      descEl.textContent = row.dataset.desc;
+    }
+  }
+
+  function selectStatsCategory(cat) {
+    activeStatCat = cat || "geral";
+    document.querySelectorAll("#stats-cat-list [data-stat-cat]").forEach(r => {
+      r.classList.toggle("selected", r.dataset.statCat === activeStatCat);
+    });
+    renderStatsPanel();
+  }
+
+  function selectControlCategory(cat) {
+    activeControlCat = cat || "teclado";
+    document.querySelectorAll("#ctrl-cat-list [data-ctrl-cat]").forEach(r => {
+      r.classList.toggle("selected", r.dataset.ctrlCat === activeControlCat);
+    });
+    document.querySelectorAll("#tab-controlos .ctrl-subpane").forEach(p => {
+      p.classList.toggle("active", p.id === "ctrl-pane-" + activeControlCat);
+    });
+    if (activeControlCat === "comando") updateGamepadStatus();
+  }
+
+  function selectJogoPanel(panel) {
+    activeJogoPanel = panel === "editor" ? "editor" : "tp";
+    document.querySelectorAll("#jogo-menu-list .pm-nav-row").forEach(r => {
+      r.classList.toggle("selected", r.dataset.jogoPanel === activeJogoPanel);
+    });
+    document.querySelectorAll("#tab-jogo .jogo-subpane").forEach(p => {
+      p.classList.toggle("active", p.id === "jogo-pane-" + activeJogoPanel);
+    });
+  }
+
+  function updateGamepadStatus() {
+    const el = document.getElementById("ctrl-gamepad-status");
+    if (!el) return;
+    try {
+      const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+      el.textContent = pads.length ? `Ligado (${pads[0].id.slice(0, 32)})` : "Nenhum comando detetado";
+    } catch (_) {
+      el.textContent = "Nenhum comando detetado";
+    }
+  }
+
+  function syncExtraOptionLabels() {
+    const st = window._pauseExtraState || {};
+    const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    const presetNames = { low: "Baixo (Telemóvel)", med: "Médio", high: "Alto", custom: "Personalizado" };
+    setTxt("val-gfx-preset", presetNames[st.preset] || "Médio");
+    setTxt("val-gfx-subs", document.getElementById("gfx-subs")?.checked ? "Ligado" : "Desligado");
+    setTxt("val-gfx-shadows", document.getElementById("gfx-shadows")?.checked ? "Ligado" : "Desligado");
+    setTxt("val-gfx-barriers", document.getElementById("gfx-barriers")?.checked ? "Ligado" : "Desligado");
+    setTxt("val-gfx-fps", document.getElementById("gfx-fps")?.checked ? "Ligado" : "Desligado");
+    setTxt("val-showRadar", st.showRadar === false ? "Desligado" : "Ligado");
+    setTxt("val-showHud", st.showHud === false ? "Desligado" : "Ligado");
+    setTxt("val-gpsRoute", st.gpsRoute === false ? "Desligado" : "Ligado");
+    setTxt("val-invertY", st.invertY ? "Ligado" : "Desligado");
+    setTxt("val-invertX", st.invertX ? "Ligado" : "Desligado");
+    const chNames = { complex: "Complexa", simple: "Simples", off: "Desligada" };
+    setTxt("val-crosshairMode", chNames[st.crosshairMode] || "Complexa");
+    const touchNames = { auto: "Automático", on: "Ligado", off: "Desligado" };
+    setTxt("val-touchMode", touchNames[st.touchMode] || "Automático");
+    setTxt("val-audioOutput", st.audioOutput === "mono" ? "Mono" : "Estéreo");
+
+    const track = window.AudioEngine?.getCurrentTrack?.();
+    const playing = window.AudioEngine?.isPlaying?.();
+    setTxt("aud-now-playing", playing && track ? `A tocar: ${track.title}` : "Silencioso");
+  }
+
+  function triggerOptRow(row, dir = 1) {
+    if (!row) return;
+    const st = window._pauseExtraState || (window._pauseExtraState = {});
+
+    if (row.dataset.rangeBar) {
+      const id = row.dataset.rangeBar;
+      const input = document.getElementById(id);
+      if (input) {
+        const min = Number(input.min || 0);
+        const max = Number(input.max || 1);
+        const step = Number(row.dataset.step || input.step || 0.05);
+        const next = Math.max(min, Math.min(max, Number(input.value) + dir * step));
+        input.value = String(Number(next.toFixed(4)));
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        window.AudioEngine?.playUiClick?.();
+      }
+      return;
+    }
+
+    if (row.dataset.checkboxTarget) {
+      const cb = document.getElementById(row.dataset.checkboxTarget);
+      if (cb) {
+        cb.checked = !cb.checked;
+        if (row.dataset.checkboxTarget === "gfx-shadows") st.preset = "custom";
+        cb.dispatchEvent(new Event("change", { bubbles: true }));
+        window.AudioEngine?.playToggle?.(cb.checked);
+        window._applyDisplayVisibility?.();
+        syncExtraOptionLabels();
+      }
+      return;
+    }
+
+    if (row.dataset.toggleKey) {
+      const k = row.dataset.toggleKey;
+      st[k] = !st[k];
+      if (st[k] === undefined) st[k] = true;
+      window.AudioEngine?.playToggle?.(!!st[k]);
+      window._applyDisplayVisibility?.();
+      emitGraphics();
+      if (k === "gpsRoute" && activePauseTab === "mapa") renderPauseMap();
+      return;
+    }
+
+    if (row.dataset.cycleKey) {
+      const k = row.dataset.cycleKey;
+      if (k === "presetCycle") {
+        const order = ["low", "med", "high"];
+        const idx = order.indexOf(st.preset);
+        const next = order[(idx === -1 ? 1 : (idx + (dir >= 0 ? 1 : -1) + order.length) % order.length)];
+        window._applyGfxPreset?.(next, true);
+      } else if (k === "crosshairMode") {
+        const order = ["complex", "simple", "off"];
+        const idx = Math.max(0, order.indexOf(st.crosshairMode || "complex"));
+        st.crosshairMode = order[(idx + (dir >= 0 ? 1 : -1) + order.length) % order.length];
+        window._applyDisplayVisibility?.();
+        emitGraphics();
+      } else if (k === "touchMode") {
+        const order = ["auto", "on", "off"];
+        const idx = Math.max(0, order.indexOf(st.touchMode || "auto"));
+        st.touchMode = order[(idx + (dir >= 0 ? 1 : -1) + order.length) % order.length];
+        emitGraphics();
+      } else if (k === "audioOutput") {
+        st.audioOutput = st.audioOutput === "mono" ? "stereo" : "mono";
+        emitGraphics();
+      }
+      window.AudioEngine?.playUiClick?.();
+      syncExtraOptionLabels();
+      return;
+    }
+
+    if (row.dataset.action) {
+      const act = row.dataset.action;
+      if (act === "stop-music") {
+        window.AudioEngine?.stopMusic?.();
+        renderPlaylistUI();
+        syncExtraOptionLabels();
+        showFeedback("Música parada", "info", true);
+      } else if (act === "reset-display") {
+        st.showRadar = true;
+        st.showHud = true;
+        st.gpsRoute = true;
+        st.crosshairMode = "complex";
+        const subs = document.getElementById("gfx-subs");
+        const fps = document.getElementById("gfx-fps");
+        if (subs) subs.checked = true;
+        if (fps) fps.checked = false;
+        window.FiltersSystem?.selectPreset?.("noite_sodio_quente");
+        syncFilterUI();
+        window._applyDisplayVisibility?.();
+        emitGraphics();
+        showFeedback("Ecrã e filtro repostos para o padrão", "ok", true);
+      } else if (act === "gfx-auto") {
+        const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") || window.innerWidth < 760;
+        window._applyGfxPreset?.(isMobile ? "low" : "med", true);
+      }
+    }
   }
 
   function emitGraphics(presetOverride = null, persist = true) {
-    const res = parseFloat(document.getElementById("gfx-res")?.value || 1);
-    const lod = parseFloat(document.getElementById("gfx-lod")?.value || 185);
-    const npcRadius = parseFloat(document.getElementById("gfx-npc-radius")?.value || 50);
+    const res = parseFloat(document.getElementById("gfx-res")?.value || 0.9);
+    const lod = parseFloat(document.getElementById("gfx-lod")?.value || 165);
+    const npcRadius = parseFloat(document.getElementById("gfx-npc-radius")?.value || 38);
     const vol = parseFloat(document.getElementById("gfx-vol")?.value || 0.72);
+    const sfxVol = parseFloat(document.getElementById("aud-sfx")?.value || 0.90);
+    const musicVol = parseFloat(document.getElementById("aud-music")?.value || 0.85);
+    const mouseSens = parseFloat(document.getElementById("ctrl-sens")?.value || 1.0);
     const subs = !!document.getElementById("gfx-subs")?.checked;
     const shadows = !!document.getElementById("gfx-shadows")?.checked;
     const showFps = !!document.getElementById("gfx-fps")?.checked;
     const showBarriers = document.getElementById("gfx-barriers") ? !!document.getElementById("gfx-barriers").checked : true;
+    const st = window._pauseExtraState || {};
 
-    const s = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
-    s("gfx-res-val", Math.round(res * 100) + "%");
-    s("gfx-lod-val", Math.round(lod) + "m");
-    s("gfx-npc-radius-val", Math.round(npcRadius) + "m");
-    s("gfx-vol-val", Math.round(vol * 100) + "%");
+    updateFlatBarVisual("gfx-res", res, 0.5, 1.5, "gfx-res-val", 100, "%", 0);
+    updateFlatBarVisual("gfx-lod", lod, 80, 320, "gfx-lod-val", 1, "m", 0);
+    updateFlatBarVisual("gfx-npc-radius", npcRadius, 20, 100, "gfx-npc-radius-val", 1, "m", 0);
+    updateFlatBarVisual("gfx-vol", vol, 0, 1, "gfx-vol-val", 100, "%", 0);
+    updateFlatBarVisual("aud-sfx", sfxVol, 0, 1, "aud-sfx-val", 100, "%", 0);
+    updateFlatBarVisual("aud-music", musicVol, 0, 1, "aud-music-val", 100, "%", 0);
+    updateFlatBarVisual("ctrl-sens", mouseSens, 0.4, 2.0, "ctrl-sens-val", 100, "%", 0);
+
+    const budgetMb = 1024;
+    const estMb = Math.round(145 + (res * res * 130) + ((lod - 80) * 0.55) + (shadows ? 180 : 0) + (npcRadius * 1.1));
+    const resRow = document.getElementById("gfx-resource-row");
+    const resVal = document.getElementById("gfx-resource-val");
+    if (resVal) resVal.textContent = `${estMb} / ${budgetMb} MB`;
+    if (resRow) {
+      resRow.classList.toggle("warn", estMb > 680 && estMb <= 880);
+      resRow.classList.toggle("danger", estMb > 880);
+    }
 
     if (persist) {
       try {
         const prev = JSON.parse(localStorage.getItem("album_exp_settings_v1") || "{}");
-        const preset = presetOverride || prev.preset || "med";
+        const preset = presetOverride || st.preset || prev.preset || "med";
+        st.preset = preset;
         localStorage.setItem("album_exp_settings_v1", JSON.stringify({
-          preset, res, lod, npcRadius, vol, subs, shadows, showFps, showBarriers
+          preset, res, lod, npcRadius, vol, sfxVol, musicVol, subs, shadows, showFps, showBarriers,
+          showRadar: st.showRadar !== false,
+          showHud: st.showHud !== false,
+          gpsRoute: st.gpsRoute !== false,
+          crosshairMode: st.crosshairMode || "complex",
+          mouseSens,
+          invertY: !!st.invertY,
+          invertX: !!st.invertX,
+          touchMode: st.touchMode || "auto",
+          audioOutput: st.audioOutput || "stereo",
+          perfV2: true
         }));
         localStorage.setItem("album_exp_show_fps", showFps ? "1" : "0");
       } catch (_) {}
     }
 
-    if (window.AudioEngine) window.AudioEngine.setVolume(vol);
-    if (onGraphicsChange) onGraphicsChange({ res, lod, npcRadius, vol, subs, shadows, showFps, showBarriers });
+    window._applyDisplayVisibility?.();
+    syncExtraOptionLabels();
+
+    if (window.AudioEngine) {
+      window.AudioEngine.setVolume(vol);
+      window.AudioEngine.setSfxVolume?.(sfxVol);
+      window.AudioEngine.setMusicVolume?.(musicVol);
+    }
+    if (onGraphicsChange) {
+      onGraphicsChange({
+        res, lod, npcRadius, vol, sfxVol, musicVol, subs, shadows, showFps, showBarriers,
+        mouseSens, invertY: !!st.invertY, invertX: !!st.invertX,
+        showRadar: st.showRadar !== false, showHud: st.showHud !== false,
+        gpsRoute: st.gpsRoute !== false, crosshairMode: st.crosshairMode || "complex"
+      });
+    }
   }
 
   function highlightFilterChip(id) {
@@ -1045,8 +1392,11 @@ window.UIShell = (() => {
     set("flt-sat", st.saturate);
     set("flt-bri", st.brightness);
     set("flt-scn", st.scan);
-    const lbl = document.getElementById("flt-int-val");
-    if (lbl) lbl.textContent = Math.round(st.intensity * 100) + "%";
+    updateFlatBarVisual("flt-int", st.intensity, 0, 1, "flt-int-val", 100, "%", 0);
+    updateFlatBarVisual("flt-con", st.contrast, 0.7, 1.6, "flt-con-val", 1, "", 2);
+    updateFlatBarVisual("flt-sat", st.saturate, 0, 1.8, "flt-sat-val", 1, "", 2);
+    updateFlatBarVisual("flt-bri", st.brightness, 0.7, 1.35, "flt-bri-val", 1, "", 2);
+    updateFlatBarVisual("flt-scn", st.scan, 0, 0.6, "flt-scn-val", 1, "", 2);
     highlightFilterChip(st.presetId);
   }
 
@@ -1062,8 +1412,8 @@ window.UIShell = (() => {
       const unlocked = window.AudioEngine.isTrackUnlocked ? window.AudioEngine.isTrackUnlocked(i) : true;
       const isActive = unlocked && playing && i === cur;
       return `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; margin-bottom:4px; opacity:${unlocked ? "1" : "0.52"}; background:rgba(255,255,255,${isActive ? "0.14" : "0.04"}); border:1px solid rgba(255,255,255,${isActive ? "0.35" : "0.1"});">
-        <span style="font-size:12px;">${unlocked ? "" : "🔒 "}${i + 1}. ${t.title} <small style="color:${unlocked ? "#f2b705" : "#f87171"};">(${unlocked ? t.source : "Completa a música anterior"})</small></span>
+      <div class="pm-track-row ${isActive ? "active" : ""} ${unlocked ? "" : "locked"}">
+        <span class="pm-track-name">${unlocked ? "" : "🔒 "}${String(i + 1).padStart(2, "0")}. ${escapeHtml(t.title)} <small>(${unlocked ? escapeHtml(t.source) : "Bloqueada"})</small></span>
         <button class="ui-btn ${isActive ? "primary" : ""}" data-play-track="${i}" ${unlocked ? "" : "disabled"}>${unlocked ? (isActive ? "Parar" : "Tocar") : "Bloqueada"}</button>
       </div>`;
     }).join("");
@@ -1081,15 +1431,135 @@ window.UIShell = (() => {
           window.AudioEngine.playTrack(idx, "manual", true);
         }
         renderPlaylistUI();
+        syncExtraOptionLabels();
       });
     });
   }
 
+  function renderStatsPanel() {
+    const panel = document.getElementById("stats-detail-panel");
+    if (!panel) return;
+    const m = window.MissionsData?.MISSIONS?.find(x => x.id === (gameSnapshot.missionId || activeMissionId));
+    const totalAlbum = (window.AudioEngine?.getPlaylist?.() || []).filter(t => t.source !== "MP3 Local").length || 10;
+    const unlocked = Math.min(totalAlbum, window.AudioEngine?.getUnlockedCount?.() || 1);
+    const curTrack = window.AudioEngine?.getCurrentTrack?.();
+    const pos = lastRadarSnap.playerPos || { x: 0, y: 0, z: 0 };
+    const wpDist = mapState.waypoint ? `${Math.round(Math.hypot(mapState.waypoint.x - pos.x, mapState.waypoint.z - pos.z))}m` : "Nenhum";
+    const mins = Math.floor((gameSnapshot.elapsed || 0) / 60);
+    const secs = Math.floor((gameSnapshot.elapsed || 0) % 60);
+
+    const blocks = {
+      geral: [
+        ["Protagonista", "Nero (Álbum Experimental)"],
+        ["Dinheiro", `€${Math.round(gameSnapshot.money || 0)}`],
+        ["Zona Atual", gameSnapshot.zone || "Pink Street · Lisboa"],
+        ["Saúde", `${Math.round(gameSnapshot.health || 0)}%`],
+        ["Energia", `${Math.round(gameSnapshot.stamina || 0)}%`],
+        ["Modo de Movimento", gameSnapshot.driving ? `A Conduzir (${gameSnapshot.vehicleName || "Veículo"})` : "A Pé"],
+        ["Hora em Lisboa", formatGameClock(gameSnapshot.gameMinutes, gameSnapshot.dayIndex)]
+      ],
+      progresso: [
+        ["Missão Ativa", m ? `Missão ${m.id} · ${m.title}` : "Modo Livre Concluído"],
+        ["Músicas Desbloqueadas", `${unlocked} / ${totalAlbum}`],
+        ["Faixa Selecionada", curTrack ? curTrack.title : "—"],
+        ["Estado do Álbum", unlocked >= totalAlbum ? "Álbum Completo" : "Em Digressão"],
+        ["Registo de Diálogos", `${eventHistory.length} eventos na sessão`]
+      ],
+      exploracao: [
+        ["Posição (X / Y / Z)", `${Number(pos.x).toFixed(1)} · ${Number(pos.y).toFixed(1)} · ${Number(pos.z).toFixed(1)}`],
+        ["Destino GPS Manual", wpDist],
+        ["Veículos no Mapa", String(gameSnapshot.vehicleCount || 0)],
+        ["Peões Ativos", String(gameSnapshot.npcCount || 0)],
+        ["Locais Abertos", "Casa Nero, Music Box, Pensão Amor, Elecuente, Tasca, Garagem"]
+      ],
+      desempenho: [
+        ["FPS Atual", `${Math.round(gameSnapshot.fps || 60)} FPS`],
+        ["Tempo de Sessão", `${mins}m ${String(secs).padStart(2, "0")}s`],
+        ["Predefinição Gráfica", document.getElementById("val-gfx-preset")?.textContent || "Médio"],
+        ["Uso de Recursos", document.getElementById("gfx-resource-val")?.textContent || "—"],
+        ["Filtro Visual", window.FiltersSystem?.getState?.().presetId || "noite_sodio_quente"]
+      ]
+    };
+
+    const rows = blocks[activeStatCat] || blocks.geral;
+    panel.innerHTML = `<div class="pm-kv-grid">${rows.map(([k, v]) => `
+      <div class="pm-kv-row"><span class="pm-lbl">${escapeHtml(k)}</span><span class="pm-val">${escapeHtml(v)}</span></div>
+    `).join("")}</div>`;
+  }
+
+  function renderHistoryPanel() {
+    const box = document.getElementById("brief-history-list");
+    if (!box) return;
+    if (!eventHistory.length) {
+      box.innerHTML = `<div class="pm-muted">Sem diálogos ou eventos registados nesta sessão.</div>`;
+      return;
+    }
+    box.innerHTML = eventHistory.map(item => `
+      <div class="pm-history-item">
+        <span class="pm-hist-time">[${escapeHtml(item.time)}]</span>
+        <span class="pm-hist-who">${escapeHtml(item.who)}:</span>
+        <span class="pm-hist-text">${escapeHtml(item.text)}</span>
+      </div>
+    `).join("");
+  }
+
+  const TAB_ALIASES = {
+    musicas: "audio",
+    filtros: "ecra",
+    editor: "jogo"
+  };
+
   function switchPauseTab(tabName) {
-    document.querySelectorAll(".pause-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tabName));
-    document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
-    if (tabName === "musicas") renderPlaylistUI();
-    if (tabName === "filtros") syncFilterUI();
+    let target = tabName || "mapa";
+    if (TAB_ALIASES[target]) {
+      if (target === "editor") selectJogoPanel("editor");
+      target = TAB_ALIASES[target];
+    }
+    const valid = ["mapa", "briefing", "estatisticas", "controlos", "audio", "ecra", "graficos", "jogo"];
+    if (!valid.includes(target)) target = "mapa";
+    activePauseTab = target;
+
+    document.querySelectorAll(".pause-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === target));
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + target));
+
+    const body = document.getElementById("pause-body-scroll");
+    if (body) body.classList.toggle("is-map-active", target === "mapa");
+
+    const hintsEl = document.getElementById("pause-footer-hints");
+    if (hintsEl) {
+      if (target === "mapa") {
+        hintsEl.innerHTML = `
+          <span class="pm-hint"><kbd class="pm-key">Q</kbd><kbd class="pm-key">E</kbd> SEPARADOR</span>
+          <span class="pm-hint"><kbd class="pm-key">CLIQUE</kbd> GPS</span>
+          <span class="pm-hint"><kbd class="pm-key">RODA</kbd> ZOOM</span>
+          <span class="pm-hint"><kbd class="pm-key">L</kbd> LEGENDA</span>
+          <span class="pm-hint"><kbd class="pm-key">ESC</kbd> VOLTAR</span>`;
+      } else {
+        hintsEl.innerHTML = `
+          <span class="pm-hint"><kbd class="pm-key">↑</kbd><kbd class="pm-key">↓</kbd> MOVER</span>
+          <span class="pm-hint"><kbd class="pm-key">←</kbd><kbd class="pm-key">→</kbd> AJUSTAR</span>
+          <span class="pm-hint"><kbd class="pm-key">ENTER</kbd> SELECIONAR</span>
+          <span class="pm-hint"><kbd class="pm-key">ESC</kbd> VOLTAR</span>`;
+      }
+    }
+
+    if (target === "audio") {
+      renderPlaylistUI();
+      syncExtraOptionLabels();
+    } else if (target === "ecra") {
+      syncFilterUI();
+      syncExtraOptionLabels();
+    } else if (target === "estatisticas") {
+      renderStatsPanel();
+    } else if (target === "briefing") {
+      renderHistoryPanel();
+    } else if (target === "controlos" && activeControlCat === "comando") {
+      updateGamepadStatus();
+    } else if (target === "graficos") {
+      syncExtraOptionLabels();
+    } else if (target === "mapa") {
+      requestAnimationFrame(() => renderPauseMap());
+    }
   }
 
   function setPause(open, tabName = null, live = false) {
@@ -1099,9 +1569,103 @@ window.UIShell = (() => {
     if (!modal) return;
     modal.classList.toggle("open", open);
     modal.classList.toggle("editor-live", liveEditorMode);
-    if (open && tabName) switchPauseTab(tabName);
-    if (open && document.pointerLockElement) document.exitPointerLock();
-    if (!open && onResumeCallback) onResumeCallback();
+    const btnInline = document.getElementById("pause-live-toggle-inline");
+    const btnTop = document.getElementById("pause-live-toggle");
+    if (btnInline) btnInline.textContent = liveEditorMode ? "Ecrã Inteiro" : "Vista 3D Ao Vivo";
+    if (btnTop) btnTop.textContent = liveEditorMode ? "Ecrã Inteiro" : "Vista 3D Ao Vivo";
+
+    if (open) {
+      updatePauseFooterClock();
+      const desiredTab = tabName || (liveEditorMode ? "editor" : "mapa");
+      switchPauseTab(desiredTab);
+      if (liveEditorMode) selectJogoPanel("editor");
+      if (document.pointerLockElement) document.exitPointerLock();
+    } else if (onResumeCallback) {
+      onResumeCallback();
+    }
+  }
+
+  function bindPauseKeyboardNav() {
+    const TAB_ORDER = ["mapa", "briefing", "estatisticas", "controlos", "audio", "ecra", "graficos", "jogo"];
+    window.addEventListener("keydown", (e) => {
+      if (!pauseOpen || liveEditorMode) return;
+      if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+
+      if (e.code === "KeyQ" || e.code === "KeyE") {
+        e.preventDefault();
+        const idx = TAB_ORDER.indexOf(activePauseTab);
+        const next = (idx + (e.code === "KeyE" ? 1 : -1) + TAB_ORDER.length) % TAB_ORDER.length;
+        window.AudioEngine?.playUiClick?.();
+        switchPauseTab(TAB_ORDER[next]);
+        return;
+      }
+
+      if (activePauseTab === "mapa") {
+        const panStep = 40 / Math.max(0.5, mapState.zoom);
+        if (e.code === "ArrowLeft")  { e.preventDefault(); mapState.panX -= panStep; renderPauseMap(); return; }
+        if (e.code === "ArrowRight") { e.preventDefault(); mapState.panX += panStep; renderPauseMap(); return; }
+        if (e.code === "ArrowUp")    { e.preventDefault(); mapState.panZ -= panStep; renderPauseMap(); return; }
+        if (e.code === "ArrowDown")  { e.preventDefault(); mapState.panZ += panStep; renderPauseMap(); return; }
+        if (e.code === "Equal" || e.code === "NumpadAdd") { e.preventDefault(); zoomPauseMap(1.22); return; }
+        if (e.code === "Minus" || e.code === "NumpadSubtract") { e.preventDefault(); zoomPauseMap(1 / 1.22); return; }
+        if (e.code === "KeyL") { e.preventDefault(); toggleMapLegend(); return; }
+        if (e.code === "Enter" || e.code === "Space") { e.preventDefault(); centerMapOnPlayer(); return; }
+        return;
+      }
+
+      const pane = document.getElementById("tab-" + activePauseTab);
+      if (!pane) return;
+
+      if (activePauseTab === "estatisticas" || activePauseTab === "jogo" || (activePauseTab === "controlos" && activeControlCat !== "teclado")) {
+        const rows = Array.from(pane.querySelectorAll(".pm-rows-list .pm-row.pm-nav-row, .pm-rows-list .pm-row.pm-opt-row"))
+          .filter(r => r.offsetParent !== null);
+        if (!rows.length) return;
+        let curIdx = rows.findIndex(r => r.classList.contains("selected"));
+        if (curIdx === -1) curIdx = 0;
+        if (e.code === "ArrowUp" || e.code === "ArrowDown") {
+          e.preventDefault();
+          rows.forEach(r => r.classList.remove("selected"));
+          curIdx = (curIdx + (e.code === "ArrowDown" ? 1 : -1) + rows.length) % rows.length;
+          rows[curIdx].classList.add("selected");
+          window.AudioEngine?.playUiClick?.();
+          if (rows[curIdx].dataset.statCat) selectStatsCategory(rows[curIdx].dataset.statCat);
+          if (rows[curIdx].dataset.ctrlCat) selectControlCategory(rows[curIdx].dataset.ctrlCat);
+          if (rows[curIdx].dataset.jogoPanel) selectJogoPanel(rows[curIdx].dataset.jogoPanel);
+        } else if (e.code === "Enter" || e.code === "Space") {
+          e.preventDefault();
+          rows[curIdx].click();
+        }
+        return;
+      }
+
+      const optRows = Array.from(pane.querySelectorAll(".pm-opt-row")).filter(r => r.offsetParent !== null);
+      if (!optRows.length) return;
+      let idx = optRows.findIndex(r => r.classList.contains("selected"));
+      if (idx === -1) idx = 0;
+
+      if (e.code === "ArrowUp" || e.code === "ArrowDown") {
+        e.preventDefault();
+        idx = (idx + (e.code === "ArrowDown" ? 1 : -1) + optRows.length) % optRows.length;
+        setActiveOptRow(optRows[idx]);
+        window.AudioEngine?.playUiClick?.();
+      } else if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+        e.preventDefault();
+        triggerOptRow(optRows[idx], e.code === "ArrowRight" ? 1 : -1);
+      } else if (e.code === "Enter" || e.code === "Space") {
+        e.preventDefault();
+        triggerOptRow(optRows[idx], 1);
+      }
+    });
+  }
+
+  function pushEventHistory(who, text) {
+    if (!text) return;
+    const t = formatGameClock(gameSnapshot.gameMinutes, gameSnapshot.dayIndex).split("/")[1]?.trim() || "23:00";
+    const last = eventHistory[0];
+    if (last && last.who === who && last.text === text) return;
+    eventHistory.unshift({ time: t, who: who || "Sistema", text: String(text) });
+    if (eventHistory.length > 18) eventHistory.length = 18;
+    if (pauseOpen && activePauseTab === "briefing") renderHistoryPanel();
   }
 
   function refreshBriefing(missionId) {
@@ -1148,6 +1712,7 @@ window.UIShell = (() => {
   // Frase feita de NPC (< 50m)
   let chatterTimer = null;
   function showNpcChatter(speaker, text) {
+    pushEventHistory(speaker || "Lisboa", text);
     const subs = document.getElementById("gfx-subs");
     if (subs && !subs.checked) return;
     const el = document.getElementById("npc-chatter");
@@ -1194,6 +1759,7 @@ window.UIShell = (() => {
   function showFeedback(text, tone = "info", playClick = false) {
     const el = document.getElementById("hud-feedback-toast");
     if (!el || !text) return;
+    pushEventHistory("Aviso", text);
     el.textContent = text;
     el.className = "visible" + (tone === "ok" ? " ok" : (tone === "warn" ? " warn" : ""));
     if (playClick && window.AudioEngine && window.AudioEngine.playUiClick) {
@@ -1252,9 +1818,583 @@ window.UIShell = (() => {
     }
   }
 
+  // Ícones 100% PRETO E BRANCO SEM QUADRADOS (partilhados entre Radar e Mapa Interativo)
+  function drawPoiSymbol(ctx, icon) {
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+
+    if (icon === "house") {
+      const traceHouse = () => {
+        ctx.beginPath();
+        ctx.moveTo(0, -6.2);
+        ctx.lineTo(2.0, -4.3);
+        ctx.lineTo(2.0, -5.6);
+        ctx.lineTo(3.6, -5.6);
+        ctx.lineTo(3.6, -2.8);
+        ctx.lineTo(6.0, -0.5);
+        ctx.lineTo(4.4, -0.5);
+        ctx.lineTo(4.4, 5.4);
+        ctx.lineTo(-4.4, 5.4);
+        ctx.lineTo(-4.4, -0.5);
+        ctx.lineTo(-6.0, -0.5);
+        ctx.closePath();
+      };
+      traceHouse();
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 3.8;
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(-1.4, 1.5, 2.8, 3.9);
+    } else if (icon === "parking") {
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(-6.4, -6.4, 12.8, 12.8);
+      ctx.fillStyle = "#0e4ea8";
+      ctx.fillRect(-5.2, -5.2, 10.4, 10.4);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(-4.6, -4.6, 9.2, 9.2);
+      ctx.font = "700 8.5px Helvetica, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText("P", 0.3, 0.5);
+    } else if (icon === "bar" || icon === "tasca") {
+      const traceGlass = () => {
+        ctx.beginPath();
+        ctx.moveTo(-5.2, -5.2);
+        ctx.lineTo(5.2, -5.2);
+        ctx.lineTo(0, 0.8);
+        ctx.closePath();
+      };
+      const traceStem = () => {
+        ctx.beginPath();
+        ctx.moveTo(0, 0.5);
+        ctx.lineTo(0, 5.2);
+        ctx.moveTo(-3.4, 5.2);
+        ctx.lineTo(3.4, 5.2);
+      };
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 4.2;
+      traceGlass(); ctx.stroke();
+      traceStem();  ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      traceGlass(); ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.7;
+      traceStem();  ctx.stroke();
+      ctx.fillStyle = "#000000";
+      ctx.beginPath();
+      ctx.arc(1.2, -3.2, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (icon === "club") {
+      const traceHeads = () => {
+        ctx.beginPath();
+        ctx.ellipse(-3.4, 3.8, 2.2, 1.6, -0.35, 0, Math.PI * 2);
+        ctx.moveTo(4.6, 2.7);
+        ctx.ellipse(2.4, 2.7, 2.2, 1.6, -0.35, 0, Math.PI * 2);
+      };
+      const traceStems = () => {
+        ctx.beginPath();
+        ctx.moveTo(-1.4, 3.4); ctx.lineTo(-1.4, -4.2);
+        ctx.lineTo(4.4, -5.3); ctx.lineTo(4.4, 2.3);
+        ctx.moveTo(-1.4, -2.0); ctx.lineTo(4.4, -3.1);
+      };
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 4.2;
+      traceHeads(); ctx.stroke();
+      traceStems(); ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      traceHeads(); ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.7;
+      traceStems(); ctx.stroke();
+    } else if (icon === "garage") {
+      ctx.save();
+      ctx.rotate(-Math.PI / 4);
+      const traceWrench = () => {
+        ctx.beginPath();
+        ctx.moveTo(-1.5, 5.8);
+        ctx.lineTo(1.5, 5.8);
+        ctx.lineTo(1.5, -1.2);
+        ctx.arc(0, -3.6, 3.1, 0.45, -0.55, true);
+        ctx.lineTo(1.2, -5.6);
+        ctx.lineTo(1.2, -3.2);
+        ctx.lineTo(-1.2, -3.2);
+        ctx.lineTo(-1.2, -5.6);
+        ctx.arc(0, -3.6, 3.1, Math.PI + 0.55, Math.PI - 0.45, true);
+        ctx.lineTo(-1.5, -1.2);
+        ctx.closePath();
+      };
+      traceWrench();
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 3.6;
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.restore();
+    } else if (icon === "bridge") {
+      const traceBridge = () => {
+        ctx.beginPath();
+        ctx.moveTo(-6.2, 3.2); ctx.lineTo(6.2, 3.2);
+        ctx.moveTo(-3.2, 4.6); ctx.lineTo(-3.2, -4.6);
+        ctx.moveTo(3.2, 4.6); ctx.lineTo(3.2, -4.6);
+        ctx.moveTo(-6.0, 2.2); ctx.quadraticCurveTo(-3.2, -4.2, -3.2, -4.2);
+        ctx.quadraticCurveTo(0, 2.2, 3.2, -4.2);
+        ctx.quadraticCurveTo(3.2, -4.2, 6.0, 2.2);
+      };
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 3.8;
+      traceBridge(); ctx.stroke();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.6;
+      traceBridge(); ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+      ctx.strokeStyle = "#000000"; ctx.lineWidth = 3.6; ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.fill();
+    }
+  }
+
+  // MAPA INTERATIVO COMPLETO (ESTILO MONOCROMÁTICO + ESTRADAS BRANCAS + ROTA GPS ÂMBAR)
+  function getMapFitParams(cssW, cssH) {
+    const minX = -510, maxX = 410, minZ = -315, maxZ = 250;
+    const spanX = maxX - minX;
+    const spanZ = maxZ - minZ;
+    const baseScale = Math.min((cssW * 0.86) / spanX, (cssH * 0.84) / spanZ);
+    return { cxWorld: (minX + maxX) * 0.5, czWorld: (minZ + maxZ) * 0.5, baseScale };
+  }
+
+  function mapScreenToWorld(sx, sy, canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const cssW = rect.width || 720;
+    const cssH = rect.height || 420;
+    const fit = getMapFitParams(cssW, cssH);
+    const s = fit.baseScale * mapState.zoom;
+    return {
+      x: mapState.panX + (sx - cssW * 0.5) / s,
+      z: mapState.panZ + (sy - cssH * 0.5) / s
+    };
+  }
+
+  function fitMapToCity() {
+    const canvas = document.getElementById("pause-map-canvas");
+    const rect = canvas ? canvas.getBoundingClientRect() : { width: 720, height: 420 };
+    const fit = getMapFitParams(rect.width || 720, rect.height || 420);
+    mapState.panX = fit.cxWorld;
+    mapState.panZ = fit.czWorld;
+    mapState.zoom = 1.0;
+    mapState.needsFit = false;
+    renderPauseMap();
+  }
+
+  function centerMapOnPlayer() {
+    const p = lastRadarSnap.playerPos || { x: -50, z: 0 };
+    mapState.panX = p.x;
+    mapState.panZ = p.z;
+    if (mapState.zoom < 1.65) mapState.zoom = 1.85;
+    mapState.needsFit = false;
+    renderPauseMap();
+  }
+
+  function zoomPauseMap(factor, anchorX = null, anchorZ = null) {
+    const prevZoom = mapState.zoom;
+    const nextZoom = Math.max(0.65, Math.min(5.2, prevZoom * factor));
+    if (anchorX !== null && anchorZ !== null) {
+      const k = 1 - prevZoom / nextZoom;
+      mapState.panX += (anchorX - mapState.panX) * k;
+      mapState.panZ += (anchorZ - mapState.panZ) * k;
+    }
+    mapState.zoom = nextZoom;
+    renderPauseMap();
+  }
+
+  function buildMapLegendHTML() {
+    const pois = window.MissionsData?.RADAR_POIS || [];
+    return `
+      <div class="pm-legend-head">PONTOS DE INTERESSE</div>
+      ${pois.map((p, i) => `
+        <button class="pm-legend-row" type="button" data-legend-idx="${i}">
+          <span class="pm-legend-dot"></span>
+          <span class="pm-legend-name">${escapeHtml(p.label || p.name || "Local")}</span>
+        </button>
+      `).join("")}
+      <div class="pm-legend-foot">Clica no mapa para marcar ou limpar a rota GPS.</div>
+    `;
+  }
+
+  function toggleMapLegend(forceState = null) {
+    mapState.showLegend = forceState !== null ? !!forceState : !mapState.showLegend;
+    const leg = document.getElementById("pause-map-legend");
+    const btn = document.getElementById("map-legend-btn");
+    if (leg) {
+      if (mapState.showLegend && !leg.innerHTML.trim()) leg.innerHTML = buildMapLegendHTML();
+      leg.classList.toggle("open", mapState.showLegend);
+      leg.querySelectorAll("[data-legend-idx]").forEach(el => {
+        el.onclick = () => {
+          const pois = window.MissionsData?.RADAR_POIS || [];
+          const poi = pois[Number(el.dataset.legendIdx)];
+          if (!poi) return;
+          mapState.panX = poi.x;
+          mapState.panZ = poi.z;
+          mapState.zoom = Math.max(1.9, mapState.zoom);
+          mapState.waypoint = { x: poi.x, z: poi.z, label: poi.label || poi.name || "Destino" };
+          window.AudioEngine?.playUiClick?.();
+          updateMapClearBtn();
+          renderPauseMap();
+        };
+      });
+    }
+    if (btn) btn.classList.toggle("active", mapState.showLegend);
+  }
+
+  function updateMapClearBtn() {
+    const btn = document.getElementById("map-clear-wp-btn");
+    if (btn) btn.style.display = mapState.waypoint ? "inline-flex" : "none";
+  }
+
+  function bindPauseMapEvents() {
+    const canvas = document.getElementById("pause-map-canvas");
+    if (!canvas) return;
+
+    document.getElementById("map-zoom-in-btn")?.addEventListener("click", () => {
+      window.AudioEngine?.playUiClick?.();
+      zoomPauseMap(1.28);
+    });
+    document.getElementById("map-zoom-out-btn")?.addEventListener("click", () => {
+      window.AudioEngine?.playUiClick?.();
+      zoomPauseMap(1 / 1.28);
+    });
+    document.getElementById("map-center-btn")?.addEventListener("click", () => {
+      window.AudioEngine?.playUiClick?.();
+      centerMapOnPlayer();
+    });
+    document.getElementById("map-fit-btn")?.addEventListener("click", () => {
+      window.AudioEngine?.playUiClick?.();
+      fitMapToCity();
+    });
+    document.getElementById("map-clear-wp-btn")?.addEventListener("click", () => {
+      mapState.waypoint = null;
+      window.AudioEngine?.playUiClick?.();
+      updateMapClearBtn();
+      renderPauseMap();
+    });
+    document.getElementById("map-legend-btn")?.addEventListener("click", () => {
+      window.AudioEngine?.playUiClick?.();
+      toggleMapLegend();
+    });
+
+    canvas.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      mapState.dragging = true;
+      mapState.lastX = e.clientX;
+      mapState.lastY = e.clientY;
+      mapState.movedPx = 0;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!pauseOpen || activePauseTab !== "mapa") return;
+      const rect = canvas.getBoundingClientRect();
+      if (mapState.dragging) {
+        const dx = e.clientX - mapState.lastX;
+        const dy = e.clientY - mapState.lastY;
+        mapState.lastX = e.clientX;
+        mapState.lastY = e.clientY;
+        mapState.movedPx += Math.hypot(dx, dy);
+        const fit = getMapFitParams(rect.width || 720, rect.height || 420);
+        const s = fit.baseScale * mapState.zoom;
+        mapState.panX -= dx / s;
+        mapState.panZ -= dy / s;
+        mapState.needsFit = false;
+        renderPauseMap();
+      } else if (e.target === canvas) {
+        mapState.hoverPos = mapScreenToWorld(e.clientX - rect.left, e.clientY - rect.top, canvas);
+        renderPauseMap();
+      }
+    });
+
+    window.addEventListener("mouseup", (e) => {
+      if (!mapState.dragging) return;
+      mapState.dragging = false;
+      if (mapState.movedPx < 6 && e.target === canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const wp = mapScreenToWorld(e.clientX - rect.left, e.clientY - rect.top, canvas);
+        const pois = window.MissionsData?.RADAR_POIS || [];
+        const nearPoi = pois.find(p => Math.hypot(p.x - wp.x, p.z - wp.z) < 22 / mapState.zoom);
+        if (mapState.waypoint && Math.hypot(mapState.waypoint.x - wp.x, mapState.waypoint.z - wp.z) < 20 / mapState.zoom) {
+          mapState.waypoint = null;
+        } else {
+          mapState.waypoint = nearPoi
+            ? { x: nearPoi.x, z: nearPoi.z, label: nearPoi.label || nearPoi.name || "Destino" }
+            : { x: wp.x, z: wp.z, label: "Marcador GPS" };
+        }
+        window.AudioEngine?.playUiClick?.();
+        updateMapClearBtn();
+        renderPauseMap();
+      }
+    });
+
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const wp = mapScreenToWorld(e.clientX - rect.left, e.clientY - rect.top, canvas);
+      zoomPauseMap(e.deltaY < 0 ? 1.18 : 1 / 1.18, wp.x, wp.z);
+    }, { passive: false });
+
+    canvas.addEventListener("mouseleave", () => {
+      mapState.hoverPos = null;
+      if (pauseOpen && activePauseTab === "mapa") renderPauseMap();
+    });
+  }
+
+  function renderPauseMap() {
+    const canvas = document.getElementById("pause-map-canvas");
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(320, Math.round(rect.width || 720));
+    const cssH = Math.max(220, Math.round(rect.height || 420));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const targetW = Math.round(cssW * dpr);
+    const targetH = Math.round(cssH * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    const fit = getMapFitParams(cssW, cssH);
+    if (mapState.needsFit) {
+      mapState.panX = fit.cxWorld;
+      mapState.panZ = fit.czWorld;
+      mapState.zoom = 1.0;
+      mapState.needsFit = false;
+    }
+
+    const scale = fit.baseScale * mapState.zoom;
+    const ctx = canvas.getContext("2d");
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    const toScreen = (wx, wz) => ({
+      x: cssW * 0.5 + (wx - mapState.panX) * scale,
+      y: cssH * 0.5 + (wz - mapState.panZ) * scale
+    });
+
+    const mp = window.PinkStreetMasterplan;
+    const fillPoly = (poly, fill, stroke = null, lw = 1) => {
+      if (!poly || poly.length < 3) return;
+      ctx.beginPath();
+      const p0 = toScreen(poly[0][0], poly[0][1]);
+      ctx.moveTo(p0.x, p0.y);
+      for (let i = 1; i < poly.length; i++) {
+        const pt = toScreen(poly[i][0], poly[i][1]);
+        ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    };
+
+    const drawRibbon = (st, color, borderColor = null, widthMult = 1) => {
+      if (!st || !st.pts || st.pts.length < 2) return;
+      ctx.beginPath();
+      const p0 = toScreen(st.pts[0][0], st.pts[0][1]);
+      ctx.moveTo(p0.x, p0.y);
+      for (let i = 1; i < st.pts.length; i++) {
+        const pt = toScreen(st.pts[i][0], st.pts[i][1]);
+        ctx.lineTo(pt.x, pt.y);
+      }
+      if (st.closed) ctx.closePath();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      const lw = Math.max(1.6, (st.width || 24) * scale * widthMult);
+      if (borderColor) {
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = lw + 2.0;
+        ctx.stroke();
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+    };
+
+    if (mp) {
+      const landTL = toScreen(-496, -302);
+      ctx.fillStyle = "#222429";
+      ctx.fillRect(landTL.x, landTL.y, 892 * scale, 432 * scale);
+
+      ctx.strokeStyle = "#484c55";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(landTL.x, landTL.y, 892 * scale, 432 * scale);
+
+      fillPoly(mp.BOARDWALK_POLY, "#2d3037", "#535863", 1.2);
+
+      if (mp.PED_STROKES) {
+        for (let i = 0; i < mp.PED_STROKES.length; i++) {
+          drawRibbon(mp.PED_STROKES[i], "#5a5e67", "#141519");
+        }
+      }
+
+      if (mp.PINK_STROKES) {
+        for (let i = 0; i < mp.PINK_STROKES.length; i++) {
+          drawRibbon(mp.PINK_STROKES[i], "#d9c2d0", "#111317");
+        }
+      }
+
+      if (mp.ROAD_STROKES) {
+        for (let i = 0; i < mp.ROAD_STROKES.length; i++) {
+          drawRibbon(mp.ROAD_STROKES[i], "#c7cbd3", "#0b0c0e");
+        }
+        for (let i = 0; i < mp.ROAD_STROKES.length; i++) {
+          drawRibbon(mp.ROAD_STROKES[i], "#696e78", null, 0.18);
+        }
+      }
+
+      for (let i = 0; i < mp.BUILDINGS.length; i++) {
+        const b = mp.BUILDINGS[i];
+        if (b.type === "parking") fillPoly(b.poly, "#2b323d", "#0e1013", 1.0);
+        else if (b.type === "hero_house") fillPoly(b.poly, "#494d57", "#000000", 1.2);
+        else if (b.type === "bar" || b.type === "garage_only") fillPoly(b.poly, "#3e424b", "#000000", 1.1);
+        else if (b.type === "kiosk") fillPoly(b.poly, "#4e535e", "#000000", 0.9);
+        else fillPoly(b.poly, "#2e3138", "#121418", 0.8);
+      }
+    }
+
+    const pPos = lastRadarSnap.playerPos || { x: -374.8, z: 48.0 };
+    const stDisplay = window._pauseExtraState || {};
+    const gpsTarget = mapState.waypoint || lastRadarSnap.targetPos;
+
+    if (stDisplay.gpsRoute !== false && gpsTarget) {
+      const a = toScreen(pPos.x, pPos.z);
+      const b = toScreen(gpsTarget.x, gpsTarget.z);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 5.5;
+      ctx.lineCap = "round";
+      ctx.stroke();
+      ctx.strokeStyle = "#ffa200";
+      ctx.lineWidth = 3.0;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const pois = window.MissionsData?.RADAR_POIS || [];
+    let hoveredPoi = null;
+    for (const poi of pois) {
+      const sp = toScreen(poi.x, poi.z);
+      if (sp.x < -30 || sp.x > cssW + 30 || sp.y < -30 || sp.y > cssH + 30) continue;
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+      const iconScale = Math.max(0.85, Math.min(1.25, 0.8 + mapState.zoom * 0.14));
+      ctx.scale(iconScale, iconScale);
+      drawPoiSymbol(ctx, poi.icon);
+      ctx.restore();
+
+      if (mapState.hoverPos && Math.hypot(poi.x - mapState.hoverPos.x, poi.z - mapState.hoverPos.z) < 24 / mapState.zoom) {
+        hoveredPoi = poi;
+      }
+    }
+
+    if (lastRadarSnap.targetPos) {
+      const tp = toScreen(lastRadarSnap.targetPos.x, lastRadarSnap.targetPos.z);
+      const mLetter = lastRadarSnap.targetPos.letter || "M";
+      ctx.save();
+      ctx.translate(tp.x, tp.y);
+      ctx.font = "700 18px Helvetica, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 5;
+      ctx.strokeText(mLetter, 0, 0);
+      ctx.fillStyle = "#ffa200";
+      ctx.fillText(mLetter, 0, 0);
+      ctx.restore();
+    }
+
+    if (mapState.waypoint) {
+      const wp = toScreen(mapState.waypoint.x, mapState.waypoint.z);
+      ctx.save();
+      ctx.translate(wp.x, wp.y);
+      ctx.fillStyle = "#000000";
+      ctx.strokeStyle = "#ffa200";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(9, 0);
+      ctx.lineTo(0, 10);
+      ctx.lineTo(-9, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffa200";
+      ctx.beginPath();
+      ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const pl = toScreen(pPos.x, pPos.z);
+    ctx.save();
+    ctx.translate(pl.x, pl.y);
+    ctx.beginPath();
+    ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#000000";
+    ctx.fill();
+    ctx.strokeStyle = "#ffa200";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.rotate(-(lastRadarSnap.bodyYaw || 0) - Math.PI);
+    ctx.fillStyle = "#ffa200";
+    ctx.beginPath();
+    ctx.moveTo(0, -6.5);
+    ctx.lineTo(5.0, 5.0);
+    ctx.lineTo(0, 2.2);
+    ctx.lineTo(-5.0, 5.0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
+
+    const infoEl = document.getElementById("pause-map-info");
+    if (infoEl) {
+      if (hoveredPoi) {
+        infoEl.textContent = hoveredPoi.label || hoveredPoi.name || "Local";
+      } else if (mapState.waypoint) {
+        const d = Math.round(Math.hypot(mapState.waypoint.x - pPos.x, mapState.waypoint.z - pPos.z));
+        infoEl.textContent = `${mapState.waypoint.label || "Destino GPS"} · ${d}m`;
+      } else if (mapState.hoverPos) {
+        infoEl.textContent = `X ${Math.round(mapState.hoverPos.x)} · Z ${Math.round(mapState.hoverPos.z)} · Zoom ${mapState.zoom.toFixed(1)}×`;
+      } else {
+        infoEl.textContent = `${gameSnapshot.zone || "Pink Street · Cais do Sodré"} · ${mapState.zoom.toFixed(1)}×`;
+      }
+    }
+  }
+
   // Radar circular acompanha SEMPRE a orientação do CORPO da personagem (bodyYaw), não a câmara!
   // Desenha diretamente a planta vetorial exata do PDF (880.4m × 644.0m) com estética clássica!
   function drawRadar(playerPos, bodyYaw, targetPos, vehicles = [], npcs = []) {
+    lastRadarSnap = {
+      playerPos: { x: playerPos.x, y: playerPos.y || 0, z: playerPos.z },
+      bodyYaw: bodyYaw || 0,
+      targetPos: targetPos || null,
+      vehicles: vehicles || []
+    };
+    if (pauseOpen && activePauseTab === "mapa") {
+      const now = performance.now();
+      if (now - lastMapRenderTs > 180) {
+        lastMapRenderTs = now;
+        renderPauseMap();
+      }
+    }
+
     const canvas = document.getElementById("radar-canvas");
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -1317,29 +2457,24 @@ window.UIShell = (() => {
     };
 
     if (mp) {
-      // Mancha urbana da Península (termina em Z = +130.0 para o Tejo envolver os flancos do Passadiço!)
       const landTL = toLocal(-496, -302);
       ctx.fillStyle = "#353942";
       ctx.fillRect(landTL.x, landTL.y, 892 * scale, 432 * scale);
 
-      // Grande Passadiço ribeirinho junto ao Tejo
       fillPoly(mp.BOARDWALK_POLY, "#4c463d", "#181a1e", 1.2);
 
-      // Passagens pedonais em calçada amarela (por baixo das estradas principais)
       if (mp.PED_STROKES) {
         for (let i = 0; i < mp.PED_STROKES.length; i++) {
           drawStrokeRibbon(mp.PED_STROKES[i], "#7d7452", null);
         }
       }
 
-      // PINK STREET (por baixo das estradas de carros para a estrada principal passar sempre por cima!)
       if (mp.PINK_STROKES) {
         for (let i = 0; i < mp.PINK_STROKES.length; i++) {
           drawStrokeRibbon(mp.PINK_STROKES[i], "#ec4899", "#181a1e");
         }
       }
 
-      // Rede fechada de estradas principais para carros (SEMPRE POR CIMA da Pink Street — 4 vias no Cais Sul / 2 vias no resto!)
       if (mp.ROAD_STROKES) {
         for (let i = 0; i < mp.ROAD_STROKES.length; i++) {
           drawStrokeRibbon(mp.ROAD_STROKES[i], "#646972", "#181a1e");
@@ -1365,183 +2500,36 @@ window.UIShell = (() => {
         ctx.restore();
       }
 
-      // Edifícios encostados parede-a-parede, Parques de Estacionamento e Barracas do Passadiço
       for (let i = 0; i < mp.BUILDINGS.length; i++) {
         const b = mp.BUILDINGS[i];
-        if (b.type === "parking") {
-          fillPoly(b.poly, "#3a4d60", "#181a1e", 1.0);
-        } else if (b.type === "kiosk") {
-          fillPoly(b.poly, "#314b70", "#181a1e", 0.8);
-        } else if (b.type === "hero_house") {
-          fillPoly(b.poly, "#3d4670", "#12151a", 1.1);
-        } else if (b.type === "bar") {
-          fillPoly(b.poly, "#5c3b36", "#12151a", 1.0);
-        } else if (b.type === "garage_only") {
-          fillPoly(b.poly, "#395240", "#12151a", 1.0);
-        } else {
-          fillPoly(b.poly, "#2a2e35", "#181a1e", 0.7);
-        }
+        if (b.type === "parking") fillPoly(b.poly, "#3a4d60", "#181a1e", 1.0);
+        else if (b.type === "kiosk") fillPoly(b.poly, "#314b70", "#181a1e", 0.8);
+        else if (b.type === "hero_house") fillPoly(b.poly, "#3d4670", "#12151a", 1.1);
+        else if (b.type === "bar") fillPoly(b.poly, "#5c3b36", "#12151a", 1.0);
+        else if (b.type === "garage_only") fillPoly(b.poly, "#395240", "#12151a", 1.0);
+        else fillPoly(b.poly, "#2a2e35", "#181a1e", 0.7);
       }
     }
 
-    // Veículos próximos (discretos em cinzento-claro)
+    const gpsDest = mapState.waypoint || targetPos;
+    if ((window._pauseExtraState?.gpsRoute !== false) && gpsDest) {
+      const gp = toLocal(gpsDest.x, gpsDest.z);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(gp.x, gp.y);
+      ctx.strokeStyle = "rgba(255, 162, 0, 0.85)";
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.fillStyle = "rgba(225,230,238,0.62)";
     for (const v of vehicles) {
       const p = toLocal(v.x, v.z);
       if (p.x * p.x + p.y * p.y > 68 * 68) continue;
       ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
     }
-
-    // Ícones 100% PRETO E BRANCO SEM QUADRADOS — apenas o delinear preto à volta da própria silhueta (estilo clássico!)
-    const drawPoiSymbol = (icon) => {
-      ctx.lineJoin = "round";
-      ctx.lineCap = "round";
-
-      if (icon === "house") {
-        // Casa (silhueta branca com contorno preto espesso)
-        const traceHouse = () => {
-          ctx.beginPath();
-          ctx.moveTo(0, -6.2);
-          ctx.lineTo(2.0, -4.3);
-          ctx.lineTo(2.0, -5.6);
-          ctx.lineTo(3.6, -5.6);
-          ctx.lineTo(3.6, -2.8);
-          ctx.lineTo(6.0, -0.5);
-          ctx.lineTo(4.4, -0.5);
-          ctx.lineTo(4.4, 5.4);
-          ctx.lineTo(-4.4, 5.4);
-          ctx.lineTo(-4.4, -0.5);
-          ctx.lineTo(-6.0, -0.5);
-          ctx.closePath();
-        };
-        traceHouse();
-        ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 3.8;
-        ctx.stroke();
-        ctx.fillStyle = "#ffffff";
-        ctx.fill();
-        // Portinha preta recortada
-        ctx.fillStyle = "#000000";
-        ctx.fillRect(-1.4, 1.5, 2.8, 3.9);
-      } else if (icon === "parking") {
-        // Parque de Estacionamento — sinal quadrado azul oficial com moldura branca e "P" branco (igual aos sinais 3D, distinto das letras de missão!)
-        ctx.fillStyle = "#000000";
-        ctx.fillRect(-6.4, -6.4, 12.8, 12.8);
-        ctx.fillStyle = "#0e4ea8";
-        ctx.fillRect(-5.2, -5.2, 10.4, 10.4);
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 1.1;
-        ctx.strokeRect(-4.6, -4.6, 9.2, 9.2);
-        ctx.font = "700 8.5px Helvetica, Arial, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = "#ffffff";
-        ctx.fillText("P", 0.3, 0.5);
-      } else if (icon === "bar" || icon === "tasca") {
-        // Bar (Taça de cocktail branca com contorno preto seguindo o formato da taça!)
-        const traceGlass = () => {
-          ctx.beginPath();
-          ctx.moveTo(-5.2, -5.2);
-          ctx.lineTo(5.2, -5.2);
-          ctx.lineTo(0, 0.8);
-          ctx.closePath();
-        };
-        const traceStem = () => {
-          ctx.beginPath();
-          ctx.moveTo(0, 0.5);
-          ctx.lineTo(0, 5.2);
-          ctx.moveTo(-3.4, 5.2);
-          ctx.lineTo(3.4, 5.2);
-        };
-        // Contorno preto espesso primeiro
-        ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 4.2;
-        traceGlass(); ctx.stroke();
-        traceStem();  ctx.stroke();
-        // Preenchimento branco puro por cima
-        ctx.fillStyle = "#ffffff";
-        traceGlass(); ctx.fill();
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 1.7;
-        traceStem();  ctx.stroke();
-        // Azeitona preta no topo do copo
-        ctx.fillStyle = "#000000";
-        ctx.beginPath();
-        ctx.arc(1.2, -3.2, 1.1, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (icon === "club") {
-        // Discoteca (Dupla nota musical ♫ branca delineada a preto)
-        const traceHeads = () => {
-          ctx.beginPath();
-          ctx.ellipse(-3.4, 3.8, 2.2, 1.6, -0.35, 0, Math.PI * 2);
-          ctx.moveTo(4.6, 2.7);
-          ctx.ellipse(2.4, 2.7, 2.2, 1.6, -0.35, 0, Math.PI * 2);
-        };
-        const traceStems = () => {
-          ctx.beginPath();
-          ctx.moveTo(-1.4, 3.4); ctx.lineTo(-1.4, -4.2);
-          ctx.lineTo(4.4, -5.3); ctx.lineTo(4.4, 2.3);
-          ctx.moveTo(-1.4, -2.0); ctx.lineTo(4.4, -3.1);
-        };
-        ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 4.2;
-        traceHeads(); ctx.stroke();
-        traceStems(); ctx.stroke();
-        ctx.fillStyle = "#ffffff";
-        traceHeads(); ctx.fill();
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 1.7;
-        traceStems(); ctx.stroke();
-      } else if (icon === "garage") {
-        // Garagem (Chave inglesa branca delineada a preto — estilo clássico)
-        ctx.save();
-        ctx.rotate(-Math.PI / 4);
-        const traceWrench = () => {
-          ctx.beginPath();
-          ctx.moveTo(-1.5, 5.8);
-          ctx.lineTo(1.5, 5.8);
-          ctx.lineTo(1.5, -1.2);
-          ctx.arc(0, -3.6, 3.1, 0.45, -0.55, true);
-          ctx.lineTo(1.2, -5.6);
-          ctx.lineTo(1.2, -3.2);
-          ctx.lineTo(-1.2, -3.2);
-          ctx.lineTo(-1.2, -5.6);
-          ctx.arc(0, -3.6, 3.1, Math.PI + 0.55, Math.PI - 0.45, true);
-          ctx.lineTo(-1.5, -1.2);
-          ctx.closePath();
-        };
-        traceWrench();
-        ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 3.6;
-        ctx.stroke();
-        ctx.fillStyle = "#ffffff";
-        ctx.fill();
-        ctx.restore();
-      } else if (icon === "bridge") {
-        // Ponte 25 de Abril (silhueta branca com 2 torres e cabo suspenso delineada a preto)
-        const traceBridge = () => {
-          ctx.beginPath();
-          ctx.moveTo(-6.2, 3.2); ctx.lineTo(6.2, 3.2);
-          ctx.moveTo(-3.2, 4.6); ctx.lineTo(-3.2, -4.6);
-          ctx.moveTo(3.2, 4.6); ctx.lineTo(3.2, -4.6);
-          ctx.moveTo(-6.0, 2.2); ctx.quadraticCurveTo(-3.2, -4.2, -3.2, -4.2);
-          ctx.quadraticCurveTo(0, 2.2, 3.2, -4.2);
-          ctx.quadraticCurveTo(3.2, -4.2, 6.0, 2.2);
-        };
-        ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 3.8;
-        traceBridge(); ctx.stroke();
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 1.6;
-        traceBridge(); ctx.stroke();
-      } else {
-        // Marco genérico branco delineado a preto
-        ctx.beginPath();
-        ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
-        ctx.strokeStyle = "#000000"; ctx.lineWidth = 3.6; ctx.stroke();
-        ctx.fillStyle = "#ffffff"; ctx.fill();
-      }
-    };
 
     for (const poi of window.MissionsData.RADAR_POIS) {
       let lx = (poi.x - playerPos.x) * scale;
@@ -1555,11 +2543,34 @@ window.UIShell = (() => {
       ctx.save();
       ctx.translate(lx, ly);
       ctx.rotate(-rot);
-      drawPoiSymbol(poi.icon);
+      drawPoiSymbol(ctx, poi.icon);
       ctx.restore();
     }
 
-    // Missão ativa — LETRA SOLTA BRANCA COM CONTORNO PRETO ESPESSO (100% estilo estilo clássico urbano!)
+    if (mapState.waypoint) {
+      let wx = (mapState.waypoint.x - playerPos.x) * scale;
+      let wy = (mapState.waypoint.z - playerPos.z) * scale;
+      const wd = Math.hypot(wx, wy);
+      if (wd > 60) {
+        wx = (wx / wd) * 60;
+        wy = (wy / wd) * 60;
+      }
+      ctx.save();
+      ctx.translate(wx, wy);
+      ctx.fillStyle = "#000000";
+      ctx.strokeStyle = "#ffa200";
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(0, -5.5);
+      ctx.lineTo(5.5, 0);
+      ctx.lineTo(0, 5.5);
+      ctx.lineTo(-5.5, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (targetPos) {
       let tx = (targetPos.x - playerPos.x) * scale;
       let ty = (targetPos.z - playerPos.z) * scale;
@@ -1579,13 +2590,11 @@ window.UIShell = (() => {
       ctx.strokeStyle = "#000000";
       ctx.lineWidth = 4.8;
       ctx.strokeText(mLetter, 0, 1);
-      // Letras de missão em dourado vivo (#f2b705) e 100% únicas (A/M/C/E/R/G) — nunca se confundem com P (Parque) ou N (Norte)!
       ctx.fillStyle = "#f2b705";
       ctx.fillText(mLetter, 0, 1);
       ctx.restore();
     }
 
-    // Marcador Norte "N" real do estilo clássico urbano — letra N branca com delinear preto a rodar no aro!
     ctx.save();
     ctx.translate(0, -61);
     ctx.rotate(-rot);
@@ -1602,7 +2611,6 @@ window.UIShell = (() => {
 
     ctx.restore();
 
-    // Seta central do jogador (branca pura com contorno preto espesso estilo estilo clássico urbano)
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#000000";
     ctx.lineWidth = 2.0;
@@ -1614,6 +2622,14 @@ window.UIShell = (() => {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+  }
+
+  function updateGameSnapshot(info = {}) {
+    Object.assign(gameSnapshot, info);
+    if (pauseOpen) {
+      updatePauseFooterClock();
+      if (activePauseTab === "estatisticas") renderStatsPanel();
+    }
   }
 
   function showWebGLError(detail) {
@@ -1657,6 +2673,8 @@ window.UIShell = (() => {
     showWebGLError,
     drawRadar,
     updateCoords,
+    updateGameSnapshot,
+    getWaypoint: () => mapState.waypoint,
     applySavedGraphics: () => emitGraphics(null, false),
     syncFilterUI,
     renderPlaylistUI
