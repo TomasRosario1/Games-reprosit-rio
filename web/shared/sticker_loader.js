@@ -22,8 +22,43 @@ window.StickerLoader = (() => {
   const OFF_W = 300;
   const OFF_H = 300;
   const CX = CW * 0.5;
-  const CY = CH * 0.5 - 12;
+  const CY = CH * 0.5 - 38;
   const CYCLE_SEC = 4.20;
+  const INFO_ROTATE_MS = 5000;
+
+  const INFO_SLIDES = [
+    {
+      title: "TECLAS DO PIANO · 5 PISTAS",
+      desc: "Prime F, G, H, J ou K no momento exato em que a nota cruza a linha debaixo.",
+      keys: [
+        { k: "F", bg: "#EF4444" },
+        { k: "G", bg: "#F59E0B" },
+        { k: "H", bg: "#22C55E" },
+        { k: "J", bg: "#0EA5E9" },
+        { k: "K", bg: "#C04CFD" }
+      ]
+    },
+    {
+      title: "CAIS DO SODRÉ · PINK STREET",
+      desc: "Explora a Rua Nova do Carvalho e entra nos bares Music Box, Pensão Amor, Elecuente e Tasca do Cais."
+    },
+    {
+      title: "PROGRESSO DO ÁLBUM (10 FAIXAS)",
+      desc: "Completa cada atuação até ao fim para desbloqueares a música seguinte do álbum experimental."
+    },
+    {
+      title: "PALCO DJ · DISCOTECA ELECUENTE",
+      desc: "Mantém combos altos para encher a pista de dança; se falhares demasiadas notas o público afasta-se."
+    },
+    {
+      title: "PASSADIÇO DO TEJO & CARROS",
+      desc: "Passeia junto ao rio pelas 5 roulottes de comida e bebida ou conduz pelas avenidas do Cais do Sodré."
+    },
+    {
+      title: "CASA DE NERO · 1.º DIREITO",
+      desc: "Usa o elevador até à sala para ensaiar no piano vertical antes de atuarem ao vivo na cidade."
+    }
+  ];
 
   // Pilha cíclica de 4 autocolantes quadrados pretos (1.º direito -> esq -> dir -> esq -> 1.º)
   const STICKER_STACK = [
@@ -342,6 +377,10 @@ window.StickerLoader = (() => {
   let statusEl = null;
   let attemptLabelEl = null;
   let segmentEls = [];
+  let infoTitleEl = null;
+  let infoDescEl = null;
+  let infoKeysEl = null;
+  let infoCounterEl = null;
   let subEl = null;
 
   let stickerCanvases = [];
@@ -364,6 +403,10 @@ window.StickerLoader = (() => {
   let lastProgress = 0;
   let rafId = 0;
   let hideTimer = null;
+  let tipTimer = null;
+  let holdTimer = null;
+  let holdCountdownTimer = null;
+  let tipIndex = 0;
 
   function makeOffscreen(w, h) {
     const c = document.createElement("canvas");
@@ -797,6 +840,30 @@ window.StickerLoader = (() => {
     concreteTexImg.src = "../assets/textures/pbr/Concrete034_Color.jpg";
   }
 
+  function renderInfoSlide() {
+    const slide = INFO_SLIDES[tipIndex % INFO_SLIDES.length];
+    if (infoTitleEl) infoTitleEl.textContent = slide.title;
+    if (infoDescEl) infoDescEl.textContent = slide.desc;
+    if (infoCounterEl) infoCounterEl.textContent = `INFO ${tipIndex + 1}/${INFO_SLIDES.length} · 5s`;
+    if (infoKeysEl) {
+      if (slide.keys && slide.keys.length) {
+        infoKeysEl.style.display = "inline-flex";
+        infoKeysEl.innerHTML = slide.keys.map(item =>
+          `<span class="sticker-info-key" style="background:${item.bg}">${item.k}</span>`
+        ).join("");
+      } else {
+        infoKeysEl.style.display = "none";
+        infoKeysEl.innerHTML = "";
+      }
+    }
+  }
+
+  function advanceInfoSlide() {
+    tipIndex = (tipIndex + 1) % INFO_SLIDES.length;
+    renderInfoSlide();
+    return tipIndex;
+  }
+
   function ensureMounted() {
     if (rootEl && document.body.contains(rootEl)) return;
     const host = document.getElementById("viewport-4x3") || document.body;
@@ -807,7 +874,7 @@ window.StickerLoader = (() => {
       <div class="sticker-load-stage">
         <canvas id="sticker-load-canvas" class="sticker-load-canvas" width="${CW * DPR}" height="${CH * DPR}"></canvas>
       </div>
-      <div class="sticker-load-footer">
+      <div class="sticker-load-info-box">
         <div class="sticker-load-top">
           <span id="sticker-load-mode" class="sticker-load-mode">PIANO</span>
           <span id="sticker-load-status" class="sticker-load-status">A carregar atuação...</span>
@@ -821,6 +888,14 @@ window.StickerLoader = (() => {
           <span class="sticker-seg"></span>
           <span class="sticker-seg final"></span>
         </div>
+        <div class="sticker-info-body">
+          <div class="sticker-info-text">
+            <div id="sticker-info-title" class="sticker-info-title">TECLAS DO PIANO · 5 PISTAS</div>
+            <div id="sticker-info-desc" class="sticker-info-desc">Prime F, G, H, J ou K no momento exato em que a nota cruza a linha debaixo.</div>
+          </div>
+          <div id="sticker-info-keys" class="sticker-info-keys" aria-hidden="true"></div>
+          <span id="sticker-info-counter" class="sticker-info-counter">INFO 1/6 · 5s</span>
+        </div>
         <div id="sticker-load-sub" class="sticker-load-sub">«Ódio Puro no Meu Peito» · Pink Street, Lisboa</div>
       </div>
     `;
@@ -832,15 +907,27 @@ window.StickerLoader = (() => {
     statusEl = document.getElementById("sticker-load-status");
     attemptLabelEl = document.getElementById("sticker-load-attempt");
     segmentEls = Array.from(rootEl.querySelectorAll(".sticker-seg"));
+    infoTitleEl = document.getElementById("sticker-info-title");
+    infoDescEl = document.getElementById("sticker-info-desc");
+    infoKeysEl = document.getElementById("sticker-info-keys");
+    infoCounterEl = document.getElementById("sticker-info-counter");
     subEl = document.getElementById("sticker-load-sub");
 
+    renderInfoSlide();
     rebuildStickers();
     wireAssetsOnce();
   }
 
+  function clearTimers() {
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    if (tipTimer) { clearInterval(tipTimer); tipTimer = null; }
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+    if (holdCountdownTimer) { clearInterval(holdCountdownTimer); holdCountdownTimer = null; }
+  }
+
   function show(opts = {}) {
     ensureMounted();
-    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    clearTimers();
 
     currentMode = opts.mode || "piano";
     currentStatus = opts.status || (currentMode === "piano"
@@ -856,6 +943,10 @@ window.StickerLoader = (() => {
       lastAttempt = 0;
       lastProgress = 0;
     }
+
+    tipIndex = currentMode === "elecuente" ? 3 : 0;
+    renderInfoSlide();
+    tipTimer = setInterval(advanceInfoSlide, INFO_ROTATE_MS);
 
     if (modeBadgeEl) {
       modeBadgeEl.textContent = currentMode === "elecuente" ? "DJ · ELECUENTE" : "PIANO";
@@ -877,7 +968,7 @@ window.StickerLoader = (() => {
   }
 
   function hide(immediate = false) {
-    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    clearTimers();
     if (!rootEl) {
       visible = false;
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
@@ -898,6 +989,33 @@ window.StickerLoader = (() => {
     }, 280);
   }
 
+  // Espera exatamente holdMs (3000ms) DEPOIS de o carregamento terminar antes de iniciar a música
+  function holdAfterLoad(holdMs = 3000) {
+    if (!visible) return Promise.resolve(false);
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+    if (holdCountdownTimer) { clearInterval(holdCountdownTimer); holdCountdownTimer = null; }
+
+    const startHold = performance.now();
+    const updateCountdown = () => {
+      if (!visible) return;
+      const rem = Math.max(0, holdMs - (performance.now() - startHold));
+      const secs = Math.max(1, Math.ceil(rem / 1000));
+      setStatus(`Carregamento completo — a iniciar em ${secs}s...`);
+    };
+    updateCountdown();
+    holdCountdownTimer = setInterval(updateCountdown, 250);
+
+    return new Promise((resolve) => {
+      holdTimer = setTimeout(() => {
+        if (holdCountdownTimer) { clearInterval(holdCountdownTimer); holdCountdownTimer = null; }
+        holdTimer = null;
+        if (!visible) { resolve(false); return; }
+        hide(false);
+        setTimeout(() => resolve(true), 260);
+      }, Math.max(0, holdMs));
+    });
+  }
+
   function waitAndHide(minDurationMs = 4250) {
     const elapsed = performance.now() - shownAt;
     const waitMs = Math.max(0, minDurationMs - elapsed);
@@ -905,7 +1023,7 @@ window.StickerLoader = (() => {
       setTimeout(() => {
         if (!visible) { resolve(false); return; }
         hide(false);
-        setTimeout(() => resolve(true), 240);
+        setTimeout(() => resolve(true), 260);
       }, waitMs);
     });
   }
@@ -924,7 +1042,9 @@ window.StickerLoader = (() => {
   return {
     show,
     hide,
+    holdAfterLoad,
     waitAndHide,
+    advanceInfoSlide,
     setStatus,
     isVisible: () => visible,
     getState: () => ({
@@ -933,7 +1053,9 @@ window.StickerLoader = (() => {
       stickerIndex,
       attempt: lastAttempt,
       progress: Number(lastProgress.toFixed(3)),
-      cycleCount
+      cycleCount,
+      tipIndex,
+      tipCount: INFO_SLIDES.length
     })
   };
 })();

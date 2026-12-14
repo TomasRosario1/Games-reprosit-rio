@@ -37,6 +37,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "AlbumCaderno";
+  src: url("../assets/fonts/iknowaghost.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -1039,212 +1047,434 @@ kbd.keycap {
 }
 
 #rhythm-setup {
-  width: 86%;
-  max-width: 490px;
-  background: rgba(20, 27, 41, 0.90);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(190, 206, 230, 0.36);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  padding: 0;
+  border: none;
   border-radius: 0;
-  padding: 18px 20px;
+  background: transparent;
   display: flex;
   flex-direction: column;
-  gap: 13px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.58);
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-weight: 400;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+#rhythm-setup .rhythm-screen {
+  display: none;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
   box-sizing: border-box;
 }
 
-#rhythm-setup .rhythm-header {
+#rhythm-setup .rhythm-screen.active {
+  display: flex;
+}
+
+/* ECRÃ 1: CADERNO DE LINHAS COM MARGEM VERMELHA & FONTE IKNOWAGHOST */
+.rhythm-notebook-screen {
+  background-color: #f6f1e4;
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 33px,
+      rgba(64, 124, 192, 0.36) 33px,
+      rgba(64, 124, 192, 0.36) 34px
+    );
+  background-position: 0 74px;
+  color: #141518;
+}
+
+.rhythm-notebook-margin {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 78px;
+  width: 2px;
+  background: rgba(210, 36, 36, 0.84);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.rhythm-notebook-holes {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 22px;
+  width: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.rhythm-notebook-holes span {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #202329;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.55);
+}
+
+.rhythm-notebook-header {
+  position: relative;
+  z-index: 3;
+  height: 74px;
+  padding: 12px 24px 10px 96px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 0;
-  padding: 0;
-  border: none;
+  border-bottom: 2px solid rgba(64, 124, 192, 0.45);
+  background: rgba(246, 241, 228, 0.88);
 }
 
-#rhythm-setup .rhythm-header h2 {
+.rhythm-notebook-head-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rhythm-notebook-head-left h2 {
   margin: 0;
+  font-family: "AlbumCaderno", "AlbumLegendas", sans-serif !important;
+  font-size: 32px;
+  line-height: 1;
+  color: #141518;
+  letter-spacing: 0.5px;
+}
+
+.rhythm-notebook-head-left .rhythm-progress-text {
   font-family: "AlbumLegendas", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 19px;
+  font-size: 11px;
   font-weight: 700;
+  color: rgba(20, 21, 24, 0.72);
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+}
+
+.rhythm-notebook-list {
+  position: relative;
+  z-index: 3;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 0;
+}
+
+.rhythm-note-row {
+  width: 100%;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  background: transparent;
+  border: none;
+  padding: 0 24px 0 0;
+  text-align: left;
+  cursor: pointer;
+  color: #141518;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.rhythm-note-row:hover:not(.locked) {
+  background: rgba(20, 71, 204, 0.06);
+}
+
+.rhythm-note-row.selected {
+  color: #1246cc !important;
+  background: rgba(18, 70, 204, 0.09);
+  box-shadow: inset 0 -2px 0 rgba(18, 70, 204, 0.72);
+}
+
+.rhythm-note-row.locked {
+  color: #141518;
+  opacity: 0.54;
+  cursor: not-allowed;
+}
+
+.rhythm-note-num {
+  width: 78px;
+  padding-right: 12px;
+  text-align: right;
+  flex-shrink: 0;
+  font-family: "AlbumCaderno", cursive, sans-serif !important;
+  font-size: 24px;
+  line-height: 34px;
+  color: inherit;
+}
+
+.rhythm-note-title {
+  padding-left: 18px;
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: "AlbumCaderno", cursive, sans-serif !important;
+  font-size: 24px;
+  line-height: 34px;
+  color: inherit;
+}
+
+.rhythm-note-bpm {
+  flex-shrink: 0;
+  margin-left: 10px;
+  font-family: "AlbumCaderno", cursive, sans-serif !important;
+  font-size: 20px;
+  line-height: 34px;
+  color: inherit;
+  opacity: 0.82;
+}
+
+.rhythm-notebook-footer {
+  position: relative;
+  z-index: 3;
+  padding: 10px 24px 14px 96px;
+  background: rgba(240, 234, 218, 0.94);
+  border-top: 1px solid rgba(64, 124, 192, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rhythm-notebook-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rhythm-btn-ink,
+.rhythm-btn-ink-primary {
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 0;
+  font-family: "AlbumLegendas", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.rhythm-btn-ink {
+  background: #ede6d3;
+  color: #141518;
+  border: 2px solid #141518;
+}
+
+.rhythm-btn-ink:hover {
+  background: #e1d8c0;
+}
+
+.rhythm-btn-ink-primary {
+  background: #1246cc;
+  color: #ffffff;
+  border: 2px solid #0c2e8a;
+  flex: 1;
+  max-width: 280px;
+}
+
+.rhythm-btn-ink-primary:hover {
+  background: #1b54e5;
+}
+
+.rhythm-notebook-screen .rhythm-progress-bar {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+
+.rhythm-notebook-screen .rhythm-progress-seg {
+  flex: 1;
+  height: 6px;
+  border-radius: 0;
+  background: rgba(20, 21, 24, 0.16);
+}
+
+.rhythm-notebook-screen .rhythm-progress-seg.filled {
+  background: #1246cc;
+}
+
+/* ECRÃ 2: DIFICULDADE EM ECRÃ INTEIRO COM LETRAS CHEIAS DE GRAFITI */
+.rhythm-diff-screen {
+  background: radial-gradient(circle at 50% 42%, #242933 0%, #12151c 72%, #090a0e 100%);
+  padding: 20px 28px 22px;
+  justify-content: space-between;
+  color: #ffffff;
+}
+
+.rhythm-diff-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rhythm-diff-track-name {
+  flex: 1;
+  text-align: center;
+  font-family: "AlbumLegendas", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #facc15;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rhythm-diff-center {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.rhythm-graffiti-heading {
+  font-family: "AlbumGrafiti", "AlbumWordmark", "Impact", sans-serif !important;
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 3px;
   color: #ffffff;
   text-transform: uppercase;
-  letter-spacing: 1.4px;
-  line-height: 1.1;
+  -webkit-text-stroke: 2.5px #000000;
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 #000000;
 }
 
 #rhythm-setup .rhythm-btn-sec {
-  background: rgba(71, 85, 105, 0.46);
-  border: 1px solid rgba(203, 213, 225, 0.38);
+  background: rgba(71, 85, 105, 0.50);
+  border: 1px solid rgba(203, 213, 225, 0.42);
   border-radius: 0;
   color: #ffffff;
-  font-family: inherit;
+  font-family: "AlbumLegendas", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.9px;
-  height: 32px;
-  padding: 0 12px;
+  height: 34px;
+  padding: 0 14px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: background 0.16s ease, border-color 0.16s ease;
 }
 
 #rhythm-setup .rhythm-btn-sec:hover {
-  background: rgba(100, 116, 139, 0.64);
-  border-color: rgba(226, 232, 240, 0.60);
-}
-
-#rhythm-setup .rhythm-section {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-#rhythm-setup .rhythm-label {
-  font-size: 11px;
-  font-weight: 700;
-  color: #e2e8f0;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  margin: 0;
-}
-
-#rhythm-setup .rhythm-music-row {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-}
-
-#rhythm-setup .rhythm-select {
-  flex: 1;
-  min-width: 0;
-  height: 32px;
-  line-height: 30px;
-  display: block;
-  background-color: rgba(15, 22, 36, 0.74);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23e2e8f0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  border: 1px solid rgba(190, 206, 230, 0.38);
-  border-radius: 0;
-  color: #f8fafc;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 400;
-  padding: 0 32px 0 10px;
-  cursor: pointer;
-  outline: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
-}
-
-#rhythm-setup .rhythm-select::picker-icon {
-  display: none;
-}
-
-#rhythm-setup .rhythm-select:hover,
-#rhythm-setup .rhythm-select:focus {
-  border-color: rgba(226, 232, 240, 0.65);
-  background-color: rgba(15, 22, 36, 0.90);
-}
-
-#rhythm-setup .rhythm-select option {
-  background: #141b29;
-  color: #f8fafc;
-}
-
-#rhythm-setup .rhythm-select-full {
-  width: 100%;
-  flex: none;
+  background: rgba(100, 116, 139, 0.72);
+  border-color: rgba(255, 255, 255, 0.72);
 }
 
 #rhythm-setup .rhythm-diff-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 14px;
   width: 100%;
+  max-width: 780px;
 }
 
 #rhythm-setup .rhythm-diff-btn {
-  height: 32px;
-  background: rgba(15, 21, 34, 0.85);
-  color: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(203, 213, 225, 0.35);
+  height: 164px;
+  background: rgba(12, 15, 22, 0.90);
+  color: #cbd5e1;
+  border: 2px solid rgba(203, 213, 225, 0.30);
   border-radius: 0;
-  font-family: "AlbumLegendas", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.7px;
-  text-transform: uppercase;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
   cursor: pointer;
-  transition: background 0.14s, color 0.14s, border-color 0.14s;
+  transition: transform 0.12s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 #rhythm-setup .rhythm-diff-btn:hover {
-  background: rgba(51, 65, 85, 0.82);
-  border-color: rgba(255, 255, 255, 0.65);
-  color: #ffffff;
+  background: rgba(28, 35, 50, 0.95);
+  border-color: rgba(255, 255, 255, 0.68);
+  transform: translateY(-2px);
 }
 
-#rhythm-setup .rhythm-diff-btn.active {
-  background: #FACC15;
-  color: #111827;
-  border-color: #FEF08A;
+#rhythm-setup .rhythm-graffiti-word {
+  font-family: "AlbumGrafiti", "AlbumWordmark", "Impact", sans-serif !important;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 1.5px;
+  color: #e2e8f0;
+  text-transform: uppercase;
+  -webkit-text-stroke: 2.5px #000000;
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0 #000000;
 }
 
-#rhythm-setup .rhythm-preview-btn {
-  flex-shrink: 0;
-  height: 32px;
-  padding: 0 12px;
+#rhythm-setup .rhythm-diff-sub {
+  font-family: "AlbumLegendas", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  color: rgba(226, 232, 240, 0.78);
+  text-transform: uppercase;
 }
 
-#rhythm-setup .rhythm-progress-block {
+#rhythm-setup .rhythm-diff-btn[data-diff="facil"].active {
+  background: rgba(16, 44, 26, 0.94);
+  border-color: #22c55e;
+  box-shadow: 0 0 24px rgba(34, 197, 94, 0.28);
+}
+#rhythm-setup .rhythm-diff-btn[data-diff="facil"].active .rhythm-graffiti-word {
+  color: #22c55e;
+}
+
+#rhythm-setup .rhythm-diff-btn[data-diff="medio"].active {
+  background: rgba(46, 36, 10, 0.94);
+  border-color: #facc15;
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.28);
+}
+#rhythm-setup .rhythm-diff-btn[data-diff="medio"].active .rhythm-graffiti-word {
+  color: #facc15;
+}
+
+#rhythm-setup .rhythm-diff-btn[data-diff="extrime"].active {
+  background: rgba(52, 15, 18, 0.94);
+  border-color: #ef4444;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.30);
+}
+#rhythm-setup .rhythm-diff-btn[data-diff="extrime"].active .rhythm-graffiti-word {
+  color: #ef4444;
+}
+
+.rhythm-diff-bottom {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  margin-top: 2px;
-}
-
-#rhythm-setup .rhythm-progress-text {
-  font-size: 11px;
-  font-weight: 400;
-  color: #cbd5e1;
-  margin: 0;
-}
-
-#rhythm-setup .rhythm-progress-bar {
-  display: flex;
-  gap: 3px;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-}
-
-#rhythm-setup .rhythm-progress-seg {
-  flex: 1;
-  height: 5px;
-  border-radius: 0;
-  background: rgba(148, 163, 184, 0.28);
-  transition: background 0.2s ease;
-}
-
-#rhythm-setup .rhythm-progress-seg.filled {
-  background: #ffffff;
+  max-width: 780px;
+  margin: 0 auto;
 }
 
 #rhythm-setup .rhythm-keys-row {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 7px;
+  justify-content: center;
+  gap: 8px;
 }
 
 #rhythm-setup .rhythm-key-cap {
@@ -1265,13 +1495,13 @@ kbd.keycap {
 
 #rhythm-setup .rhythm-cta-btn {
   width: 100%;
-  height: 38px;
+  height: 44px;
   border-radius: 0;
   border: none;
   background: #FACC15;
   color: #111827;
-  font-family: inherit;
-  font-size: 12px;
+  font-family: "AlbumLegendas", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 1px;
@@ -1897,16 +2127,82 @@ kbd.keycap {
   box-shadow: none;
 }
 
-.sticker-load-footer {
+.sticker-load-info-box {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 18px;
+  right: 18px;
+  bottom: 14px;
   z-index: 3;
-  padding: 10px 24px 12px;
-  background: rgba(12, 14, 18, 0.86);
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 10px 16px 12px;
+  background: #07080b;
+  border: 2px solid rgba(255, 255, 255, 0.26);
+  border-radius: 0;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
   pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sticker-info-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.sticker-info-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sticker-info-title {
+  font-family: "AlbumLegendas", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #facc15;
+  text-transform: uppercase;
+}
+
+.sticker-info-desc {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.sticker-info-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.sticker-info-key {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  border-radius: 0;
+}
+
+.sticker-info-counter {
+  font-family: "AlbumLegendas", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  color: rgba(255, 255, 255, 0.56);
+  flex-shrink: 0;
 }
 
 .sticker-load-top {

@@ -139,45 +139,68 @@ window.UIShell = (() => {
       <!-- MODO MUSICAL 5 PISTAS (ELECUENTE & PIANO) -->
       <div id="rhythm-overlay">
         <div id="rhythm-setup">
-          <div class="rhythm-header">
-            <h2 id="rhythm-mode-title">TREINO NO PIANO</h2>
-            <button id="rhythm-close-btn" class="rhythm-btn-sec" type="button">SAIR</button>
-          </div>
-
-          <div class="rhythm-section">
-            <label class="rhythm-label" for="rhythm-track-select">MÚSICA</label>
-            <div class="rhythm-music-row">
-              <select id="rhythm-track-select" class="rhythm-select"></select>
-              <button id="rhythm-preview-btn" class="rhythm-btn-sec rhythm-preview-btn" type="button"><span class="rhythm-ico">▶</span> OUVIR</button>
+          <!-- ECRÃ 1: FOLHA DE CADERNO DE LINHAS COM MARGEM VERMELHA (ESCOLHA DA MÚSICA) -->
+          <section id="rhythm-step-tracks" class="rhythm-screen rhythm-notebook-screen active" aria-label="Escolha da música">
+            <div class="rhythm-notebook-margin" aria-hidden="true"></div>
+            <div class="rhythm-notebook-holes" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
             </div>
-            <div class="rhythm-progress-block">
-              <div id="rhythm-unlock-info" class="rhythm-progress-text">Progresso: 1/10</div>
+            <header class="rhythm-notebook-header">
+              <div class="rhythm-notebook-head-left">
+                <h2 id="rhythm-mode-title">TREINO NO PIANO</h2>
+                <span id="rhythm-unlock-info" class="rhythm-progress-text">Progresso: 1/10</span>
+              </div>
+              <button id="rhythm-close-btn" class="rhythm-btn-ink" type="button">SAIR</button>
+            </header>
+            <div id="rhythm-notebook-list" class="rhythm-notebook-list" role="listbox" aria-label="Músicas disponíveis"></div>
+            <input type="hidden" id="rhythm-track-select" value="0">
+            <footer class="rhythm-notebook-footer">
               <div id="rhythm-progress-bar" class="rhythm-progress-bar" aria-label="Progresso de músicas"></div>
-            </div>
-          </div>
+              <div class="rhythm-notebook-actions">
+                <button id="rhythm-preview-btn" class="rhythm-btn-ink" type="button"><span class="rhythm-ico">▶</span> OUVIR</button>
+                <button id="rhythm-next-diff-btn" class="rhythm-btn-ink-primary" type="button">DIFICULDADE →</button>
+              </div>
+            </footer>
+          </section>
 
-          <div class="rhythm-section">
-            <div class="rhythm-label">DIFICULDADE</div>
-            <div class="rhythm-diff-row" role="group" aria-label="Dificuldade">
-              <button type="button" class="rhythm-diff-btn" data-diff="facil" aria-pressed="false">FÁCIL</button>
-              <button type="button" class="rhythm-diff-btn active" data-diff="medio" aria-pressed="true">MÉDIO</button>
-              <button type="button" class="rhythm-diff-btn" data-diff="extrime" aria-pressed="false">DIFÍCIL</button>
-            </div>
-            <input type="hidden" id="rhythm-diff-select" value="medio">
-          </div>
+          <!-- ECRÃ 2: DIFICULDADE EM ECRÃ INTEIRO COM LETRAS CHEIAS DE GRAFITI -->
+          <section id="rhythm-step-diff" class="rhythm-screen rhythm-diff-screen" aria-label="Escolha da dificuldade">
+            <header class="rhythm-diff-topbar">
+              <button id="rhythm-back-tracks-btn" class="rhythm-btn-sec" type="button">← MÚSICAS</button>
+              <div id="rhythm-diff-track-name" class="rhythm-diff-track-name">01. Dancho — Federais na Porta</div>
+              <button id="rhythm-close-btn-2" class="rhythm-btn-sec" type="button">SAIR</button>
+            </header>
 
-          <div class="rhythm-section">
-            <div class="rhythm-label">TECLAS</div>
-            <div class="rhythm-keys-row" aria-hidden="true">
-              <span class="rhythm-key-cap" style="background:#EF4444">F</span>
-              <span class="rhythm-key-cap" style="background:#F59E0B">G</span>
-              <span class="rhythm-key-cap" style="background:#22C55E">H</span>
-              <span class="rhythm-key-cap" style="background:#0EA5E9">J</span>
-              <span class="rhythm-key-cap" style="background:#C04CFD">K</span>
+            <div class="rhythm-diff-center">
+              <div class="rhythm-graffiti-heading">DIFICULDADE</div>
+              <div class="rhythm-diff-row" role="group" aria-label="Dificuldade">
+                <button type="button" class="rhythm-diff-btn" data-diff="facil" aria-pressed="false">
+                  <span class="rhythm-graffiti-word">FÁCIL</span>
+                  <span class="rhythm-diff-sub">RITMO CALMO · 1:00–1:30</span>
+                </button>
+                <button type="button" class="rhythm-diff-btn active" data-diff="medio" aria-pressed="true">
+                  <span class="rhythm-graffiti-word">MÉDIO</span>
+                  <span class="rhythm-diff-sub">EQUILIBRADO · 1:00–2:00</span>
+                </button>
+                <button type="button" class="rhythm-diff-btn" data-diff="extrime" aria-pressed="false">
+                  <span class="rhythm-graffiti-word">DIFÍCIL</span>
+                  <span class="rhythm-diff-sub">INTENSO · 1:00–2:30</span>
+                </button>
+              </div>
+              <input type="hidden" id="rhythm-diff-select" value="medio">
             </div>
-          </div>
 
-          <button id="rhythm-start-btn" class="rhythm-cta-btn" type="button"><span class="rhythm-ico">▶</span> COMEÇAR ATUAÇÃO</button>
+            <div class="rhythm-diff-bottom">
+              <div class="rhythm-keys-row" aria-hidden="true">
+                <span class="rhythm-key-cap" style="background:#EF4444">F</span>
+                <span class="rhythm-key-cap" style="background:#F59E0B">G</span>
+                <span class="rhythm-key-cap" style="background:#22C55E">H</span>
+                <span class="rhythm-key-cap" style="background:#0EA5E9">J</span>
+                <span class="rhythm-key-cap" style="background:#C04CFD">K</span>
+              </div>
+              <button id="rhythm-start-btn" class="rhythm-cta-btn" type="button"><span class="rhythm-ico">▶</span> COMEÇAR ATUAÇÃO</button>
+            </div>
+          </section>
         </div>
         <!-- CAMADA 3 — HUD 2D (TOPO): Pontuação/Combo (Esq.), Medidor de Desempenho (Dir.) e Controlo -->
         <div id="rhythm-play-stage" class="rhythm-play-stage">
@@ -505,19 +528,21 @@ window.UIShell = (() => {
 
     // Rhythm buttons
     document.getElementById("rhythm-close-btn")?.addEventListener("click", () => window.Rhythm5Lane.close(true));
+    document.getElementById("rhythm-close-btn-2")?.addEventListener("click", () => window.Rhythm5Lane.close(true));
     document.getElementById("rhythm-abort-btn")?.addEventListener("click", () => window.Rhythm5Lane.close(true));
+    document.getElementById("rhythm-next-diff-btn")?.addEventListener("click", () => {
+      window.AudioEngine?.playUiClick?.();
+      window.Rhythm5Lane.goToDifficultyStep();
+    });
+    document.getElementById("rhythm-back-tracks-btn")?.addEventListener("click", () => {
+      window.AudioEngine?.playUiClick?.();
+      window.Rhythm5Lane.goToTrackStep();
+    });
     document.getElementById("rhythm-start-btn")?.addEventListener("click", () => window.Rhythm5Lane.startShow());
     document.getElementById("rhythm-preview-btn")?.addEventListener("click", () => window.Rhythm5Lane.previewTrack());
     document.querySelectorAll("#rhythm-setup .rhythm-diff-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         const diff = btn.dataset.diff || "medio";
-        document.querySelectorAll("#rhythm-setup .rhythm-diff-btn").forEach(b => {
-          const on = b === btn;
-          b.classList.toggle("active", on);
-          b.setAttribute("aria-pressed", on ? "true" : "false");
-        });
-        const hiddenDiff = document.getElementById("rhythm-diff-select");
-        if (hiddenDiff) hiddenDiff.value = diff;
         if (window.Rhythm5Lane?.setDifficulty) window.Rhythm5Lane.setDifficulty(diff);
         if (window.AudioEngine?.playUiClick) window.AudioEngine.playUiClick();
       });
