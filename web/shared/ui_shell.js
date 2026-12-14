@@ -9,6 +9,67 @@ window.UIShell = (() => {
   let onStoryStart = null;
   let onResumeCallback = null;
 
+  // Estado partilhado do novo menu in-game + Mapa interativo + Registo de diálogos
+  const MAP_DEFAULT_STATE = {
+    panX: -50,
+    panZ: -25,
+    zoom: 1,
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+    movedPx: 0,
+    hoverPos: null,
+    waypoint: null,
+    showLegend: false,
+    needsFit: true
+  };
+  let mapState = { ...MAP_DEFAULT_STATE };
+  let lastRadarSnap = {
+    playerPos: { x: -374.8, y: 0.14, z: 48.0 },
+    bodyYaw: 0,
+    targetPos: null,
+    vehicles: []
+  };
+  let gameSnapshot = {
+    money: 50,
+    health: 100,
+    stamina: 100,
+    zone: "Pink Street · Lisboa",
+    missionId: 1,
+    driving: false,
+    vehicleName: "",
+    vehicleCount: 0,
+    npcCount: 0,
+    fps: 60,
+    elapsed: 0,
+    gameMinutes: 23 * 60,
+    dayIndex: 4 // SEX
+  };
+  let eventHistory = [];
+  let activePauseTab = "mapa";
+  let activeStatCat = "geral";
+  let activeControlCat = "teclado";
+  let activeJogoPanel = "tp";
+  let lastMapRenderTs = 0;
+
+  const DAY_NAMES = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"];
+
+  function formatGameClock(mins, dayIdx) {
+    const mTotal = Math.max(0, Math.floor(Number.isFinite(mins) ? mins : 23 * 60));
+    const hh = String(Math.floor((mTotal / 60) % 24)).padStart(2, "0");
+    const mm = String(mTotal % 60).padStart(2, "0");
+    const dName = DAY_NAMES[((dayIdx || 0) % DAY_NAMES.length + DAY_NAMES.length) % DAY_NAMES.length];
+    return `${dName} / ${hh}:${mm}`;
+  }
+
+  function updatePauseFooterClock() {
+    const el = document.getElementById("pause-footer-clock");
+    if (!el) return;
+    const clk = formatGameClock(gameSnapshot.gameMinutes, gameSnapshot.dayIndex);
+    const eur = Math.max(0, Math.round(gameSnapshot.money || 0));
+    el.textContent = `${clk} / €${eur}`;
+  }
+
   function mount(opts = {}) {
     onGraphicsChange = opts.onGraphicsChange || null;
     onStoryStart = opts.onStoryStart || null;
@@ -23,7 +84,7 @@ window.UIShell = (() => {
       if (savedTheme && savedTheme.accentColor) {
         let st = document.getElementById("album-custom-menu-theme");
         if (!st) { st = document.createElement("style"); st.id = "album-custom-menu-theme"; document.head.appendChild(st); }
-        st.textContent = `#pause-modal .pause-title, #pause-modal .pause-tab.active, #pause-modal .ui-btn.primary { border-color: ${savedTheme.accentColor}; } #pause-modal .pause-title, #pause-modal .pause-tab.active { color: ${savedTheme.accentColor}; } #pause-modal .ui-btn.primary { background: ${savedTheme.accentColor}; color: #000; }`;
+        st.textContent = `#pause-modal .pause-tab.active, #pause-modal .pm-row.selected, #pause-modal #pause-footer-clock { color: ${savedTheme.accentColor}; } #pause-modal .pm-row.selected .pm-bar-fill, #pause-modal .ui-btn.primary { background: ${savedTheme.accentColor}; border-color: ${savedTheme.accentColor}; } #pause-modal .ui-btn.primary { color: #000; }`;
       }
     } catch (_) {}
 
@@ -136,69 +197,102 @@ window.UIShell = (() => {
         <div id="mp-reward-text" class="mp-reward">+ €150</div>
       </div>
 
+      <!-- TRANSIÇÃO DE PORTA (CÂMARA DE CIMA + FADE DE INTERIOR) -->
+      <div id="door-transition-curtain" aria-hidden="true"></div>
+
       <!-- MODO MUSICAL 5 PISTAS (ELECUENTE & PIANO) -->
       <div id="rhythm-overlay">
         <div id="rhythm-setup">
-          <!-- ECRÃ 1: FOLHA DE CADERNO DE LINHAS COM MARGEM VERMELHA (ESCOLHA DA MÚSICA) -->
+          <!-- ECRÃ 1: FOLHA DE CADERNO USADA EM 3D (APENAS OS NOMES DAS MÚSICAS) -->
           <section id="rhythm-step-tracks" class="rhythm-screen rhythm-notebook-screen active" aria-label="Escolha da música">
-            <div class="rhythm-notebook-margin" aria-hidden="true"></div>
-            <div class="rhythm-notebook-holes" aria-hidden="true">
-              <span></span><span></span><span></span><span></span>
+            <div class="rhythm-paper-sheet">
+              <div class="rhythm-paper-wear" aria-hidden="true"></div>
+              <div class="rhythm-notebook-margin" aria-hidden="true"></div>
+
+              <div class="rhythm-setlist-top">
+                <div id="rhythm-mode-title" class="rhythm-setlist-heading">Setlist</div>
+                <div class="rhythm-setlist-cat">1. ÁLBUM EXPERIMENTAL</div>
+              </div>
+
+              <svg class="rhythm-paper-doodle" viewBox="0 0 220 140" aria-hidden="true">
+                <g fill="none" stroke="rgba(35,34,32,0.52)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="46" y="42" width="128" height="68" rx="3" fill="rgba(45,42,38,0.08)"/>
+                  <rect x="64" y="28" width="92" height="14"/>
+                  <circle cx="76" cy="76" r="20"/>
+                  <circle cx="76" cy="76" r="7"/>
+                  <circle cx="144" cy="76" r="20"/>
+                  <circle cx="144" cy="76" r="7"/>
+                  <rect x="102" y="54" width="16" height="22"/>
+                  <line x1="68" y1="110" x2="54" y2="128"/>
+                  <line x1="92" y1="110" x2="86" y2="130"/>
+                  <line x1="128" y1="110" x2="134" y2="130"/>
+                  <line x1="152" y1="110" x2="166" y2="128"/>
+                  <path d="M84,42 C72,12 108,4 114,34" />
+                  <path d="M136,42 C152,12 114,6 108,34" />
+                </g>
+              </svg>
+
+              <div id="rhythm-notebook-list" class="rhythm-notebook-list" role="listbox" aria-label="Músicas disponíveis"></div>
+              <input type="hidden" id="rhythm-track-select" value="0">
             </div>
-            <header class="rhythm-notebook-header">
-              <div class="rhythm-notebook-head-left">
-                <h2 id="rhythm-mode-title">TREINO NO PIANO</h2>
-                <span id="rhythm-unlock-info" class="rhythm-progress-text">Progresso: 1/10</span>
-              </div>
-              <button id="rhythm-close-btn" class="rhythm-btn-ink" type="button">SAIR</button>
-            </header>
-            <div id="rhythm-notebook-list" class="rhythm-notebook-list" role="listbox" aria-label="Músicas disponíveis"></div>
-            <input type="hidden" id="rhythm-track-select" value="0">
-            <footer class="rhythm-notebook-footer">
-              <div id="rhythm-progress-bar" class="rhythm-progress-bar" aria-label="Progresso de músicas"></div>
-              <div class="rhythm-notebook-actions">
-                <button id="rhythm-preview-btn" class="rhythm-btn-ink" type="button"><span class="rhythm-ico">▶</span> OUVIR</button>
-                <button id="rhythm-next-diff-btn" class="rhythm-btn-ink-primary" type="button">DIFICULDADE →</button>
-              </div>
-            </footer>
+
+            <div class="rhythm-corner-bar">
+              <button id="rhythm-close-btn" class="rhythm-pill-back" type="button"><span class="rhythm-pill-dot red"></span> VOLTAR</button>
+            </div>
           </section>
 
-          <!-- ECRÃ 2: DIFICULDADE EM ECRÃ INTEIRO COM LETRAS CHEIAS DE GRAFITI -->
+          <!-- ECRÃ 2: CARTAZ OCRE/PRETO COLADO NA PAREDE DE TIJOLO (DIFICULDADE EMPILHADA) -->
           <section id="rhythm-step-diff" class="rhythm-screen rhythm-diff-screen" aria-label="Escolha da dificuldade">
-            <header class="rhythm-diff-topbar">
-              <button id="rhythm-back-tracks-btn" class="rhythm-btn-sec" type="button">← MÚSICAS</button>
-              <div id="rhythm-diff-track-name" class="rhythm-diff-track-name">01. Dancho — Federais na Porta</div>
-              <button id="rhythm-close-btn-2" class="rhythm-btn-sec" type="button">SAIR</button>
-            </header>
+            <div class="rhythm-diff-poster">
+              <div class="poster-tape poster-tape-tr" aria-hidden="true"></div>
+              <div class="poster-tape poster-tape-l" aria-hidden="true"></div>
 
-            <div class="rhythm-diff-center">
-              <div class="rhythm-graffiti-heading">DIFICULDADE</div>
-              <div class="rhythm-diff-row" role="group" aria-label="Dificuldade">
+              <svg class="poster-bg-svg" viewBox="0 0 800 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <rect width="800" height="620" fill="#b48332"/>
+                <g fill="#0c0c0e">
+                  <!-- Amp & caixas laterais -->
+                  <rect x="44" y="290" width="135" height="190" transform="rotate(-3 110 385)"/>
+                  <rect x="64" y="310" width="95" height="150" fill="#232224" transform="rotate(-3 110 385)"/>
+                  <rect x="460" y="388" width="132" height="106" transform="rotate(2 526 440)"/>
+                  <rect x="648" y="42" width="128" height="130" transform="rotate(-4 712 107)"/>
+                  <rect x="28" y="18" width="122" height="122" transform="rotate(4 89 79)"/>
+                  <!-- Silhueta central alta para sustentar os botões verticais -->
+                  <path d="M210,410 C190,260 225,70 355,55 C455,44 505,135 490,255 L525,295 L455,340 L488,520 L432,535 L385,435 L312,455 L268,545 L212,532 L255,425 Z"/>
+                  <!-- Silhueta esquerda e direita -->
+                  <path d="M620,165 C675,148 730,195 725,270 L768,318 L715,365 L752,515 L698,530 L660,420 L585,435 L545,350 L588,250 Z"/>
+                  <path d="M68,470 L175,455 L195,565 L145,590 L110,520 L65,575 Z"/>
+                  <!-- Braços e teclas estilizadas -->
+                  <path d="M440,290 L610,365 L598,390 L428,315 Z"/>
+                  <path d="M45,210 C115,175 155,250 185,220 C215,190 175,130 225,110" fill="none" stroke="#0c0c0e" stroke-width="11"/>
+                  <path d="M510,165 C555,140 595,180 620,150" fill="none" stroke="#0c0c0e" stroke-width="8"/>
+                </g>
+                <g fill="#f0ece1" opacity="0.92">
+                  <polygon points="365,286 435,272 415,310 352,306"/>
+                  <polygon points="565,245 630,225 612,268 560,262"/>
+                  <polygon points="622,295 668,288 662,324 618,316"/>
+                </g>
+              </svg>
+
+              <div class="poster-fold-wear" aria-hidden="true"></div>
+
+              <div class="rhythm-diff-stack" role="group" aria-label="Dificuldade">
                 <button type="button" class="rhythm-diff-btn" data-diff="facil" aria-pressed="false">
                   <span class="rhythm-graffiti-word">FÁCIL</span>
-                  <span class="rhythm-diff-sub">RITMO CALMO · 1:00–1:30</span>
                 </button>
                 <button type="button" class="rhythm-diff-btn active" data-diff="medio" aria-pressed="true">
                   <span class="rhythm-graffiti-word">MÉDIO</span>
-                  <span class="rhythm-diff-sub">EQUILIBRADO · 1:00–2:00</span>
                 </button>
                 <button type="button" class="rhythm-diff-btn" data-diff="extrime" aria-pressed="false">
                   <span class="rhythm-graffiti-word">DIFÍCIL</span>
-                  <span class="rhythm-diff-sub">INTENSO · 1:00–2:30</span>
                 </button>
               </div>
               <input type="hidden" id="rhythm-diff-select" value="medio">
+
+              <div class="rhythm-poster-subtitle">ESCOLHE A<br>TUA<br>DIFICULDADE</div>
             </div>
 
-            <div class="rhythm-diff-bottom">
-              <div class="rhythm-keys-row" aria-hidden="true">
-                <span class="rhythm-key-cap" style="background:#EF4444">F</span>
-                <span class="rhythm-key-cap" style="background:#F59E0B">G</span>
-                <span class="rhythm-key-cap" style="background:#22C55E">H</span>
-                <span class="rhythm-key-cap" style="background:#0EA5E9">J</span>
-                <span class="rhythm-key-cap" style="background:#C04CFD">K</span>
-              </div>
-              <button id="rhythm-start-btn" class="rhythm-cta-btn" type="button"><span class="rhythm-ico">▶</span> COMEÇAR ATUAÇÃO</button>
+            <div class="rhythm-corner-bar">
+              <button id="rhythm-back-tracks-btn" class="rhythm-pill-back" type="button"><span class="rhythm-pill-dot red"></span> VOLTAR</button>
             </div>
           </section>
         </div>
@@ -230,205 +324,443 @@ window.UIShell = (() => {
         </div>
       </div>
 
-      <!-- MENU DE PAUSA / BRIEFING / EDITOR + IA / GRÁFICOS / 22 FILTROS / MÚSICAS -->
-      <div id="pause-modal">
-        <div class="pause-header">
-          <div class="pause-title">Menu · Álbum Experimental</div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button id="pause-live-toggle" class="ui-btn">Vista 3D Ao Vivo</button>
-            <button id="pause-resume-btn" class="ui-btn primary">← Voltar ao Jogo [ESC]</button>
-            <button id="pause-exit-game-btn" class="ui-btn danger">Sair do Jogo</button>
+      <!-- MENU DE PAUSA IN-GAME (PRETO PURO + ÂMBAR · MAPA INTERATIVO + 8 SEPARADORES) -->
+      <div id="pause-modal" role="dialog" aria-modal="true" aria-label="Menu do Jogo">
+        <div class="pause-topbar">
+          <div class="pause-tabs" role="tablist">
+            <button class="pause-tab active" data-tab="mapa" role="tab">Mapa</button>
+            <button class="pause-tab" data-tab="briefing" role="tab">Briefing</button>
+            <button class="pause-tab" data-tab="estatisticas" role="tab">Estatísticas</button>
+            <button class="pause-tab" data-tab="controlos" role="tab">Controlos</button>
+            <button class="pause-tab" data-tab="audio" role="tab">Áudio</button>
+            <button class="pause-tab" data-tab="ecra" role="tab">Ecrã</button>
+            <button class="pause-tab" data-tab="graficos" role="tab">Gráficos</button>
+            <button class="pause-tab" data-tab="jogo" role="tab">Jogo</button>
+          </div>
+          <div class="pause-live-bar">
+            <button id="pause-live-toggle" class="ui-btn" type="button">Vista 3D Ao Vivo</button>
+            <button id="pause-resume-btn" class="ui-btn primary" type="button">Voltar [ESC]</button>
           </div>
         </div>
-        <div class="pause-tabs">
-          <button class="pause-tab active" data-tab="briefing">Briefing</button>
-          <button class="pause-tab" data-tab="editor">Mini-Blender + IA</button>
-          <button class="pause-tab" data-tab="graficos">Gráficos / LOD</button>
-          <button class="pause-tab" data-tab="filtros">Filtros (22)</button>
-          <button class="pause-tab" data-tab="musicas">Músicas (MP3)</button>
-          <button class="pause-tab" data-tab="controlos">Controlos</button>
-        </div>
-        <div class="pause-body">
+
+        <div class="pause-body" id="pause-body-scroll">
+          <!-- TAB MAPA (PRINCIPAL POR OMISSÃO) -->
+          <div class="tab-pane active" id="tab-mapa">
+            <div class="pause-map-stage">
+              <canvas id="pause-map-canvas"></canvas>
+              <div id="pause-map-info" class="pause-map-info">Pink Street · Cais do Sodré</div>
+              <div class="pause-map-toolbar">
+                <button id="map-zoom-in-btn" class="pm-map-btn" type="button" title="Aproximar (+)">+</button>
+                <button id="map-zoom-out-btn" class="pm-map-btn" type="button" title="Afastar (-)">-</button>
+                <button id="map-center-btn" class="pm-map-btn" type="button" title="Centrar no Jogador">Centrar</button>
+                <button id="map-fit-btn" class="pm-map-btn" type="button" title="Ver Cidade Inteira">Cidade</button>
+                <button id="map-clear-wp-btn" class="pm-map-btn" type="button" style="display:none;" title="Limpar Marcador GPS">Limpar GPS</button>
+                <button id="map-legend-btn" class="pm-map-btn" type="button" title="Alternar Legenda (L)">Legenda</button>
+              </div>
+              <div id="pause-map-legend" class="pause-map-legend"></div>
+            </div>
+          </div>
+
           <!-- TAB BRIEFING -->
-          <div class="tab-pane active" id="tab-briefing">
-            <div class="ui-card">
-              <h3 id="brief-title">Missão 1 · Noite no Music Box</h3>
-              <p id="brief-summary" style="margin-bottom:8px;"></p>
-              <ul id="brief-steps" style="padding-left:18px; margin-bottom:8px;"></ul>
-              <p id="brief-tip" style="color:#f2b705;"></p>
-            </div>
-            <div class="ui-card">
-              <h3>Ações Rápidas & História · Pink Street</h3>
-              <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                <button class="ui-btn" id="btn-switch-story">Menu Inicial</button>
-                <button class="ui-btn" data-tp="casa">1.º Direito</button>
-                <button class="ui-btn" data-tp="pink_street" style="border-color:#ec4899; color:#f9a8d4;">Pink Street</button>
-                <button class="ui-btn" data-tp="musicbox">Music Box</button>
-                <button class="ui-btn" data-tp="elecuente">Elecuente</button>
-                <button class="ui-btn" data-tp="garagem">Garagem</button>
-                <button class="ui-btn" data-tp="cais">Cais / Tejo</button>
-                <a class="ui-btn" href="../sandbox/index.html" style="text-decoration:none; border-color:rgba(255,255,255,0.28);">Sítio de Testes</a>
+          <div class="tab-pane" id="tab-briefing">
+            <div class="pm-split-2">
+              <div class="pm-col">
+                <div class="pm-section-title" id="brief-title">Missão 1 · Noite no Music Box</div>
+                <p class="pm-prose" id="brief-summary"></p>
+                <ul class="pm-steps-list" id="brief-steps"></ul>
+                <p class="pm-tip-line" id="brief-tip"></p>
+              </div>
+              <div class="pm-col pm-col-border">
+                <div class="pm-subhead">Registo de Diálogos &amp; Eventos</div>
+                <div id="brief-history-list" class="pm-history-list">
+                  <div class="pm-muted">Sem diálogos recentes nesta sessão.</div>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- TAB MINI-BLENDER + IA -->
-          <div class="tab-pane" id="tab-editor">
-            <div class="ui-card">
-              <h3>Objeto Selecionado (clica no cenário 3D em Vista Ao Vivo)</h3>
-              <p id="ed-selected-name" style="color:#f2b705; margin-bottom:8px;">Nenhum (ativa "Vista 3D Ao Vivo" e clica num objeto)</p>
-              <div class="ui-grid-3">
-                <div class="ui-field"><label>Pos X</label><input id="ed-pos-x" type="number" step="0.5" value="0"></div>
-                <div class="ui-field"><label>Pos Y</label><input id="ed-pos-y" type="number" step="0.5" value="0"></div>
-                <div class="ui-field"><label>Pos Z</label><input id="ed-pos-z" type="number" step="0.5" value="0"></div>
-                <div class="ui-field"><label>Escala X</label><input id="ed-scl-x" type="number" step="0.1" value="1"></div>
-                <div class="ui-field"><label>Escala Y</label><input id="ed-scl-y" type="number" step="0.1" value="1"></div>
-                <div class="ui-field"><label>Escala Z</label><input id="ed-scl-z" type="number" step="0.1" value="1"></div>
+          <!-- TAB ESTATÍSTICAS -->
+          <div class="tab-pane" id="tab-estatisticas">
+            <div class="pm-split-menu">
+              <div class="pm-rows-list" id="stats-cat-list">
+                <div class="pm-row pm-nav-row selected" data-stat-cat="geral"><span class="pm-lbl">Geral</span></div>
+                <div class="pm-row pm-nav-row" data-stat-cat="progresso"><span class="pm-lbl">Progresso &amp; Álbum</span></div>
+                <div class="pm-row pm-nav-row" data-stat-cat="exploracao"><span class="pm-lbl">Exploração &amp; Cidade</span></div>
+                <div class="pm-row pm-nav-row" data-stat-cat="desempenho"><span class="pm-lbl">Desempenho</span></div>
               </div>
-              <div style="display:flex; gap:6px; align-items:center; margin-top:6px;">
-                <input id="ed-color" type="color" value="#f2b705" style="width:42px; height:30px; background:none; border:1px solid rgba(255,255,255,0.2);">
-                <button id="ed-apply-btn" class="ui-btn primary" disabled>Aplicar</button>
-                <button id="ed-undo-btn" class="ui-btn">Undo</button>
-                <button id="ed-delete-btn" class="ui-btn danger" disabled>Eliminar</button>
-              </div>
-            </div>
-
-            <div class="ui-card">
-              <h3>Criar Objeto à Frente da Câmara</h3>
-              <div style="display:flex; gap:6px; margin-bottom:8px;">
-                <select id="ed-spawn-kind">
-                  <option value="candeeiro">Candeeiro de Sódio</option>
-                  <option value="holofote">Holofote de Estúdio</option>
-                  <option value="monza">Monza SL/E 84 (Clássico)</option>
-                  <option value="taxi">Táxi Preto &amp; Verde Lisboa</option>
-                  <option value="sedan">Sedan Urbano</option>
-                  <option value="hatch">Hatchback Citadino</option>
-                  <option value="compact">Compacto Europeu</option>
-                  <option value="wagon">Carrinha Familiar</option>
-                  <option value="suv">SUV Urbano</option>
-                  <option value="pickup">Pickup de Carga</option>
-                  <option value="police">Carro Polícia Lisboa</option>
-                  <option value="mesa">Mesa de Esplanada</option>
-                  <option value="arvore">Árvore da Avenida</option>
-                  <option value="banco">Banco de Calçada</option>
-                </select>
-                <button id="ed-spawn-btn" class="ui-btn primary">Criar</button>
-              </div>
-              <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                <button class="ui-btn" data-tp="casa">TP 1.º Direito</button>
-                <button class="ui-btn" data-tp="pink_street" style="border-color:#ec4899; color:#f9a8d4;">TP Pink Street</button>
-                <button class="ui-btn" data-tp="musicbox">TP Music Box</button>
-                <button class="ui-btn" data-tp="pensao">TP Pensão Amor</button>
-                <button class="ui-btn" data-tp="elecuente">TP Elecuente</button>
-                <button class="ui-btn" data-tp="tasca">TP Tasca Cais</button>
-                <button class="ui-btn" data-tp="parque" style="border-color:#3b82f6; color:#93c5fd;">TP Parque Estac.</button>
-                <button class="ui-btn" data-tp="garagem">TP Garagem</button>
-                <button class="ui-btn" data-tp="cais">TP Cais / Tejo</button>
-                <button id="ed-save-btn" class="ui-btn">Guardar Local</button>
-                <button id="ed-export-btn" class="ui-btn">Exportar JSON</button>
-              </div>
-            </div>
-
-            <div class="ui-card">
-              <h3>Assistente IA (Local + Ollama RX 7600 XT)</h3>
-              <div id="ai-chat-log"></div>
-              <div style="display:flex; gap:6px; margin-bottom:6px;">
-                <input id="ai-prompt-input" type="text" placeholder="Ex: cria um táxi / pinta de rosa / filtro retro / vai para garagem">
-                <button id="ai-send-btn" class="ui-btn primary">Enviar</button>
-              </div>
-              <div style="display:flex; align-items:center; gap:8px; font-size:11px;">
-                <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
-                  <input id="ai-use-ollama" type="checkbox"> Usar Ollama (127.0.0.1:11434)
-                </label>
-                <input id="ai-ollama-model" type="text" value="qwen2.5:7b" style="width:120px; padding:3px 6px;">
-              </div>
-            </div>
-          </div>
-
-          <!-- TAB GRÁFICOS / LOD -->
-          <div class="tab-pane" id="tab-graficos">
-            <div class="ui-card">
-              <h3>Definições Gráficas</h3>
-              <div class="ui-grid-3" style="margin-bottom:10px;">
-                <button class="ui-btn" data-gfx-preset="low">Baixo (Portátil)</button>
-                <button class="ui-btn primary" data-gfx-preset="med">Médio (Clássico)</button>
-                <button class="ui-btn" data-gfx-preset="high">Alto (RX 7600 XT)</button>
-              </div>
-              <div class="ui-field">
-                <label><span>Escala de Resolução</span><span id="gfx-res-val">100%</span></label>
-                <input id="gfx-res" type="range" min="0.5" max="1.5" step="0.1" value="1.0">
-              </div>
-              <div class="ui-field">
-                <label><span>Distância LOD / Neblina (Fog)</span><span id="gfx-lod-val">185m</span></label>
-                <input id="gfx-lod" type="range" min="80" max="320" step="10" value="185">
-              </div>
-              <div class="ui-field">
-                <label><span>Raio Personalidade NPCs</span><span id="gfx-npc-radius-val">50m</span></label>
-                <input id="gfx-npc-radius" type="range" min="20" max="100" step="5" value="50">
-              </div>
-              <div class="ui-field">
-                <label><span>Volume Geral</span><span id="gfx-vol-val">72%</span></label>
-                <input id="gfx-vol" type="range" min="0" max="1" step="0.05" value="0.72">
-              </div>
-              <div style="display:flex; flex-wrap:wrap; gap:14px; font-size:12px; margin-top:6px;">
-                <label style="cursor:pointer;"><input id="gfx-subs" type="checkbox" checked> Legendas Ativas</label>
-                <label style="cursor:pointer;"><input id="gfx-shadows" type="checkbox" checked> Sombras Dinâmicas</label>
-                <label style="cursor:pointer;"><input id="gfx-fps" type="checkbox"> Mostrar FPS</label>
-                <label style="cursor:pointer;"><input id="gfx-barriers" type="checkbox" checked> Ver Barreiras Invisíveis (Vermelho)</label>
-              </div>
-            </div>
-          </div>
-
-          <!-- TAB 22 FILTROS -->
-          <div class="tab-pane" id="tab-filtros">
-            <div class="ui-card">
-              <h3>22 Filtros Visuais (Clássico · Retro · Lisboa · Banda · Cinema)</h3>
-              <div class="filter-grid">${filtersHTML}</div>
-              <div class="ui-field">
-                <label><span>Intensidade do Filtro</span><span id="flt-int-val">100%</span></label>
-                <input id="flt-int" type="range" min="0" max="1" step="0.05" value="1">
-              </div>
-              <div class="ui-grid-2">
-                <div class="ui-field"><label>Contraste</label><input id="flt-con" type="range" min="0.7" max="1.6" step="0.02" value="1.14"></div>
-                <div class="ui-field"><label>Saturação</label><input id="flt-sat" type="range" min="0" max="1.8" step="0.02" value="1.18"></div>
-                <div class="ui-field"><label>Brilho</label><input id="flt-bri" type="range" min="0.7" max="1.35" step="0.02" value="1.02"></div>
-                <div class="ui-field"><label>Scanlines CRT</label><input id="flt-scn" type="range" min="0" max="0.6" step="0.02" value="0.14"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- TAB MÚSICAS MP3 -->
-          <div class="tab-pane" id="tab-musicas">
-            <div class="ui-card">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
-                <h3 style="margin:0;">Playlist Real (/musicas + Carregar MP3 Local)</h3>
-                <button id="music-stop-btn" class="ui-btn">Parar Música</button>
-              </div>
-              <p style="margin-bottom:8px; font-size:12px; color:rgba(255,255,255,0.72);">A música só toca durante o concerto (mín. 1:00 · máx. 2:30 em Extrime) ou quando clicares em Tocar aqui — assim que paras o concerto, a música para logo. Completa cada faixa para desbloquear a seguinte!</p>
-              <div id="music-playlist-list" style="margin-bottom:10px;"></div>
-              <input id="music-upload-input" type="file" accept="audio/*" multiple style="font-size:12px; color:#fff;">
-              <p style="margin-top:6px; color:rgba(255,255,255,0.65);">Os ficheiros .mp3/.ogg/.wav carregados ficam guardados automaticamente em IndexedDB.</p>
+              <div class="pm-col-right" id="stats-detail-panel"></div>
             </div>
           </div>
 
           <!-- TAB CONTROLOS -->
           <div class="tab-pane" id="tab-controlos">
-            <div class="ui-card">
-              <h3>Controlos do Jogo</h3>
-              <div class="ui-grid-2">
-                <p><strong>W A S D</strong> — Correr (Jog) / Conduzir</p>
-                <p><strong>Alt</strong> — Andar Calmo (Ginga Urbana)</p>
-                <p><strong>Shift / Shift ×2</strong> — Sprint / Corrida Rápida</p>
-                <p><strong>C</strong> — Agachar / Furtivo</p>
-                <p><strong>Espaço</strong> — Saltar / Travão de Mão (Drift)</p>
-                <p><strong>Rato (Clique)</strong> — Combo 4 Socos (Modo Luta)</p>
-                <p><strong>E</strong> — Interagir / Falar / Elevador / Piano / Palco</p>
-                <p><strong>F</strong> — Entrar / Roubar / Sair de Veículo</p>
-                <p><strong>H</strong> — Buzina no Veículo · <strong>M</strong> — Músicas</p>
-                <p><strong>F10</strong> — Mini-Blender + IA · <strong>F G H J K</strong> — 5 Pistas</p>
-                <p><strong>ESC</strong> — Pausa / Briefing / Definições</p>
+            <div class="pm-split-menu">
+              <div class="pm-rows-list" id="ctrl-cat-list">
+                <div class="pm-row pm-nav-row selected" data-ctrl-cat="teclado"><span class="pm-lbl">Opções de Teclado / Rato</span></div>
+                <div class="pm-row pm-nav-row" data-ctrl-cat="teclas"><span class="pm-lbl">Mapa de Teclas</span></div>
+                <div class="pm-row pm-nav-row" data-ctrl-cat="comando"><span class="pm-lbl">Opções de Comando / Tátil</span></div>
+              </div>
+              <div class="pm-col-right">
+                <div class="ctrl-subpane active" id="ctrl-pane-teclado">
+                  <div class="pm-rows-list">
+                    <div class="pm-row pm-opt-row selected" data-range-bar="ctrl-sens" data-step="0.1" data-desc="Ajusta a velocidade de rotação da câmara com o rato.">
+                      <span class="pm-lbl">Sensibilidade do Rato</span>
+                      <div class="pm-val pm-bar-wrap">
+                        <div class="pm-bar-track" data-bar-target="ctrl-sens"><div class="pm-bar-fill" id="bar-ctrl-sens" style="width:50%;"></div></div>
+                        <span class="pm-bar-num" id="ctrl-sens-val">100%</span>
+                      </div>
+                    </div>
+                    <div class="pm-row pm-opt-row" data-toggle-key="invertY" data-desc="Inverte o movimento vertical da câmara ao olhar para cima e para baixo.">
+                      <span class="pm-lbl">Inverter Eixo Vertical (Y)</span>
+                      <span class="pm-val" id="val-invertY">Desligado</span>
+                    </div>
+                    <div class="pm-row pm-opt-row" data-toggle-key="invertX" data-desc="Inverte a rotação horizontal da câmara com o rato.">
+                      <span class="pm-lbl">Inverter Eixo Horizontal (X)</span>
+                      <span class="pm-val" id="val-invertX">Desligado</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="ctrl-subpane" id="ctrl-pane-teclas">
+                  <div class="pm-kv-grid">
+                    <div class="pm-kv-row"><span class="pm-lbl">W A S D</span><span class="pm-val">Correr / Conduzir</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Alt</span><span class="pm-val">Andar Calmo</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Shift / Shift ×2</span><span class="pm-val">Sprint / Corrida Rápida</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">C</span><span class="pm-val">Agachar / Furtivo</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Espaço</span><span class="pm-val">Saltar / Travão de Mão</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Clique Esquerdo</span><span class="pm-val">Combo 4 Socos</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">E</span><span class="pm-val">Interagir / Piano / Palco</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">F</span><span class="pm-val">Entrar / Sair de Veículo</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">H</span><span class="pm-val">Buzina no Veículo</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">M</span><span class="pm-val">Abrir Áudio &amp; Playlist</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">F G H J K</span><span class="pm-val">5 Pistas de Ritmo</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">F10</span><span class="pm-val">Editor 3D Ao Vivo</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">ESC</span><span class="pm-val">Menu / Voltar</span></div>
+                  </div>
+                </div>
+                <div class="ctrl-subpane" id="ctrl-pane-comando">
+                  <div class="pm-rows-list">
+                    <div class="pm-row pm-opt-row selected" data-cycle-key="touchMode">
+                      <span class="pm-lbl">Controlos Táteis</span>
+                      <span class="pm-val" id="val-touchMode">Automático</span>
+                    </div>
+                    <div class="pm-row">
+                      <span class="pm-lbl">Estado de Comando</span>
+                      <span class="pm-val" id="ctrl-gamepad-status">Nenhum comando detetado</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
+          </div>
+
+          <!-- TAB ÁUDIO (SLIDERS PLANOS + PLAYLIST & MP3) -->
+          <div class="tab-pane" id="tab-audio">
+            <div class="pm-rows-list" id="audio-rows-list">
+              <div class="pm-row pm-opt-row selected" data-range-bar="aud-sfx" data-step="0.05">
+                <span class="pm-lbl">Nível de Efeitos (SFX)</span>
+                <div class="pm-val pm-bar-wrap">
+                  <div class="pm-bar-track" data-bar-target="aud-sfx"><div class="pm-bar-fill" id="bar-aud-sfx" style="width:90%;"></div></div>
+                  <span class="pm-bar-num" id="aud-sfx-val">90%</span>
+                </div>
+              </div>
+              <div class="pm-row pm-opt-row" data-range-bar="aud-music" data-step="0.05">
+                <span class="pm-lbl">Nível de Música</span>
+                <div class="pm-val pm-bar-wrap">
+                  <div class="pm-bar-track" data-bar-target="aud-music"><div class="pm-bar-fill" id="bar-aud-music" style="width:85%;"></div></div>
+                  <span class="pm-bar-num" id="aud-music-val">85%</span>
+                </div>
+              </div>
+              <div class="pm-row pm-opt-row" data-range-bar="gfx-vol" data-step="0.05">
+                <span class="pm-lbl">Volume Geral</span>
+                <div class="pm-val pm-bar-wrap">
+                  <div class="pm-bar-track" data-bar-target="gfx-vol"><div class="pm-bar-fill" id="bar-gfx-vol" style="width:72%;"></div></div>
+                  <span class="pm-bar-num" id="gfx-vol-val">72%</span>
+                </div>
+              </div>
+              <div class="pm-row pm-opt-row" data-cycle-key="audioOutput">
+                <span class="pm-lbl">Saída de Áudio</span>
+                <span class="pm-val" id="val-audioOutput">Estéreo</span>
+              </div>
+              <div class="pm-row pm-opt-row" data-action="stop-music">
+                <span class="pm-lbl">Parar Música Atual</span>
+                <span class="pm-val" id="aud-now-playing">Silencioso</span>
+              </div>
+            </div>
+
+            <div class="pm-audio-playlist-block">
+              <div class="pm-playlist-head">
+                <span class="pm-subhead">Faixas do Álbum (/musicas) &amp; Ficheiros Locais</span>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <label class="ui-btn" for="music-upload-input" style="cursor:pointer;">Carregar MP3</label>
+                  <input id="music-upload-input" type="file" accept="audio/*" multiple style="display:none;">
+                  <button id="music-stop-btn" class="ui-btn" type="button">Parar</button>
+                </div>
+              </div>
+              <div id="music-playlist-list" class="pm-playlist-list"></div>
+            </div>
+          </div>
+
+          <!-- TAB ECRÃ (TOGGLES LIGADO/DESLIGADO + 22 FILTROS VISUAIS) -->
+          <div class="tab-pane" id="tab-ecra">
+            <div class="pm-split-menu">
+              <div class="pm-rows-list" id="display-rows-list">
+                <div class="pm-row pm-opt-row selected" data-checkbox-target="gfx-subs" data-desc="Ativa ou desativa as legendas das personagens e cutscenes.">
+                  <span class="pm-lbl">Legendas</span>
+                  <span class="pm-val" id="val-gfx-subs">Ligado</span>
+                </div>
+                <div class="pm-row pm-opt-row" data-toggle-key="showRadar" data-desc="Mostra ou oculta o minimapa circular durante o jogo.">
+                  <span class="pm-lbl">Radar</span>
+                  <span class="pm-val" id="val-showRadar">Ligado</span>
+                </div>
+                <div class="pm-row pm-opt-row" data-toggle-key="showHud" data-desc="Mostra ou oculta os indicadores de vida, energia, dinheiro e coordenadas.">
+                  <span class="pm-lbl">HUD</span>
+                  <span class="pm-val" id="val-showHud">Ligado</span>
+                </div>
+                <div class="pm-row pm-opt-row" data-cycle-key="crosshairMode" data-desc="Estilo da mira no modo de combate corpo-a-corpo.">
+                  <span class="pm-lbl">Mira de Combate</span>
+                  <span class="pm-val" id="val-crosshairMode">Complexa</span>
+                </div>
+                <div class="pm-row pm-opt-row" data-toggle-key="gpsRoute" data-desc="Mostra a rota GPS a amarelo no mapa e no radar até ao objetivo.">
+                  <span class="pm-lbl">Rota GPS</span>
+                  <span class="pm-val" id="val-gpsRoute">Ligado</span>
+                </div>
+                <div class="pm-row pm-opt-row" data-checkbox-target="gfx-fps" data-desc="Exibe o contador de fotogramas por segundo (FPS) no topo direito.">
+                  <span class="pm-lbl">Mostrar FPS</span>
+                  <span class="pm-val" id="val-gfx-fps">Desligado</span>
+                </div>
+                <div class="pm-row pm-opt-row" data-action="reset-display" data-desc="Repõe as definições de ecrã e filtro visual para os valores de origem.">
+                  <span class="pm-lbl">Padrão</span>
+                  <span class="pm-val">Repor</span>
+                </div>
+              </div>
+
+              <div class="pm-col-right">
+                <div class="pm-subhead" style="margin-bottom:8px;">22 Filtros Visuais</div>
+                <div class="filter-grid">${filtersHTML}</div>
+                <div class="pm-filter-sliders">
+                  <div class="pm-row pm-filter-row" data-range-bar="flt-int" data-step="0.05">
+                    <span class="pm-lbl">Intensidade</span>
+                    <div class="pm-val pm-bar-wrap">
+                      <div class="pm-bar-track" data-bar-target="flt-int"><div class="pm-bar-fill" id="bar-flt-int" style="width:100%;"></div></div>
+                      <span class="pm-bar-num" id="flt-int-val">100%</span>
+                    </div>
+                  </div>
+                  <div class="pm-row pm-filter-row" data-range-bar="flt-con" data-step="0.04">
+                    <span class="pm-lbl">Contraste</span>
+                    <div class="pm-val pm-bar-wrap">
+                      <div class="pm-bar-track" data-bar-target="flt-con"><div class="pm-bar-fill" id="bar-flt-con" style="width:48%;"></div></div>
+                      <span class="pm-bar-num" id="flt-con-val">1.14</span>
+                    </div>
+                  </div>
+                  <div class="pm-row pm-filter-row" data-range-bar="flt-sat" data-step="0.05">
+                    <span class="pm-lbl">Saturação</span>
+                    <div class="pm-val pm-bar-wrap">
+                      <div class="pm-bar-track" data-bar-target="flt-sat"><div class="pm-bar-fill" id="bar-flt-sat" style="width:65%;"></div></div>
+                      <span class="pm-bar-num" id="flt-sat-val">1.18</span>
+                    </div>
+                  </div>
+                  <div class="pm-row pm-filter-row" data-range-bar="flt-bri" data-step="0.03">
+                    <span class="pm-lbl">Brilho</span>
+                    <div class="pm-val pm-bar-wrap">
+                      <div class="pm-bar-track" data-bar-target="flt-bri"><div class="pm-bar-fill" id="bar-flt-bri" style="width:50%;"></div></div>
+                      <span class="pm-bar-num" id="flt-bri-val">1.02</span>
+                    </div>
+                  </div>
+                  <div class="pm-row pm-filter-row" data-range-bar="flt-scn" data-step="0.03">
+                    <span class="pm-lbl">Scanlines CRT</span>
+                    <div class="pm-val pm-bar-wrap">
+                      <div class="pm-bar-track" data-bar-target="flt-scn"><div class="pm-bar-fill" id="bar-flt-scn" style="width:23%;"></div></div>
+                      <span class="pm-bar-num" id="flt-scn-val">0.14</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB GRÁFICOS (BARRAS PLANAS + DESCRIÇÃO À DIREITA + USO DE RECURSOS A VERDE) -->
+          <div class="tab-pane" id="tab-graficos">
+            <div class="pm-gfx-layout">
+              <div class="pm-gfx-left">
+                <div class="pm-rows-list" id="gfx-rows-list">
+                  <div class="pm-row pm-opt-row selected" data-cycle-key="presetCycle" data-desc="Seleciona rapidamente entre desempenho para telemóvel, equilíbrio clássico ou detalhe máximo.">
+                    <span class="pm-lbl">Qualidade Geral</span>
+                    <span class="pm-val" id="val-gfx-preset">Médio</span>
+                  </div>
+                  <div class="pm-row pm-opt-row" data-range-bar="gfx-res" data-step="0.1" data-desc="Altera a nitidez e a memória de vídeo usada para renderizar o cenário 3D.">
+                    <span class="pm-lbl">Escala de Resolução</span>
+                    <div class="pm-val pm-bar-wrap">
+                      <div class="pm-bar-track" data-bar-target="gfx-res"><div class="pm-bar-fill" id="bar-gfx-res" style="width:40%;"></div></div>
+                      <span class="pm-bar-num" id="gfx-res-val">90%</span>
+                    </div>
+                  </div>
+                  <div class="pm-row pm-opt-row" data-range-bar="gfx-lod" data-step="10" data-desc="Define a distância máxima de visão e o alcance da neblina noturna em Lisboa.">
+                    <span class="pm-lbl">Distância de Visão</span>
+                    <div class="pm-val pm-bar-wrap">
+                      <div class="pm-bar-track" data-bar-target="gfx-lod"><div class="pm-bar-fill" id="bar-gfx-lod" style="width:35%;"></div></div>
+                      <span class="pm-bar-num" id="gfx-lod-val">165m</span>
+                    </div>
+                  </div>
+                  <div class="pm-row pm-opt-row" data-range-bar="gfx-npc-radius" data-step="5" data-desc="Raio de atividade, frases feitas e simulação dos peões à volta da personagem.">
+                    <span class="pm-lbl">Raio de NPCs</span>
+                    <div class="pm-val pm-bar-wrap">
+                      <div class="pm-bar-track" data-bar-target="gfx-npc-radius"><div class="pm-bar-fill" id="bar-gfx-npc-radius" style="width:22%;"></div></div>
+                      <span class="pm-bar-num" id="gfx-npc-radius-val">38m</span>
+                    </div>
+                  </div>
+                  <div class="pm-row pm-opt-row" data-checkbox-target="gfx-shadows" data-desc="Ativa sombras dinâmicas projetadas pelos edifícios, veículos e candeeiros.">
+                    <span class="pm-lbl">Sombras Dinâmicas</span>
+                    <span class="pm-val" id="val-gfx-shadows">Desligado</span>
+                  </div>
+                  <div class="pm-row pm-opt-row" data-checkbox-target="gfx-barriers" data-desc="Mostra as linhas vermelhas de limite de colisão nos passeios e becos.">
+                    <span class="pm-lbl">Barreiras Visíveis</span>
+                    <span class="pm-val" id="val-gfx-barriers">Ligado</span>
+                  </div>
+                  <div class="pm-row pm-opt-row" data-action="gfx-auto" data-desc="Deteta automaticamente o dispositivo (telemóvel ou computador) e aplica as definições ideais.">
+                    <span class="pm-lbl">Configuração Automática</span>
+                    <span class="pm-val">Aplicar</span>
+                  </div>
+                </div>
+
+                <div class="pm-resource-row" id="gfx-resource-row">
+                  <span class="pm-lbl">Uso de Recursos</span>
+                  <span class="pm-val" id="gfx-resource-val">312 / 1024 MB</span>
+                </div>
+              </div>
+
+              <div class="pm-desc-panel">
+                <div id="gfx-desc-text" class="pm-desc-text">Seleciona rapidamente entre desempenho para telemóvel, equilíbrio clássico ou detalhe máximo.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB JOGO (RETOMAR, TELETRANSPORTE, EDITOR 3D + IA, SÍTIO DE TESTES, SAIR) -->
+          <div class="tab-pane" id="tab-jogo">
+            <div class="pm-split-menu">
+              <div class="pm-rows-list" id="jogo-menu-list">
+                <div class="pm-row pm-nav-row" data-jogo-action="resume"><span class="pm-lbl">Retomar Jogo</span></div>
+                <div class="pm-row pm-nav-row selected" data-jogo-panel="tp"><span class="pm-lbl">Viagem Rápida (Mapa)</span></div>
+                <div class="pm-row pm-nav-row" data-jogo-panel="editor"><span class="pm-lbl">Editor 3D (Mini-Blender + IA)</span></div>
+                <div class="pm-row pm-nav-row" data-jogo-action="sandbox"><span class="pm-lbl">Sítio de Testes</span></div>
+                <div class="pm-row pm-nav-row" data-jogo-action="exit"><span class="pm-lbl">Voltar ao Menu Inicial</span></div>
+              </div>
+
+              <div class="pm-col-right">
+                <div class="jogo-subpane active" id="jogo-pane-tp">
+                  <div class="pm-subhead" style="margin-bottom:10px;">Teletransporte Imediato · Pink Street &amp; Interiores</div>
+                  <div class="pm-tp-grid">
+                    <button class="ui-btn" data-tp="casa">1.º Direito (Casa de Nero)</button>
+                    <button class="ui-btn" data-tp="pink_street" style="border-color:#ec4899; color:#f9a8d4;">Pink Street</button>
+                    <button class="ui-btn" data-tp="musicbox">Bar Music Box</button>
+                    <button class="ui-btn" data-tp="pensao">Pensão Amor</button>
+                    <button class="ui-btn" data-tp="elecuente">Discoteca Elecuente</button>
+                    <button class="ui-btn" data-tp="tasca">Tasca do Cais</button>
+                    <button class="ui-btn" data-tp="parque" style="border-color:#3b82f6; color:#93c5fd;">Parque Estacionamento</button>
+                    <button class="ui-btn" data-tp="garagem">Garagem Videoclip</button>
+                    <button class="ui-btn" data-tp="cais">Passadiço / Rio Tejo</button>
+                  </div>
+                </div>
+
+                <div class="jogo-subpane" id="jogo-pane-editor">
+                  <div id="tab-editor" class="pm-editor-embedded">
+                    <div class="ui-card">
+                      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                        <h3 style="margin:0;">Objeto Selecionado</h3>
+                        <button id="pause-live-toggle-inline" class="ui-btn primary" type="button">Vista 3D Ao Vivo</button>
+                      </div>
+                      <p id="ed-selected-name" style="color:#ffa200; margin-bottom:8px;">Nenhum (ativa "Vista 3D Ao Vivo" e clica num objeto)</p>
+                      <div class="ui-grid-3">
+                        <div class="ui-field"><label>Pos X</label><input id="ed-pos-x" type="number" step="0.5" value="0"></div>
+                        <div class="ui-field"><label>Pos Y</label><input id="ed-pos-y" type="number" step="0.5" value="0"></div>
+                        <div class="ui-field"><label>Pos Z</label><input id="ed-pos-z" type="number" step="0.5" value="0"></div>
+                        <div class="ui-field"><label>Escala X</label><input id="ed-scl-x" type="number" step="0.1" value="1"></div>
+                        <div class="ui-field"><label>Escala Y</label><input id="ed-scl-y" type="number" step="0.1" value="1"></div>
+                        <div class="ui-field"><label>Escala Z</label><input id="ed-scl-z" type="number" step="0.1" value="1"></div>
+                      </div>
+                      <div style="display:flex; gap:6px; align-items:center; margin-top:6px;">
+                        <input id="ed-color" type="color" value="#ffa200" style="width:42px; height:30px; background:none; border:1px solid rgba(255,255,255,0.2);">
+                        <button id="ed-apply-btn" class="ui-btn primary" disabled>Aplicar</button>
+                        <button id="ed-undo-btn" class="ui-btn">Undo</button>
+                        <button id="ed-delete-btn" class="ui-btn danger" disabled>Eliminar</button>
+                      </div>
+                    </div>
+
+                    <div class="ui-card">
+                      <h3>Criar Objeto à Frente da Câmara</h3>
+                      <div style="display:flex; gap:6px; margin-bottom:8px;">
+                        <select id="ed-spawn-kind">
+                          <option value="candeeiro">Candeeiro de Sódio</option>
+                          <option value="holofote">Holofote de Estúdio</option>
+                          <option value="monza">Monza SL/E 84 (Clássico)</option>
+                          <option value="taxi">Táxi Preto &amp; Verde Lisboa</option>
+                          <option value="sedan">Sedan Urbano</option>
+                          <option value="hatch">Hatchback Citadino</option>
+                          <option value="compact">Compacto Europeu</option>
+                          <option value="wagon">Carrinha Familiar</option>
+                          <option value="suv">SUV Urbano</option>
+                          <option value="pickup">Pickup de Carga</option>
+                          <option value="police">Carro Polícia Lisboa</option>
+                          <option value="mesa">Mesa de Esplanada</option>
+                          <option value="arvore">Árvore da Avenida</option>
+                          <option value="banco">Banco de Calçada</option>
+                        </select>
+                        <button id="ed-spawn-btn" class="ui-btn primary">Criar</button>
+                      </div>
+                      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                        <button id="ed-save-btn" class="ui-btn">Guardar Local</button>
+                        <button id="ed-export-btn" class="ui-btn">Exportar JSON</button>
+                      </div>
+                    </div>
+
+                    <div class="ui-card">
+                      <h3>Assistente IA (Local + Ollama)</h3>
+                      <div id="ai-chat-log"></div>
+                      <div style="display:flex; gap:6px; margin-bottom:6px;">
+                        <input id="ai-prompt-input" type="text" placeholder="Ex: cria um táxi / pinta de rosa / filtro retro / vai para garagem">
+                        <button id="ai-send-btn" class="ui-btn primary">Enviar</button>
+                      </div>
+                      <div style="display:flex; align-items:center; gap:8px; font-size:11px;">
+                        <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                          <input id="ai-use-ollama" type="checkbox"> Usar Ollama (127.0.0.1:11434)
+                        </label>
+                        <input id="ai-ollama-model" type="text" value="qwen2.5:7b" style="width:120px; padding:3px 6px;">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- INPUTS SINCRONIZADOS OCULTOS (COMPATIBILIDADE SETTINGS & FILTROS) -->
+          <div style="display:none;" aria-hidden="true">
+            <input id="gfx-res" type="range" min="0.5" max="1.5" step="0.1" value="0.9">
+            <input id="gfx-lod" type="range" min="80" max="320" step="10" value="165">
+            <input id="gfx-npc-radius" type="range" min="20" max="100" step="5" value="38">
+            <input id="gfx-vol" type="range" min="0" max="1" step="0.05" value="0.72">
+            <input id="aud-sfx" type="range" min="0" max="1" step="0.05" value="0.90">
+            <input id="aud-music" type="range" min="0" max="1" step="0.05" value="0.85">
+            <input id="ctrl-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0">
+            <input id="gfx-subs" type="checkbox" checked>
+            <input id="gfx-shadows" type="checkbox">
+            <input id="gfx-fps" type="checkbox">
+            <input id="gfx-barriers" type="checkbox" checked>
+            <input id="flt-int" type="range" min="0" max="1" step="0.05" value="1">
+            <input id="flt-con" type="range" min="0.7" max="1.6" step="0.02" value="1.14">
+            <input id="flt-sat" type="range" min="0" max="1.8" step="0.02" value="1.18">
+            <input id="flt-bri" type="range" min="0.7" max="1.35" step="0.02" value="1.02">
+            <input id="flt-scn" type="range" min="0" max="0.6" step="0.02" value="0.14">
+            <button id="pause-exit-game-btn" type="button"></button>
+            <button id="btn-switch-story" type="button"></button>
+          </div>
+        </div>
+
+        <div class="pause-footer">
+          <div id="pause-footer-clock">SEX / 23:00 / €50</div>
+          <div id="pause-footer-hints" class="pause-hints">
+            <span class="pm-hint"><kbd class="pm-key">←</kbd><kbd class="pm-key">→</kbd> MOVER</span>
+            <span class="pm-hint"><kbd class="pm-key">ENTER</kbd> SELECIONAR</span>
+            <span class="pm-hint"><kbd class="pm-key">ESC</kbd> VOLTAR</span>
           </div>
         </div>
       </div>
@@ -528,23 +860,21 @@ window.UIShell = (() => {
 
     // Rhythm buttons
     document.getElementById("rhythm-close-btn")?.addEventListener("click", () => window.Rhythm5Lane.close(true));
-    document.getElementById("rhythm-close-btn-2")?.addEventListener("click", () => window.Rhythm5Lane.close(true));
     document.getElementById("rhythm-abort-btn")?.addEventListener("click", () => window.Rhythm5Lane.close(true));
-    document.getElementById("rhythm-next-diff-btn")?.addEventListener("click", () => {
-      window.AudioEngine?.playUiClick?.();
-      window.Rhythm5Lane.goToDifficultyStep();
-    });
     document.getElementById("rhythm-back-tracks-btn")?.addEventListener("click", () => {
       window.AudioEngine?.playUiClick?.();
       window.Rhythm5Lane.goToTrackStep();
     });
-    document.getElementById("rhythm-start-btn")?.addEventListener("click", () => window.Rhythm5Lane.startShow());
-    document.getElementById("rhythm-preview-btn")?.addEventListener("click", () => window.Rhythm5Lane.previewTrack());
     document.querySelectorAll("#rhythm-setup .rhythm-diff-btn").forEach(btn => {
+      btn.addEventListener("mouseenter", () => {
+        const diff = btn.dataset.diff || "medio";
+        if (window.Rhythm5Lane?.setDifficulty) window.Rhythm5Lane.setDifficulty(diff);
+      });
       btn.addEventListener("click", () => {
         const diff = btn.dataset.diff || "medio";
         if (window.Rhythm5Lane?.setDifficulty) window.Rhythm5Lane.setDifficulty(diff);
         if (window.AudioEngine?.playUiClick) window.AudioEngine.playUiClick();
+        if (window.Rhythm5Lane?.startShow) window.Rhythm5Lane.startShow();
       });
     });
 

@@ -92,6 +92,35 @@ window.Rhythm5Lane = (() => {
   let feedbackTimer = 0;
   let rafId = null;
   let transitionToken = 0;
+  let previewTimer = null;
+  let previewPhaseTimer = null;
+  let previewTrackIdx = -1;
+
+  function stopSetlistPreview() {
+    if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; }
+    if (previewPhaseTimer) { clearTimeout(previewPhaseTimer); previewPhaseTimer = null; }
+    previewTrackIdx = -1;
+    if (window.AudioEngine?.stopMusic) window.AudioEngine.stopMusic("preview");
+  }
+
+  function startSetlistPreview(idx) {
+    if (!window.AudioEngine || !window.AudioEngine.playTrackPreview) return;
+    if (window.AudioEngine.isTrackUnlocked && !window.AudioEngine.isTrackUnlocked(idx)) return;
+    if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; }
+    if (previewPhaseTimer) { clearTimeout(previewPhaseTimer); previewPhaseTimer = null; }
+    previewTrackIdx = idx;
+
+    const runCycle = () => {
+      if (!active || playing || loadingChart || setupStep !== "tracks" || previewTrackIdx !== idx) return;
+      window.AudioEngine.playTrackPreview(idx, 0.24);
+      previewTimer = setTimeout(() => {
+        if (!active || playing || loadingChart || setupStep !== "tracks" || previewTrackIdx !== idx) return;
+        if (window.AudioEngine.pausePreview) window.AudioEngine.pausePreview();
+        previewPhaseTimer = setTimeout(runCycle, 30000);
+      }, 30000);
+    };
+    runCycle();
+  }
 
   // Camada 2 isolada: Cena 3D + Câmara fixa dedicada (HighwayCamera) com depth buffer limpo!
   const HW_LEN = 14.8;
@@ -365,13 +394,9 @@ window.Rhythm5Lane = (() => {
   function refreshTrackSelector() {
     const notebookList = document.getElementById("rhythm-notebook-list");
     const trackSel = document.getElementById("rhythm-track-select");
-    const unlockInfo = document.getElementById("rhythm-unlock-info");
-    const progressBar = document.getElementById("rhythm-progress-bar");
     if (!window.AudioEngine) return;
     const list = window.AudioEngine.getPlaylist();
-    const albumTracks = list.filter(t => t.source !== "MP3 Local");
-    const totalAlbum = Math.max(1, albumTracks.length);
-    const unlockedCount = Math.min(totalAlbum, window.AudioEngine.getUnlockedCount ? window.AudioEngine.getUnlockedCount() : list.length);
+    const unlockedCount = window.AudioEngine.getUnlockedCount ? window.AudioEngine.getUnlockedCount() : list.length;
 
     if (!window.AudioEngine.isTrackUnlocked || !window.AudioEngine.isTrackUnlocked(selectedTrackIdx)) {
       selectedTrackIdx = Math.max(0, unlockedCount - 1);
@@ -382,35 +407,25 @@ window.Rhythm5Lane = (() => {
       notebookList.innerHTML = list.map((t, i) => {
         const unlocked = window.AudioEngine.isTrackUnlocked ? window.AudioEngine.isTrackUnlocked(i) : true;
         const isSel = i === selectedTrackIdx;
-        const num = `${String(i + 1).padStart(2, "0")}.`;
         const cleanTitle = formatTrackTitle(t, i).replace(/^\d+\.\s*/, "").replace(/\s*\(\d+\s*BPM\)\s*$/i, "");
-        const bpmTxt = t.bpm ? `${t.bpm} BPM` : "";
-        return `<button type="button" class="rhythm-note-row${isSel ? " selected" : ""}${unlocked ? "" : " locked"}" data-idx="${i}" role="option" aria-selected="${isSel ? "true" : "false"}"><span class="rhythm-note-num">${num}</span><span class="rhythm-note-title">${unlocked ? cleanTitle : `🔒 ${cleanTitle}`}</span><span class="rhythm-note-bpm">${bpmTxt}</span></button>`;
+        return `<button type="button" class="rhythm-note-row${isSel ? " selected" : ""}${unlocked ? "" : " locked"}" data-idx="${i}" role="option" aria-selected="${isSel ? "true" : "false"}"><span class="rhythm-note-title">${cleanTitle}</span></button>`;
       }).join("");
 
       notebookList.querySelectorAll(".rhythm-note-row").forEach(row => {
+        row.addEventListener("mouseenter", () => {
+          const i = Number(row.dataset.idx);
+          if (i !== selectedTrackIdx && selectTrack(i)) {
+            startSetlistPreview(i);
+          }
+        });
         row.addEventListener("click", () => {
           const i = Number(row.dataset.idx);
-          if (selectTrack(i)) window.AudioEngine?.playUiClick?.();
-        });
-        row.addEventListener("dblclick", () => {
-          const i = Number(row.dataset.idx);
-          if (selectTrack(i)) goToDifficultyStep();
+          if (selectTrack(i)) {
+            window.AudioEngine?.playUiClick?.();
+            goToDifficultyStep();
+          }
         });
       });
-    }
-
-    const curMeta = list[selectedTrackIdx];
-    const diffTrackEl = document.getElementById("rhythm-diff-track-name");
-    if (diffTrackEl && curMeta) diffTrackEl.textContent = formatTrackTitle(curMeta, selectedTrackIdx);
-
-    if (unlockInfo) {
-      unlockInfo.textContent = `Progresso: ${unlockedCount}/${totalAlbum}`;
-    }
-    if (progressBar) {
-      progressBar.innerHTML = Array.from({ length: totalAlbum }, (_, idx) =>
-        `<span class="rhythm-progress-seg${idx < unlockedCount ? " filled" : ""}"></span>`
-      ).join("");
     }
   }
 
@@ -418,14 +433,11 @@ window.Rhythm5Lane = (() => {
     setupStep = "tracks";
     document.getElementById("rhythm-step-tracks")?.classList.add("active");
     document.getElementById("rhythm-step-diff")?.classList.remove("active");
+    startSetlistPreview(selectedTrackIdx);
   }
 
   function goToDifficultyStep() {
     setupStep = "diff";
-    const list = window.AudioEngine ? window.AudioEngine.getPlaylist() : [];
-    const curMeta = list[selectedTrackIdx];
-    const diffTrackEl = document.getElementById("rhythm-diff-track-name");
-    if (diffTrackEl && curMeta) diffTrackEl.textContent = formatTrackTitle(curMeta, selectedTrackIdx);
     document.getElementById("rhythm-step-tracks")?.classList.remove("active");
     document.getElementById("rhythm-step-diff")?.classList.add("active");
   }
@@ -460,15 +472,10 @@ window.Rhythm5Lane = (() => {
     const setup = document.getElementById("rhythm-setup");
     const stage = document.getElementById("rhythm-play-stage");
     const title = document.getElementById("rhythm-mode-title");
-
-    if (title) {
-      title.textContent = mode === "piano"
-        ? "TREINO NO PIANO"
-        : "CONCERTO NA ELECUENTE";
-    }
+    if (title) title.textContent = "Setlist";
 
     refreshTrackSelector();
-    setDifficulty(difficulty);
+    setDifficulty(difficulty || "medio");
     goToTrackStep();
 
     const startBtn = document.getElementById("rhythm-start-btn");
@@ -487,6 +494,7 @@ window.Rhythm5Lane = (() => {
 
   function close(cancelled = true, reasonMsg = null) {
     transitionToken++;
+    stopSetlistPreview();
     active = false;
     playing = false;
     loadingChart = false;
@@ -714,6 +722,7 @@ window.Rhythm5Lane = (() => {
     const trackMeta = list[selectedTrackIdx] || { bpm: 120, title: "Demo", url: "" };
 
     // Desbloqueia o AudioContext sincronamente no clique antes de aguardar o ecrã de carregamento
+    stopSetlistPreview();
     if (window.AudioEngine && window.AudioEngine.ensureInit) {
       window.AudioEngine.ensureInit();
     }
@@ -803,13 +812,13 @@ window.Rhythm5Lane = (() => {
         const list = window.AudioEngine ? window.AudioEngine.getPlaylist() : [];
         if (code === "ArrowDown" || code === "KeyS") {
           for (let i = selectedTrackIdx + 1; i < list.length; i++) {
-            if (selectTrack(i)) { window.AudioEngine?.playUiClick?.(); break; }
+            if (selectTrack(i)) { window.AudioEngine?.playUiClick?.(); startSetlistPreview(i); break; }
           }
           return true;
         }
         if (code === "ArrowUp" || code === "KeyW") {
           for (let i = selectedTrackIdx - 1; i >= 0; i--) {
-            if (selectTrack(i)) { window.AudioEngine?.playUiClick?.(); break; }
+            if (selectTrack(i)) { window.AudioEngine?.playUiClick?.(); startSetlistPreview(i); break; }
           }
           return true;
         }
@@ -817,12 +826,12 @@ window.Rhythm5Lane = (() => {
       } else if (setupStep === "diff") {
         const order = ["facil", "medio", "extrime"];
         const curIdx = Math.max(0, order.indexOf(difficulty));
-        if (code === "ArrowRight" || code === "KeyD") {
+        if (code === "ArrowDown" || code === "KeyS" || code === "ArrowRight" || code === "KeyD") {
           setDifficulty(order[(curIdx + 1) % order.length]);
           window.AudioEngine?.playUiClick?.();
           return true;
         }
-        if (code === "ArrowLeft" || code === "KeyA") {
+        if (code === "ArrowUp" || code === "KeyW" || code === "ArrowLeft" || code === "KeyA") {
           setDifficulty(order[(curIdx + order.length - 1) % order.length]);
           window.AudioEngine?.playUiClick?.();
           return true;

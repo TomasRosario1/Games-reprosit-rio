@@ -39,6 +39,8 @@ window.AudioEngine = (() => {
   let currentTrackIdx = 0;
   let initialized = false;
   let masterVol = 0.72;
+  let musicVolScale = 0.85;
+  let sfxVolScale = 0.90;
   let clubBoost = 0;
   let musicSource = "none"; // "none" | "rhythm" | "club" | "manual"
   let activeClubId = null;
@@ -144,7 +146,7 @@ window.AudioEngine = (() => {
     ambientGain.connect(masterGain);
 
     sfxGain = ctx.createGain();
-    sfxGain.gain.value = 0.65;
+    sfxGain.gain.value = 0.72 * sfxVolScale;
     sfxGain.connect(masterGain);
 
     musicEl = new Audio();
@@ -278,7 +280,7 @@ window.AudioEngine = (() => {
       try { musicEl.currentTime = 0; } catch (_) {}
     }
     if (musicGain && ctx) {
-      const targetVol = musicSource === "rhythm" ? 0.78 : (musicSource === "club" ? 0.75 : 0.65);
+      const targetVol = (musicSource === "rhythm" ? 0.78 : (musicSource === "club" ? 0.75 : 0.65)) * musicVolScale;
       musicGain.gain.setTargetAtTime(targetVol, ctx.currentTime, 0.10);
     }
     musicEl.play().catch(() => {});
@@ -287,6 +289,44 @@ window.AudioEngine = (() => {
 
   function setMusicLoop(enabled) {
     if (musicEl) musicEl.loop = !!enabled;
+  }
+
+  function playTrackPreview(idx = 0, vol = 0.24) {
+    ensureInit();
+    if (!playlist.length) return null;
+    const normIdx = ((idx % playlist.length) + playlist.length) % playlist.length;
+    if (!isTrackUnlocked(normIdx)) return { locked: true, track: playlist[normIdx] };
+    if (clubStopTimer) {
+      clearTimeout(clubStopTimer);
+      clubStopTimer = null;
+    }
+    const prevIdx = currentTrackIdx;
+    musicSource = "preview";
+    activeClubId = null;
+    clubMutedUntilExit = false;
+    currentTrackIdx = normIdx;
+    const t = playlist[currentTrackIdx];
+    const targetUrl = new URL(t.url, window.location.href).href;
+    if (musicEl.src !== targetUrl || prevIdx !== normIdx) {
+      musicEl.src = t.url;
+      try { musicEl.currentTime = 0; } catch (_) {}
+    }
+    musicEl.loop = true;
+    if (musicGain && ctx) {
+      musicGain.gain.setTargetAtTime(Math.max(0.03, Math.min(0.45, vol)) * musicVolScale, ctx.currentTime, 0.22);
+    }
+    musicEl.play().catch(() => {});
+    return t;
+  }
+
+  function pausePreview() {
+    if (musicSource !== "preview") return;
+    if (musicGain && ctx) {
+      musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25);
+    }
+    if (musicEl) {
+      musicEl.pause();
+    }
   }
 
   function stopMusic(sourceFilter = null) {
@@ -472,9 +512,9 @@ window.AudioEngine = (() => {
     // nunca arranca sozinha ao passar ou entrar em bares/clubes!
     clubBoost = 0;
     if (musicSource === "rhythm") {
-      musicGain.gain.setTargetAtTime(0.76, ctx.currentTime, 0.08);
+      musicGain.gain.setTargetAtTime(0.76 * musicVolScale, ctx.currentTime, 0.08);
     } else if (musicSource === "manual") {
-      musicGain.gain.setTargetAtTime(0.62, ctx.currentTime, 0.12);
+      musicGain.gain.setTargetAtTime(0.62 * musicVolScale, ctx.currentTime, 0.12);
     } else {
       musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06);
       if (musicEl && !musicEl.paused) {
@@ -611,10 +651,25 @@ window.AudioEngine = (() => {
     if (masterGain && ctx) masterGain.gain.setTargetAtTime(masterVol, ctx.currentTime, 0.05);
   }
 
+  function setMusicVolume(v) {
+    musicVolScale = Math.max(0, Math.min(1, Number(v)));
+    if (musicGain && ctx) {
+      const base = musicSource === "rhythm" ? 0.76 : (musicSource === "manual" ? 0.62 : (musicSource === "preview" ? 0.24 : 0.0001));
+      if (musicSource !== "none") musicGain.gain.setTargetAtTime(base * musicVolScale, ctx.currentTime, 0.05);
+    }
+  }
+
+  function setSfxVolume(v) {
+    sfxVolScale = Math.max(0, Math.min(1, Number(v)));
+    if (sfxGain && ctx) sfxGain.gain.setTargetAtTime(0.72 * sfxVolScale, ctx.currentTime, 0.05);
+  }
+
   return {
     loadPlaylist,
     ensureInit,
     playTrack,
+    playTrackPreview,
+    pausePreview,
     stopMusic,
     setMusicLoop,
     addLocalFiles,
@@ -634,6 +689,8 @@ window.AudioEngine = (() => {
     getAudioContext: () => { ensureInit(); return ctx; },
     isPlaying,
     setVolume,
+    setMusicVolume,
+    setSfxVolume,
     playPunch,
     playHorn,
     playGearShift,

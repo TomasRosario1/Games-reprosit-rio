@@ -98,7 +98,8 @@
     bedroomLightOn: false,
     ambientBoost: 0,
     elecuenteCrowdTarget: 10,
-    trafficLoopTime: 0
+    trafficLoopTime: 0,
+    doorTransition: null
   };
 
   const keys = {};
@@ -120,6 +121,15 @@
 
   let renderer, scene, camera, gltfLoader, texLoader;
   let hemiLight, moonLight, waterMesh, carHeadlight;
+  let exteriorRoot = null;
+  let exteriorShellGroup = null;
+  let defaultAddTarget = null;
+  let activeLocation = "hero_house";
+  const locationGroups = {};
+  const locationLights = {};
+  const exteriorLights = [];
+  const doorPortals = [];
+  let doorCooldown = 0;
   let masterplanDoors = [];
   let masterplanUpdateWaterfront = null;
   let masterplanGetSidewalkY = null;
@@ -399,7 +409,7 @@
     m.position.set(x, y, z);
     m.castShadow = h > 0.3 && h < 16;
     m.receiveShadow = true;
-    scene.add(m);
+    (defaultAddTarget || scene).add(m);
     if (collide) addCollider(x - w / 2, x + w / 2, z - d / 2, z + d / 2, y - h / 2, y + h / 2);
     if (camBlock || collide || h >= 0.35) {
       m.userData._cx = x;
@@ -466,6 +476,15 @@
         propsFX,
         skipIds: ["hero_house", "bar_musicbox", "bar_pensao", "bar_elecuente", "bar_tasca", "garage_main"]
       });
+      exteriorRoot = mp.root || null;
+      exteriorShellGroup = new THREE.Group();
+      scene.add(exteriorShellGroup);
+      ["hero_house", "musicbox", "pensao", "elecuente", "tasca"].forEach(id => {
+        const grp = new THREE.Group();
+        scene.add(grp);
+        locationGroups[id] = grp;
+        locationLights[id] = [];
+      });
       waterMesh = mp.waterMesh || null;
       masterplanDoors = mp.doors || [];
       masterplanUpdateWaterfront = mp.updateWaterfront || null;
@@ -501,7 +520,7 @@
     const hBox = (w, h, d, mat, x, y, z, collide = false, editName = null, camBlock = false) =>
       makeBox(w, h, d, mat, x + OX, y, z, collide, editName, camBlock);
     const hCol = (x0, x1, z0, z1, y0, y1) => addCollider(x0 + OX, x1 + OX, z0, z1, y0, y1);
-    const hAdd = (obj) => { obj.position.x += OX; scene.add(obj); return obj; };
+    const hAdd = (obj) => { obj.position.x += OX; (defaultAddTarget || scene).add(obj); return obj; };
 
     const makeExt = (rx, ry) => makePBR(TEX_BASE + "facade_0.png", TEX_BASE + "facade_0_normal.png", rx, ry, {
       color: 0x6272b8,
@@ -537,19 +556,31 @@
       });
       dg.position.set(x + OX, yBottom, z);
       dg.rotation.y = rotY;
-      scene.add(dg);
+      (defaultAddTarget || scene).add(dg);
     };
 
-    // Pisos 2-4 + telhado terracota + frisos horizontais em cantaria
+    // Casca exterior da Casa de Nero (visível quando o jogador está no exterior!)
+    defaultAddTarget = exteriorShellGroup;
     hBox(16.16, 10.0, 34.16, extUpperMat, -30.0, 13.26, 7.0 + OZ, false, "Casa de Nero (Pisos 2-4)");
     hBox(16.6, 0.8, 34.6, makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 5, 8), -30.0, 18.66, 7.0 + OZ, false);
     hBox(16.36, 0.22, 34.36, stoneTrimMat, -30.0, 8.26, 7.0 + OZ, false);
     hBox(16.36, 0.22, 34.36, stoneTrimMat, -30.0, 4.06, 7.0 + OZ, false);
 
-    // Alas fechadas R/C e Norte/Oeste
+    // Alas fechadas R/C e Norte/Oeste (visíveis por fora + porta exterior fechada)
     hBox(16.16, 8.14, 5.88, extNorthWingMat, -30.0, 4.09, -7.14 + OZ, true, "Ala Norte Prédio", true);
     hBox(4.24, 8.14, 7.86, extNorthWingMat, -35.96, 4.09, -0.25 + OZ, true, "Ala Oeste Escadas", true);
     hBox(16.16, 3.94, 20.08, extLowerSideMat, -30.0, 1.98, 14.04 + OZ, true, null, true);
+    hBox(0.18, 3.96, 2.66, extPlainPlaster, -22.00, 2.00, -2.90 + OZ, false, null, true);
+    hBox(0.18, 3.96, 2.66, extPlainPlaster, -22.00, 2.00,  2.90 + OZ, false, null, true);
+    hBox(0.18, 1.06, 3.24, extPlainPlaster, -22.00, 3.45, OZ, false, null, true);
+    hBox(0.18, 4.02, 8.20, extStairMat, -21.98, 6.14, -0.10 + OZ, false, null, true);
+    addFramedDoor(-22.04, 0.14, OZ, Math.PI * 0.5, 2.95, 2.90);
+
+    // Interior completo da Casa de Nero (carregado só quando estamos lá dentro!)
+    defaultAddTarget = locationGroups.hero_house;
+    hBox(16.16, 8.14, 5.88, extNorthWingMat, -30.0, 4.09, -7.14 + OZ, false, null, true);
+    hBox(4.24, 8.14, 7.86, extNorthWingMat, -35.96, 4.09, -0.25 + OZ, false, null, true);
+    hBox(16.16, 3.94, 20.08, extLowerSideMat, -30.0, 1.98, 14.04 + OZ, false, null, true);
 
     // Átrio R/C em Mármore Real + Caixa de Escadas
     hBox(11.8, 0.16, 8.2, marbleMat, -28.0, 0.10, OZ, false);
@@ -572,7 +603,8 @@
     hBox(0.40, 0.16, 3.28, darkTrim, -22.08, 2.96, OZ, false);
     hBox(0.18, 4.02, 8.20, extStairMat, -21.98, 6.14, -0.10 + OZ, true, null, true);
     const lobbyLight = new THREE.PointLight(0xffcb80, 1.45, 12, 2);
-    lobbyLight.position.set(-24.2 + OX, 3.5, OZ); scene.add(lobbyLight);
+    lobbyLight.position.set(-24.2 + OX, 3.5, OZ); locationGroups.hero_house.add(lobbyLight);
+    addFramedDoor(-22.18, 0.16, OZ, Math.PI * 0.5, 2.95, 2.90);
 
     // Elevador Central (-28 + OX, y, OZ) no olho da Escada em Caracol
     const ironMat = new THREE.MeshStandardMaterial({ color: 0x261d17, metalness: 0.65, roughness: 0.38 });
@@ -587,7 +619,7 @@
     const cabR = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.55, 0.1), woodReal); cabR.position.set(0, 1.35, 1.0); elevatorCabin.add(cabR);
     const cabLight = new THREE.PointLight(0xffd796, 1.1, 6, 2); cabLight.position.set(0, 2.35, 0); elevatorCabin.add(cabLight);
     elevatorCabin.position.set(-28.0 + OX, state.elevatorY, OZ);
-    scene.add(elevatorCabin);
+    locationGroups.hero_house.add(elevatorCabin);
 
     // Escada em Caracol de madeira com corrimão metálico
     let prevRailPt = null;
@@ -598,22 +630,22 @@
       const cx = -28.0 + OX + Math.cos(ang) * 2.62;
       const cz = OZ + Math.sin(ang) * 2.62;
       const tread = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.16, 0.72), woodReal);
-      tread.position.set(cx, ty, cz); tread.rotation.y = -ang; tread.receiveShadow = true; scene.add(tread);
+      tread.position.set(cx, ty, cz); tread.rotation.y = -ang; tread.receiveShadow = true; locationGroups.hero_house.add(tread);
       const riser = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.22), darkTrim);
       riser.position.set(-28.0 + OX + Math.cos(ang) * 2.10, ty - 0.14, OZ + Math.sin(ang) * 2.10);
-      riser.rotation.y = -ang; scene.add(riser);
+      riser.rotation.y = -ang; locationGroups.hero_house.add(riser);
       const rx = -28.0 + OX + Math.cos(ang) * 3.30;
       const rz = OZ + Math.sin(ang) * 3.30;
       if (i % 2 === 0 || i === 25) {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.96, 6), ironMat);
-        post.position.set(rx, ty + 0.50, rz); scene.add(post);
+        post.position.set(rx, ty + 0.50, rz); locationGroups.hero_house.add(post);
       }
       const railPt = new THREE.Vector3(rx, ty + 0.98, rz);
       if (prevRailPt) {
         const segLen = prevRailPt.distanceTo(railPt);
         const railSeg = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, segLen + 0.04), darkTrim);
         railSeg.position.copy(prevRailPt).add(railPt).multiplyScalar(0.5);
-        railSeg.lookAt(railPt); scene.add(railSeg);
+        railSeg.lookAt(railPt); locationGroups.hero_house.add(railSeg);
       }
       prevRailPt = railPt;
     }
@@ -628,7 +660,7 @@
     addFramedDoor(-23.8, 4.20, -3.92 + OZ, 0);
     hBox(0.22, 3.82, 7.9, wallMat, -22.22, 6.11, -0.10 + OZ, false, null, true);
     const landLight = new THREE.PointLight(0xffcf8b, 1.15, 9.5, 2);
-    landLight.position.set(-23.8 + OX, 7.4, OZ); scene.add(landLight);
+    landLight.position.set(-23.8 + OX, 7.4, OZ); locationGroups.hero_house.add(landLight);
 
     // 1.º DIREITO — APARTAMENTO T7 (y = 4.2 até 8.0)
     const Y0 = 4.2, H = 3.8;
@@ -872,9 +904,10 @@
       hBox(1.9, 0.18, 1.15, sheetMat, -35.8, Y0 + 0.56, zMid, false);
       if (q === 0) {
         bedroomLampLight = new THREE.PointLight(0xffb778, 0.0, 7.5, 2);
-        bedroomLampLight.position.set(-34.2 + OX, Y0 + 1.6, zMid); scene.add(bedroomLampLight);
+        bedroomLampLight.position.set(-34.2 + OX, Y0 + 1.6, zMid); locationGroups.hero_house.add(bedroomLampLight);
       }
     }
+    defaultAddTarget = null;
   }
 
   // ---------- HERÓIS 2, 3, 4: MUSIC BOX R/C · ELECUENTE (33.75° PDF) · GARAGEM (33.75° PDF) ----------
@@ -922,27 +955,37 @@
       return m;
     };
 
-    // 1. BAR «MUSIC BOX» (R/C APENAS! — Interior X: -28..-10, Z: -20.6..-5.1 encaixado 100% na Pink Street de 7.50m!)
+    // 1. BAR «MUSIC BOX» (Casca exterior vs Interior R/C carregado sob demanda!)
     const ext1 = makePBR(PBR_BASE + "Bricks029_Color.jpg", PBR_BASE + "Bricks029_Normal.jpg", 3, 2, { color: 0xb05336 });
     const woodW = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 2, { color: 0x4d2e1e });
     const floorW = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 4, { color: 0x6b4c35 });
     const roofTile = makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 4, 3);
+    const doorDarkMat = new THREE.MeshStandardMaterial({ color: 0x2b1710, roughness: 0.58 });
+
+    // Interior do Music Box (só renderizado quando o jogador entra!)
+    defaultAddTarget = locationGroups.musicbox;
     makeBox(17.6, 0.18, 15.2, floorW, -19.0, 0.11, -12.85, false);
-    makeBox(18.2, 0.36, 15.8, roofTile, -19.0, 4.42, -12.85, false, "Telhado Music Box (R/C)", true);
-    makeBox(18.0, 4.22, 0.38, woodW, -19.0, 2.13, -20.4, true, null, true); // Parede Norte (fundo)
-    makeBox(0.38, 4.22, 15.6, woodW, -27.8, 2.13, -12.85, true, null, true); // Parede Oeste
-    makeBox(0.38, 4.22, 15.6, woodW, -10.2, 2.13, -12.85, true, null, true); // Parede Este
-    // Fachada Sul alinhada a Z = -5.10 virada para a Pink Street (vão livre de 4.8m centrado em X = -19.0!)
+    makeBox(18.2, 0.36, 15.8, roofTile, -19.0, 4.42, -12.85, false, null, true);
+    makeBox(18.0, 4.22, 0.38, woodW, -19.0, 2.13, -20.4, true, null, true);
+    makeBox(0.38, 4.22, 15.6, woodW, -27.8, 2.13, -12.85, true, null, true);
+    makeBox(0.38, 4.22, 15.6, woodW, -10.2, 2.13, -12.85, true, null, true);
     makeBox(6.6, 4.22, 0.40, ext1, -24.7, 2.13, -5.1, true, null, true);
     makeBox(6.6, 4.22, 0.40, ext1, -13.3, 2.13, -5.1, true, null, true);
     makeBox(4.8, 1.15, 0.40, ext1, -19.0, 3.66, -5.1, false, null, true);
-    // Balcão interior de 8.8m (X = -19.0, Z = -17.1)
+    makeBox(4.7, 3.05, 0.12, doorDarkMat, -19.0, 1.55, -5.1, false);
     makeBox(8.8, 1.15, 1.10, woodW, -19.0, 0.58, -17.1, true, "Balcão Music Box");
+    const mbL = new THREE.PointLight(0xffa652, 2.1, 16, 1.8); mbL.position.set(-19.0, 3.6, -12.8); locationGroups.musicbox.add(mbL);
 
+    // Casca exterior + néon + esplanada do Music Box
+    defaultAddTarget = exteriorShellGroup;
+    makeBox(18.2, 0.36, 15.8, roofTile, -19.0, 4.42, -12.85, false, "Telhado Music Box (R/C)", false);
+    makeBox(6.6, 4.22, 0.40, ext1, -24.7, 2.13, -5.1, false, null, true);
+    makeBox(6.6, 4.22, 0.40, ext1, -13.3, 2.13, -5.1, false, null, true);
+    makeBox(4.8, 1.15, 0.40, ext1, -19.0, 3.66, -5.1, false, null, true);
+    makeBox(4.7, 3.05, 0.12, doorDarkMat, -19.0, 1.55, -5.1, false);
     const mbSign = makeNeonSign("MUSIC BOX · PINK STREET", "#140c0a", "#ff8c42", 6.2, 1.2);
-    mbSign.position.set(-19.0, 3.85, -4.75); scene.add(mbSign);
-    const mbL = new THREE.PointLight(0xffa652, 2.1, 16, 1.8); mbL.position.set(-19.0, 3.6, -12.8); scene.add(mbL);
-    const mbExt = new THREE.PointLight(0xff7733, 2.0, 18, 1.8); mbExt.position.set(-19.0, 3.7, -2.0); scene.add(mbExt);
+    mbSign.position.set(-19.0, 3.85, -4.75); exteriorShellGroup.add(mbSign);
+    const mbExt = new THREE.PointLight(0xff7733, 2.0, 18, 1.8); mbExt.position.set(-19.0, 3.7, -2.0); exteriorShellGroup.add(mbExt);
 
     // Esplanada Music Box encostada à fachada Norte da Pink Street (Z = -4.45)
     const tMat = new THREE.MeshStandardMaterial({ color: 0x22252c, metalness: 0.65, roughness: 0.35 });
@@ -957,36 +1000,47 @@
       const leg = new THREE.Mesh(tLegGeo, tMat); leg.position.y = 0.39; g.add(leg);
       const umb = new THREE.Mesh(tUmbGeo, uMat); umb.position.y = 2.45; g.add(umb);
       const pole = new THREE.Mesh(tPoleGeo, tMat); pole.position.y = 1.2; g.add(pole);
-      g.position.set(tx, 0.14, -4.45); scene.add(g);
+      g.position.set(tx, 0.14, -4.45); exteriorShellGroup.add(g);
       addCollider(tx - 0.65, tx + 0.65, -5.05, -3.85, 0, 2.5);
       registerEditable(g, `Mesa Esplanada Music Box ${i + 1}`, "esplanada", "#8f1d22");
     });
 
-    // 2. DISCOTECA «ELECUENTE» (Polígono EXATO rodado +33.75° · Centro (222.11, -14.65) · 0m invasão na Rua da Boavista / Anel Este!)
+    // 2. DISCOTECA «ELECUENTE» (Casca exterior vs Salão DJ carregado sob demanda!)
     const darkClub = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 3, 2, { color: 0x1e1928, roughness: 0.85 });
     const ext2 = makePBR(TEX_BASE + "facade_2.png", TEX_BASE + "facade_2_normal.png", 3, 2, { color: 0x6d36a8, emissiveMap: TEX_BASE + "facade_2_emission.png", emissiveIntensity: 0.45 });
     const elGroup = new THREE.Group();
     elGroup.position.set(EL_CX, 0, EL_CZ);
     elGroup.rotation.y = SLANT_YAW;
-    scene.add(elGroup);
+    exteriorShellGroup.add(elGroup);
 
-    // 3 Alas sólidas preenchendo o polígono (local Z ∈ [-72.18..+60.18] -> 0m invasão na estrada!)
+    // 3 Alas sólidas exteriores + fachada Oeste (porta exterior fechada por trás do cone amarelo)
     addRotBox(elGroup, elToWorld, 47.88, 7.2, 58.18, ext2,  0.00, 3.60, -43.09, true, "Ala Norte Elecuente", true);
     addRotBox(elGroup, elToWorld, 47.88, 7.2, 46.18, ext2,  0.00, 3.60,  37.09, true, "Ala Sul Elecuente", true);
     addRotBox(elGroup, elToWorld, 19.94, 7.2, 28.00, ext2, 13.97, 3.60,   0.00, true, "Ala Traseira Elecuente", true);
     addRotBox(elGroup, elToWorld, 27.94, 2.1, 28.00, ext2, -9.97, 6.15,   0.00, false, "Discoteca Elecuente (2.º Piso)");
-
-    // Salão principal visitável da discoteca (local X: -23.94..+4.0, local Z: -14.0..+14.0)
-    addRotBox(elGroup, elToWorld, 27.8, 0.18, 27.8, new THREE.MeshStandardMaterial({ color: 0x16141f, roughness: 0.4 }), -9.97, 0.11, 0, false);
-    addRotBox(elGroup, elToWorld, 28.0, 0.28, 28.0, darkClub, -9.97, 5.10, 0, false, null, true);
-    // Fachada Oeste voltada para a Pink Street (vão livre de 5.6m centrado em local (-23.74, 0) = mundo (241.6, -7.0)!)
     addRotBox(elGroup, elToWorld, 0.42, 5.0, 11.2, ext2, -23.74, 2.52, -8.4, true, null, true);
     addRotBox(elGroup, elToWorld, 0.42, 5.0, 11.2, ext2, -23.74, 2.52,  8.4, true, null, true);
     addRotBox(elGroup, elToWorld, 0.42, 1.4,  5.6, ext2, -23.74, 4.32,  0.0, false, null, true);
+    addRotBox(elGroup, elToWorld, 0.14, 3.6,  5.5, doorDarkMat, -23.74, 1.82, 0.0, false);
     const elSign = makeNeonSign("ELECUENTE · CLUB", "#12091c", "#e879f9", 7.2, 1.4);
     elSign.position.set(-24.08, 4.35, 0); elSign.rotation.y = -Math.PI / 2; elGroup.add(elSign);
     const elEntPt = elToWorld(-26.0, 0);
-    const entL = new THREE.PointLight(0xc850ff, 2.5, 24, 1.8); entL.position.set(elEntPt.x, 3.8, elEntPt.z); scene.add(entL);
+    const entL = new THREE.PointLight(0xc850ff, 2.5, 24, 1.8); entL.position.set(elEntPt.x, 3.8, elEntPt.z); exteriorShellGroup.add(entL);
+
+    // Interior isolado da Discoteca Elecuente
+    const elIntGroup = new THREE.Group();
+    elIntGroup.position.set(EL_CX, 0, EL_CZ);
+    elIntGroup.rotation.y = SLANT_YAW;
+    locationGroups.elecuente.add(elIntGroup);
+    addRotBox(elIntGroup, elToWorld, 27.8, 0.18, 27.8, new THREE.MeshStandardMaterial({ color: 0x16141f, roughness: 0.4 }), -9.97, 0.11, 0, false);
+    addRotBox(elIntGroup, elToWorld, 28.0, 0.28, 28.0, darkClub, -9.97, 5.10, 0, false, null, true);
+    addRotBox(elIntGroup, elToWorld, 28.0, 5.0, 0.40, darkClub, -9.97, 2.52, -13.9, false, null, true);
+    addRotBox(elIntGroup, elToWorld, 28.0, 5.0, 0.40, darkClub, -9.97, 2.52,  13.9, false, null, true);
+    addRotBox(elIntGroup, elToWorld, 0.40, 5.0, 28.0, darkClub,   3.95, 2.52,   0.0, false, null, true);
+    addRotBox(elIntGroup, elToWorld, 0.42, 5.0, 11.2, ext2, -23.74, 2.52, -8.4, false, null, true);
+    addRotBox(elIntGroup, elToWorld, 0.42, 5.0, 11.2, ext2, -23.74, 2.52,  8.4, false, null, true);
+    addRotBox(elIntGroup, elToWorld, 0.42, 1.4,  5.6, ext2, -23.74, 4.32,  0.0, false, null, true);
+    addRotBox(elIntGroup, elToWorld, 0.14, 3.6,  5.5, doorDarkMat, -23.74, 1.82, 0.0, false);
 
     // Pista de dança em xadrez com 1 ÚNICO MESH + textura (60 FPS em PCs fracos!)
     const chkCv = document.createElement("canvas");
@@ -1006,13 +1060,13 @@
     );
     danceFloor.rotation.x = -Math.PI / 2;
     danceFloor.position.set(-11.5, 0.225, 0);
-    elGroup.add(danceFloor);
+    elIntGroup.add(danceFloor);
 
     // Palco DJ (local X = +1.2, Z = 0) + Mesa DJ + Seta Vermelha
-    addRotBox(elGroup, elToWorld, 5.2, 0.44, 13.0, new THREE.MeshStandardMaterial({ color: 0x1a1626, roughness: 0.5 }), 1.2, 0.43, 0, false, "Palco DJ Elecuente");
-    addRotBox(elGroup, elToWorld, 1.0, 1.1, 3.4, new THREE.MeshStandardMaterial({ color: 0x0d0e14, emissive: 0xec4899, emissiveIntensity: 0.65 }), -0.2, 1.21, 0, true, "Mesa DJ Elecuente");
+    addRotBox(elIntGroup, elToWorld, 5.2, 0.44, 13.0, new THREE.MeshStandardMaterial({ color: 0x1a1626, roughness: 0.5 }), 1.2, 0.43, 0, false, "Palco DJ Elecuente");
+    addRotBox(elIntGroup, elToWorld, 1.0, 1.1, 3.4, new THREE.MeshStandardMaterial({ color: 0x0d0e14, emissive: 0xec4899, emissiveIntensity: 0.65 }), -0.2, 1.21, 0, true, "Mesa DJ Elecuente");
     const djWorld = elToWorld(1.0, 0);
-    createRedObjectArrow(djWorld.x, 2.6, djWorld.z);
+    createRedObjectArrow(djWorld.x, 2.6, djWorld.z, "elecuente");
 
     [0xc850ff, 0xec4899, 0x38bdf8].forEach((col, i) => {
       const lx = -16.0 + i * 5.0;
@@ -1020,7 +1074,7 @@
       const pl = new THREE.PointLight(col, 2.3, 22, 1.8);
       pl.position.set(wp.x, 4.6, wp.z);
       pl.userData.elLocalX = lx;
-      scene.add(pl);
+      locationGroups.elecuente.add(pl);
       clubSpotlights.push(pl);
     });
 
@@ -1030,7 +1084,7 @@
     const garGroup = new THREE.Group();
     garGroup.position.set(GAR_CX, 0, GAR_CZ);
     garGroup.rotation.y = SLANT_YAW;
-    scene.add(garGroup);
+    exteriorShellGroup.add(garGroup);
 
     // 3 Alas sólidas 1 piso (4.8m) preenchendo local X ∈ [-32.30..+32.30], Z ∈ [-76.68..+66.00] (0m invasão na estrada NE!)
     addRotBox(garGroup, garToWorld, 38.30, 4.8, 142.68, garExt, -13.15, 2.40,  -5.34, true, "Corpo SW Garagem", true);
@@ -1056,18 +1110,20 @@
     const garTargetW = garToWorld(18.5, -11.35);
     const spot1 = new THREE.SpotLight(0xffffff, 4.2, 28, Math.PI / 3.2, 0.45, 1.2);
     spot1.position.set(garTargetW.x, 4.5, garTargetW.z); spot1.target.position.set(garTargetW.x, 0, garTargetW.z);
-    scene.add(spot1); scene.add(spot1.target);
+    exteriorShellGroup.add(spot1); exteriorShellGroup.add(spot1.target);
     const halo = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.8, 32), new THREE.MeshBasicMaterial({ color: 0xf2b705, side: THREE.DoubleSide }));
-    halo.rotation.x = -Math.PI / 2; halo.position.set(garTargetW.x, 0.19, garTargetW.z); scene.add(halo);
+    halo.rotation.x = -Math.PI / 2; halo.position.set(garTargetW.x, 0.19, garTargetW.z); exteriorShellGroup.add(halo);
 
     const camMat = new THREE.MeshStandardMaterial({ color: 0x16171d, metalness: 0.75, roughness: 0.3 });
     addRotBox(garGroup, garToWorld, 0.65, 0.32, 0.45, camMat, 13.0, 1.55, -5.5, false, "Câmara de Cinema");
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.42, 1.45, 6), camMat);
     tr.position.set(13.0, 0.72, -5.5); garGroup.add(tr);
 
-    // 4. TASCA DO CAIS (R/C Bar Tradicional Explorável: X ∈ [194.82..212.82], Z ∈ [100.20..120.20], entrada aberta em X = 194.82, Z = 110.20!)
-    const addBox = (w, h, d, mat, x, y, z, collide = false, editName = null, camBlock = false) =>
-      addRotBox(scene, (lx, lz) => ({ x: lx, z: lz }), w, h, d, mat, x, y, z, collide, editName, camBlock);
+    // 4. TASCA DO CAIS (Casca exterior vs Interior R/C carregado sob demanda!)
+    const addTascaIntBox = (w, h, d, mat, x, y, z, collide = false, editName = null, camBlock = false) =>
+      addRotBox(locationGroups.tasca, (lx, lz) => ({ x: lx, z: lz }), w, h, d, mat, x, y, z, collide, editName, camBlock);
+    const addTascaExtBox = (w, h, d, mat, x, y, z) =>
+      addRotBox(exteriorShellGroup, (lx, lz) => ({ x: lx, z: lz }), w, h, d, mat, x, y, z, false, null, true);
     const tsExtMat = makePBR(TEX_BASE + "facade_1.png", TEX_BASE + "facade_1_normal.png", 2, 1, { color: 0x0f766e, roughness: 0.78 });
     const tsWallMat = new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.85 });
     const tsTileMat = new THREE.MeshStandardMaterial({ color: 0x1e4e68, roughness: 0.55 });
@@ -1077,67 +1133,71 @@
     const tsMarbleMat = new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 0.32 });
     const tsClothMat = new THREE.MeshStandardMaterial({ color: 0xb8292f, roughness: 0.85 });
 
-    // Chão, teto e paredes interiores (18m × 20m × 4.4m)
-    addBox(18.0, 0.16, 20.0, tsFloorMat, 203.82, 0.08, 110.20, false);
-    addBox(18.0, 0.24, 20.0, tsCeilMat,  203.82, 4.30, 110.20, false, null, true);
-    addBox(18.0, 4.4, 0.36, tsWallMat,   203.82, 2.20, 100.38, true, null, true);
-    addBox(18.0, 4.4, 0.36, tsWallMat,   203.82, 2.20, 120.02, true, null, true);
-    addBox(0.36, 4.4, 20.0, tsWallMat,   212.64, 2.20, 110.20, true, null, true);
-    // Lambril de azulejo azul a meia parede
-    addBox(17.6, 1.35, 0.08, tsTileMat,  203.82, 0.78, 100.60, false);
-    addBox(17.6, 1.35, 0.08, tsTileMat,  203.82, 0.78, 119.80, false);
-    addBox(0.08, 1.35, 19.6, tsTileMat,  212.42, 0.78, 110.20, false);
+    // Interior completo da Tasca do Cais
+    addTascaIntBox(18.0, 0.16, 20.0, tsFloorMat, 203.82, 0.08, 110.20, false);
+    addTascaIntBox(18.0, 0.24, 20.0, tsCeilMat,  203.82, 4.30, 110.20, false, null, true);
+    addTascaIntBox(18.0, 4.4, 0.36, tsWallMat,   203.82, 2.20, 100.38, true, null, true);
+    addTascaIntBox(18.0, 4.4, 0.36, tsWallMat,   203.82, 2.20, 120.02, true, null, true);
+    addTascaIntBox(0.36, 4.4, 20.0, tsWallMat,   212.64, 2.20, 110.20, true, null, true);
+    addTascaIntBox(17.6, 1.35, 0.08, tsTileMat,  203.82, 0.78, 100.60, false);
+    addTascaIntBox(17.6, 1.35, 0.08, tsTileMat,  203.82, 0.78, 119.80, false);
+    addTascaIntBox(0.08, 1.35, 19.6, tsTileMat,  212.42, 0.78, 110.20, false);
+    addTascaIntBox(0.36, 4.4, 7.70, tsExtMat,    195.00, 2.20, 104.05, true, null, true);
+    addTascaIntBox(0.36, 4.4, 7.70, tsExtMat,    195.00, 2.20, 116.35, true, null, true);
+    addTascaIntBox(0.36, 0.90, 4.60, tsExtMat,   195.00, 3.95, 110.20, false, null, true);
+    addTascaIntBox(0.14, 3.45, 4.50, doorDarkMat, 195.00, 1.75, 110.20, false);
 
-    // Fachada Oeste voltada para a Rua Bernardino Costa com vão aberto de 4.6m (Z ∈ [107.90..112.50])
-    addBox(0.36, 4.4, 7.70, tsExtMat,    195.00, 2.20, 104.05, true, null, true);
-    addBox(0.36, 4.4, 7.70, tsExtMat,    195.00, 2.20, 116.35, true, null, true);
-    addBox(0.36, 0.90, 4.60, tsExtMat,   195.00, 3.95, 110.20, false, null, true);
-    // Moldura de madeira da entrada + letreiro néon virado a Oeste
-    addBox(0.44, 3.55, 0.16, tsWoodMat,  194.98, 1.78, 107.88, false);
-    addBox(0.44, 3.55, 0.16, tsWoodMat,  194.98, 1.78, 112.52, false);
-    addBox(0.44, 0.18, 4.80, tsWoodMat,  194.98, 3.52, 110.20, false);
-    const tsSign = makeNeonSign("TASCA DO CAIS · BAR", "#082f2c", "#fbbf24", 5.8, 1.05);
-    tsSign.position.set(194.66, 3.96, 110.20); tsSign.rotation.y = -Math.PI / 2; scene.add(tsSign);
-
-    // Balcão tradicional de tasca (10m) ao fundo Este + tampo mármore + prateleira iluminada + 6 bancos
-    addBox(0.95, 1.12, 10.4, tsWoodMat,   209.60, 0.72, 110.20, true, "Balcão Tasca do Cais");
-    addBox(1.08, 0.08, 10.6, tsMarbleMat, 209.60, 1.30, 110.20, false);
-    addBox(0.42, 2.10, 9.2,  new THREE.MeshStandardMaterial({ color: 0x3b2412, emissive: 0xd97706, emissiveIntensity: 0.4 }), 212.18, 2.15, 110.20, false);
+    // Balcão tradicional de tasca (10m) + 6 bancos + 6 mesas
+    addTascaIntBox(0.95, 1.12, 10.4, tsWoodMat,   209.60, 0.72, 110.20, true, "Balcão Tasca do Cais");
+    addTascaIntBox(1.08, 0.08, 10.6, tsMarbleMat, 209.60, 1.30, 110.20, false);
+    addTascaIntBox(0.42, 2.10, 9.2,  new THREE.MeshStandardMaterial({ color: 0x3b2412, emissive: 0xd97706, emissiveIntensity: 0.4 }), 212.18, 2.15, 110.20, false);
     [106.2, 107.8, 109.4, 111.0, 112.6, 114.2].forEach(sz => {
       const st = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.19, 0.72, 10), tsWoodMat);
-      st.position.set(208.65, 0.52, sz); scene.add(st);
+      st.position.set(208.65, 0.52, sz); locationGroups.tasca.add(st);
     });
-
-    // 6 mesas de tasca com toalha vermelha e bancos (3 a Norte, 3 a Sul, corredor central livre!)
     [[198.8, 104.2], [203.6, 104.2], [198.8, 116.2], [203.6, 116.2], [206.4, 102.6], [206.4, 117.8]].forEach(([tx, tz], idx) => {
-      addBox(1.30, 0.08, 1.30, tsClothMat, tx, 0.88, tz, true, `Mesa Tasca ${idx + 1}`);
+      addTascaIntBox(1.30, 0.08, 1.30, tsClothMat, tx, 0.88, tz, true, `Mesa Tasca ${idx + 1}`);
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 0.72, 8), tsWoodMat);
-      leg.position.set(tx, 0.50, tz); scene.add(leg);
+      leg.position.set(tx, 0.50, tz); locationGroups.tasca.add(leg);
       [-0.95, 0.95].forEach(ox => {
         const ch = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.48), tsWoodMat);
-        ch.position.set(tx + ox, 0.40, tz); scene.add(ch);
+        ch.position.set(tx + ox, 0.40, tz); locationGroups.tasca.add(ch);
       });
     });
+    const tascaIn1 = new THREE.PointLight(0xffcc7a, 2.2, 22, 1.6);
+    tascaIn1.position.set(201.5, 3.6, 110.2); locationGroups.tasca.add(tascaIn1);
+    const tascaIn2 = new THREE.PointLight(0xffa94d, 2.0, 20, 1.6);
+    tascaIn2.position.set(209.0, 3.5, 110.2); locationGroups.tasca.add(tascaIn2);
 
-    // Esplanada exterior no pial de 1.85m (afastada da porta para passagem livre)
+    // Casca exterior da Tasca do Cais + letreiro + esplanada
+    addTascaExtBox(0.36, 4.4, 7.70, tsExtMat,    195.00, 2.20, 104.05);
+    addTascaExtBox(0.36, 4.4, 7.70, tsExtMat,    195.00, 2.20, 116.35);
+    addTascaExtBox(0.36, 0.90, 4.60, tsExtMat,   195.00, 3.95, 110.20);
+    addTascaExtBox(0.44, 3.55, 0.16, tsWoodMat,  194.98, 1.78, 107.88);
+    addTascaExtBox(0.44, 3.55, 0.16, tsWoodMat,  194.98, 1.78, 112.52);
+    addTascaExtBox(0.44, 0.18, 4.80, tsWoodMat,  194.98, 3.52, 110.20);
+    addTascaExtBox(0.14, 3.45, 4.50, doorDarkMat, 195.00, 1.75, 110.20);
+    const tsSign = makeNeonSign("TASCA DO CAIS · BAR", "#082f2c", "#fbbf24", 5.8, 1.05);
+    tsSign.position.set(194.66, 3.96, 110.20); tsSign.rotation.y = -Math.PI / 2; exteriorShellGroup.add(tsSign);
     [104.0, 116.4].forEach(tz => {
       const g = new THREE.Group();
       const top = new THREE.Mesh(tTopGeo, tMat); top.position.y = 0.78; g.add(top);
       const leg = new THREE.Mesh(tLegGeo, tMat); leg.position.y = 0.39; g.add(leg);
-      g.position.set(193.9, 0.14, tz); scene.add(g);
+      g.position.set(193.9, 0.14, tz); exteriorShellGroup.add(g);
     });
     const tascaL = new THREE.PointLight(0xffb85c, 2.0, 18, 1.7);
-    tascaL.position.set(193.2, 3.6, 110.2); scene.add(tascaL);
-    const tascaIn1 = new THREE.PointLight(0xffcc7a, 2.2, 22, 1.6);
-    tascaIn1.position.set(201.5, 3.6, 110.2); scene.add(tascaIn1);
-    const tascaIn2 = new THREE.PointLight(0xffa94d, 2.0, 20, 1.6);
-    tascaIn2.position.set(209.0, 3.5, 110.2); scene.add(tascaIn2);
+    tascaL.position.set(193.2, 3.6, 110.2); exteriorShellGroup.add(tascaL);
 
-    // 5. PENSÃO AMOR (R/C Bar & Lounge Carmim — Entrada diagonal NE voltada para a Pink Street / Travessa do Corpo Santo!)
+    // 5. PENSÃO AMOR (Casca exterior vs Lounge Carmim R/C carregado sob demanda!)
     const paGroup = new THREE.Group();
     paGroup.position.set(PA_CX, 0, PA_CZ);
     paGroup.rotation.y = PA_YAW;
-    scene.add(paGroup);
+    locationGroups.pensao.add(paGroup);
+
+    const paExtGroup = new THREE.Group();
+    paExtGroup.position.set(PA_CX, 0, PA_CZ);
+    paExtGroup.rotation.y = PA_YAW;
+    exteriorShellGroup.add(paExtGroup);
 
     const paExtMat = makePBR(TEX_BASE + "facade_1.png", TEX_BASE + "facade_1_normal.png", 2, 1, { color: 0x9c2848, roughness: 0.78 });
     const paVelvetMat = new THREE.MeshStandardMaterial({ color: 0x5c1026, roughness: 0.88 });
@@ -1147,24 +1207,28 @@
     const paGoldMat = new THREE.MeshStandardMaterial({ color: 0xd4a448, roughness: 0.35, metalness: 0.65 });
     const paDarkWoodMat = new THREE.MeshStandardMaterial({ color: 0x2b1710, roughness: 0.55 });
 
-    // Chão, tapete central e teto do R/C (18m × 14m × 4.4m)
+    // Chão, tapete central, teto e paredes interiores (18m × 14m × 4.4m)
     addRotBox(paGroup, paToWorld, 18.0, 0.16, 14.0, paFloorMat, 0, 0.08, 0, false);
     addRotBox(paGroup, paToWorld, 4.4, 0.03, 12.6, paCarpetMat, 0, 0.175, 0.8, false);
     addRotBox(paGroup, paToWorld, 18.0, 0.24, 14.0, paCeilMat, 0, 4.30, 0, false, null, true);
-
-    // Paredes interiores (laterais e fundo) + fachada frontal diagonal (local Z = +6.85) com vão aberto de 4.6m (local X ∈ [-2.3..+2.3])
     addRotBox(paGroup, paToWorld, 0.36, 4.4, 14.0, paVelvetMat, -8.82, 2.2, 0, true, null, true);
     addRotBox(paGroup, paToWorld, 0.36, 4.4, 14.0, paVelvetMat,  8.82, 2.2, 0, true, null, true);
     addRotBox(paGroup, paToWorld, 18.0, 4.4, 0.36, paVelvetMat,  0.0,  2.2, -6.82, true, null, true);
     addRotBox(paGroup, paToWorld, 6.7,  4.4, 0.36, paExtMat,    -5.65, 2.2,  6.82, true, null, true);
     addRotBox(paGroup, paToWorld, 6.7,  4.4, 0.36, paExtMat,     5.65, 2.2,  6.82, true, null, true);
     addRotBox(paGroup, paToWorld, 4.6,  0.85, 0.36, paExtMat,    0.0,  3.98, 6.82, false, null, true);
-    // Moldura dourada da porta + letreiro néon voltado para a Pink Street
-    addRotBox(paGroup, paToWorld, 0.16, 3.6, 0.44, paGoldMat, -2.32, 1.8, 6.84, false);
-    addRotBox(paGroup, paToWorld, 0.16, 3.6, 0.44, paGoldMat,  2.32, 1.8, 6.84, false);
-    addRotBox(paGroup, paToWorld, 4.80, 0.18, 0.44, paGoldMat, 0.0,  3.56, 6.84, false);
+    addRotBox(paGroup, paToWorld, 4.5,  3.5, 0.14, doorDarkMat,  0.0,  1.78, 6.82, false);
+
+    // Casca exterior diagonal da entrada Pensão Amor
+    addRotBox(paExtGroup, paToWorld, 6.7, 4.4, 0.36, paExtMat, -5.65, 2.2, 6.82, false, null, true);
+    addRotBox(paExtGroup, paToWorld, 6.7, 4.4, 0.36, paExtMat,  5.65, 2.2, 6.82, false, null, true);
+    addRotBox(paExtGroup, paToWorld, 4.6, 0.85, 0.36, paExtMat, 0.0,  3.98, 6.82, false, null, true);
+    addRotBox(paExtGroup, paToWorld, 0.16, 3.6, 0.44, paGoldMat, -2.32, 1.8, 6.84, false);
+    addRotBox(paExtGroup, paToWorld, 0.16, 3.6, 0.44, paGoldMat,  2.32, 1.8, 6.84, false);
+    addRotBox(paExtGroup, paToWorld, 4.80, 0.18, 0.44, paGoldMat, 0.0,  3.56, 6.84, false);
+    addRotBox(paExtGroup, paToWorld, 4.5,  3.5, 0.14, doorDarkMat, 0.0, 1.78, 6.82, false);
     const paSign = makeNeonSign("PENSÃO AMOR · BAR", "#2a0814", "#ff70a6", 5.8, 1.05);
-    paSign.position.set(0, 3.98, 7.12); paGroup.add(paSign);
+    paSign.position.set(0, 3.98, 7.12); paExtGroup.add(paSign);
 
     // Balcão de Bar (9m) ao fundo + prateleira iluminada + 6 bancos de veludo
     addRotBox(paGroup, paToWorld, 9.2, 1.12, 0.92, paDarkWoodMat, 0, 0.72, -4.4, true, "Balcão Pensão Amor");
@@ -1186,45 +1250,283 @@
       });
     });
 
-    // Quadros emoldurados nas paredes laterais
     [-2.5, 2.5].forEach(pz => {
       addRotBox(paGroup, paToWorld, 0.08, 1.35, 1.9, paGoldMat, -8.58, 2.35, pz, false);
       addRotBox(paGroup, paToWorld, 0.08, 1.35, 1.9, paGoldMat,  8.58, 2.35, pz, false);
     });
 
-    // Iluminação quente interior e exterior na entrada
     const paEntPt = paToWorld(0, 8.8);
     const paEntL = new THREE.PointLight(0xff8ab8, 2.2, 22, 1.7);
-    paEntL.position.set(paEntPt.x, 3.8, paEntPt.z); scene.add(paEntL);
+    paEntL.position.set(paEntPt.x, 3.8, paEntPt.z); exteriorShellGroup.add(paEntL);
     const paIn1 = paToWorld(0, 1.8);
     const paInL1 = new THREE.PointLight(0xffb074, 2.1, 20, 1.6);
-    paInL1.position.set(paIn1.x, 3.6, paIn1.z); scene.add(paInL1);
+    paInL1.position.set(paIn1.x, 3.6, paIn1.z); locationGroups.pensao.add(paInL1);
     const paIn2 = paToWorld(0, -3.5);
     const paInL2 = new THREE.PointLight(0xff6b9d, 1.9, 18, 1.6);
-    paInL2.position.set(paIn2.x, 3.5, paIn2.z); scene.add(paInL2);
+    paInL2.position.set(paIn2.x, 3.5, paIn2.z); locationGroups.pensao.add(paInL2);
+
+    // Registar todas as PointLights por local antes de o pool dinâmico as mover
+    Object.keys(locationGroups).forEach(locId => {
+      locationGroups[locId].traverse(ch => {
+        if (ch.isPointLight && ch !== bedroomLampLight) locationLights[locId].push(ch);
+      });
+    });
+    exteriorShellGroup.traverse(ch => {
+      if (ch.isPointLight) exteriorLights.push(ch);
+    });
+    if (exteriorRoot) {
+      exteriorRoot.traverse(ch => {
+        if (ch.isPointLight) exteriorLights.push(ch);
+      });
+    }
+    buildDoorPortals();
+  }
+
+  // ---------- CONES AMARELOS INVERTIDOS + ANIMAÇÃO DE PORTA + CARREGAMENTO POR LOCAL ----------
+  function buildDoorPortals() {
+    const coneMatExt = new THREE.MeshStandardMaterial({
+      color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.65,
+      transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide
+    });
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xfacc15, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false
+    });
+    const makePortalCone = (x, y, z) => {
+      const grp = new THREE.Group();
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.88, 14), coneMatExt.clone());
+      cone.rotation.x = Math.PI; // Cone de cabeça para baixo!
+      cone.position.y = 1.15;
+      grp.add(cone);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.58, 20), ringMat.clone());
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.06;
+      grp.add(ring);
+      grp.position.set(x, y, z);
+      grp.userData.baseY = y;
+      scene.add(grp);
+      return grp;
+    };
+
+    const paExt = paToWorld(0, 8.6);
+    const paEnt = paToWorld(0, 3.8);
+    const paInt = paToWorld(0, 5.7);
+    const paExit = paToWorld(0, 10.6);
+
+    const elExt = elToWorld(-25.6, 0);
+    const elEnt = elToWorld(-20.4, 0);
+    const elInt = elToWorld(-22.5, 0);
+    const elExit = elToWorld(-27.8, 0);
+
+    const defs = [
+      {
+        id: "hero_house",
+        label: "Casa de Nero",
+        ext: { x: -371.2, y: 0.14, z: 50.0, doorYaw: -Math.PI * 0.5 },
+        enterDest: { x: -375.0, y: 0.18, z: 50.0, yaw: -Math.PI * 0.5 },
+        int: { x: -373.2, y: 0.18, z: 50.0, doorYaw: Math.PI * 0.5 },
+        exitDest: { x: -369.5, y: 0.14, z: 50.0, yaw: Math.PI * 0.5 }
+      },
+      {
+        id: "musicbox",
+        label: "Bar Music Box",
+        ext: { x: -19.0, y: 0.14, z: -3.5, doorYaw: Math.PI },
+        enterDest: { x: -19.0, y: 0.20, z: -8.2, yaw: Math.PI },
+        int: { x: -19.0, y: 0.20, z: -6.0, doorYaw: 0 },
+        exitDest: { x: -19.0, y: 0.14, z: -1.8, yaw: 0 }
+      },
+      {
+        id: "pensao",
+        label: "Pensão Amor",
+        ext: { x: paExt.x, y: 0.14, z: paExt.z, doorYaw: PA_YAW + Math.PI },
+        enterDest: { x: paEnt.x, y: 0.18, z: paEnt.z, yaw: PA_YAW + Math.PI },
+        int: { x: paInt.x, y: 0.18, z: paInt.z, doorYaw: PA_YAW },
+        exitDest: { x: paExit.x, y: 0.14, z: paExit.z, yaw: PA_YAW }
+      },
+      {
+        id: "elecuente",
+        label: "Discoteca Elecuente",
+        ext: { x: elExt.x, y: 0.14, z: elExt.z, doorYaw: Math.PI * 0.5 + SLANT_YAW },
+        enterDest: { x: elEnt.x, y: 0.22, z: elEnt.z, yaw: Math.PI * 0.5 + SLANT_YAW },
+        int: { x: elInt.x, y: 0.22, z: elInt.z, doorYaw: -Math.PI * 0.5 + SLANT_YAW },
+        exitDest: { x: elExit.x, y: 0.14, z: elExit.z, yaw: -Math.PI * 0.5 + SLANT_YAW }
+      },
+      {
+        id: "tasca",
+        label: "Tasca do Cais",
+        ext: { x: 193.2, y: 0.14, z: 110.2, doorYaw: Math.PI * 0.5 },
+        enterDest: { x: 198.2, y: 0.16, z: 110.2, yaw: Math.PI * 0.5 },
+        int: { x: 196.2, y: 0.16, z: 110.2, doorYaw: -Math.PI * 0.5 },
+        exitDest: { x: 191.2, y: 0.14, z: 110.2, yaw: -Math.PI * 0.5 }
+      }
+    ];
+
+    defs.forEach(d => {
+      doorPortals.push({
+        ...d,
+        extCone: makePortalCone(d.ext.x, d.ext.y, d.ext.z),
+        intCone: makePortalCone(d.int.x, d.int.y, d.int.z)
+      });
+    });
+  }
+
+  function setActiveLocation(locId) {
+    activeLocation = locationGroups[locId] ? locId : "exterior";
+    const isExt = activeLocation === "exterior";
+
+    if (exteriorRoot) exteriorRoot.visible = isExt;
+    if (exteriorShellGroup) exteriorShellGroup.visible = isExt;
+
+    Object.keys(locationGroups).forEach(id => {
+      locationGroups[id].visible = (id === activeLocation);
+    });
+
+    Object.keys(locationLights).forEach(id => {
+      const on = (id === activeLocation);
+      (locationLights[id] || []).forEach(lt => { lt.visible = on; });
+    });
+    exteriorLights.forEach(lt => { lt.visible = isExt; });
+
+    for (let i = 0; i < vehicles.length; i++) {
+      const v = vehicles[i];
+      if (v.group) v.group.visible = isExt || v === state.drivingVehicle;
+    }
+
+    for (const k in missionNpcs) {
+      const mn = missionNpcs[k];
+      const mLoc = mn.locId || "exterior";
+      if (mn.group) mn.group.visible = (mLoc === activeLocation);
+    }
+
+    for (let i = 0; i < npcs.length; i++) {
+      const n = npcs[i];
+      const nLoc = n.locId || "exterior";
+      if (n.group && nLoc !== activeLocation) n.group.visible = false;
+    }
+
+    doorPortals.forEach(p => {
+      if (p.extCone) p.extCone.visible = isExt;
+      if (p.intCone) p.intCone.visible = (p.id === activeLocation);
+    });
+
+    signifierRings.forEach(r => {
+      const rLoc = r.userData?.locId || "exterior";
+      r.visible = (rLoc === activeLocation);
+    });
+    redArrows.forEach(a => {
+      const aLoc = a.userData?.locId || "exterior";
+      a.visible = (aLoc === activeLocation);
+    });
+
+    updateDynamicLightPool(player.pos, true);
+  }
+
+  function startDoorTransition(portal, entering) {
+    if (state.doorTransition) return;
+    const src = entering ? portal.ext : portal.int;
+    const dest = entering ? portal.enterDest : portal.exitDest;
+    const targetLoc = entering ? portal.id : "exterior";
+    state.doorTransition = {
+      portal,
+      entering,
+      targetLoc,
+      src,
+      dest,
+      elapsed: 0,
+      duration: 1.25,
+      swapped: false
+    };
+    player.vel.set(0, 0, 0);
+    if (window.AudioEngine?.playCarDoor) window.AudioEngine.playCarDoor();
+  }
+
+  function updateDoorTransition(dt) {
+    const tr = state.doorTransition;
+    if (!tr) return false;
+    tr.elapsed += dt;
+    const u = Math.min(1, tr.elapsed / tr.duration);
+    const curtain = document.getElementById("door-transition-curtain");
+
+    if (!tr.swapped) {
+      player.yaw = tr.src.doorYaw;
+      if (player.loco) player.loco.yaw = tr.src.doorYaw;
+      player.pos.x += Math.sin(tr.src.doorYaw) * dt * 0.85;
+      player.pos.z += Math.cos(tr.src.doorYaw) * dt * 0.85;
+      if (player.group) {
+        player.group.position.copy(player.pos);
+        player.group.rotation.y = player.yaw;
+      }
+      if (player.rig) {
+        window.PlayerLocomotion.resetRigThree(player.rig);
+        const reach = Math.sin(Math.min(1, u * 2.2) * Math.PI * 0.5);
+        const b = player.rig.bones;
+        const fs = player.rig.frontSign || 1;
+        if (b.upperArmR) b.upperArmR.node.rotateX(-1.35 * reach * fs);
+        if (b.forearmR) b.forearmR.node.rotateX(-0.55 * reach);
+      }
+
+      // Câmara de cima a filmar o personagem a abrir a porta!
+      const backX = -Math.sin(tr.src.doorYaw) * 1.35;
+      const backZ = -Math.cos(tr.src.doorYaw) * 1.35;
+      camera.position.set(tr.src.x + backX, tr.src.y + 4.45, tr.src.z + backZ);
+      camera.lookAt(player.pos.x, player.pos.y + 1.05, player.pos.z);
+
+      if (curtain && u >= 0.34) curtain.classList.add("active");
+      if (u >= 0.56) {
+        tr.swapped = true;
+        setActiveLocation(tr.targetLoc);
+        player.pos.set(tr.dest.x, tr.dest.y, tr.dest.z);
+        player.vel.set(0, 0, 0);
+        player.yaw = tr.dest.yaw;
+        if (player.loco) player.loco.yaw = tr.dest.yaw;
+        camYaw = tr.dest.yaw + Math.PI;
+        camPitch = 0.16;
+        if (player.group) {
+          player.group.position.copy(player.pos);
+          player.group.rotation.y = player.yaw;
+        }
+        state.elevatorFloor = (tr.dest.y > 2) ? 1 : 0;
+        state.elevatorY = state.elevatorFloor ? 4.2 : 0;
+        UIShell.showFeedback(tr.entering ? `A entrar em ${tr.portal.label}` : "Saíste para a rua", "info", false);
+      }
+    } else {
+      if (curtain && u >= 0.68) curtain.classList.remove("active");
+      const dirX = Math.sin(camYaw) * Math.cos(camPitch);
+      const dirY = Math.sin(camPitch);
+      const dirZ = Math.cos(camYaw) * Math.cos(camPitch);
+      const pivot = new THREE.Vector3(player.pos.x, player.pos.y + 1.48, player.pos.z);
+      camera.position.copy(pivot).addScaledVector(new THREE.Vector3(dirX, dirY, dirZ), 3.1);
+      camera.lookAt(pivot);
+    }
+
+    if (u >= 1) {
+      if (curtain) curtain.classList.remove("active");
+      state.doorTransition = null;
+      doorCooldown = 1.65;
+    }
+    return true;
   }
 
   // ---------- MARCADORES 3D ----------
-  function createRedObjectArrow(x, y, z) {
+  function createRedObjectArrow(x, y, z, locId = "exterior") {
     const g = new THREE.Group();
     const mat = new THREE.MeshBasicMaterial({ color: 0xff2e44 });
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.48, 8), mat);
     cone.rotation.x = Math.PI; cone.position.y = -0.14; g.add(cone);
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.32, 8), mat);
     stem.position.y = 0.22; g.add(stem);
-    g.position.set(x, y, z); g.userData.baseY = y;
+    g.position.set(x, y, z); g.userData.baseY = y; g.userData.locId = locId;
     scene.add(g); redArrows.push(g);
     return g;
   }
 
-  function createSignifierRing(x, y, z, colorHex = 0xf2b705, radius = 0.72) {
+  function createSignifierRing(x, y, z, colorHex = 0xf2b705, radius = 0.72, locId = "exterior") {
     const mat = new THREE.MeshBasicMaterial({
       color: colorHex, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false
     });
     const ring = new THREE.Mesh(new THREE.RingGeometry(radius * 0.72, radius, 28), mat);
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(x, y, z);
-    ring.userData = { baseX: x, baseY: y, baseZ: z };
+    ring.userData = { baseX: x, baseY: y, baseZ: z, locId };
     scene.add(ring);
     signifierRings.push(ring);
     return ring;
@@ -1275,12 +1577,12 @@
     scene.add(goldNpcArrow);
 
     // Significantes espaciais elevados acima do piso (zero z-fighting!)
-    createSignifierRing(-23.6 + HOME_OX, 4.245, 10.4 + HOME_OZ, 0xf2b705, 0.72); // Piano (1.º Direito — apenas círculo no chão!)
-    createSignifierRing(-25.0 + HOME_OX, 4.225, HOME_OZ,        0xf2b705, 0.78); // Elevador (1.º Andar)
-    createSignifierRing(-25.8 + HOME_OX, 0.205, HOME_OZ,        0xf2b705, 0.78); // Elevador (Átrio R/C)
-    createSignifierRing(-19.0,           0.225, -14.7,          0xf2b705, 0.92); // Gerente Music Box (conclusão M1!)
+    createSignifierRing(-23.6 + HOME_OX, 4.245, 10.4 + HOME_OZ, 0xf2b705, 0.72, "hero_house"); // Piano (1.º Direito)
+    createSignifierRing(-25.0 + HOME_OX, 4.225, HOME_OZ,        0xf2b705, 0.78, "hero_house"); // Elevador (1.º Andar)
+    createSignifierRing(-25.8 + HOME_OX, 0.205, HOME_OZ,        0xf2b705, 0.78, "hero_house"); // Elevador (Átrio R/C)
+    createSignifierRing(-19.0,           0.225, -14.7,          0xf2b705, 0.92, "musicbox");   // Gerente Music Box (M1)
     const djRingW = elToWorld(1.0, 0);
-    createSignifierRing(djRingW.x,       0.70,  djRingW.z,      0xec4899, 0.95); // Palco DJ (Elecuente)
+    createSignifierRing(djRingW.x,       0.70,  djRingW.z,      0xec4899, 0.95, "elecuente");  // Palco DJ (Elecuente)
   }
 
   // ---------- CARREGAMENTO DOS 20 MODELOS HUMANOS REAIS (person_00..19.glb) + FROTA 3D ----------
@@ -1544,6 +1846,7 @@
     spawnPlayer(state.protagonist);
     spawnWorldNPCs();
     populateVehicles();
+    setActiveLocation("hero_house");
     UIShell.setLoading(null);
 
     // Carregar silenciosamente os restantes 14 modelos humanos reais (person_02..19.glb) para máxima diversidade na rua!
@@ -1591,11 +1894,11 @@
     const elPorteiro = elToWorld(-26.5, 4.0);
     const garRealizador = garToWorld(36.5, -16.69);
     const mSpecs = [
-      { key: "m1_start",      name: "Amigo da Esquina",     modelId: 4, x: -371.5,          z: 44.0,            yaw: Math.PI * 0.5 },
-      { key: "m1_gerente",    name: "Gerente do Music Box", modelId: 1, x: -19.0,           z: -14.7,           yaw: 0 },
-      { key: "m2_promotor",   name: "Contacto da Noite",    modelId: 5, x: 78.0,            z: -1.35,           yaw: -Math.PI * 0.5 },
-      { key: "m2_porteiro",   name: "Porteiro Elecuente",   modelId: 2, x: elPorteiro.x,    z: elPorteiro.z,    yaw: -Math.PI * 0.5 + SLANT_YAW },
-      { key: "m3_realizador", name: "Realizador Videoclip", modelId: 9, x: garRealizador.x, z: garRealizador.z, yaw: Math.PI * 0.5 + SLANT_YAW }
+      { key: "m1_start",      locId: "exterior", name: "Amigo da Esquina",     modelId: 4, x: -371.5,          z: 44.0,            yaw: Math.PI * 0.5 },
+      { key: "m1_gerente",    locId: "musicbox", name: "Gerente do Music Box", modelId: 1, x: -19.0,           z: -14.7,           yaw: 0 },
+      { key: "m2_promotor",   locId: "exterior", name: "Contacto da Noite",    modelId: 5, x: 78.0,            z: -1.35,           yaw: -Math.PI * 0.5 },
+      { key: "m2_porteiro",   locId: "exterior", name: "Porteiro Elecuente",   modelId: 2, x: elPorteiro.x,    z: elPorteiro.z,    yaw: -Math.PI * 0.5 + SLANT_YAW },
+      { key: "m3_realizador", locId: "exterior", name: "Realizador Videoclip", modelId: 9, x: garRealizador.x, z: garRealizador.z, yaw: Math.PI * 0.5 + SLANT_YAW }
     ];
     mSpecs.forEach(sp => {
       const g = new THREE.Group();
@@ -1628,6 +1931,7 @@
       g.add(inst.root);
       npcs.push({
         name: cfg.name || `${meta.style} · ${meta.label}`,
+        locId: cfg.locId || "exterior",
         groupId: grp.id,
         groupLabel: grp.label,
         behavior: grp,
@@ -1697,16 +2001,16 @@
       addStreetNPC({ modelId: pr.mB, x: pr.xB, z: pr.zB, yaw: yawB, mode: "talk" });
     });
 
-    // 4. 3 Barmen & Seguranças dos espaços visitáveis
+    // 4. Barmen & Seguranças dos espaços visitáveis (Barmen dentro de cada bar só aparecem no interior!)
     const elSeg = elToWorld(-26.5, -4.0);
-    addStreetNPC({ name: "Barman · Music Box",     modelId: 0, x: -19.0,  z: -18.7,  yaw: 0,                        mode: "idle" });
+    addStreetNPC({ name: "Barman · Music Box",     locId: "musicbox", modelId: 0, x: -19.0,       z: -18.7,        yaw: 0,                        mode: "idle" });
     const paBarmanPt = paToWorld(0, -5.5);
-    addStreetNPC({ name: "Barman · Pensão Amor",   modelId: 2, x: paBarmanPt.x, z: paBarmanPt.z, yaw: PA_YAW, mode: "idle" });
-    addStreetNPC({ name: "Taberneiro · Tasca",     modelId: 4, x: 211.0, z: 110.2, yaw: -Math.PI * 0.5, mode: "idle" });
-    addStreetNPC({ name: "Segurança · Elecuente",  modelId: 2, x: elSeg.x,z: elSeg.z,yaw: -Math.PI * 0.5 + SLANT_YAW, mode: "idle" });
-    addStreetNPC({ name: "Taberneiro · Tasca Cais",modelId: 7, x: 193.9,  z: 112.0,  yaw: -Math.PI * 0.5,           mode: "idle" });
+    addStreetNPC({ name: "Barman · Pensão Amor",   locId: "pensao",   modelId: 2, x: paBarmanPt.x, z: paBarmanPt.z, yaw: PA_YAW,                   mode: "idle" });
+    addStreetNPC({ name: "Taberneiro · Tasca",     locId: "tasca",    modelId: 4, x: 211.0,       z: 110.2,        yaw: -Math.PI * 0.5,           mode: "idle" });
+    addStreetNPC({ name: "Segurança · Elecuente",  locId: "exterior", modelId: 2, x: elSeg.x,     z: elSeg.z,      yaw: -Math.PI * 0.5 + SLANT_YAW, mode: "idle" });
+    addStreetNPC({ name: "Taberneiro · Tasca Cais",locId: "exterior", modelId: 7, x: 193.9,       z: 112.0,        yaw: -Math.PI * 0.5,           mode: "idle" });
 
-    // 5. 12 Dançarinos dinâmicos dentro da Discoteca «Elecuente» rodada (pausam automaticamente >52m!)
+    // 5. 12 Dançarinos dinâmicos dentro da Discoteca «Elecuente» (só renderizam quando estamos na Elecuente!)
     const elDoorSpawn = elToWorld(-26.5, 0);
     for (let d = 0; d < 12; d++) {
       const g = new THREE.Group();
@@ -1714,7 +2018,7 @@
       const activeInit = d < state.elecuenteCrowdTarget;
       g.position.set(activeInit ? spot.x : elDoorSpawn.x, 0.22, activeInit ? spot.z : elDoorSpawn.z);
       g.visible = activeInit;
-      scene.add(g);
+      (locationGroups.elecuente || scene).add(g);
       const modelId = (d * 3 + 1) % 20;
       const danceProfile = window.NpcVariants?.pickPartyDanceProfile
         ? window.NpcVariants.pickPartyDanceProfile()
@@ -2379,10 +2683,13 @@
     if (maxLen < 0.05) return maxLen;
     let best = maxLen;
 
-    // Filtragem espacial ultrarrápida: só faz raycast contra paredes realmente próximas da câmara (10× mais leve em PCs fracos!)
+    // Filtragem espacial ultrarrápida: ignora paredes escondidas de outros locais e testa só as visíveis próximas
     const nearMeshes = [];
     for (let i = 0; i < cameraWallMeshes.length; i++) {
       const m = cameraWallMeshes[i];
+      let vis = m.visible;
+      for (let pr = m.parent; pr && vis; pr = pr.parent) vis = pr.visible;
+      if (!vis) continue;
       const cx = m.userData._cx !== undefined ? m.userData._cx : m.position.x;
       const cz = m.userData._cz !== undefined ? m.userData._cz : m.position.z;
       const lim = (m.userData._rad || 16) + maxLen + 6;
@@ -2470,6 +2777,25 @@
     resolveCollisions(player.pos, 0.42);
     const fy = getFloorHeightAt(player.pos.x, player.pos.z, player.pos.y);
     if (player.pos.y <= fy) { player.pos.y = fy; player.vel.y = 0; player.grounded = true; }
+
+    // Verificar cones amarelos invertidos à entrada/saída dos espaços visitáveis
+    if (doorCooldown > 0) doorCooldown = Math.max(0, doorCooldown - dt);
+    if (doorCooldown <= 0 && !state.doorTransition && !state.cutscene && !window.Rhythm5Lane.isActive()) {
+      for (let i = 0; i < doorPortals.length; i++) {
+        const dp = doorPortals[i];
+        if (activeLocation === "exterior" && dp.extCone?.visible) {
+          if (Math.hypot(player.pos.x - dp.ext.x, player.pos.z - dp.ext.z) < 1.32 && Math.abs(player.pos.y - dp.ext.y) < 1.8) {
+            startDoorTransition(dp, true);
+            return;
+          }
+        } else if (activeLocation === dp.id && dp.intCone?.visible) {
+          if (Math.hypot(player.pos.x - dp.int.x, player.pos.z - dp.int.z) < 1.32 && Math.abs(player.pos.y - dp.int.y) < 1.8) {
+            startDoorTransition(dp, false);
+            return;
+          }
+        }
+      }
+    }
 
     if (player.rig) window.PlayerLocomotion.resetRigThree(player.rig);
     if (player.walkAction) player.walkAction.timeScale = player.loco.animSpeed;
@@ -2803,9 +3129,17 @@
 
   function updateNPCs(dt, elapsed) {
     for (const k in missionNpcs) {
-      if (missionNpcs[k].mixer) missionNpcs[k].mixer.update(dt);
+      const mn = missionNpcs[k];
+      const mLoc = mn.locId || "exterior";
+      if (mn.group) mn.group.visible = (mLoc === activeLocation);
+      if (mLoc === activeLocation && mn.mixer) mn.mixer.update(dt);
     }
     for (const npc of npcs) {
+      const nLoc = npc.locId || "exterior";
+      if (nLoc !== activeLocation) {
+        if (npc.group) npc.group.visible = false;
+        continue;
+      }
       const dist = Math.hypot(npc.pos.x - player.pos.x, npc.pos.z - player.pos.z);
       npc.activeAI = dist <= state.npcRadius;
       npc.group.visible = dist <= state.lodDistance;
@@ -2895,9 +3229,8 @@
       }
     }
 
-    // Público dinâmico da Discoteca «Elecuente» rodada (culling >52m -> 0% CPU quando longe do clube!)
-    const distToElecuente = Math.hypot(player.pos.x - 221.9, player.pos.z - (-6.6));
-    if (distToElecuente < 52.0) {
+    // Público dinâmico da Discoteca «Elecuente» (só atualiza quando estamos na Elecuente!)
+    if (activeLocation === "elecuente") {
       const nowSec = performance.now() * 0.001;
       const elDoorPt = elToWorld(-26.5, 0);
       clubDancers.forEach((d, idx) => {
@@ -3134,12 +3467,21 @@
       arr.position.y = arr.userData.baseY + Math.sin(elapsed * 3.5 + i) * 0.14;
     });
     signifierRings.forEach((ring, i) => {
+      const rLoc = ring.userData?.locId || "exterior";
+      ring.visible = (rLoc === activeLocation);
+      if (!ring.visible) return;
       const dist = Math.hypot(player.pos.x - ring.userData.baseX, player.pos.z - ring.userData.baseZ) + Math.abs(player.pos.y - ring.userData.baseY) * 1.4;
       const near = Math.max(0, 1 - dist / 8.5);
-      // Velocidade constante (2.6 rad/s): correr perto ou longe do elevador/portas mantém sempre a mesma cadência!
       const pulse = 1.0 + Math.sin(elapsed * 2.6 + i) * (0.06 + near * 0.08);
       ring.scale.set(pulse, pulse, 1);
       ring.material.opacity = 0.20 + near * 0.55;
+    });
+    doorPortals.forEach((p, i) => {
+      [p.extCone, p.intCone].forEach(c => {
+        if (!c || !c.visible) return;
+        c.position.y = (c.userData.baseY || 0.14) + Math.sin(elapsed * 3.0 + i) * 0.12;
+        if (c.children[0]) c.children[0].rotation.y = elapsed * 2.2 + i;
+      });
     });
 
     if (m && !state.cutscene && !window.Rhythm5Lane.isActive()) {
@@ -3300,6 +3642,7 @@
         const sp = spots[dest];
         if (!sp) return;
         if (state.drivingVehicle) handleVehicleToggleF();
+        setActiveLocation(dest === "casa" ? "hero_house" : "exterior");
         player.pos.set(sp.x, sp.y, sp.z); player.vel.set(0, 0, 0);
         if (sp.yaw !== undefined) { player.yaw = sp.yaw; player.loco.yaw = sp.yaw; }
         player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0;
@@ -3700,7 +4043,10 @@
       if (state.started && !UIShell.isPaused() && !state.cutscene && !window.Rhythm5Lane.isActive() && ["KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) {
         lockPointer();
       }
-      if (e.code === "KeyE") handleInteractE();
+      if (e.code === "KeyE") {
+        if (window.AudioEngine?.ensureInit) window.AudioEngine.ensureInit();
+        handleInteractE();
+      }
       if (e.code === "KeyF") handleVehicleToggleF();
       if (e.code === "KeyC" && !e.repeat && state.started && !state.drivingVehicle && !UIShell.isPaused()) {
         window.PlayerLocomotion.toggleCrouch(player.loco);
@@ -3796,7 +4142,9 @@
     }
 
     if (!UIShell.isPaused() || UIShell.isLiveEditor()) {
-      if (state.cutscene) {
+      if (state.doorTransition) {
+        updateDoorTransition(dt);
+      } else if (state.cutscene) {
         updateCutscene(dt);
       } else if (window.Rhythm5Lane && window.Rhythm5Lane.isPlaying && window.Rhythm5Lane.isPlaying()) {
         // Camada 1 — StageCamera independente da jogabilidade (alterna 4 planos suaves: pan, orbit, zoom, close-up!)
@@ -3836,7 +4184,7 @@
       } else if (!window.Rhythm5Lane.isActive()) {
         if (!UIShell.isLiveEditor()) {
           if (!state.drivingVehicle) updatePlayerOnFoot(dt, elapsed);
-          updateVehicles(dt, elapsed);
+          if (activeLocation === "exterior") updateVehicles(dt, elapsed);
         }
         updateNPCs(dt, elapsed);
       }
