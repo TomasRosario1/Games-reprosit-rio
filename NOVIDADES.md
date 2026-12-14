@@ -5,6 +5,22 @@
 
 ---
 
+## 🗓️ 14 de Dezembro de 2026 — Menu In-Game Preto & Âmbar com Mapa Interativo, Fluxo Musical de 3 Ecrãs e Streaming por Local (`web/`)
+
+### 🎮 O que mudou dentro do jogo
+- **Menu In-Game Redesenhado em Preto Puro & Âmbar + Mapa Interativo Completo (`ESC`):** novo ecrã de pausa com 8 separadores (`Mapa`, `Briefing`, `Estatísticas`, `Controlos`, `Áudio`, `Ecrã`, `Gráficos` e `Jogo`), aberto por omissão no **Mapa monocromático da Pink Street / Cais do Sodré** (estradas brancas nítidas sobre fundo escuro, seta direcional do jogador, arrastar e zoom, legenda recolhível e clique no mapa para marcar/limpar rota GPS em âmbar sincronizada com o radar circular).
+- **Áudio, Ecrã, Gráficos e Controlos Modernizados:** barras planas sólidas para SFX, Música (`setMusicVolume` / `setSfxVolume`) e Volume Geral, alternadores `Ligado`/`Desligado` para Legendas/Radar/HUD/Rota GPS/FPS + 22 Filtros Visuais, coluna de descrição contextual + indicador verde **Uso de Recursos** em `Gráficos`, sensibilidade/inversão do rato em `Controlos`, registo de diálogos em `Briefing` e teletransportes + Editor 3D preservados em `Jogo` (`F10`).
+- **Fluxo Musical de 3 Ecrãs & Carregamento com Autocolante (`rhythm_5lane.js`, `sticker_loader.js`):** escolha de músicas em folha de caderno real 3D pautada com fonte manuscrita (`iknowaghost.ttf`) e pré-escuta suave cíclica (30s ligada / 30s silêncio), ecrã de dificuldade em cartaz ocre/preto com botões empilhados em grafiti e carregamento com autocolante a descascar nos cantos sobre parede escura + caixa inferior de dicas rotativa de 5 em 5 segundos.
+- **Cones Amarelos Invertidos, Câmara de Porta e Streaming por Local (`game_a.js`):** portais de entrada/saída em cone amarelo translúcido nos espaços visitáveis (*1.º Direito*, *Music Box*, *Pensão Amor*, *Elecuente*, *Tasca do Cais*), transição com câmara de cima ao abrir a porta e carregamento sob pedido do espaço atual para maior fluidez em telemóvel.
+- **Interiores e Correções no Mapa (`game_a.js`, `pink_street_masterplan.js`, `player_locomotion.js`):** *Pensão Amor* e *Tasca do Cais* abertas com interiores exploráveis, correção da posição dos pés do condutor dentro da cabine do veículo e adição do prédio vermelho em falta (`h_42`).
+
+### 💻 O que aconteceu no código
+- **`web/shared/ui_shell.js` & `web/shared/game_ui.css`:** novo `#pause-modal` com `#pause-map-canvas`, `drawPoiSymbol` partilhado com `drawRadar`, navegação por teclado (`Q/E`, setas, `Enter`, `ESC`), preservação de todos os IDs `#ed-*`/`#ai-*` e da vista flutuante `F10`.
+- **`web/shared/audio_engine.js` & `web/versao-a/game_a.js`:** controlo independente de volume de música/SFX, snapshot ao vivo para estatísticas e relógio do menu, sensibilidade e inversão de eixos X/Y da câmara e atualização dos cache-busters em `web/versao-a/index.html`.
+- **`web/shared/rhythm_5lane.js` & `web/shared/sticker_loader.js`:** máquina de 3 ecrãs completos para o minijogo de 5 pistas (Piano e Elecuente) e animação contínua de descasque de autocolante com 3 segundos pós-carga.
+
+---
+
 ## 🗓️ 11 de Dezembro de 2026 — Ruas de 3 Carros (Amarelo & Pink Street), Estradas de 5 Carros com Piais (12,50 m) e Circulação Contínua Sem Becos (Web & Unity 6)
 
 ### 🎮 O que mudou dentro do jogo

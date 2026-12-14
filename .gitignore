@@ -37,3 +37,7 @@ unity/Assets/ImportedWebAssets/
 unity/Assets/ImportedWebAssets.meta
 unity/Assets/StreamingAssets/web_sync/
 unity/Assets/StreamingAssets/web_sync.meta
+
+# Vídeos brutos pesados (>50 MB) — mantidos apenas localmente para não bloquear o GitHub
+arquivo/videos personagens/
+*.mov
