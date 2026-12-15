@@ -260,6 +260,29 @@ window.NPCTrafficAI = (() => {
 
     const bays = createParkingBays();
     const agents = [];
+    let trafficClock = 0;
+
+    // Semáforos e prioridades nos 4 cruzamentos principais (Av. Ribeira das Naus x Rua da Boavista)
+    const INTERSECTIONS = [
+      { id: "naus_w", x: -262.15, z: 124.68 },
+      { id: "naus_e", x: 188.57,  z: 124.68 },
+      { id: "boav_w", x: -262.15, z: 54.95 },
+      { id: "boav_e", x: 188.57,  z: 54.95 }
+    ];
+
+    function getTrafficLightState(t = trafficClock) {
+      const cyc = ((t % 18.0) + 18.0) % 18.0;
+      if (cyc < 7.5)  return { ew: "green",  ns: "red",    phase: cyc };
+      if (cyc < 9.0)  return { ew: "yellow", ns: "red",    phase: cyc };
+      if (cyc < 16.5) return { ew: "red",    ns: "green",  phase: cyc };
+      return { ew: "red", ns: "yellow", phase: cyc };
+    }
+
+    function pickPlannedNext(nodeKey) {
+      const n = ROAD_NODES[nodeKey];
+      const lst = (n && n.next && n.next.length) ? n.next : ["av_e_w0"];
+      return lst.length === 1 ? lst[0] : lst[Math.floor(Math.random() * lst.length)];
+    }
 
     function setCarLights(car, on, braking = false) {
       if (!car) return;
@@ -536,6 +559,37 @@ window.NPCTrafficAI = (() => {
           }
         }
       }
+      // Respeitar semáforos e cedência de prioridade nos cruzamentos (Av. Ribeira das Naus & Rua da Boavista)
+      if (!reversing && !car.sirenOn && !car.policePursuit) {
+        const light = getTrafficLightState(trafficClock);
+        const isEW = Math.abs(fx) >= Math.abs(fz);
+        const mySignal = isEW ? light.ew : light.ns;
+        for (let ii = 0; ii < INTERSECTIONS.length; ii++) {
+          const inter = INTERSECTIONS[ii];
+          const idx = inter.x - car.pos.x, idz = inter.z - car.pos.z;
+          const iAhead = idx * fx + idz * fz;
+          const iLat = Math.abs(idx * lx + idz * lz);
+          // Só trava ANTES da linha de paragem (se já entrou na caixa do cruzamento, deixa desimpedir)
+          if (iAhead > 5.8 && iAhead < 19.5 && iLat < 6.4) {
+            if (mySignal === "red" || mySignal === "yellow") {
+              maxSpd = Math.min(maxSpd, iAhead < 9.6 ? 0 : (iAhead - 9.6) * 1.15);
+            }
+            // Cedência de passagem se houver veículo ortogonal a atravessar o cruzamento
+            for (let vi = 0; vi < vehicles.length; vi++) {
+              const ov = vehicles[vi];
+              if (!ov || ov === car || Math.abs(ov.speed || 0) < 0.7) continue;
+              if (Math.hypot(ov.pos.x - inter.x, ov.pos.z - inter.z) < 8.8) {
+                const oFx = Math.sin(ov.yaw || 0), oFz = Math.cos(ov.yaw || 0);
+                if (Math.abs(fx * oFx + fz * oFz) < 0.52) {
+                  maxSpd = Math.min(maxSpd, iAhead < 9.0 ? 0 : (iAhead - 9.0) * 1.1);
+                  break;
+                }
+              }
+            }
+          }
+        }
+      }
+
       return { maxSpd, blockedByPlayer, blockedByPed };
     }
 
@@ -573,6 +627,15 @@ window.NPCTrafficAI = (() => {
 
       const desiredYaw = reversing ? wrapAngle(Math.atan2(dx, dz) + Math.PI) : Math.atan2(dx, dz);
       const yawErr = wrapAngle(desiredYaw - car.yaw);
+      if (agent.forcedBlinker) {
+        car.blinker = agent.forcedBlinker;
+      } else if (reversing) {
+        car.blinker = "hazard";
+      } else if (Math.abs(yawErr) > 0.26) {
+        car.blinker = yawErr > 0 ? "left" : "right";
+      } else {
+        car.blinker = null;
+      }
       const steerTarget = clamp(yawErr * 1.6, -0.58, 0.58);
       agent.steerSmoothed += (steerTarget - agent.steerSmoothed) * Math.min(1, dt * 8);
 
@@ -673,13 +736,19 @@ window.NPCTrafficAI = (() => {
       return false;
     }
 
-    function update(dt) {
+    function update(dt, elapsedSec = null) {
       const safeDt = Math.min(dt, 0.05);
+      trafficClock = (elapsedSec !== null && isFinite(elapsedSec)) ? elapsedSec : (trafficClock + safeDt);
 
       for (let i = 0; i < agents.length; i++) {
         const ag = agents[i];
         const car = ag.car;
         const npc = ag.npc;
+
+        if (car && car.policePursuit) {
+          ag.forcedBlinker = null;
+          continue;
+        }
 
         if (car && (car.health !== undefined && car.health < 35) && (ag.state === "cruising" || ag.state === "parking_in" || ag.state === "unparking")) {
           if (ag.bay && ag.bay.occupant === ag) { ag.bay.occupant = null; ag.bay = null; }
@@ -707,7 +776,24 @@ window.NPCTrafficAI = (() => {
         if (ag.state === "cruising" && car) {
           if (ag.wantParkTimer > 0) ag.wantParkTimer -= safeDt;
           const nd = ROAD_NODES[ag.nodeKey];
-          if (!nd) { ag.nodeKey = "av_e_w0"; continue; }
+          if (!nd) { ag.nodeKey = "av_e_w0"; ag.plannedNextKey = null; continue; }
+
+          if (!ag.plannedNextKey || !(nd.next && nd.next.includes(ag.plannedNextKey))) {
+            ag.plannedNextKey = pickPlannedNext(ag.nodeKey);
+          }
+
+          // Pisca antecipado antes da entrada do Parque Sul ou em curvas acentuadas
+          const dPre = Math.hypot(nd.x - car.pos.x, nd.z - car.pos.z);
+          if (nd.isParkGateApproachW && ag.wantParkTimer <= 0 && dPre < 26) {
+            ag.forcedBlinker = "right";
+          } else if (dPre < 19 && ag.plannedNextKey && ROAD_NODES[ag.plannedNextKey]) {
+            const nxNd = ROAD_NODES[ag.plannedNextKey];
+            const turnYaw = Math.atan2(nxNd.x - nd.x, nxNd.z - nd.z);
+            const turnDelta = wrapAngle(turnYaw - car.yaw);
+            ag.forcedBlinker = Math.abs(turnDelta) > 0.38 ? (turnDelta > 0 ? "left" : "right") : null;
+          } else {
+            ag.forcedBlinker = null;
+          }
 
           const dist = steerCarToward(ag, nd.x, nd.z, nd.spd || 11.0, safeDt, false);
           if (dist < 3.4) {
@@ -718,23 +804,25 @@ window.NPCTrafficAI = (() => {
                 ag.bay = bay;
                 ag.pathQueue = bay.approachPath.slice();
                 ag.pathIdx = 0;
+                ag.plannedNextKey = null;
+                ag.forcedBlinker = "right";
                 ag.state = "parking_in";
                 continue;
               }
             }
-            const nextList = nd.next || ["av_e_w0"];
-            let nextKey = nextList[0];
-            if (nextList.length > 1) {
-              nextKey = nextList[Math.floor(Math.random() * nextList.length)];
-            }
+            const nextKey = ag.plannedNextKey || pickPlannedNext(ag.nodeKey);
             ag.nodeKey = nextKey;
+            ag.plannedNextKey = pickPlannedNext(nextKey);
           }
           continue;
         }
 
         if (ag.state === "parking_in" && car) {
+          ag.forcedBlinker = "right";
           const wp = ag.pathQueue[ag.pathIdx];
           if (!wp) {
+            ag.forcedBlinker = null;
+            car.blinker = null;
             car.speed *= Math.pow(0.05, safeDt);
             car.vx = 0; car.vz = 0;
             if (ag.bay) {
@@ -850,6 +938,7 @@ window.NPCTrafficAI = (() => {
 
         if (ag.state === "unparking" && car) {
           if (ag.unparkPhase === "reverse" && ag.bay && ag.bay.unparkReversePt) {
+            ag.forcedBlinker = "hazard";
             const rp = ag.bay.unparkReversePt;
             const d = steerCarToward(ag, rp.x, rp.z, 3.6, safeDt, true);
             if (d < 1.2) {
@@ -858,8 +947,11 @@ window.NPCTrafficAI = (() => {
             }
             continue;
           }
+          ag.forcedBlinker = "right";
           const wp = ag.pathQueue[ag.pathIdx];
           if (!wp) {
+            ag.forcedBlinker = null;
+            car.blinker = null;
             if (ag.bay && ag.bay.occupant === ag) ag.bay.occupant = null;
             ag.nodeKey = (ag.bay && ag.bay.exitRoadNode) ? ag.bay.exitRoadNode : "av_w_mid";
             ag.bay = null;
@@ -898,7 +990,7 @@ window.NPCTrafficAI = (() => {
       return { totalAgents: agents.length, counts };
     }
 
-    return { ROAD_NODES, PED_NODES, bays, agents, registerDriverCar, onPlayerTakeCar, update, getStats };
+    return { ROAD_NODES, PED_NODES, INTERSECTIONS, bays, agents, registerDriverCar, onPlayerTakeCar, getTrafficLightState, update, getStats };
   }
 
   return { createManager };

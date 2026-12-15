@@ -1706,6 +1706,7 @@ window.CarPhysicsFX = (() => {
       const ws = new THREE.Vector3();
       holder.matrixWorld.decompose(wp, wq, ws);
 
+      if (!partObj.baseScale) partObj.baseScale = holder.scale.clone();
       if (holder.parent) holder.parent.remove(holder);
       holder.position.copy(wp);
       holder.quaternion.copy(wq);
@@ -1714,6 +1715,7 @@ window.CarPhysicsFX = (() => {
       // Re-centrar os filhos no centro de massa da peça real (para capô/portas rodarem naturalmente no ar!)
       const localBox = new THREE.Box3();
       holder.children.forEach(ch => {
+        if (!ch.userData._origPos) ch.userData._origPos = ch.position.clone();
         ch.updateMatrixWorld(true);
         const cb = new THREE.Box3().setFromObject(ch);
         localBox.union(cb);
@@ -1869,6 +1871,16 @@ window.CarPhysicsFX = (() => {
       }
     }
 
+    function removeDebrisForHolder(holder) {
+      if (!holder) return;
+      for (let i = debrisList.length - 1; i >= 0; i--) {
+        if (debrisList[i] && debrisList[i].obj === holder) {
+          debrisList.splice(i, 1);
+        }
+      }
+      if (holder.parent === scene) scene.remove(holder);
+    }
+
     return {
       addSkid,
       burstTireSmoke,
@@ -1877,6 +1889,7 @@ window.CarPhysicsFX = (() => {
       burstSparks,
       burstGlass,
       spawnDetachedPart,
+      removeDebrisForHolder,
       addShake,
       getShakeOffset,
       update,
@@ -1977,6 +1990,33 @@ window.CarPhysicsFX = (() => {
       rigWheelsForModelCar(THREE, v, vBox, vSize);
     }
     attachBreakableParts(THREE, v, vBox, vSize, paintHex);
+
+    // Piscas de canto (âmbar frente/trás esquerdo/direito) para sinalização de tráfego e manobras
+    v.blinker = null;
+    v.sirenOn = false;
+    if (v.bodyHolder && vBox && vSize) {
+      const sigGeo = new THREE.BoxGeometry(0.11, 0.08, 0.09);
+      const sigLMat = new THREE.MeshStandardMaterial({ color: 0x3a2304, emissive: 0xff9400, emissiveIntensity: 0, roughness: 0.35 });
+      const sigRMat = new THREE.MeshStandardMaterial({ color: 0x3a2304, emissive: 0xff9400, emissiveIntensity: 0, roughness: 0.35 });
+      const hx = Math.max(0.45, vSize.x * 0.44);
+      const yf = vBox.min.y + vSize.y * 0.36;
+      const yr = vBox.min.y + vSize.y * 0.38;
+      const zf = vBox.max.z - 0.07;
+      const zr = vBox.min.z + 0.07;
+      const corners = [
+        { x: hx, y: yf, z: zf, mat: sigLMat },
+        { x: hx, y: yr, z: zr, mat: sigLMat },
+        { x: -hx, y: yf, z: zf, mat: sigRMat },
+        { x: -hx, y: yr, z: zr, mat: sigRMat }
+      ];
+      corners.forEach(c => {
+        const m = new THREE.Mesh(sigGeo, c.mat);
+        m.position.set(c.x, c.y, c.z);
+        v.bodyHolder.add(m);
+      });
+      v.turnSigLMat = sigLMat;
+      v.turnSigRMat = sigRMat;
+    }
   }
 
   // ============================================================================
@@ -2769,14 +2809,24 @@ window.CarPhysicsFX = (() => {
     return { vLong: newVLong, vLat: newVLat, speed2D, brakingNow, reversing, delta };
   }
 
-  // Atualiza fumo/fogo do capô e pirilampo da polícia em TODOS os carros
+  // Atualiza fumo/fogo do capô, piscas e pirilampo da polícia em TODOS os carros
   function updateCarVisualEffects(v, dt, elapsed, fx) {
     if (v.policeStrobe && v.breakableParts?.roofSign?.state !== "detached" && v.health > 15) {
-      const ph = (elapsed * 3.0) % 1.0;
+      const rate = v.sirenOn ? 10.0 : 3.0;
+      const ph = (elapsed * rate) % 1.0;
       const rOn = (ph < 0.16 || (ph > 0.24 && ph < 0.40));
       const bOn = ((ph > 0.50 && ph < 0.66) || (ph > 0.74 && ph < 0.90));
       v.policeStrobe.redMat.color.setHex(rOn ? 0xff2233 : 0x440b10);
       v.policeStrobe.blueMat.color.setHex(bOn ? 0x2299ff : 0x0b2544);
+    }
+    if (v.turnSigLMat && v.turnSigRMat) {
+      const blinkOn = ((elapsed * 2.6) % 1.0) < 0.52;
+      const lActive = blinkOn && (v.blinker === "left" || v.blinker === "hazard");
+      const rActive = blinkOn && (v.blinker === "right" || v.blinker === "hazard");
+      v.turnSigLMat.color.setHex(lActive ? 0xffaa18 : 0x3a2304);
+      v.turnSigLMat.emissiveIntensity = lActive ? 2.4 : 0;
+      v.turnSigRMat.color.setHex(rActive ? 0xffaa18 : 0x3a2304);
+      v.turnSigRMat.emissiveIntensity = rActive ? 2.4 : 0;
     }
 
     // Fumo progressivo do motor consoante o dano (<75% vapor claro -> <45% fumo cinza/preto -> <20% fumo preto + chamas!)
@@ -3080,6 +3130,61 @@ window.CarPhysicsFX = (() => {
     return false;
   }
 
+  function repairVehicle(v, fx) {
+    if (!v) return false;
+    v.health = v.maxHealth || 100;
+    v.damageSteerBias = 0;
+    v.damageBodyRoll = 0;
+    v.smokeTimer = 0;
+    v.headBrokenL = false;
+    v.headBrokenR = false;
+    v.tailBrokenL = false;
+    v.tailBrokenR = false;
+    v.blinker = null;
+    if (v.headLensMeshes) v.headLensMeshes.forEach(m => { if (m) m.visible = true; });
+    if (v.headHaloSprites) v.headHaloSprites.forEach(s => { if (s) s.visible = true; });
+    if (v.tailLensMeshes) v.tailLensMeshes.forEach(m => { if (m) m.visible = true; });
+    if (v.tailHaloSprites) v.tailHaloSprites.forEach(s => { if (s) s.visible = true; });
+
+    // Repor geometria deformada pelos embates usando a cópia original em _deformList
+    if (Array.isArray(v._deformList)) {
+      for (let i = 0; i < v._deformList.length; i++) {
+        const d = v._deformList[i];
+        if (d && d.orig && d.mesh && d.mesh.geometry && d.mesh.geometry.attributes?.position) {
+          const posAttr = d.mesh.geometry.attributes.position;
+          posAttr.array.set(d.orig);
+          posAttr.needsUpdate = true;
+          d.mesh.geometry.computeVertexNormals();
+        }
+      }
+    }
+
+    // Recolocar todas as peças soltas ou destacadas no chassi
+    if (v.breakableParts && v.bodyHolder) {
+      const parts = Object.values(v.breakableParts);
+      for (let i = 0; i < parts.length; i++) {
+        const pt = parts[i];
+        if (!pt || !pt.holder) continue;
+        const h = pt.holder;
+        if (fx && fx.removeDebrisForHolder) fx.removeDebrisForHolder(h);
+        if (h.parent && h.parent !== v.bodyHolder) h.parent.remove(h);
+        if (h.parent !== v.bodyHolder) v.bodyHolder.add(h);
+        if (pt.basePos) h.position.copy(pt.basePos);
+        if (pt.baseRot) h.rotation.copy(pt.baseRot);
+        if (pt.baseScale) h.scale.copy(pt.baseScale);
+        else h.scale.set(1, 1, 1);
+        h.children.forEach(ch => {
+          if (ch.userData && ch.userData._origPos) ch.position.copy(ch.userData._origPos);
+        });
+        h.visible = true;
+        pt.state = "intact";
+      }
+      v.bodyHolder.rotation.z = 0;
+      v.bodyHolder.rotation.x = 0;
+    }
+    return true;
+  }
+
   return {
     CAR_TUNES,
     getTune,
@@ -3095,6 +3200,7 @@ window.CarPhysicsFX = (() => {
     applyBodyDent,
     getPartsSummary,
     checkCarVsPedestrians,
-    stepKnockedPedestrian
+    stepKnockedPedestrian,
+    repairVehicle
   };
 })();
