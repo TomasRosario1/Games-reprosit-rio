@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ódio Puro no Meu Peito — Álbum Experimental</title>
   <link rel="preload" as="font" href="./assets/fonts/pricedown.otf" type="font/otf" crossorigin>
   <link rel="preload" as="image" href="./assets/textures/menu_hero_lisboa.jpg?v=6">
@@ -81,7 +81,7 @@
       overflow: hidden;
     }
 
-    @media (hover: none) and (pointer: coarse) and (max-width: 640px) {
+    @media (hover: none) and (pointer: coarse) {
       #stage-4x3 {
         width: 100vw;
         height: 100vh;
@@ -1904,6 +1904,10 @@
       function closeExitDialog() { exitOverlay.classList.remove("show"); }
 
       function performExit() {
+        if (window.AndroidApp && typeof window.AndroidApp.exitApp === "function") {
+          window.AndroidApp.exitApp();
+          return;
+        }
         try { window.close(); } catch (_) {}
         exitTitle.textContent = "Sessão terminada";
         exitSub.textContent = "Podes fechar este separador do navegador ou regressar ao menu.";

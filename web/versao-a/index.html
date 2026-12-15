@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Álbum Experimental — Ódio Puro no Meu Peito · Pink Street, Lisboa</title>
   <link rel="preload" as="font" href="../assets/fonts/pricedown.otf" type="font/otf" crossorigin>
   <link rel="preload" as="font" href="../assets/fonts/futura_legendas.otf" type="font/otf" crossorigin>
@@ -16,10 +16,10 @@
   <script src="../shared/sticker_loader.js?v=5"></script>
   <script>window.LoadingScreen?.mount({ subtitle: "«Ódio Puro no Meu Peito» · Pink Street, Lisboa", status: "A carregar Pink Street & Cais do Sodré...", totalSteps: 10, basePct: 18 });</script>
 
-  <!-- Three.js r128 + GLTFLoader + SkeletonUtils (sem bundler, pronto para localhost e GitHub Pages) -->
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+  <!-- Three.js r128 + GLTFLoader + SkeletonUtils (100% offline local, pronto para localhost, GitHub Pages e Android APK) -->
+  <script src="../shared/vendor/three/three.min.js"></script>
+  <script src="../shared/vendor/three/GLTFLoader.js"></script>
+  <script src="../shared/vendor/three/SkeletonUtils.js"></script>
 
   <!-- Módulos Partilhados -->
   <script>window.GAME_VERSION = "a";</script>
