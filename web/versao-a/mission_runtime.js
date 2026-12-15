@@ -1,0 +1,639 @@
+// ============================================================================
+// MISSION_RUNTIME.JS — Missões, Auto-Save, Compras (Bares/Roulottes/Esquina),
+// Reparação de Veículos na Garagem & Prompts Contextuais
+// ============================================================================
+window.GameMissionRuntime = (function () {
+  "use strict";
+
+  const SAVE_KEY = "album_exp_save_v1";
+
+  // Preços e artigos para balcões (UI mostra apenas nome + preço)
+  const DRINK_CATALOG = [
+    { id: "agua",       name: "Água com Gás",   price: 2, hp: 14, stam: 28 },
+    { id: "imperial",   name: "Imperial",       price: 2, hp: 10, stam: 16 },
+    { id: "fino",       name: "Fino",           price: 2, hp: 10, stam: 16 },
+    { id: "ginjinha",   name: "Ginjinha",       price: 3, hp: 16, stam: 20 },
+    { id: "cidra",      name: "Cidra",          price: 3, hp: 14, stam: 20 },
+    { id: "bagaco",     name: "Shot de Bagaço", price: 3, hp: 15, stam: 18 },
+    { id: "vinho",      name: "Vinho da Casa",  price: 4, hp: 22, stam: 22 },
+    { id: "preta",      name: "Cerveja Preta",  price: 4, hp: 20, stam: 25 },
+    { id: "gin_tonico", name: "Gin Tónico",     price: 7, hp: 30, stam: 34 },
+    { id: "whisky",     name: "Whisky Novo",    price: 8, hp: 36, stam: 40 }
+  ];
+
+  const FOOD_ROULOTTE_CATALOG = [
+    { id: "fartura",   name: "Fartura",        price: 2, hp: 18, stam: 25 },
+    { id: "agua",      name: "Água com Gás",   price: 2, hp: 14, stam: 28 },
+    { id: "imperial",  name: "Imperial",       price: 2, hp: 10, stam: 16 },
+    { id: "ginjinha",  name: "Ginjinha",       price: 3, hp: 16, stam: 20 },
+    { id: "bifana",    name: "Bifana no Pão",  price: 4, hp: 36, stam: 35 },
+    { id: "cachorro",  name: "Cachorro",       price: 4, hp: 32, stam: 30 },
+    { id: "vinho",     name: "Vinho da Casa",  price: 4, hp: 22, stam: 22 },
+    { id: "prego",     name: "Prego no Pão",   price: 5, hp: 46, stam: 40 }
+  ];
+
+  const DEALER_CATALOG = [
+    { id: "erva",      name: "Erva",     price: 15, vibe: true, dur: 28, speedMult: 1.06, fovDelta: -2.0, hp: 5,  stam: 35 },
+    { id: "haxixe",    name: "Haxixe",   price: 20, vibe: true, dur: 32, speedMult: 1.04, fovDelta: -3.0, hp: 8,  stam: 40 },
+    { id: "pastilha",  name: "Pastilha", price: 25, vibe: true, dur: 35, speedMult: 1.16, fovDelta:  4.5, hp: 0,  stam: 85 },
+    { id: "po",        name: "Pó",       price: 45, vibe: true, dur: 30, speedMult: 1.24, fovDelta:  6.0, hp: 0,  stam: 100 }
+  ];
+
+  function getActiveMission(ctx) {
+    return window.MissionsData.MISSIONS.find(m => m.id === ctx.state.missionId) || null;
+  }
+
+  function getRadarTarget(ctx) {
+    const m = getActiveMission(ctx);
+    if (!m) return null;
+    if (ctx.state.missionPhase === "wait_start") return m.startPos;
+    return m.targetPos;
+  }
+
+  function saveGame(ctx, reason = "auto") {
+    const { state, refs, player } = ctx;
+    if (!state.started) return false;
+    try {
+      const payload = {
+        version: 1,
+        reason,
+        money: Math.max(0, Math.round(state.money || 0)),
+        health: Math.max(10, Math.round(state.health || 100)),
+        stamina: Math.max(0, Math.round(state.stamina || 100)),
+        missionId: state.missionId || 1,
+        missionPhase: state.missionPhase || "wait_start",
+        elecuenteCompleted: !!state.elecuenteCompleted,
+        activeLocation: refs.activeLocation || "exterior",
+        elevatorFloor: state.elevatorFloor || 0,
+        playerPos: {
+          x: Number(player.pos.x.toFixed(2)),
+          y: Number(player.pos.y.toFixed(2)),
+          z: Number(player.pos.z.toFixed(2))
+        },
+        playerYaw: Number((player.yaw || 0).toFixed(3)),
+        savedAt: Date.now()
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+      window.UIShell?.showAutoSave?.("GUARDADO");
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function loadSavedGame(ctx) {
+    const { state, refs, player } = ctx;
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== "object") return false;
+      if (Number.isFinite(data.money)) state.money = Math.max(0, Math.round(data.money));
+      if (Number.isFinite(data.health)) state.health = Math.max(20, Math.min(100, data.health));
+      if (Number.isFinite(data.stamina)) state.stamina = Math.max(10, Math.min(100, data.stamina));
+      if (Number.isFinite(data.missionId)) state.missionId = Math.max(1, Math.min(4, data.missionId));
+      if (typeof data.missionPhase === "string") state.missionPhase = data.missionPhase;
+      if (typeof data.elecuenteCompleted === "boolean") state.elecuenteCompleted = data.elecuenteCompleted;
+
+      if (data.playerPos && Number.isFinite(data.playerPos.x) && Number.isFinite(data.playerPos.z)) {
+        const py = Number.isFinite(data.playerPos.y) ? data.playerPos.y : 0.14;
+        player.pos.set(data.playerPos.x, py, data.playerPos.z);
+        player.vel.set(0, 0, 0);
+        if (Number.isFinite(data.playerYaw)) {
+          player.yaw = data.playerYaw;
+          if (player.loco) player.loco.yaw = data.playerYaw;
+        }
+        state.elevatorFloor = py > 2.2 ? 1 : 0;
+        state.elevatorY = state.elevatorFloor ? 4.2 : 0;
+        if (refs.elevatorCabin) refs.elevatorCabin.position.y = state.elevatorY;
+        if (player.group) {
+          player.group.position.copy(player.pos);
+          player.group.rotation.y = player.yaw;
+        }
+      }
+
+      if (typeof data.activeLocation === "string" && ctx.setActiveLocation) {
+        ctx.setActiveLocation(data.activeLocation);
+      }
+      window.UIShell?.refreshBriefing?.(state.missionId <= 3 ? state.missionId : 0);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function completeCurrentMission(ctx) {
+    const { state } = ctx;
+    const m = getActiveMission(ctx);
+    if (!m) return;
+    state.money += m.reward;
+    if (m.id === 2) state.elecuenteCompleted = true;
+    window.UIShell.showMissionPassed(m.reward);
+    state.missionId++;
+    state.missionPhase = state.missionId <= 3 ? "wait_start" : "done_all";
+    window.UIShell.refreshBriefing(state.missionId <= 3 ? state.missionId : 0);
+    saveGame(ctx, "mission");
+  }
+
+  function findNearbyShopCounter(ctx) {
+    const { player, refs, state } = ctx;
+    const p = player.pos;
+
+    if (refs.activeLocation !== "exterior") {
+      const bars = refs.barCounters || [];
+      for (let i = 0; i < bars.length; i++) {
+        const b = bars[i];
+        if (b.locId !== refs.activeLocation) continue;
+        // Respeitar a conversa da Missão 1 no Music Box se ainda está em curso junto ao Gerente
+        if (b.id === "musicbox" && state.missionId === 1 && state.missionPhase === "goto_target") {
+          const m1 = getActiveMission(ctx);
+          if (m1 && Math.hypot(p.x - m1.targetPos.x, p.z - m1.targetPos.z) < 2.5) return null;
+        }
+        if (Math.hypot(p.x - b.x, p.z - b.z) < (b.radius || 2.9)) {
+          return {
+            kind: "bar",
+            title: b.title || "Balcão",
+            prompt: `[E] Comprar Bebidas (${b.label || "Balcão"})`,
+            catalog: DRINK_CATALOG
+          };
+        }
+      }
+      return null;
+    }
+
+    // Roulottes do Passadiço do Tejo (bebidas & comida)
+    const roulottes = refs.roulotteCounters || [];
+    for (let i = 0; i < roulottes.length; i++) {
+      const r = roulottes[i];
+      if (Math.hypot(p.x - r.serviceX, p.z - r.serviceZ) < 4.0) {
+        const isFood = r.category === "comida";
+        return {
+          kind: "roulotte",
+          title: r.label || "Roulotte Ribeirinha",
+          prompt: `[E] ${isFood ? "Roulotte · Comida & Bebidas" : "Roulotte · Bebidas"}`,
+          catalog: isFood ? FOOD_ROULOTTE_CATALOG : DRINK_CATALOG
+        };
+      }
+    }
+
+    // Vendedores de Esquina (2 cantos discretos na cidade)
+    const dealers = refs.cornerDealers || [];
+    for (let i = 0; i < dealers.length; i++) {
+      const d = dealers[i];
+      if (Math.hypot(p.x - d.x, p.z - d.z) < 3.2 && Math.abs(p.y - (d.y || 0.14)) < 1.8) {
+        return {
+          kind: "dealer",
+          title: d.title || "Esquina da Noite",
+          prompt: "[E] Falar com Contacto da Esquina",
+          catalog: DEALER_CATALOG
+        };
+      }
+    }
+
+    return null;
+  }
+
+  function findGarageRepairCandidate(ctx) {
+    const { refs, state, player } = ctx;
+    if (refs.activeLocation !== "exterior" || !refs.garageRepairCenter) return null;
+    const refPos = state.drivingVehicle ? state.drivingVehicle.pos : player.pos;
+    const gc = refs.garageRepairCenter;
+    if (Math.hypot(refPos.x - gc.x, refPos.z - gc.z) > 12.0) return null;
+    const veh = state.drivingVehicle || ctx.findNearestDrivableVehicle?.(6.5);
+    if (!veh || (veh.health === undefined || veh.health >= 99)) return null;
+    const cost = Math.max(10, Math.min(50, Math.round((100 - Math.max(0, veh.health)) * 0.5)));
+    return { vehicle: veh, cost };
+  }
+
+  function openShopForTarget(ctx, target) {
+    const { state, vehicles, player } = ctx;
+    if (!target || !window.UIShell?.openShop) return;
+    const uiItems = target.catalog.map(item => ({ id: item.id, name: item.name, price: item.price }));
+    window.UIShell.openShop({
+      title: target.title,
+      money: state.money,
+      items: uiItems,
+      onBuy: (picked) => {
+        const full = target.catalog.find(x => x.id === picked.id);
+        if (!full) return;
+        if (state.money < full.price) {
+          window.UIShell.showFeedback(`Dinheiro insuficiente (€${full.price})`, "warn", false);
+          return;
+        }
+        state.money -= full.price;
+        window.UIShell.updateShopMoney(state.money);
+        if (full.hp) state.health = Math.min(100, state.health + full.hp);
+        if (full.stam) state.stamina = Math.min(100, state.stamina + full.stam);
+        if (full.vibe) {
+          state.substanceEffect = {
+            id: full.id,
+            name: full.name,
+            timer: full.dur || 28,
+            speedMult: full.speedMult || 1.1,
+            fovDelta: full.fovDelta || 2.5
+          };
+          // Patrulha da PSP próxima repara na compra de esquina
+          for (let i = 0; i < vehicles.length; i++) {
+            const v = vehicles[i];
+            if (v && v.kind === "police" && v.health > 10 && Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z) < 34) {
+              ctx.addWanted?.(1, "Transação avistada pela PSP");
+              break;
+            }
+          }
+        }
+        window.AudioEngine?.playCashRegister?.();
+        window.UIShell.showFeedback(`${full.name} · -€${full.price}`, "ok", false);
+        saveGame(ctx, "shop");
+      }
+    });
+  }
+
+  function applyGarageRepair(ctx, cand) {
+    const { state, refs } = ctx;
+    if (!cand || !cand.vehicle) return;
+    if (state.money < cand.cost) {
+      window.UIShell.showFeedback(`Reparação custa €${cand.cost} (saldo insuficiente)`, "warn", false);
+      return;
+    }
+    state.money -= cand.cost;
+    window.CarPhysicsFX?.repairVehicle?.(cand.vehicle, refs.carFX);
+    window.AudioEngine?.playCashRegister?.();
+    window.UIShell.showFeedback(`🔧 ${cand.vehicle.name} reparado (-€${cand.cost})`, "ok", false);
+    saveGame(ctx, "repair");
+  }
+
+  function handleInteractE(ctx) {
+    const { state, player, refs, HOME_OX, HOME_OZ, elToWorld, npcs } = ctx;
+    if (state.cutscene || window.Rhythm5Lane.isActive() || window.UIShell.isPaused() || window.UIShell.isShopOpen?.()) return;
+
+    // Permitir reparar na Garagem do Videoclip mesmo sentado ao volante
+    if (state.drivingVehicle) {
+      const rep = findGarageRepairCandidate(ctx);
+      if (rep) applyGarageRepair(ctx, rep);
+      return;
+    }
+
+    const p = player.pos;
+
+    // 1. Elevador central da Casa de Nero
+    if (Math.hypot(p.x - (-28.0 + HOME_OX), p.z - HOME_OZ) < 3.4 && p.y < 6.5) {
+      if (state.elevatorMoving) {
+        window.UIShell.showFeedback("🛗 Elevador em movimento...", "warn", false);
+        return;
+      }
+      state.elevatorFloor = state.elevatorFloor === 1 ? 0 : 1;
+      state.elevatorTargetY = state.elevatorFloor === 1 ? 4.2 : 0.0;
+      state.elevatorMoving = true;
+      player.pos.set(-28.0 + HOME_OX, state.elevatorY + 0.16, HOME_OZ);
+      window.AudioEngine?.playElevatorBell?.();
+      window.AudioEngine?.playElevatorHum?.(true);
+      window.UIShell.showFeedback(state.elevatorFloor === 1 ? "🛗 A subir para o 1.º Direito" : "🛗 A descer para a rua", "info", false);
+      return;
+    }
+
+    // 2. Piano Vertical (1.º Direito)
+    if (p.y > 3.2 && p.x > (-28.0 + HOME_OX) && p.z < 12.4 + HOME_OZ && Math.hypot(p.x - (-23.2 + HOME_OX), p.z - (10.4 + HOME_OZ)) < 2.8) {
+      window.Rhythm5Lane.open({
+        mode: "piano",
+        onFinish: (res) => {
+          if (res.completed) {
+            window.UIShell.showFeedback(`Ensaio concluído (${res.score} pts)`, "ok", false);
+            saveGame(ctx, "piano");
+          }
+        }
+      });
+      return;
+    }
+
+    // 3. Candeeiro do Quarto 1
+    if (p.y > 3.2 && p.x < (-28.0 + HOME_OX) && p.z < 6.8 + HOME_OZ && Math.hypot(p.x - (-31.2 + HOME_OX), p.z - (5.2 + HOME_OZ)) < 2.6 && refs.bedroomLampLight) {
+      state.bedroomLightOn = !state.bedroomLightOn;
+      refs.bedroomLampLight.intensity = state.bedroomLightOn ? 1.55 : 0.0;
+      window.AudioEngine?.playToggle?.(state.bedroomLightOn);
+      window.UIShell.showFeedback(state.bedroomLightOn ? "💡 Candeeiro aceso" : "💡 Candeeiro apagado", "info", false);
+      return;
+    }
+
+    // 4. Palco DJ da Discoteca «Elecuente»
+    const djPos = elToWorld(1.0, 0);
+    if (Math.hypot(p.x - djPos.x, p.z - djPos.z) < 4.5) {
+      window.Rhythm5Lane.open({
+        mode: "elecuente",
+        onCrowdChange: (c) => { state.elecuenteCrowdTarget = c; },
+        onFinish: (res) => {
+          if (res.completed) {
+            state.elecuenteCompleted = true;
+            if (state.missionId === 2 && (state.missionPhase === "club_tour_done" || state.missionPhase === "goto_target")) {
+              completeCurrentMission(ctx);
+            } else {
+              state.money += 60;
+              window.UIShell.showFeedback(`Atuação Elecuente: +€60 (${res.score} pts)`, "ok", false);
+              saveGame(ctx, "elecuente");
+            }
+          }
+        }
+      });
+      return;
+    }
+
+    // 5. Missões ativas
+    const m = getActiveMission(ctx);
+    if (m) {
+      if (state.missionPhase === "wait_start" && Math.hypot(p.x - m.startPos.x, p.z - m.startPos.z) < 3.6) {
+        ctx.startCutscene(m.cutsceneStart, m.startPos, () => {
+          state.missionPhase = "goto_target";
+          window.UIShell.showMissionTitleCorner(m.title);
+          window.UIShell.refreshBriefing(m.id);
+          saveGame(ctx, "mission_start");
+        });
+        return;
+      }
+      if (m.id === 1 && state.missionPhase === "goto_target" && Math.hypot(p.x - m.targetPos.x, p.z - m.targetPos.z) < 4.2) {
+        ctx.startCutscene(m.cutsceneEnd, m.targetPos, () => completeCurrentMission(ctx));
+        return;
+      }
+    }
+
+    // 6. Reparação de veículo na Garagem (a pé ao lado do carro)
+    const repairCand = findGarageRepairCandidate(ctx);
+    if (repairCand) {
+      applyGarageRepair(ctx, repairCand);
+      return;
+    }
+
+    // 7. Balcões de Bares / Roulottes / Vendedores de Esquina
+    const shopTarget = findNearbyShopCounter(ctx);
+    if (shopTarget) {
+      openShopForTarget(ctx, shopTarget);
+      return;
+    }
+
+    // 8. Conversação direta com NPC próximo
+    let nearestNpc = null, bestNpcD = 3.0;
+    for (let i = 0; i < npcs.length; i++) {
+      const npc = npcs[i];
+      if (!npc.group.visible || npc.inCar) continue;
+      const d = Math.hypot(npc.pos.x - p.x, npc.pos.z - p.z);
+      if (d < bestNpcD && Math.abs(p.y - npc.pos.y) < 1.8) {
+        bestNpcD = d;
+        nearestNpc = npc;
+      }
+    }
+    if (nearestNpc) {
+      nearestNpc.talkPauseTimer = 3.6;
+      nearestNpc.group.rotation.y = Math.atan2(p.x - nearestNpc.pos.x, p.z - nearestNpc.pos.z);
+      if (nearestNpc.setAnim) nearestNpc.setAnim("talk", 1.0);
+      window.AudioEngine?.playVoiceBlip?.(185);
+      const chatMode = (state.elecuenteCompleted && Math.random() < 0.6) ? "fame" : "ambient";
+      const line = window.FrasesFeitas?.randomByGroup
+        ? window.FrasesFeitas.randomByGroup(nearestNpc.groupId, chatMode)
+        : (window.FrasesFeitas?.randomAmbient?.() || "Boa noite por Lisboa.");
+      window.UIShell.showNpcChatter(nearestNpc.name, line);
+    }
+  }
+
+  function updatePrompts(ctx) {
+    const { state, player, HOME_OX, HOME_OZ, elToWorld, npcs } = ctx;
+    if (!state.started || state.cutscene || window.Rhythm5Lane.isActive() || window.UIShell.isPaused() || window.UIShell.isShopOpen?.()) {
+      window.UIShell.setPrompt("");
+      return;
+    }
+    if (state.drivingVehicle) {
+      const rep = findGarageRepairCandidate(ctx);
+      if (rep) {
+        window.UIShell.setPrompt(`[E] Reparar ${rep.vehicle.name} (€${rep.cost}) · [R] Rádio · [F] Sair`);
+      } else {
+        window.UIShell.setPrompt("[W/S] Acelerar · [A/D] Virar · [Espaço] Drift · [H] Buzina · [R] Rádio · [F] Sair");
+      }
+      return;
+    }
+
+    const p = player.pos;
+    if (Math.hypot(p.x - (-28.0 + HOME_OX), p.z - HOME_OZ) < 3.4 && p.y < 6.5) {
+      window.UIShell.setPrompt(state.elevatorFloor === 1 ? "[E] Descer Elevador Central para a Rua (R/C)" : "[E] Subir Elevador Central para o 1.º Direito");
+      return;
+    }
+    if (p.y > 3.2 && p.x > (-28.0 + HOME_OX) && p.z < 12.4 + HOME_OZ && Math.hypot(p.x - (-23.2 + HOME_OX), p.z - (10.4 + HOME_OZ)) < 2.8) {
+      window.UIShell.setPrompt("[E] Treinar no Piano Vertical (5 Pistas)");
+      return;
+    }
+    if (p.y > 3.2 && p.x < (-28.0 + HOME_OX) && p.z < 6.8 + HOME_OZ && Math.hypot(p.x - (-31.2 + HOME_OX), p.z - (5.2 + HOME_OZ)) < 2.6) {
+      window.UIShell.setPrompt("[E] Ligar / Desligar Candeeiro do Quarto 1");
+      return;
+    }
+    const djPromptPos = elToWorld(1.0, 0);
+    if (Math.hypot(p.x - djPromptPos.x, p.z - djPromptPos.z) < 4.5) {
+      window.UIShell.setPrompt("[E] Subir ao Palco DJ da Elecuente (Atuação 5 Pistas)");
+      return;
+    }
+
+    const m = getActiveMission(ctx);
+    if (m && state.missionPhase === "wait_start" && Math.hypot(p.x - m.startPos.x, p.z - m.startPos.z) < 3.6) {
+      window.UIShell.setPrompt(`[E] Falar com ${m.startNpcName} — Iniciar Missão ${m.id}`);
+      return;
+    }
+    if (m && m.id === 1 && state.missionPhase === "goto_target" && Math.hypot(p.x - m.targetPos.x, p.z - m.targetPos.z) < 4.2) {
+      window.UIShell.setPrompt("[E] Falar com o Gerente do Bar «Music Box» — Concluir Missão 1");
+      return;
+    }
+
+    const repairCand = findGarageRepairCandidate(ctx);
+    if (repairCand) {
+      window.UIShell.setPrompt(`[E] Reparar ${repairCand.vehicle.name} (€${repairCand.cost})`);
+      return;
+    }
+
+    const shopTarget = findNearbyShopCounter(ctx);
+    if (shopTarget) {
+      window.UIShell.setPrompt(shopTarget.prompt);
+      return;
+    }
+
+    const nearVeh = ctx.findNearestDrivableVehicle?.(4.2);
+    if (nearVeh) {
+      window.UIShell.setPrompt(`[F] Entrar em ${nearVeh.name}`);
+      return;
+    }
+
+    for (let i = 0; i < npcs.length; i++) {
+      const npc = npcs[i];
+      if (npc.group.visible && Math.hypot(npc.pos.x - p.x, npc.pos.z - p.z) < 3.0 && Math.abs(p.y - npc.pos.y) < 1.8) {
+        window.UIShell.setPrompt(`[E] Falar com ${npc.name}`);
+        return;
+      }
+    }
+    window.UIShell.setPrompt("");
+  }
+
+  function updateEnvironmentAndTriggers(ctx, dt, elapsed) {
+    const {
+      refs, state, player, vehicles, doorPortals,
+      redArrows, signifierRings, osmBuildingMeshes, osmSectorGroups,
+      HOME_OX, HOME_OZ, worldToEl, garToWorld, worldToGar,
+      hemiLight, moonLight
+    } = ctx;
+
+    ctx.updateDynamicLightPool?.(player.pos);
+
+    const inApt = player.pos.y >= 3.2 && player.pos.x < (-21.8 + HOME_OX) && player.pos.z > (HOME_OZ - 5) && player.pos.z < (HOME_OZ + 26);
+    const inMB  = player.pos.x > -28.0 && player.pos.x < -10.0 && player.pos.z > -21.6 && player.pos.z < -5.7;
+    const elL   = worldToEl(player.pos.x, player.pos.z);
+    const inEL  = elL.x > -23.9 && elL.x < 4.0 && Math.abs(elL.z) < 14.0;
+    const garL  = worldToGar(player.pos.x, player.pos.z);
+    const inG   = garL.x > 6.0 && garL.x < 32.3 && garL.z > -22.0 && garL.z < -0.7;
+    const inPA  = player.pos.x > -131.0 && player.pos.x < -18.8 && player.pos.z > 6.1 && player.pos.z < 52.4;
+    const inTC  = player.pos.x > 208.3 && player.pos.x < 261.0 && player.pos.z > 52.4 && player.pos.z < 178.0;
+    const indoors = inApt || inMB || inEL || inG || refs.activeLocation !== "exterior";
+
+    hemiLight.intensity += (Math.max(0.03, (indoors ? 0.04 : 0.48) + state.ambientBoost) - hemiLight.intensity) * Math.min(1, dt * 5);
+    moonLight.intensity += (Math.max(0.0, (indoors ? 0.01 : 0.56) + state.ambientBoost * 0.6) - moonLight.intensity) * Math.min(1, dt * 5);
+
+    if (window.FiltersSystem?.setDynamicAtmosphere) {
+      const pz = player.pos.z, px = player.pos.x;
+      const envZone = inApt ? "casa"
+        : inMB ? "music_box"
+        : inEL ? "elecuente"
+        : inG  ? "garagem"
+        : (inPA || (pz >= -6.5 && pz <= 6.5 && px >= -72 && px <= 214)) ? "pink_street"
+        : inTC ? "bairro_alto"
+        : pz >= 141 ? "tejo"
+        : "rua";
+      window.FiltersSystem.setDynamicAtmosphere(envZone, 23.0);
+    }
+
+    const zEl = document.getElementById("hud-zone");
+    if (zEl) {
+      const pz = player.pos.z, px = player.pos.x;
+      if (inApt) zEl.textContent = "1.º Direito · Rua do Alecrim, N.º 14";
+      else if (inMB || refs.activeLocation === "musicbox") zEl.textContent = "Bar «Music Box» (R/C) · Rua Nova do Carvalho, N.º 24";
+      else if (inEL || refs.activeLocation === "elecuente") zEl.textContent = "Discoteca «Elecuente» · Rua Nova do Carvalho, N.º 58";
+      else if (refs.activeLocation === "pensao") zEl.textContent = "Pensão Amor · Rua do Alecrim, N.º 19";
+      else if (refs.activeLocation === "tasca") zEl.textContent = "Tasca do Cais · Cais do Sodré";
+      else if (inG) zEl.textContent = "Garagem do Videoclip · Pátio Nordeste";
+      else if (inPA) zEl.textContent = "Pensão Amor · Beco das Apostas";
+      else if (inTC) zEl.textContent = "Tasca do Cais · Esplanada do Tejo";
+      else if (pz >= 141) zEl.textContent = "Passadiço & Parque Sul · Rio Tejo";
+      else if (px < -350 && pz < 118) zEl.textContent = "Rua do Alecrim · Prédio de Nero";
+      else zEl.textContent = (window.PinkStreetMasterplan?.getStreetName)
+        ? window.PinkStreetMasterplan.getStreetName(px, pz)
+        : "Pink Street · Cais do Sodré, Lisboa";
+    }
+
+    if (refs.garageDoorMesh) {
+      const ref = state.drivingVehicle ? state.drivingVehicle.pos : player.pos;
+      const garDoorW = garToWorld(32.10, -11.35);
+      const dg = Math.hypot(ref.x - garDoorW.x, ref.z - garDoorW.z);
+      const wantOpen = dg < 14.5 || inG;
+      if (wantOpen !== state.garageWasOpen) {
+        state.garageWasOpen = wantOpen;
+        if (window.AudioEngine && dg < 26) window.AudioEngine.playDoorMotor();
+      }
+      state.garageOpenAmt += ((wantOpen ? 1 : 0) - state.garageOpenAmt) * Math.min(1, dt * 4.6);
+      const shutterRemain = Math.max(0.06, 1 - state.garageOpenAmt * 0.94);
+      refs.garageDoorMesh.scale.y = shutterRemain;
+      refs.garageDoorMesh.position.y = 3.84 - 1.92 * shutterRemain;
+    }
+
+    if (refs.waterMesh) refs.waterMesh.position.y = -1.85 + Math.sin(elapsed * 1.1) * 0.08;
+    if (refs.masterplanUpdateWaterfront) {
+      const gateActors = [player.pos];
+      for (let vi = 0; vi < vehicles.length; vi++) gateActors.push(vehicles[vi].pos);
+      refs.masterplanUpdateWaterfront(elapsed, dt, gateActors);
+    }
+
+    const m = getActiveMission(ctx);
+    const blueCylinderMarker = refs.blueCylinderMarker;
+    const goldTargetMarker = refs.goldTargetMarker;
+    const goldNpcArrow = refs.goldNpcArrow;
+
+    if (blueCylinderMarker) {
+      if (m && state.missionPhase === "wait_start") {
+        const sy = ctx.getNPCGroundY(m.startPos.x, m.startPos.z);
+        blueCylinderMarker.visible = true;
+        blueCylinderMarker.position.set(m.startPos.x, sy + 0.92, m.startPos.z);
+        const pulse = 1.0 + Math.sin(elapsed * 3.2) * 0.16;
+        blueCylinderMarker.scale.set(pulse, 1, pulse);
+      } else {
+        blueCylinderMarker.visible = false;
+      }
+    }
+
+    if (goldTargetMarker && goldNpcArrow) {
+      const targetVisibleHere = m && state.missionPhase === "goto_target" && m.id === 1 && refs.activeLocation === "musicbox";
+      if (targetVisibleHere) {
+        const ty = ctx.getNPCGroundY(m.targetPos.x, m.targetPos.z);
+        goldTargetMarker.visible = true;
+        goldTargetMarker.position.set(m.targetPos.x, ty + 1.0, m.targetPos.z);
+        const gPulse = 1.0 + Math.sin(elapsed * 3.6) * 0.14;
+        goldTargetMarker.scale.set(gPulse, 1, gPulse);
+        goldNpcArrow.visible = true;
+        goldNpcArrow.position.set(m.targetPos.x, ty + 2.55 + Math.sin(elapsed * 4.0) * 0.16, m.targetPos.z);
+        goldNpcArrow.rotation.y = elapsed * 2.4;
+      } else {
+        goldTargetMarker.visible = false;
+        goldNpcArrow.visible = false;
+      }
+    }
+
+    redArrows.forEach((arr, i) => {
+      if (!arr.visible) return;
+      arr.position.y = (arr.userData.baseY || 2.2) + Math.sin(elapsed * 3.2 + i) * 0.16;
+      arr.rotation.y = elapsed * 1.9;
+    });
+    signifierRings.forEach((ring, i) => {
+      if (!ring.visible) return;
+      const d = Math.hypot(player.pos.x - ring.userData.baseX, player.pos.z - ring.userData.baseZ);
+      const near = Math.max(0, Math.min(1, 1 - (d - 2) / 14));
+      const pulse = 1.0 + Math.sin(elapsed * 2.6 + i) * (0.06 + near * 0.08);
+      ring.scale.set(pulse, pulse, 1);
+      ring.material.opacity = 0.20 + near * 0.55;
+    });
+    doorPortals.forEach((p, i) => {
+      [p.extCone, p.intCone].forEach(c => {
+        if (!c || !c.visible) return;
+        c.position.y = (c.userData.baseY || 0.14) + Math.sin(elapsed * 3.0 + i) * 0.12;
+        if (c.children[0]) c.children[0].rotation.y = elapsed * 2.2 + i;
+      });
+    });
+
+    if (m && !state.cutscene && !window.Rhythm5Lane.isActive()) {
+      if (m.id === 2 && state.missionPhase === "goto_target" && Math.hypot(player.pos.x - m.clubDoorPos.x, player.pos.z - m.clubDoorPos.z) < 4.8) {
+        state.missionPhase = "club_tour_done";
+        ctx.startCutscene(m.cutsceneTour, m.clubDoorPos, () => {});
+      }
+      if (m.id === 3 && state.missionPhase === "goto_target" && state.drivingVehicle) {
+        const v = state.drivingVehicle;
+        if (Math.hypot(v.pos.x - m.targetPos.x, v.pos.z - m.targetPos.z) < 4.5 && Math.abs(v.speed) < 5.5) {
+          v.speed = 0;
+          ctx.startCutscene(m.cutsceneEnd, m.targetPos, () => completeCurrentMission(ctx));
+        }
+      }
+    }
+
+    for (let i = 0; i < osmBuildingMeshes.length; i++) {
+      const bm = osmBuildingMeshes[i];
+      const d = Math.hypot(bm.position.x - player.pos.x, bm.position.z - player.pos.z);
+      bm.visible = d <= state.lodDistance + 85;
+    }
+    for (let i = 0; i < osmSectorGroups.length; i++) {
+      const sec = osmSectorGroups[i];
+      const d = Math.hypot(sec.cx - player.pos.x, sec.cz - player.pos.z);
+      sec.group.visible = d <= state.lodDistance + 160;
+    }
+  }
+
+  return {
+    SAVE_KEY,
+    DRINK_CATALOG,
+    FOOD_ROULOTTE_CATALOG,
+    DEALER_CATALOG,
+    getActiveMission,
+    getRadarTarget,
+    saveGame,
+    loadSavedGame,
+    completeCurrentMission,
+    handleInteractE,
+    updatePrompts,
+    updateEnvironmentAndTriggers
+  };
+})();
