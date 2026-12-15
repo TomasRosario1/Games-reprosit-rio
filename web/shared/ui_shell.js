@@ -52,22 +52,15 @@ window.UIShell = (() => {
   let activeJogoPanel = "tp";
   let lastMapRenderTs = 0;
 
-  const DAY_NAMES = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"];
-
-  function formatGameClock(mins, dayIdx) {
-    const mTotal = Math.max(0, Math.floor(Number.isFinite(mins) ? mins : 23 * 60));
-    const hh = String(Math.floor((mTotal / 60) % 24)).padStart(2, "0");
-    const mm = String(mTotal % 60).padStart(2, "0");
-    const dName = DAY_NAMES[((dayIdx || 0) % DAY_NAMES.length + DAY_NAMES.length) % DAY_NAMES.length];
-    return `${dName} / ${hh}:${mm}`;
+  function formatGameClock() {
+    return "Noite · Nevoeiro";
   }
 
   function updatePauseFooterClock() {
     const el = document.getElementById("pause-footer-clock");
     if (!el) return;
-    const clk = formatGameClock(gameSnapshot.gameMinutes, gameSnapshot.dayIndex);
     const eur = Math.max(0, Math.round(gameSnapshot.money || 0));
-    el.textContent = `${clk} / €${eur}`;
+    el.textContent = `NOITE · €${eur}`;
   }
 
   function mount(opts = {}) {
@@ -141,6 +134,8 @@ window.UIShell = (() => {
         <div id="hud-coords" class="hud-coords">X 0.0 · Y 0.0 · Z 0.0</div>
         <div id="interaction-prompt"></div>
         <div id="hud-feedback-toast"></div>
+        <div id="hud-autosave-badge" aria-live="polite"><span class="as-dot"></span><span id="hud-autosave-txt">A GUARDAR...</span></div>
+        <div id="hud-radio-banner"><div id="radio-banner-name"></div><div id="radio-banner-sub"></div></div>
 
         <div class="hud-topright">
           <div class="hud-sa-row">
@@ -157,6 +152,7 @@ window.UIShell = (() => {
           </div>
           <div class="hud-bar-wrap health"><div id="hud-health-fill" class="hud-bar-fill"></div></div>
           <div id="hud-money" class="hud-money">€000000050</div>
+          <div id="hud-wanted" class="hud-wanted" aria-label="Nível de atenção da PSP"></div>
         </div>
 
         <div id="fight-crosshair"></div>
@@ -178,6 +174,7 @@ window.UIShell = (() => {
             <div class="speedo-dmg-track"><div id="speedo-dmg-fill" class="speedo-dmg-fill" style="width:100%;"></div></div>
             <span id="speedo-dmg-txt" class="speedo-dmg-txt">100%</span>
           </div>
+          <div id="speedo-radio" class="speedo-radio">📻 RÁDIO DESLIGADO · [R]</div>
         </div>
       </div>
 
@@ -428,9 +425,10 @@ window.UIShell = (() => {
                     <div class="pm-kv-row"><span class="pm-lbl">C</span><span class="pm-val">Agachar / Furtivo</span></div>
                     <div class="pm-kv-row"><span class="pm-lbl">Espaço</span><span class="pm-val">Saltar / Travão de Mão</span></div>
                     <div class="pm-kv-row"><span class="pm-lbl">Clique Esquerdo</span><span class="pm-val">Combo 4 Socos</span></div>
-                    <div class="pm-kv-row"><span class="pm-lbl">E</span><span class="pm-val">Interagir / Piano / Palco</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">E</span><span class="pm-val">Interagir / Bares / Roulottes / Garagem</span></div>
                     <div class="pm-kv-row"><span class="pm-lbl">F</span><span class="pm-val">Entrar / Sair de Veículo</span></div>
-                    <div class="pm-kv-row"><span class="pm-lbl">H</span><span class="pm-val">Buzina no Veículo</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">R</span><span class="pm-val">Rádio Nacional (no Veículo)</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">H</span><span class="pm-val">Buzina (afasta peões)</span></div>
                     <div class="pm-kv-row"><span class="pm-lbl">M</span><span class="pm-val">Abrir Áudio &amp; Playlist</span></div>
                     <div class="pm-kv-row"><span class="pm-lbl">F G H J K</span><span class="pm-val">5 Pistas de Ritmo</span></div>
                     <div class="pm-kv-row"><span class="pm-lbl">F10</span><span class="pm-val">Editor 3D Ao Vivo</span></div>
@@ -612,6 +610,10 @@ window.UIShell = (() => {
                     <span class="pm-lbl">Sombras Dinâmicas</span>
                     <span class="pm-val" id="val-gfx-shadows">Desligado</span>
                   </div>
+                  <div class="pm-row pm-opt-row" data-checkbox-target="gfx-rain" data-desc="Ativa chuva noturna e brilho molhado no asfalto e na Pink Street.">
+                    <span class="pm-lbl">Chuva Noturna</span>
+                    <span class="pm-val" id="val-gfx-rain">Desligado</span>
+                  </div>
                   <div class="pm-row pm-opt-row" data-checkbox-target="gfx-barriers" data-desc="Mostra as linhas vermelhas de limite de colisão nos passeios e becos.">
                     <span class="pm-lbl">Barreiras Visíveis</span>
                     <span class="pm-val" id="val-gfx-barriers">Ligado</span>
@@ -743,6 +745,7 @@ window.UIShell = (() => {
             <input id="ctrl-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0">
             <input id="gfx-subs" type="checkbox" checked>
             <input id="gfx-shadows" type="checkbox">
+            <input id="gfx-rain" type="checkbox">
             <input id="gfx-fps" type="checkbox">
             <input id="gfx-barriers" type="checkbox" checked>
             <input id="flt-int" type="range" min="0" max="1" step="0.05" value="1">
@@ -756,12 +759,26 @@ window.UIShell = (() => {
         </div>
 
         <div class="pause-footer">
-          <div id="pause-footer-clock">SEX / 23:00 / €50</div>
+          <div id="pause-footer-clock">NOITE · €50</div>
           <div id="pause-footer-hints" class="pause-hints">
             <span class="pm-hint"><kbd class="pm-key">←</kbd><kbd class="pm-key">→</kbd> MOVER</span>
             <span class="pm-hint"><kbd class="pm-key">ENTER</kbd> SELECIONAR</span>
             <span class="pm-hint"><kbd class="pm-key">ESC</kbd> VOLTAR</span>
           </div>
+        </div>
+      </div>
+
+      <div id="shop-modal" role="dialog" aria-modal="true" aria-label="Balcão de Compras">
+        <div class="shop-modal-card">
+          <div class="shop-modal-head">
+            <div id="shop-modal-title" class="shop-modal-title">Balcão</div>
+            <div class="shop-modal-head-right">
+              <span id="shop-modal-money" class="shop-modal-money">€50</span>
+              <button id="shop-close-btn" class="shop-close-btn" type="button">Fechar [ESC]</button>
+            </div>
+          </div>
+          <div id="shop-items-list" class="shop-items-list"></div>
+          <div class="shop-modal-hint">Clica num artigo para comprar · [ESC] Fechar</div>
         </div>
       </div>
 
@@ -946,7 +963,7 @@ window.UIShell = (() => {
     const SETTINGS_KEY = "album_exp_settings_v1";
     const DEFAULT_GFX = {
       preset: "med", res: 0.9, lod: 165, npcRadius: 38, vol: 0.72, sfxVol: 0.90, musicVol: 0.85,
-      subs: true, shadows: false, showFps: false, showBarriers: true,
+      subs: true, shadows: false, rain: false, showFps: false, showBarriers: true,
       showRadar: true, showHud: true, gpsRoute: true, crosshairMode: "complex",
       mouseSens: 1.0, invertY: false, invertX: false, touchMode: "auto", audioOutput: "stereo"
     };
@@ -989,6 +1006,7 @@ window.UIShell = (() => {
     setElVal("ctrl-sens", savedGfx.mouseSens);
     setElChk("gfx-subs", savedGfx.subs);
     setElChk("gfx-shadows", savedGfx.shadows);
+    setElChk("gfx-rain", savedGfx.rain);
     setElChk("gfx-barriers", savedGfx.showBarriers);
     setElChk("gfx-fps", savedGfx.showFps);
 
@@ -1042,7 +1060,7 @@ window.UIShell = (() => {
         emitGraphics("custom");
       });
     });
-    ["gfx-npc-radius", "gfx-vol", "gfx-subs", "gfx-barriers", "gfx-fps", "aud-sfx", "aud-music", "ctrl-sens"].forEach(id => {
+    ["gfx-npc-radius", "gfx-vol", "gfx-subs", "gfx-rain", "gfx-barriers", "gfx-fps", "aud-sfx", "aud-music", "ctrl-sens"].forEach(id => {
       document.getElementById(id)?.addEventListener("input", () => emitGraphics());
       document.getElementById(id)?.addEventListener("change", () => emitGraphics());
     });
@@ -1190,6 +1208,7 @@ window.UIShell = (() => {
     setTxt("val-gfx-preset", presetNames[st.preset] || "Médio");
     setTxt("val-gfx-subs", document.getElementById("gfx-subs")?.checked ? "Ligado" : "Desligado");
     setTxt("val-gfx-shadows", document.getElementById("gfx-shadows")?.checked ? "Ligado" : "Desligado");
+    setTxt("val-gfx-rain", document.getElementById("gfx-rain")?.checked ? "Ligado" : "Desligado");
     setTxt("val-gfx-barriers", document.getElementById("gfx-barriers")?.checked ? "Ligado" : "Desligado");
     setTxt("val-gfx-fps", document.getElementById("gfx-fps")?.checked ? "Ligado" : "Desligado");
     setTxt("val-showRadar", st.showRadar === false ? "Desligado" : "Ligado");
@@ -1316,6 +1335,7 @@ window.UIShell = (() => {
     const mouseSens = parseFloat(document.getElementById("ctrl-sens")?.value || 1.0);
     const subs = !!document.getElementById("gfx-subs")?.checked;
     const shadows = !!document.getElementById("gfx-shadows")?.checked;
+    const rain = !!document.getElementById("gfx-rain")?.checked;
     const showFps = !!document.getElementById("gfx-fps")?.checked;
     const showBarriers = document.getElementById("gfx-barriers") ? !!document.getElementById("gfx-barriers").checked : true;
     const st = window._pauseExtraState || {};
@@ -1344,7 +1364,7 @@ window.UIShell = (() => {
         const preset = presetOverride || st.preset || prev.preset || "med";
         st.preset = preset;
         localStorage.setItem("album_exp_settings_v1", JSON.stringify({
-          preset, res, lod, npcRadius, vol, sfxVol, musicVol, subs, shadows, showFps, showBarriers,
+          preset, res, lod, npcRadius, vol, sfxVol, musicVol, subs, shadows, rain, showFps, showBarriers,
           showRadar: st.showRadar !== false,
           showHud: st.showHud !== false,
           gpsRoute: st.gpsRoute !== false,
@@ -1370,7 +1390,7 @@ window.UIShell = (() => {
     }
     if (onGraphicsChange) {
       onGraphicsChange({
-        res, lod, npcRadius, vol, sfxVol, musicVol, subs, shadows, showFps, showBarriers,
+        res, lod, npcRadius, vol, sfxVol, musicVol, subs, shadows, rain, showFps, showBarriers,
         mouseSens, invertY: !!st.invertY, invertX: !!st.invertX,
         showRadar: st.showRadar !== false, showHud: st.showHud !== false,
         gpsRoute: st.gpsRoute !== false, crosshairMode: st.crosshairMode || "complex"
@@ -1456,7 +1476,7 @@ window.UIShell = (() => {
         ["Saúde", `${Math.round(gameSnapshot.health || 0)}%`],
         ["Energia", `${Math.round(gameSnapshot.stamina || 0)}%`],
         ["Modo de Movimento", gameSnapshot.driving ? `A Conduzir (${gameSnapshot.vehicleName || "Veículo"})` : "A Pé"],
-        ["Hora em Lisboa", formatGameClock(gameSnapshot.gameMinutes, gameSnapshot.dayIndex)]
+        ["Atmosfera", "Noite · Nevoeiro"]
       ],
       progresso: [
         ["Missão Ativa", m ? `Missão ${m.id} · ${m.title}` : "Modo Livre Concluído"],
@@ -1660,10 +1680,10 @@ window.UIShell = (() => {
 
   function pushEventHistory(who, text) {
     if (!text) return;
-    const t = formatGameClock(gameSnapshot.gameMinutes, gameSnapshot.dayIndex).split("/")[1]?.trim() || "23:00";
+    const zTag = (gameSnapshot.zone || "Lisboa").split("·")[0].trim() || "Lisboa";
     const last = eventHistory[0];
     if (last && last.who === who && last.text === text) return;
-    eventHistory.unshift({ time: t, who: who || "Sistema", text: String(text) });
+    eventHistory.unshift({ time: zTag, who: who || "Sistema", text: String(text) });
     if (eventHistory.length > 18) eventHistory.length = 18;
     if (pauseOpen && activePauseTab === "briefing") renderHistoryPanel();
   }
@@ -1734,6 +1754,9 @@ window.UIShell = (() => {
     if (low.includes("elevador")) return "🛗";
     if (low.includes("candeeiro") || low.includes("luz")) return "💡";
     if (low.includes("palco") || low.includes("elecuente") || low.includes("dj")) return "🎤";
+    if (low.includes("reparar") || low.includes("garagem")) return "🔧";
+    if (low.includes("bar") || low.includes("roulotte") || low.includes("balcão") || low.includes("bebida")) return "🍺";
+    if (low.includes("esquina") || low.includes("comprar")) return "💸";
     if (low.includes("falar") || low.includes("gerente") || low.includes("missão")) return "💬";
     if (low.includes("sair") || low.includes("entrar") || low.includes("buzina") || low.includes("conduz")) return "🚗";
     return "✦";
@@ -2654,6 +2677,134 @@ window.UIShell = (() => {
     }
   }
 
+  // --- Wanted Stars (PSP 0..5), Auto-Save, Rádio & Modal de Compras (só nome + €) ---
+  let autoSaveTimer = null;
+  function showAutoSave(label = "GUARDADO") {
+    const el = document.getElementById("hud-autosave-badge");
+    const txt = document.getElementById("hud-autosave-txt");
+    if (!el) return;
+    if (txt) txt.textContent = label || "GUARDADO";
+    el.classList.add("visible");
+    if (autoSaveTimer) clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => el.classList.remove("visible"), 2400);
+  }
+
+  let lastWantedLv = -1;
+  let lastWantedChasing = null;
+  function setWantedLevel(level, chasing = false) {
+    const lv = Math.max(0, Math.min(5, Math.round(level || 0)));
+    const isChasing = !!(chasing || lv >= 3);
+    if (lv === lastWantedLv && isChasing === lastWantedChasing) return;
+    lastWantedLv = lv;
+    lastWantedChasing = isChasing;
+    const box = document.getElementById("hud-wanted");
+    if (!box) return;
+    box.classList.toggle("visible", lv > 0);
+    box.classList.toggle("chasing", isChasing && lv > 0);
+    if (lv <= 0) {
+      box.innerHTML = "";
+      return;
+    }
+    let html = "";
+    for (let i = 1; i <= 5; i++) {
+      html += `<span class="wanted-star${i <= lv ? " active" : ""}">★</span>`;
+    }
+    box.innerHTML = html;
+  }
+
+  let radioBannerTimer = null;
+  function showRadioBanner(name, sub = "") {
+    const el = document.getElementById("hud-radio-banner");
+    const nm = document.getElementById("radio-banner-name");
+    const sb = document.getElementById("radio-banner-sub");
+    if (!el) return;
+    if (nm) nm.textContent = name || "Rádio Desligado";
+    if (sb) sb.textContent = sub || "";
+    el.classList.add("visible");
+    if (radioBannerTimer) clearTimeout(radioBannerTimer);
+    radioBannerTimer = setTimeout(() => el.classList.remove("visible"), 3200);
+  }
+
+  function updateSpeedoRadio(text) {
+    const el = document.getElementById("speedo-radio");
+    if (el) el.textContent = text ? `📻 ${text} · [R]` : "📻 RÁDIO DESLIGADO · [R]";
+  }
+
+  const shopState = { open: false, items: [], onBuy: null, onClose: null, listenerBound: false };
+
+  function updateShopMoney(amount) {
+    const el = document.getElementById("shop-modal-money");
+    if (el) el.textContent = `€${Math.max(0, Math.round(amount || 0))}`;
+  }
+
+  function closeShop(silent = false) {
+    const modal = document.getElementById("shop-modal");
+    if (!shopState.open && !modal?.classList.contains("visible")) return;
+    shopState.open = false;
+    modal?.classList.remove("visible");
+    const cb = shopState.onClose;
+    shopState.items = [];
+    shopState.onBuy = null;
+    shopState.onClose = null;
+    if (!silent && cb) cb();
+  }
+
+  function openShop({ title = "Balcão", money = 0, items = [], onBuy = null, onClose = null } = {}) {
+    const modal = document.getElementById("shop-modal");
+    const titleEl = document.getElementById("shop-modal-title");
+    const listEl = document.getElementById("shop-items-list");
+    if (!modal || !listEl) return;
+
+    if (!shopState.listenerBound) {
+      shopState.listenerBound = true;
+      document.getElementById("shop-close-btn")?.addEventListener("click", () => closeShop());
+      modal.addEventListener("click", (e) => { if (e.target === modal) closeShop(); });
+      window.addEventListener("keydown", (e) => {
+        if (!shopState.open) return;
+        if (e.code === "Escape" || e.code === "KeyE") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          closeShop();
+          return;
+        }
+        if (/^Digit[1-9]$/.test(e.code)) {
+          const idx = Number(e.code.slice(-1)) - 1;
+          const it = shopState.items[idx];
+          if (it && shopState.onBuy) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            shopState.onBuy(it);
+          }
+        }
+      }, true);
+    }
+
+    if (document.pointerLockElement) {
+      try { document.exitPointerLock?.(); } catch (_) {}
+    }
+
+    shopState.open = true;
+    shopState.items = Array.isArray(items) ? items.slice() : [];
+    shopState.onBuy = onBuy;
+    shopState.onClose = onClose;
+
+    if (titleEl) titleEl.textContent = title;
+    updateShopMoney(money);
+    // Mostra rigorosamente SÓ o nome do artigo e o preço (€)
+    listEl.innerHTML = "";
+    shopState.items.forEach(item => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "shop-item-row";
+      btn.innerHTML = `<span class="shop-item-name">${escapeHtml(item.name)}</span><span class="shop-item-price">€${Math.round(item.price || 0)}</span>`;
+      btn.addEventListener("click", () => {
+        if (shopState.onBuy) shopState.onBuy(item);
+      });
+      listEl.appendChild(btn);
+    });
+    modal.classList.add("visible");
+  }
+
   return {
     mount,
     setPause,
@@ -2677,6 +2828,14 @@ window.UIShell = (() => {
     getWaypoint: () => mapState.waypoint,
     applySavedGraphics: () => emitGraphics(null, false),
     syncFilterUI,
-    renderPlaylistUI
+    renderPlaylistUI,
+    setWantedLevel,
+    showAutoSave,
+    showRadioBanner,
+    updateSpeedoRadio,
+    openShop,
+    closeShop,
+    isShopOpen: () => shopState.open,
+    updateShopMoney
   };
 })();

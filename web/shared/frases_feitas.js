@@ -89,6 +89,69 @@ window.FrasesFeitas = (() => {
     ]
   };
 
+  // Reconhecimento nas ruas depois do concerto na Elecuente
+  const GROUP_FAME = {
+    beto: [
+      "Espera... não és tu o gajo do concerto da Elecuente?",
+      "Eh pá, toda a gente no Chiado anda a falar de ti esta noite!",
+      "Grande som na Elecuente, Nero — respeito!"
+    ],
+    alternativo: [
+      "Nero! Aquele set na Elecuente virou a Pink Street do avesso!",
+      "Respect máximo, pá! O álbum inteiro está a bater forte!",
+      "Grande concerto ontem na Elecuente, continuas puro!"
+    ],
+    chunga: [
+      "Olha o Nero da Elecuente! Agora a rua toda conhece o teu nome!",
+      "Ei chefe, mandaste o som abaixo na Elecuente!",
+      "Com esse nome na rua já ninguém se mete contigo à toa."
+    ],
+    emo: [
+      "A tua música da Elecuente ficou-me na cabeça a noite toda...",
+      "Nero... finalmente alguém canta o que esta cidade sente.",
+      "Tu arrebentaste mesmo o palco da Elecuente."
+    ],
+    normal: [
+      "Olá Nero! Vi o teu concerto na Elecuente — muitos parabéns!",
+      "Toda a Cais do Sodré está a falar de «Ódio Puro no Meu Peito»!",
+      "Grande concerto na Elecuente, boa sorte com o videoclip!"
+    ],
+    indie: [
+      "A mistura de piano ao vivo na Elecuente foi histórica, Nero!",
+      "Foste épico na Elecuente! Já és uma lenda da Pink Street!",
+      "Nero! O pessoal das bandas ainda está a comentar a tua atuação!"
+    ]
+  };
+
+  // Reações dos 6 grupos urbanos à buzina [H]
+  const GROUP_HORN = {
+    beto: [
+      "Eh pá! Precisas de buzinar assim?! Que falta de civismo!",
+      "Olha o carro, pá! Quase me molhavas os sapatos!",
+      "Calma ao volante, por favor!"
+    ],
+    alternativo: [
+      "Ei calma aí, mano! A rua também é dos peões!",
+      "Ui! Que susto, deixa lá passar o artista!"
+    ],
+    chunga: [
+      "Buzina lá outra vez e vês quem manda no passeio!",
+      "Eh pá, tira o pé da buzina ou vens cá fora?!"
+    ],
+    emo: [
+      "Credo... que barulho horrível.",
+      "Está bem, está bem, eu saio da frente..."
+    ],
+    normal: [
+      "Ui, desculpa! Nem vi o carro a chegar!",
+      "Calma, já estou a sair da estrada!"
+    ],
+    indie: [
+      "Que susto! Quase deixei cair a guitarra no alcatrão!",
+      "Ei, devagar nessa rua, isto aqui é Pink Street!"
+    ]
+  };
+
   const FALLBACK_FRASES = [
     ...GROUP_FRASES.normal,
     "Água mole em pedra dura tanto bate até que fura.",
@@ -172,6 +235,14 @@ window.FrasesFeitas = (() => {
       const list = GROUP_COMBAT[gid] || COMBAT_FRASES;
       return randomFrom(list);
     }
+    if (mode === "fame") {
+      const list = GROUP_FAME[gid] || GROUP_FAME.normal;
+      return randomFrom(list);
+    }
+    if (mode === "horn") {
+      const list = GROUP_HORN[gid] || GROUP_HORN.normal;
+      return randomFrom(list);
+    }
     if (mode === "traffic") return randomTraffic();
     const list = GROUP_FRASES[gid];
     if (list && list.length) return randomFrom(list);
@@ -183,6 +254,8 @@ window.FrasesFeitas = (() => {
   return {
     GROUP_FRASES,
     GROUP_COMBAT,
+    GROUP_FAME,
+    GROUP_HORN,
     tryFetchLive,
     randomAmbient,
     randomCombat,

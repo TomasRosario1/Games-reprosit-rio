@@ -2787,3 +2787,234 @@ kbd.keycap {
   color: rgba(242, 183, 5, 0.85);
   text-align: center;
 }
+
+/* Estrelas PSP abaixo do dinheiro (€) sem colidir com radar/FPS/Punho */
+.hud-wanted {
+  display: none;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.hud-wanted.visible {
+  display: flex;
+}
+
+.wanted-star {
+  font-size: 17px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.16);
+  text-shadow: 0 1px 3px #000000;
+}
+
+.wanted-star.active {
+  color: #f2b705;
+  text-shadow: 0 0 8px rgba(242, 183, 5, 0.72), 1px 1px 0 #000;
+}
+
+.hud-wanted.chasing .wanted-star.active {
+  animation: pspStarPulse 0.65s steps(2, end) infinite;
+}
+
+@keyframes pspStarPulse {
+  0%   { color: #ff2e44; text-shadow: 0 0 10px rgba(255, 46, 68, 0.85), 1px 1px 0 #000; }
+  50%  { color: #38bdf8; text-shadow: 0 0 10px rgba(56, 189, 248, 0.85), 1px 1px 0 #000; }
+  100% { color: #ff2e44; text-shadow: 0 0 10px rgba(255, 46, 68, 0.85), 1px 1px 0 #000; }
+}
+
+/* Auto-Save discreto à esquerda do bloco superior direito */
+#hud-autosave-badge {
+  position: absolute;
+  top: 18px;
+  right: 162px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  background: rgba(6, 8, 13, 0.82);
+  border: 1px solid rgba(57, 169, 75, 0.55);
+  color: #e2e8f0;
+  font-family: "AlbumLegendas", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 25;
+}
+
+#hud-autosave-badge.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#hud-autosave-badge .as-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #39a94b;
+  box-shadow: 0 0 8px #39a94b;
+}
+
+/* Banner de estação da Rádio Nacional + linha no velocímetro */
+#hud-radio-banner {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-6px);
+  background: rgba(7, 9, 15, 0.88);
+  border-top: 2px solid #f2b705;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 7px 18px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 26;
+}
+
+#hud-radio-banner.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+#radio-banner-name {
+  font-family: "AlbumLegendas", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  color: #f2b705;
+  letter-spacing: 0.9px;
+}
+
+#radio-banner-sub {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+  letter-spacing: 0.5px;
+  margin-top: 2px;
+}
+
+.speedo-radio {
+  margin-top: 4px;
+  padding-top: 3px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 10.5px;
+  letter-spacing: 0.4px;
+  color: #fbbf24;
+  white-space: nowrap;
+}
+
+/* Modal minimalista de bebidas / esquina (mostra só nomes e preços) */
+#shop-modal {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 6, 12, 0.68);
+  z-index: 60;
+}
+
+#shop-modal.visible {
+  display: flex;
+}
+
+.shop-modal-card {
+  width: min(440px, 88%);
+  max-height: 82%;
+  display: flex;
+  flex-direction: column;
+  background: rgba(11, 13, 20, 0.96);
+  border: 1px solid rgba(242, 183, 5, 0.45);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.75);
+  padding: 16px 18px;
+  color: #f8fafc;
+}
+
+.shop-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+
+.shop-modal-title {
+  font-family: "AlbumLegendas", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  color: #f2b705;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.shop-modal-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.shop-modal-money {
+  font-weight: 700;
+  font-size: 14px;
+  color: #39a94b;
+}
+
+.shop-close-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #e2e8f0;
+  padding: 4px 9px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.shop-close-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.shop-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.shop-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 9px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: #f8fafc;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.shop-item-row:hover {
+  background: rgba(242, 183, 5, 0.16);
+  border-color: rgba(242, 183, 5, 0.55);
+}
+
+.shop-item-price {
+  font-weight: 700;
+  color: #39a94b;
+  white-space: nowrap;
+}
+
+.shop-modal-hint {
+  margin-top: 10px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.58);
+  text-align: center;
+}
+
