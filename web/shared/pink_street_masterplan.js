@@ -251,33 +251,75 @@ window.PinkStreetMasterplan = (function () {
   // ============================================================================
   // TEXTURAS CLÁSSICAS DE BAIXA RESOLUÇÃO (EM CACHE PARTILHADA — 60 FPS!)
   // ============================================================================
-  function makeFacadeTexture(THREE, baseHex, hasGarageGround, isNight = false) {
+  function makeFacadeTexture(THREE, baseHex, hasGarageGround, isNight = false, variant = 0) {
     const c = document.createElement("canvas");
     c.width = 128; c.height = 128;
     const ctx = c.getContext("2d");
     const col = new THREE.Color(baseHex);
-    ctx.fillStyle = `#${col.getHexString()}`;
-    ctx.fillRect(0, 0, 128, 128);
+    const vMode = ((variant % 4) + 4) % 4;
 
-    for (let y = 0; y < 128; y += 8) {
-      ctx.fillStyle = y % 16 === 0 ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.03)";
-      ctx.fillRect(0, y, 128, 4);
+    if (vMode === 0) {
+      // Variante 0: Azulejo geométrico azul & branco clássico de Lisboa
+      ctx.fillStyle = "#dbe4ee";
+      ctx.fillRect(0, 0, 128, 128);
+      for (let ty = 0; ty < 128; ty += 16) {
+        for (let tx = 0; tx < 128; tx += 16) {
+          ctx.fillStyle = ((tx + ty) / 16) % 2 === 0 ? "rgba(38,88,150,0.52)" : "rgba(74,126,184,0.28)";
+          ctx.fillRect(tx + 2, ty + 2, 12, 12);
+          ctx.fillStyle = "#eef4fa";
+          ctx.fillRect(tx + 6, ty + 6, 4, 4);
+        }
+      }
+      ctx.fillStyle = "rgba(0,0,0,0.14)";
+      for (let y = 0; y < 128; y += 16) ctx.fillRect(0, y, 128, 1);
+    } else if (vMode === 1) {
+      // Variante 1: Azulejo amarelo ocre & verde-azeitona pombalino
+      ctx.fillStyle = "#d8be6a";
+      ctx.fillRect(0, 0, 128, 128);
+      for (let ty = 0; ty < 128; ty += 16) {
+        for (let tx = 0; tx < 128; tx += 16) {
+          ctx.fillStyle = ((tx + ty) / 16) % 2 === 0 ? "rgba(62,98,66,0.45)" : "rgba(182,126,42,0.25)";
+          ctx.fillRect(tx + 3, ty + 3, 10, 10);
+        }
+      }
+      ctx.fillStyle = "rgba(42,58,40,0.26)";
+      ctx.fillRect(0, 62, 128, 4);
+    } else {
+      // Variantes 2 e 3: Reboco pombalino envelhecido com mancha de humidade nos anos 2000
+      ctx.fillStyle = `#${col.getHexString()}`;
+      ctx.fillRect(0, 0, 128, 128);
+      for (let y = 0; y < 128; y += 8) {
+        ctx.fillStyle = y % 16 === 0 ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.03)";
+        ctx.fillRect(0, y, 128, 4);
+      }
+      ctx.fillStyle = "rgba(24,20,16,0.18)";
+      ctx.fillRect(0, 0, 128, 6);
     }
-    ctx.fillStyle = "rgba(0,0,0,0.22)";
+
+    // Rodapé em cantaria escura no piso térreo
+    ctx.fillStyle = "rgba(0,0,0,0.26)";
     ctx.fillRect(0, 118, 128, 10);
 
     for (let row = 0; row < 2; row++) {
       for (let colIdx = 0; colIdx < 3; colIdx++) {
         const wx = 12 + colIdx * 40;
         const wy = 14 + row * 56;
-        ctx.fillStyle = "rgba(235,230,218,0.85)";
+        ctx.fillStyle = "rgba(235,230,218,0.88)";
         ctx.fillRect(wx - 3, wy - 3, 26, 36);
-        const lit = ((row * 3 + colIdx) % 2 === 0);
+        const lit = ((row * 3 + colIdx + vMode) % 2 === 0);
         ctx.fillStyle = lit ? (isNight ? "#ffd27d" : "#7c94ad") : "#1a2230";
         ctx.fillRect(wx, wy, 20, 30);
-        ctx.fillStyle = "rgba(220,215,205,0.7)";
+        ctx.fillStyle = "rgba(220,215,205,0.72)";
         ctx.fillRect(wx + 9, wy, 2, 30);
         ctx.fillRect(wx, wy + 14, 20, 2);
+
+        // Varandins metálicos escuros no 1.º piso na variante 2
+        if (vMode === 2 && row === 0) {
+          ctx.fillStyle = "#181a1f";
+          ctx.fillRect(wx - 4, wy + 25, 28, 2);
+          ctx.fillRect(wx - 4, wy + 31, 28, 2);
+          for (let bx = wx - 3; bx <= wx + 22; bx += 4) ctx.fillRect(bx, wy + 25, 1, 7);
+        }
       }
     }
 
@@ -289,6 +331,21 @@ window.PinkStreetMasterplan = (function () {
       ctx.strokeRect(14, 72, 100, 56);
       ctx.fillStyle = "#4b5563";
       for (let gy = 78; gy < 124; gy += 6) ctx.fillRect(18, gy, 92, 3);
+    } else if (vMode === 3) {
+      // Montra de café / taberna anos 2000 no R/C com toldo às riscas
+      ctx.fillStyle = "#1f2530";
+      ctx.fillRect(8, 70, 112, 54);
+      ctx.fillStyle = isNight ? "#eab36b" : "#3a546d";
+      ctx.fillRect(14, 78, 44, 42);
+      ctx.fillRect(66, 78, 48, 42);
+      ctx.fillStyle = "#5a422c";
+      ctx.fillRect(14, 96, 44, 24);
+      for (let sx = 8; sx < 120; sx += 12) {
+        ctx.fillStyle = ((sx / 12) | 0) % 2 === 0 ? "#8e1c24" : "#f1eadb";
+        ctx.fillRect(sx, 64, 6, 10);
+        ctx.fillStyle = "#f1eadb";
+        ctx.fillRect(sx + 6, 64, 6, 10);
+      }
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -2437,6 +2494,8 @@ window.PinkStreetMasterplan = (function () {
       });
     };
 
+    const roulotteCounters = [];
+
     const addZone = (b, info) => {
       // Plataforma de madeira sobre o passadiço com rebordo azul costeiro (caminhável sem colisor gigante!)
       root.add(createExtrudedPolygonMesh(THREE, b.poly, 0.05, 0.02, deckMat));
@@ -2453,6 +2512,27 @@ window.PinkStreetMasterplan = (function () {
       const pair = b.roulottes || ["drink_imperial", "food_bifanas"];
       spawnRoulotte(pair[0], info.cx - 13.5, info.cz - 2.4, Math.PI);
       spawnRoulotte(pair[1], info.cx + 13.5, info.cz + 2.4, 0);
+      [
+        { styleKey: pair[0], cx: info.cx - 13.5, cz: info.cz - 2.4, dirZ: -1, rotY: Math.PI },
+        { styleKey: pair[1], cx: info.cx + 13.5, cz: info.cz + 2.4, dirZ: 1, rotY: 0 }
+      ].forEach(entry => {
+        const st = ROULOTTE_STYLES[entry.styleKey] || ROULOTTE_STYLES.drink_imperial;
+        roulotteCounters.push({
+          id: `${b.id}_${entry.styleKey}_${roulotteCounters.length + 1}`,
+          zoneId: b.id,
+          styleKey: entry.styleKey,
+          category: st.category || "bebida",
+          label: st.sign || "Roulotte Ribeirinha",
+          cx: entry.cx,
+          cz: entry.cz,
+          dirZ: entry.dirZ,
+          rotY: entry.rotY,
+          serviceX: entry.cx,
+          serviceZ: entry.cz + entry.dirZ * 2.45,
+          staffX: entry.cx,
+          staffZ: entry.cz + entry.dirZ * 1.15
+        });
+      });
 
       // Postes centrais com grinalda de lâmpadas quentes sobre o pátio entre as 2 roulottes
       [-7.2, 7.2].forEach(px => {
@@ -2472,7 +2552,7 @@ window.PinkStreetMasterplan = (function () {
       spawnPropPicnic(root, info.cx + 2.6, info.cz, null);
     };
 
-    return { addZone };
+    return { addZone, roulotteCounters };
   }
 
   // ============================================================================
@@ -2494,10 +2574,11 @@ window.PinkStreetMasterplan = (function () {
     const pinkTex = makeCalcadaTexture(THREE, "#cc4b89");
 
     const facadeMatCache = new Map();
-    const getFacadeMat = (hex, hasGarage) => {
-      const key = `${hex}_${hasGarage ? 1 : 0}_${isNight ? 1 : 0}`;
+    const getFacadeMat = (hex, hasGarage, variant = 0) => {
+      const vMode = ((variant % 4) + 4) % 4;
+      const key = `${hex}_${hasGarage ? 1 : 0}_${isNight ? 1 : 0}_${vMode}`;
       if (facadeMatCache.has(key)) return facadeMatCache.get(key);
-      const tex = makeFacadeTexture(THREE, hex, hasGarage, isNight);
+      const tex = makeFacadeTexture(THREE, hex, hasGarage, isNight, vMode);
       const mat = new THREE.MeshStandardMaterial({
         map: tex,
         roughness: 0.80,
@@ -2739,7 +2820,8 @@ window.PinkStreetMasterplan = (function () {
 
       const h = b.type === "garage_only" ? 4.8 : (b.floors <= 1 ? 4.4 : (0.8 + b.floors * 3.2));
       const hasGarage = (b.type === "house_garage" || b.type === "garage_only");
-      const wallMat = getFacadeMat(b.color || 0xb85a48, hasGarage);
+      const variant = hasGarage ? 2 : (i % 4);
+      const wallMat = getFacadeMat(b.color || 0xb85a48, hasGarage, variant);
       const topMat = b.type === "hero_house" ? roofHeroMat
         : b.type === "garage_only" ? roofGarageOnlyMat
         : b.type === "house_garage" ? roofGarageHouseMat
@@ -2772,6 +2854,78 @@ window.PinkStreetMasterplan = (function () {
     // 6C. Sinais rodoviários quadrados azuis com "P" + muros perimetrais + cancelas automáticas (ENTRADA/SAÍDA)!
     buildParkingSigns(THREE, root, colliders, isNight);
     const barrierSys = buildParkingWallsAndBarriers(THREE, root, colliders, isNight);
+
+    // 6E. Semáforos nos passeios dos 4 cruzamentos (Av. Ribeira das Naus & Rua da Boavista)
+    const tlPoleMat = new THREE.MeshStandardMaterial({ color: 0x1c2028, roughness: 0.55, metalness: 0.65 });
+    const tlBoxMat = new THREE.MeshStandardMaterial({ color: 0x12141a, roughness: 0.7 });
+    const tlNodes = [
+      { x: -269.2, z: 131.5 }, // Av. Ribeira das Naus x Rua do Alecrim (SW passadiço)
+      { x: 181.5,  z: 131.5 }, // Av. Ribeira das Naus x Leste (SW passadiço)
+      { x: -255.0, z: 49.2 },  // Rua da Boavista x Oeste (NE passeio)
+      { x: 181.8,  z: 49.2 }   // Rua da Boavista x Leste (NW passeio)
+    ];
+    const ewMats = {
+      red:    new THREE.MeshBasicMaterial({ color: 0x3b0909 }),
+      yellow: new THREE.MeshBasicMaterial({ color: 0x3b2c06 }),
+      green:  new THREE.MeshBasicMaterial({ color: 0x22ff66 })
+    };
+    const nsMats = {
+      red:    new THREE.MeshBasicMaterial({ color: 0xff2b2b }),
+      yellow: new THREE.MeshBasicMaterial({ color: 0x3b2c06 }),
+      green:  new THREE.MeshBasicMaterial({ color: 0x093b1a })
+    };
+    const postGeoTL = new THREE.CylinderGeometry(0.11, 0.14, 4.6, 8);
+    const boxGeoTL = new THREE.BoxGeometry(0.36, 0.96, 0.36);
+    const lensGeoTL = new THREE.SphereGeometry(0.095, 8, 8);
+    tlNodes.forEach(p => {
+      const grp = new THREE.Group();
+      grp.position.set(p.x, 0, p.z);
+      const post = new THREE.Mesh(postGeoTL, tlPoleMat);
+      post.position.y = 2.3;
+      grp.add(post);
+
+      // Caixa orientada Este-Oeste (luzes nos lados +X/-X)
+      const ewHead = new THREE.Mesh(boxGeoTL, tlBoxMat);
+      ewHead.position.set(0.32, 4.2, 0);
+      grp.add(ewHead);
+      ["red", "yellow", "green"].forEach((c, idx) => {
+        const yOff = 4.48 - idx * 0.28;
+        const l1 = new THREE.Mesh(lensGeoTL, ewMats[c]); l1.position.set(0.51, yOff, 0); grp.add(l1);
+        const l2 = new THREE.Mesh(lensGeoTL, ewMats[c]); l2.position.set(0.13, yOff, 0); grp.add(l2);
+      });
+
+      // Caixa orientada Norte-Sul (luzes nos lados +Z/-Z)
+      const nsHead = new THREE.Mesh(boxGeoTL, tlBoxMat);
+      nsHead.position.set(-0.32, 3.85, 0);
+      grp.add(nsHead);
+      ["red", "yellow", "green"].forEach((c, idx) => {
+        const yOff = 4.13 - idx * 0.28;
+        const l1 = new THREE.Mesh(lensGeoTL, nsMats[c]); l1.position.set(-0.32, yOff, 0.19); grp.add(l1);
+        const l2 = new THREE.Mesh(lensGeoTL, nsMats[c]); l2.position.set(-0.32, yOff, -0.19); grp.add(l2);
+      });
+
+      root.add(grp);
+    });
+
+    const updateTrafficLights = (sigState) => {
+      if (!sigState) return;
+      ewMats.red.color.setHex(sigState.ew === "red" ? 0xff2b2b : 0x3b0909);
+      ewMats.yellow.color.setHex(sigState.ew === "yellow" ? 0xffc414 : 0x3b2c06);
+      ewMats.green.color.setHex(sigState.ew === "green" ? 0x22ff66 : 0x093b1a);
+      nsMats.red.color.setHex(sigState.ns === "red" ? 0xff2b2b : 0x3b0909);
+      nsMats.yellow.color.setHex(sigState.ns === "yellow" ? 0xffc414 : 0x3b2c06);
+      nsMats.green.color.setHex(sigState.ns === "green" ? 0x22ff66 : 0x093b1a);
+    };
+
+    const setWetness = (wet01) => {
+      const w = Math.max(0, Math.min(1, wet01 || 0));
+      road2Mat.roughness = 0.88 - w * 0.56; road2Mat.metalness = w * 0.28;
+      road4Mat.roughness = 0.88 - w * 0.56; road4Mat.metalness = w * 0.28;
+      junctionMat.roughness = 0.90 - w * 0.58; junctionMat.metalness = w * 0.28;
+      pedMat.roughness = 0.86 - w * 0.44; pedMat.metalness = w * 0.16;
+      pinkMat.roughness = 0.78 - w * 0.48; pinkMat.metalness = w * 0.24;
+    };
+
     const updateWaterfrontAll = (elapsed, dt, gateActors) => {
       updateWaterfront(elapsed);
       barrierSys.updateBarriers(dt, gateActors);
@@ -2812,6 +2966,9 @@ window.PinkStreetMasterplan = (function () {
       root,
       waterMesh,
       updateWaterfront: updateWaterfrontAll,
+      updateTrafficLights,
+      setWetness,
+      roulotteCounters: roulotteSys.roulotteCounters,
       getSidewalkY,
       colliders,
       landmarks,
