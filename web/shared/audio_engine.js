@@ -12,18 +12,59 @@ window.AudioEngine = (() => {
     if (!Number.isNaN(savedUnlock) && savedUnlock >= 1) unlockedAlbumCount = savedUnlock;
   } catch (_) {}
 
+  const RADIO_STORAGE_KEY = "album_car_radio_idx_v1";
+  const RADIO_STATIONS = [
+    { id: "off",       name: "Rádio Desligado",      sub: "Silêncio na cabine", urls: [] },
+    { id: "comercial", name: "Rádio Comercial",      sub: "Em direto · Lisboa", urls: ["https://stream-icy.bauermedia.pt/comercial.aac", "https://stream-icy.bauermedia.pt/comercial.mp3"] },
+    { id: "rfm",       name: "RFM",                  sub: "Em direto · Lisboa", urls: ["https://20863.live.streamtheworld.com/RFM_SC.mp3", "https://playerservices.streamtheworld.com/api/livestream-redirect/RFM_SC.mp3"] },
+    { id: "antena3",   name: "Antena 3 (RTP)",       sub: "Alternativa · RTP",  urls: ["https://radiocast.rtp.pt/antena380a.mp3"] },
+    { id: "m80",       name: "M80 Rádio",            sub: "Clássicos · Lisboa", urls: ["https://stream-icy.bauermedia.pt/m80.aac", "https://stream-icy.bauermedia.pt/m80.mp3"] },
+    { id: "fado",      name: "Antena 1 Fado (RTP)",  sub: "Fado de Lisboa · RTP", urls: ["https://radiocast.rtp.pt/antena1fado80a.mp3"] }
+  ];
+
+  let radioStationIdx = 0;
+  try {
+    const savedRadio = parseInt(localStorage.getItem(RADIO_STORAGE_KEY) || "0", 10);
+    if (!Number.isNaN(savedRadio) && savedRadio >= 0 && savedRadio < RADIO_STATIONS.length) {
+      radioStationIdx = savedRadio;
+    }
+  } catch (_) {}
+
   let ctx = null;
   let masterGain = null;
   let musicGain = null;
   let ambientGain = null;
+  let ambientFilter = null;
   let sfxGain = null;
   let analyser = null;
   let freqData = null;
 
   let musicEl = null;
   let ambientEl = null;
+  let radioEl = null;
+  let radioFallbackAttempt = 0;
+  let radioInCar = false;
+  let radioStatusCb = null;
   let musicSrcNode = null;
   let ambientSrcNode = null;
+
+  let waterFilter = null;
+  let waterGain = null;
+  let crowdFilter = null;
+  let crowdGain = null;
+  let clubBleedOsc = null;
+  let clubBleedFilter = null;
+  let clubBleedGain = null;
+  let rainFilter = null;
+  let rainGain = null;
+  let elevHumOsc = null;
+  let elevHumGain = null;
+  let sirenOsc = null;
+  let sirenGain = null;
+  let nextSeagullTs = 0;
+  let nextFerryHornTs = 0;
+  let targetRainLevel = 0;
+  let targetSirenLevel = 0;
 
   let engineOsc = null;
   let engineOsc2 = null;
@@ -141,8 +182,12 @@ window.AudioEngine = (() => {
     musicGain.connect(analyser);
     analyser.connect(masterGain);
 
+    ambientFilter = ctx.createBiquadFilter();
+    ambientFilter.type = "lowpass";
+    ambientFilter.frequency.value = 4200;
     ambientGain = ctx.createGain();
     ambientGain.gain.value = 0.24;
+    ambientFilter.connect(ambientGain);
     ambientGain.connect(masterGain);
 
     sfxGain = ctx.createGain();
@@ -167,8 +212,26 @@ window.AudioEngine = (() => {
     ambientEl.crossOrigin = "anonymous";
     ambientEl.loop = true;
     ambientSrcNode = ctx.createMediaElementSource(ambientEl);
-    ambientSrcNode.connect(ambientGain);
+    ambientSrcNode.connect(ambientFilter);
     ambientEl.play().catch(() => {});
+
+    // Rádio Nacional do Carro (stream direto sem crossOrigin para evitar bloqueio CORS em estações PT!)
+    radioEl = new Audio();
+    radioEl.preload = "none";
+    radioEl.addEventListener("error", () => {
+      if (!radioInCar || radioStationIdx <= 0) return;
+      const st = RADIO_STATIONS[radioStationIdx];
+      if (!st || !st.urls) return;
+      radioFallbackAttempt++;
+      if (radioFallbackAttempt < st.urls.length) {
+        radioEl.src = st.urls[radioFallbackAttempt];
+        radioEl.play().catch(() => {});
+      } else {
+        playRadioStatic();
+        if (radioStatusCb) radioStatusCb("Sem sinal de rádio (offline)", st);
+      }
+    });
+    syncRadioVolume();
 
     // Motor automóvel realista (2 osciladores + filtro dinâmico por RPM e dano!)
     engineOsc = ctx.createOscillator();
@@ -189,7 +252,7 @@ window.AudioEngine = (() => {
     engineOsc.start();
     engineOsc2.start();
 
-    // Chiar de pneus em derrapagem (skid) + ruído de asfalto
+    // Chiar de pneus em derrapagem (skid) + ruído de asfalto + soundscapes procedurais por zona!
     const bufLen = ctx.sampleRate * 2;
     const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
     const data = noiseBuf.getChannelData(0);
@@ -213,6 +276,87 @@ window.AudioEngine = (() => {
     tireFilter.connect(tireNoiseGain);
     tireNoiseGain.connect(sfxGain);
     noiseSrc.start();
+
+    // Camada 1: Água do Rio Tejo / Passadiço
+    const waterSrc = ctx.createBufferSource();
+    waterSrc.buffer = noiseBuf;
+    waterSrc.loop = true;
+    waterFilter = ctx.createBiquadFilter();
+    waterFilter.type = "lowpass";
+    waterFilter.frequency.value = 280;
+    waterGain = ctx.createGain();
+    waterGain.gain.value = 0.0001;
+    waterSrc.connect(waterFilter);
+    waterFilter.connect(waterGain);
+    waterGain.connect(sfxGain);
+    waterSrc.start();
+
+    // Camada 2: Murmúrio de esplanadas (Pink Street e Bares)
+    const crowdSrc = ctx.createBufferSource();
+    crowdSrc.buffer = noiseBuf;
+    crowdSrc.loop = true;
+    crowdFilter = ctx.createBiquadFilter();
+    crowdFilter.type = "bandpass";
+    crowdFilter.frequency.value = 620;
+    crowdFilter.Q.value = 1.4;
+    crowdGain = ctx.createGain();
+    crowdGain.gain.value = 0.0001;
+    crowdSrc.connect(crowdFilter);
+    crowdFilter.connect(crowdGain);
+    crowdGain.connect(sfxGain);
+    crowdSrc.start();
+
+    // Camada 3: Chuva Noturna (controlada em Opções/Gráficos)
+    const rainSrc = ctx.createBufferSource();
+    rainSrc.buffer = noiseBuf;
+    rainSrc.loop = true;
+    rainFilter = ctx.createBiquadFilter();
+    rainFilter.type = "highpass";
+    rainFilter.frequency.value = 1400;
+    rainGain = ctx.createGain();
+    rainGain.gain.value = 0.0001;
+    rainSrc.connect(rainFilter);
+    rainFilter.connect(rainGain);
+    rainGain.connect(sfxGain);
+    rainSrc.start();
+
+    // Camada 4: Grave abafado de discoteca/bar (Music Box & Elecuente — low-pass fecha fora da porta e abre ao entrar!)
+    clubBleedOsc = ctx.createOscillator();
+    clubBleedOsc.type = "triangle";
+    clubBleedOsc.frequency.value = 56;
+    clubBleedFilter = ctx.createBiquadFilter();
+    clubBleedFilter.type = "lowpass";
+    clubBleedFilter.frequency.value = 125;
+    clubBleedGain = ctx.createGain();
+    clubBleedGain.gain.value = 0.0001;
+    clubBleedOsc.connect(clubBleedFilter);
+    clubBleedFilter.connect(clubBleedGain);
+    clubBleedGain.connect(sfxGain);
+    clubBleedOsc.start();
+
+    // Zumbido mecânico contínuo do Elevador Central
+    elevHumOsc = ctx.createOscillator();
+    elevHumOsc.type = "triangle";
+    elevHumOsc.frequency.value = 72;
+    elevHumGain = ctx.createGain();
+    elevHumGain.gain.value = 0.0001;
+    elevHumOsc.connect(elevHumGain);
+    elevHumGain.connect(sfxGain);
+    elevHumOsc.start();
+
+    // Sirene policial PSP dois tons (660 Hz <-> 880 Hz)
+    sirenOsc = ctx.createOscillator();
+    sirenOsc.type = "sawtooth";
+    sirenOsc.frequency.value = 660;
+    const sirenFilt = ctx.createBiquadFilter();
+    sirenFilt.type = "lowpass";
+    sirenFilt.frequency.value = 1750;
+    sirenGain = ctx.createGain();
+    sirenGain.gain.value = 0.0001;
+    sirenOsc.connect(sirenFilt);
+    sirenFilt.connect(sirenGain);
+    sirenGain.connect(sfxGain);
+    sirenOsc.start();
 
     skidOsc = ctx.createOscillator();
     skidOsc.type = "triangle";
@@ -267,6 +411,9 @@ window.AudioEngine = (() => {
       clubStopTimer = null;
     }
     musicSource = source || "manual";
+    if (musicSource === "rhythm" && radioEl && !radioEl.paused) {
+      radioEl.pause();
+    }
     if (musicSource !== "club") {
       activeClubId = null;
       clubMutedUntilExit = false;
@@ -484,48 +631,239 @@ window.AudioEngine = (() => {
     }
   }
 
-  function updateSpatial(playerPos, drivingSpeed, vehicleKind = "car") {
+  function syncRadioVolume() {
+    if (!radioEl) return;
+    radioEl.volume = Math.max(0, Math.min(1, masterVol * musicVolScale * 0.72));
+  }
+
+  function playRadioStatic() {
+    if (!initialized || !ctx || !sfxGain || !noiseBufShared) return;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBufShared;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 1850;
+    bp.Q.value = 1.6;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.11, now);
+    g.gain.exponentialRampToValueAtTime(0.0005, now + 0.24);
+    src.connect(bp); bp.connect(g); g.connect(sfxGain);
+    src.start(now, Math.random() * 0.6, 0.26);
+  }
+
+  function startSelectedRadioStream(onStatus = null) {
+    ensureInit();
+    if (onStatus) radioStatusCb = onStatus;
+    const st = RADIO_STATIONS[radioStationIdx] || RADIO_STATIONS[0];
+    if (!radioEl) return st;
+    if (radioStationIdx <= 0 || !st.urls || st.urls.length === 0) {
+      radioEl.pause();
+      try { radioEl.removeAttribute("src"); radioEl.load(); } catch (_) {}
+      return st;
+    }
+    if (musicSource === "rhythm") return st;
+    radioFallbackAttempt = 0;
+    syncRadioVolume();
+    radioEl.src = st.urls[0];
+    const p = radioEl.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        if (radioFallbackAttempt + 1 < st.urls.length) {
+          radioFallbackAttempt++;
+          radioEl.src = st.urls[radioFallbackAttempt];
+          radioEl.play().catch(() => {
+            playRadioStatic();
+            if (radioStatusCb) radioStatusCb("Sem sinal de rádio (offline)", st);
+          });
+        } else {
+          playRadioStatic();
+          if (radioStatusCb) radioStatusCb("Sem sinal de rádio (offline)", st);
+        }
+      });
+    }
+    return st;
+  }
+
+  function setCarRadioStation(idx, onStatus = null) {
+    radioStationIdx = ((idx % RADIO_STATIONS.length) + RADIO_STATIONS.length) % RADIO_STATIONS.length;
+    try { localStorage.setItem(RADIO_STORAGE_KEY, String(radioStationIdx)); } catch (_) {}
+    playRadioStatic();
+    const st = startSelectedRadioStream(onStatus);
+    if (onStatus) onStatus(st.name, st);
+    return st;
+  }
+
+  function cycleCarRadio(onStatus = null) {
+    return setCarRadioStation((radioStationIdx + 1) % RADIO_STATIONS.length, onStatus);
+  }
+
+  function setCarRadioActive(inCar, onStatus = null) {
+    radioInCar = !!inCar;
+    if (onStatus) radioStatusCb = onStatus;
+    if (!radioInCar) {
+      if (radioEl && !radioEl.paused) radioEl.pause();
+      return null;
+    }
+    if (radioStationIdx > 0 && musicSource !== "rhythm") {
+      return startSelectedRadioStream(onStatus);
+    }
+    return RADIO_STATIONS[radioStationIdx] || RADIO_STATIONS[0];
+  }
+
+  function triggerSeagull() {
+    if (!initialized || !ctx || !sfxGain) return;
+    const now = ctx.currentTime;
+    const base = 1580 + Math.random() * 340;
+    for (let i = 0; i < 2; i++) {
+      const t0 = now + i * 0.24;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(base, t0);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.68, t0 + 0.16);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.032, t0 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.19);
+      osc.connect(g); g.connect(sfxGain);
+      osc.start(t0); osc.stop(t0 + 0.21);
+    }
+  }
+
+  function triggerFerryHorn() {
+    if (!initialized || !ctx || !sfxGain) return;
+    const now = ctx.currentTime;
+    [82, 123].forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const flt = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.value = f;
+      flt.type = "lowpass";
+      flt.frequency.value = 310;
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(i === 0 ? 0.042 : 0.022, now + 0.16);
+      g.gain.setValueAtTime(i === 0 ? 0.042 : 0.022, now + 0.85);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+      osc.connect(flt); flt.connect(g); g.connect(sfxGain);
+      osc.start(now); osc.stop(now + 1.40);
+    });
+  }
+
+  function updateSpatial(playerPos, drivingSpeed, carTelemetry = null, activeLoc = "exterior", rainOn = false) {
     if (!initialized || !ctx) return;
+    const now = ctx.currentTime;
     const groundLevel = playerPos.y < 3.0;
 
-    // Interiores reais da planta vetorial exata do PDF: Music Box (-28..-10, -36.1..-20.1), Elecuente (rodada 33.75°), Pensão Amor (-129..-16, 8..53)
-    const dxMB = Math.max(0, -28.5 - playerPos.x, playerPos.x - (-9.5));
-    const dzMB = Math.max(0, -36.5 - playerPos.z, playerPos.z - (-19.8));
+    // Interiores oficiais atuais (estação 11/12/2026)
+    const dxMB = Math.max(0, -28.0 - playerPos.x, playerPos.x - (-10.0));
+    const dzMB = Math.max(0, -21.0 - playerPos.z, playerPos.z - (-4.8));
     const edgeMB = groundLevel ? Math.hypot(dxMB, dzMB) : 999;
 
-    const elDx = playerPos.x - 261.50, elDz = playerPos.z - (-20.27);
+    const elDx = playerPos.x - 222.11, elDz = playerPos.z - (-14.65);
     const elLx = elDx * 0.83147 - elDz * 0.55557;
     const elLz = elDx * 0.55557 + elDz * 0.83147;
     const dxEL = Math.max(0, -24.5 - elLx, elLx - 4.5);
     const dzEL = Math.max(0, -14.5 - elLz, elLz - 14.5);
     const edgeEL = groundLevel ? Math.hypot(dxEL, dzEL) : 999;
 
-    const dxPA = Math.max(0, -129.5 - playerPos.x, playerPos.x - (-15.5));
-    const dzPA = Math.max(0, 8.0 - playerPos.z, playerPos.z - 53.0);
-    const edgePA = groundLevel ? Math.hypot(dxPA, dzPA) : 999;
+    const inHeroApt = activeLoc === "hero_house" || playerPos.y > 3.0;
+    const inBarVenue = activeLoc === "musicbox" || activeLoc === "pensao" || activeLoc === "tasca";
+    const inClubVenue = activeLoc === "musicbox" || activeLoc === "elecuente";
+    const anyInterior = activeLoc !== "exterior" || !groundLevel;
 
-    const inMB = edgeMB === 0;
-    const inEL = edgeEL === 0;
-    const inPA = edgePA === 0;
-    const minEdge = Math.min(edgeMB, edgeEL, edgePA);
-    // A música das faixas SÓ toca quando o jogador está ativamente a tocar um concerto (ou manualmente em Músicas);
-    // nunca arranca sozinha ao passar ou entrar em bares/clubes!
     clubBoost = 0;
     if (musicSource === "rhythm") {
-      musicGain.gain.setTargetAtTime(0.76 * musicVolScale, ctx.currentTime, 0.08);
+      musicGain.gain.setTargetAtTime(0.76 * musicVolScale, now, 0.08);
     } else if (musicSource === "manual") {
-      musicGain.gain.setTargetAtTime(0.62 * musicVolScale, ctx.currentTime, 0.12);
+      musicGain.gain.setTargetAtTime(0.62 * musicVolScale, now, 0.12);
     } else {
-      musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06);
+      musicGain.gain.setTargetAtTime(0.0001, now, 0.06);
       if (musicEl && !musicEl.paused) {
         musicEl.pause();
       }
     }
 
-    const indoors = (playerPos.y > 3.2) || inMB || inEL || inPA;
-    ambientGain.gain.setTargetAtTime(indoors ? 0.05 : 0.26, ctx.currentTime, 0.25);
+    // 1. Silêncio abafado no 1.º Direito vs ruído citadino no exterior
+    if (ambientFilter) {
+      ambientFilter.frequency.setTargetAtTime(inHeroApt ? 340 : (anyInterior ? 680 : 4200), now, 0.20);
+    }
+    ambientGain.gain.setTargetAtTime(inHeroApt ? 0.025 : (anyInterior ? 0.048 : 0.25), now, 0.25);
 
-    updateVehicleSound(drivingSpeed, vehicleKind);
+    // 2. Água do Tejo + gaivotas + buzina do Cacilheiro no Passadiço (Z >= 124)
+    const isExt = !anyInterior;
+    const waterProximity = (isExt && playerPos.z > 118) ? Math.max(0, Math.min(1, (playerPos.z - 118) / 52)) : 0;
+    if (waterGain) {
+      const waveLfo = 0.85 + 0.15 * Math.sin(now * 0.55);
+      waterGain.gain.setTargetAtTime(waterProximity > 0.02 ? (0.045 + waterProximity * 0.095) * waveLfo : 0.0001, now, 0.25);
+    }
+    if (waterProximity > 0.35) {
+      if (nextSeagullTs === 0) nextSeagullTs = now + 5 + Math.random() * 6;
+      if (nextFerryHornTs === 0) nextFerryHornTs = now + 11 + Math.random() * 10;
+      if (now >= nextSeagullTs) {
+        triggerSeagull();
+        nextSeagullTs = now + 12 + Math.random() * 13;
+      }
+      if (now >= nextFerryHornTs) {
+        triggerFerryHorn();
+        nextFerryHornTs = now + 26 + Math.random() * 16;
+      }
+    }
+
+    // 3. Murmúrio de esplanadas (Pink Street exterior e dentro dos bares)
+    const onPinkStreet = isExt && playerPos.x >= -72 && playerPos.x <= 214 && playerPos.z >= -16 && playerPos.z <= 14;
+    const crowdTarget = inHeroApt ? 0.0001 : (inBarVenue ? 0.075 : (onPinkStreet ? 0.062 : (waterProximity > 0.35 ? 0.032 : 0.0001)));
+    if (crowdGain) {
+      crowdGain.gain.setTargetAtTime(crowdTarget, now, 0.28);
+    }
+
+    // 4. Grave abafado a sair das portas da Elecuente e Music Box que abre nitidamente ao entrar!
+    if (clubBleedOsc && clubBleedFilter && clubBleedGain) {
+      if (musicSource === "rhythm") {
+        clubBleedGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      } else {
+        const minClubDist = inClubVenue ? 0 : Math.min(edgeMB, edgeEL);
+        if (inClubVenue) {
+          const pulse = 0.65 + 0.35 * Math.pow(0.5 + 0.5 * Math.sin(now * 13.1), 2);
+          clubBleedFilter.frequency.setTargetAtTime(1550, now, 0.14);
+          clubBleedGain.gain.setTargetAtTime(0.055 * musicVolScale * pulse, now, 0.12);
+        } else if (isExt && minClubDist < 26) {
+          const prox = 1 - minClubDist / 26;
+          const pulse = 0.55 + 0.45 * Math.pow(0.5 + 0.5 * Math.sin(now * 13.1), 3);
+          clubBleedFilter.frequency.setTargetAtTime(115 + prox * 65, now, 0.12);
+          clubBleedGain.gain.setTargetAtTime(0.042 * prox * musicVolScale * pulse, now, 0.14);
+        } else {
+          clubBleedGain.gain.setTargetAtTime(0.0001, now, 0.18);
+        }
+      }
+    }
+
+    // 5. Chuva noturna opcional (abafada no interior)
+    const rainTarget = rainOn ? (anyInterior ? 0.020 : 0.095) : (targetRainLevel > 0.01 ? targetRainLevel * 0.09 : 0.0001);
+    if (rainGain) {
+      rainGain.gain.setTargetAtTime(Math.max(0.0001, rainTarget), now, 0.25);
+    }
+
+    // 6. Sirene PSP dois tons (quando há perseguição policial ativa)
+    if (sirenOsc && sirenGain) {
+      if (targetSirenLevel > 0.01 && isExt) {
+        const hi = (Math.floor(now / 0.42) % 2) === 0;
+        sirenOsc.frequency.setTargetAtTime(hi ? 880 : 660, now, 0.02);
+        sirenGain.gain.setTargetAtTime(0.085 * targetSirenLevel, now, 0.06);
+      } else {
+        sirenGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      }
+    }
+
+    updateVehicleSound(drivingSpeed, carTelemetry);
+  }
+
+  function setRainLevel(lvl) {
+    targetRainLevel = Math.max(0, Math.min(1, Number(lvl) || 0));
+  }
+
+  function setSirenLevel(lvl) {
+    targetSirenLevel = Math.max(0, Math.min(1, Number(lvl) || 0));
   }
 
   function getBassLevel() {
@@ -608,6 +946,13 @@ window.AudioEngine = (() => {
     setTimeout(() => tone(92, 0.07, "sine", 0.14, 40), 45);
   }
 
+  function playMechanicalDoor() {
+    // Trinco metálico de porta + batente seco ao entrar/sair nos interiores
+    tone(680, 0.04, "square", 0.10, 340);
+    setTimeout(() => tone(112, 0.11, "triangle", 0.20, 44), 60);
+    setTimeout(() => tone(86, 0.09, "sine", 0.14, 38), 180);
+  }
+
   function playDoorMotor() {
     tone(92, 0.55, "sawtooth", 0.12, 118);
   }
@@ -615,6 +960,11 @@ window.AudioEngine = (() => {
   function playElevatorBell() {
     tone(880, 0.22, "sine", 0.2);
     setTimeout(() => tone(1174, 0.35, "sine", 0.18), 140);
+  }
+
+  function playElevatorHum(moving) {
+    if (!initialized || !ctx || !elevHumGain) return;
+    elevHumGain.gain.setTargetAtTime(moving ? 0.055 : 0.0001, ctx.currentTime, 0.08);
   }
 
   function playPianoNote(laneIdx) {
@@ -628,6 +978,31 @@ window.AudioEngine = (() => {
 
   function playVoiceBlip(pitch = 220) {
     tone(pitch + (Math.random() - 0.5) * 35, 0.07, "triangle", 0.08);
+  }
+
+  function playCutsceneVoiceStatic(isNero = false) {
+    ensureInit();
+    if (!ctx || !sfxGain) return;
+    playVoiceBlip(isNero ? 208 : 172);
+    if (noiseBufShared) {
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBufShared;
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = isNero ? 1400 : 1150;
+      bp.Q.value = 3.2;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.042, now);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + 0.085);
+      src.connect(bp); bp.connect(g); g.connect(sfxGain);
+      src.start(now, Math.random() * 0.5, 0.09);
+    }
+  }
+
+  function playCashRegister() {
+    tone(1046.5, 0.07, "sine", 0.16);
+    setTimeout(() => tone(1567.98, 0.16, "triangle", 0.18), 55);
   }
 
   function playUiClick() {
@@ -649,6 +1024,7 @@ window.AudioEngine = (() => {
   function setVolume(v) {
     masterVol = Math.max(0, Math.min(1, Number(v)));
     if (masterGain && ctx) masterGain.gain.setTargetAtTime(masterVol, ctx.currentTime, 0.05);
+    syncRadioVolume();
   }
 
   function setMusicVolume(v) {
@@ -657,6 +1033,7 @@ window.AudioEngine = (() => {
       const base = musicSource === "rhythm" ? 0.76 : (musicSource === "manual" ? 0.62 : (musicSource === "preview" ? 0.24 : 0.0001));
       if (musicSource !== "none") musicGain.gain.setTargetAtTime(base * musicVolScale, ctx.currentTime, 0.05);
     }
+    syncRadioVolume();
   }
 
   function setSfxVolume(v) {
@@ -675,6 +1052,13 @@ window.AudioEngine = (() => {
     addLocalFiles,
     updateSpatial,
     updateVehicleSound,
+    setRainLevel,
+    setSirenLevel,
+    cycleCarRadio,
+    setCarRadioActive,
+    setCarRadioStation,
+    getCarRadioStation: () => RADIO_STATIONS[radioStationIdx] || RADIO_STATIONS[0],
+    getCarRadioStations: () => RADIO_STATIONS,
     getBassLevel,
     getPlaylist: () => playlist,
     getCurrentTrack: () => playlist[currentTrackIdx] || null,
@@ -698,11 +1082,15 @@ window.AudioEngine = (() => {
     playPartBreak,
     playBodyThud,
     playCarDoor,
+    playMechanicalDoor,
     playDoorMotor,
     playElevatorBell,
+    playElevatorHum,
     playPianoNote,
     playMissNote,
     playVoiceBlip,
+    playCutsceneVoiceStatic,
+    playCashRegister,
     playUiClick,
     playToggle,
     playMissionPassed
