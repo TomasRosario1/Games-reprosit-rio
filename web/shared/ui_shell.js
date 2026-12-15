@@ -41,9 +41,7 @@ window.UIShell = (() => {
     vehicleCount: 0,
     npcCount: 0,
     fps: 60,
-    elapsed: 0,
-    gameMinutes: 23 * 60,
-    dayIndex: 4 // SEX
+    elapsed: 0
   };
   let eventHistory = [];
   let activePauseTab = "mapa";
@@ -144,7 +142,7 @@ window.UIShell = (() => {
               <div id="hud-item-label" class="hud-item-label">Punho</div>
             </div>
             <div class="hud-stats-col">
-              <div class="hud-clock-row">
+              <div class="hud-fps-row">
                 <span id="hud-fps" class="hud-fps">60 FPS</span>
               </div>
               <div id="hud-stamina-wrap" class="hud-bar-wrap stamina"><div id="hud-stamina-fill" class="hud-bar-fill"></div></div>

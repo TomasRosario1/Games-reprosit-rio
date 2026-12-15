@@ -5,6 +5,21 @@
 
 ---
 
+## 🗓️ 15 de Dezembro de 2026 — Auto-Save, Rádio Portuguesa, PSP 0–5 Estrelas, Economia de Rua/Bares, Reparação na Garagem, Som Espacial, Chuva Noturna & Modularização Web (`web/`)
+
+### 🎮 O que mudou dentro do jogo
+- **Auto-Save Automático & Economia de Rua / Bares (`mission_runtime.js`, `ui_shell.js`):** gravação automática em `localStorage` (`album_exp_save_v1`) com indicador discreto **GUARDADO** no canto superior direito após concluir cada missão, entrar/sair de edifícios, comprar ou reparar veículos; compras `[E]` aos balcões (*Music Box*, *Pensão Amor*, *Elecuente*, *Tasca do Cais*), nas roulottes do Passadiço e nos **2 contactos de esquina** exibindo **apenas nome e preço em €**.
+- **Rádio Nacional nos Veículos (`[R]` — `audio_engine.js`, `game_a.js`):** alternância no volante entre *Desligado*, *Antena 1*, *Antena 3*, *Rádio Comercial*, *RFM* e *Amália FM (Fado)* com banner néon no topo e estado permanente no velocímetro.
+- **Atenção da PSP (`0–5 ★`), Noite Permanente & Reações dos 6 Grupos (`world_npcs.js`, `frases_feitas.js`, `ui_shell.js`):** remoção integral de todos os relógios (o jogo mantém-se sempre de noite/nevoeiro); estrelas vermelhas abaixo do saldo `€`, perseguição de viaturas PSP (incluindo reforços a `3★`), detenção com coima e retorno à porta da *Casa de Nero*, dispersão de peões com buzina `[H]`, combate corpo-a-corpo real contra *Chungas* e reconhecimento espontâneo na rua após o concerto na *Elecuente*.
+- **Soundscapes por Zona, Micro-Feedback & Chuva Noturna (`audio_engine.js`, `pink_street_masterplan.js`, `game_a.js`):** água do Tejo, gaivotas e buzina do Cacilheiro no Passadiço; murmúrio na Pink Street; grave abafado (low-pass) fora dos bares que abre no interior; abafamento no *1.º Direito*; tremor leve da câmara nos embates de carro, portas mecânicas, zumbido/campainha do elevador e estática de voz nas cutscenes; opção **Chuva Noturna** em `Gráficos` com gotas 3D e reflexo molhado no pavimento rosa e asfalto.
+- **Reparação na Garagem, Piscas & Semáforos AI, Fachadas Anos 2000 & Interiores Povoados (`car_physics_fx.js`, `npc_traffic_ai.js`, `interiors.js`, `world_npcs.js`):** reparação de carros na *Garagem do Videoclip* por `€`, piscas amarelos nos carros AI (entradas no *Parque Sul*, curvas e 4 piscas em marcha-atrás) com semáforos síncronos de 18s nos 4 cruzamentos principais, 4 variantes de fachadas pombalinas em atlas 128×128 partilhado e empregados + clientes nas roulottes e bares.
+
+### 💻 O que aconteceu no código
+- **Modularização do Motor Principal (`web/versao-a/`):** `game_a.js` reduzido de `4.294` para `2.899` linhas ao extrair [interiors.js](web/versao-a/interiors.js), [cutscenes.js](web/versao-a/cutscenes.js), [mission_runtime.js](web/versao-a/mission_runtime.js) e [world_npcs.js](web/versao-a/world_npcs.js).
+- **Limpeza & Peso Inicial:** removido o ficheiro órfão `pink_street_details.js` e comprimidas 12 texturas pesadas em `web/assets/textures/` (`10,64 MB → 5,86 MB`).
+
+---
+
 ## 🗓️ 14 de Dezembro de 2026 — Menu In-Game Preto & Âmbar com Mapa Interativo, Fluxo Musical de 3 Ecrãs e Streaming por Local (`web/`)
 
 ### 🎮 O que mudou dentro do jogo

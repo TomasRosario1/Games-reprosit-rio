@@ -9,9 +9,11 @@
 <a id="ultimas-alteracoes"></a>
 ## 🆕 Últimas Alterações — O Que Mudou no Jogo e no Código
 
-> **Resumo da fase atual (14 de Dezembro de 2026):** **Menu In-Game em Preto Puro & Âmbar + Mapa Interativo Completo (`ESC`), Fluxo Musical de 3 Ecrãs e Otimização por Local (`web/`)!** Novo menu dentro do jogo com **Mapa interativo em destaque** (zoom, legenda e rota GPS por clique), separadores `Briefing`, `Estatísticas`, `Controlos`, `Áudio`, `Ecrã`, `Gráficos` (com uso de recursos em MB) e `Jogo`; fluxo de 3 ecrãs no Piano/Elecuente (folha de caderno 3D usada, cartaz de dificuldade e autocolante a descascar nos cantos); interiores exploráveis na *Pensão Amor* e *Tasca do Cais*, e portais em cone amarelo com carregamento sob pedido para fluidez em telemóvel.
+> **Resumo da fase atual (15 de Dezembro de 2026):** **Auto-Save no Canto Superior Direito, Rádio Nacional nos Carros (`[R]`), Atenção PSP (`0–5 ★`), Economia em Bares/Roulottes/Esquinas, Reparação na Garagem, Soundscapes & Chuva Noturna Opcional (`web/`)!** Sem relógios (noite/nevoeiro contínuos), com 4 fachadas pombalinas partilhadas, interiores e roulottes povoados, piscas e semáforos sincronizados no trânsito AI, compressão de texturas (`10,64 MB → 5,86 MB`), remoção de código órfão e divisão modular de `web/versao-a/` (`interiors.js`, `cutscenes.js`, `mission_runtime.js`, `world_npcs.js`).
 
 ### 🎮 O que aconteceu dentro do jogo
+- **Auto-Save, Rádio Portuguesa, Economia & Garagem (`mission_runtime.js`, `audio_engine.js`, `ui_shell.js`):** gravação automática **GUARDADO** após missões/portas/compras, compras com nomes e preços claros (`€`) em balcões, roulottes e 2 pontos de esquina, reparação automóvel na *Garagem do Videoclip*, e 5 canais de rádio nacionais no carro (`[R]`).
+- **PSP `0–5 ★`, Reações Urbanas, Som Espacial, Trânsito & Chuva Noturna (`world_npcs.js`, `npc_traffic_ai.js`, `pink_street_masterplan.js`):** estrelas da PSP abaixo do saldo `€`, perseguição policial e detenção com coima, dispersão à buzina `[H]`, confronto com *Chungas* e reconhecimento pós-Elecuente, piscas + semáforos reais em 4 cruzamentos, som ambiente por zona, micro-feedback nos embates/portas/elevador e toggle **Chuva Noturna** com brilho no chão.
 - **Menu In-Game Preto & Âmbar + Mapa Interativo (`web/shared/ui_shell.js`, `game_ui.css`, `audio_engine.js`):** 8 separadores com barra superior limpa e rodapé `DIA / HH:MM / €`, mapa completo da *Pink Street / Cais do Sodré* com marcador GPS clicável sincronizado com o minimapa, barras planas sólidas para SFX/Música/Gráficos e preservação do Editor 3D (`F10`).
 - **Fluxo Musical de 3 Ecrãs & Carregamento com Autocolante (`rhythm_5lane.js`, `sticker_loader.js`):** setlist em folha de caderno pautada (`iknowaghost.ttf`) com pré-escuta suave cíclica (30s ligada / 30s silêncio), cartaz de dificuldade em grafiti e autocolante a descascar nos cantos com caixa preta de dicas a rodar de 5 em 5 segundos.
 - **Portais Amarelos, Câmara de Porta, Streaming & Correções (`game_a.js`, `pink_street_masterplan.js`, `player_locomotion.js`):** cones invertidos amarelos de entrada/saída, interiores da *Pensão Amor* e *Tasca do Cais* abertos, pés do condutor corrigidos dentro do carro e prédio vermelho `h_42` adicionado.
@@ -47,22 +49,22 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **14/12/2026 23:16** (branch `main`)_
+_Atualizado em: **15/12/2026 18:13** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 15/12 18:11 | `a603f27` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 18:11) — `web/versao-a/cutscenes.js, web/versao-a/game_a.js, web/versao-a/index.html (+2)` |
+| 15/12 18:01 | `af42ff6` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 18:01) — `web/versao-a/cutscenes.js, web/versao-a/interiors.js, web/versao-a/mission_runtime.js (+1)` |
+| 15/12 17:56 | `ef56fb3` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 17:56) — `web/shared/frases_feitas.js, web/shared/game_ui.css, web/shared/ui_shell.js` |
+| 15/12 17:51 | `4388066` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 17:51) — `web/shared/pink_street_masterplan.js` |
+| 15/12 17:46 | `71b24bf` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 17:46) — `web/shared/car_physics_fx.js, web/shared/npc_traffic_ai.js` |
+| 15/12 17:41 | `171713a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 17:41) — `web/assets/textures/bandeira_odio_puro.png, web/assets/textures/facade_0_normal.png, web/assets/textures/facade_1_normal.png (+11)` |
+| 14/12 23:16 | `c06189f` | Código / Docs | Publica menu in-game com mapa, fluxo musical 3 ecras, portais e limpa videos pesados do historico local |
 | 14/12 01:29 | `7cb0b18` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-14 01:29) — `web/shared/game_ui.css, web/shared/ui_shell.js, web/versao-a/game_a.js (+1)` |
 | 14/12 00:59 | `1d11d8f` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-14 00:59) — `web/shared/audio_engine.js, web/shared/game_ui.css, web/shared/rhythm_5lane.js (+4)` |
 | 14/12 00:29 | `d0fc556` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-14 00:29) — `web/assets/fonts/iknowaghost.ttf, web/shared/game_ui.css, web/shared/rhythm_5lane.js (+3)` |
 | 13/12 23:59 | `1c91322` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-13 23:59) — `web/shared/sticker_loader.js, web/versao-a/index.html` |
 | 13/12 23:29 | `d5425e6` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-13 23:29) — `web/shared/game_ui.css, web/shared/rhythm_5lane.js, web/shared/sticker_loader.js (+2)` |
-| 13/12 22:29 | `f66cee2` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-13 22:29) — `web/shared/game_ui.css, web/shared/rhythm_5lane.js, web/shared/sticker_loader.js (+1)` |
-| 13/12 15:29 | `c3abbf2` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-13 15:29) — `web/shared/pink_street_masterplan.js, web/shared/player_locomotion.js, web/versao-a/game_a.js (+1)` |
-| 13/12 14:59 | `20aea8c` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-13 14:59) — `web/shared/pink_street_masterplan.js, web/versao-a/game_a.js, web/versao-a/index.html` |
-| 12/12 18:29 | `a784254` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-12 18:29) — `web/shared/rhythm_5lane.js, web/versao-a/index.html` |
-| 12/12 17:59 | `fad5729` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-12 17:59) — `web/shared/game_ui.css, web/shared/rhythm_5lane.js, web/shared/ui_shell.js (+2)` |
-| 12/12 17:29 | `02e319c` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-12 17:29) — `web/shared/game_ui.css, web/shared/rhythm_5lane.js, web/shared/ui_shell.js (+1)` |
-| 11/12 18:59 | `58026e8` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-11 18:59) — `NOVIDADES.md, README.md, web/mapa-3d/index.html (+3)` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

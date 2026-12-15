@@ -479,7 +479,7 @@ html, body {
   padding: 2px 0 6px;
 }
 
-.hud-clock-row {
+.hud-fps-row {
   display: flex;
   align-items: center;
   justify-content: flex-end;
