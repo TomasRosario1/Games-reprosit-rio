@@ -46,8 +46,9 @@ window.GameMissionRuntime = (function () {
   function getRadarTarget(ctx) {
     const m = getActiveMission(ctx);
     if (!m) return null;
-    if (ctx.state.missionPhase === "wait_start") return m.startPos;
-    return m.targetPos;
+    if (ctx.state.missionPhase === "wait_start") return { ...m.startPos, letter: m.startLetter || "A", isStart: true };
+    if (m.id === 2 && ctx.state.missionPhase === "goto_target") return { ...m.clubDoorPos, letter: m.targetLetter || "E", isStart: false };
+    return { ...m.targetPos, letter: m.targetLetter || "M", isStart: false };
   }
 
   function saveGame(ctx, reason = "auto") {
@@ -103,6 +104,8 @@ window.GameMissionRuntime = (function () {
           player.yaw = data.playerYaw;
           if (player.loco) player.loco.yaw = data.playerYaw;
         }
+        refs.camYaw = window.PlayerLocomotion.wrapAngle(player.yaw + Math.PI);
+        refs.camPitch = 0.16;
         state.elevatorFloor = py > 2.2 ? 1 : 0;
         state.elevatorY = state.elevatorFloor ? 4.2 : 0;
         if (refs.elevatorCabin) refs.elevatorCabin.position.y = state.elevatorY;
@@ -468,8 +471,8 @@ window.GameMissionRuntime = (function () {
   function updateEnvironmentAndTriggers(ctx, dt, elapsed) {
     const {
       refs, state, player, vehicles, doorPortals,
-      redArrows, signifierRings, osmBuildingMeshes, osmSectorGroups,
-      HOME_OX, HOME_OZ, worldToEl, garToWorld, worldToGar,
+      redArrows, signifierRings, osmBuildingMeshes, osmSectorGroups, clubSpotlights,
+      HOME_OX, HOME_OZ, elToWorld, worldToEl, garToWorld, worldToGar,
       hemiLight, moonLight
     } = ctx;
 
@@ -514,9 +517,31 @@ window.GameMissionRuntime = (function () {
       else if (inTC) zEl.textContent = "Tasca do Cais · Esplanada do Tejo";
       else if (pz >= 141) zEl.textContent = "Passadiço & Parque Sul · Rio Tejo";
       else if (px < -350 && pz < 118) zEl.textContent = "Rua do Alecrim · Prédio de Nero";
-      else zEl.textContent = (window.PinkStreetMasterplan?.getStreetName)
-        ? window.PinkStreetMasterplan.getStreetName(px, pz)
-        : "Pink Street · Cais do Sodré, Lisboa";
+      else {
+        const stName = (window.PinkStreetMasterplan?.getStreetName)
+          ? window.PinkStreetMasterplan.getStreetName(px, pz)
+          : "Pink Street · Cais do Sodré, Lisboa";
+        let nearDoor = null, nearDD = 11.5;
+        const mpDoors = refs.masterplanDoors || [];
+        for (let di = 0; di < mpDoors.length; di++) {
+          const d = Math.hypot(mpDoors[di].x - px, mpDoors[di].z - pz);
+          if (d < nearDD) { nearDD = d; nearDoor = mpDoors[di]; }
+        }
+        zEl.textContent = nearDoor ? `${stName} · N.º ${nearDoor.num}` : stName;
+      }
+    }
+
+    if (refs.ceilingFanBlades) refs.ceilingFanBlades.rotation.y += dt * 3.4;
+
+    const bass = window.AudioEngine ? window.AudioEngine.getBassLevel() : 0;
+    if (clubSpotlights) {
+      clubSpotlights.forEach((pl, i) => {
+        pl.intensity = 1.6 + bass * 4.5 + Math.sin(elapsed * 4 + i * 2.1) * 0.4;
+        const lx = pl.userData.elLocalX !== undefined ? pl.userData.elLocalX : (-16 + i * 5);
+        const lz = Math.sin(elapsed * (1.2 + i * 0.4) + i) * 7.5;
+        const wp = elToWorld(lx, lz);
+        pl.position.set(wp.x, 4.6, wp.z);
+      });
     }
 
     if (refs.garageDoorMesh) {

@@ -6,10 +6,23 @@ window.GameWorldNPCs = (function () {
   "use strict";
 
   function getNPCGroundY(ctx, x, z) {
-    const { HOME_OX, HOME_OZ, masterplanGetSidewalkY } = ctx;
+    const { HOME_OX, HOME_OZ, masterplanGetSidewalkY, worldToEl, worldToGar } = ctx;
     if (x > (-38.2 + HOME_OX) && x < (-21.8 + HOME_OX) && z > (HOME_OZ - 5) && z < (HOME_OZ + 26)) return 0.16;
-    if (masterplanGetSidewalkY) return masterplanGetSidewalkY(x, z);
-    return 0.14;
+    if (x >= -27.9 && x <= -10.1 && z >= -20.6 && z <= -5.0) return 0.20;
+    if (worldToEl) {
+      const el = worldToEl(x, z);
+      if (el.x >= -23.8 && el.x <= 3.9 && Math.abs(el.z) <= 13.8) return 0.22;
+    }
+    if (worldToGar) {
+      const gr = worldToGar(x, z);
+      if (gr.x >= 6.0 && gr.x <= 32.3 && gr.z >= -22.0 && gr.z <= -0.7) return 0.16;
+    }
+    if (masterplanGetSidewalkY) {
+      const swy = masterplanGetSidewalkY(x, z);
+      if (swy > 0) return swy;
+    }
+    if (z >= 130.0) return 0.03;
+    return 0.05;
   }
 
   function spawnWorldNPCs(ctx) {
@@ -261,6 +274,7 @@ window.GameWorldNPCs = (function () {
 
   function handlePlayerKO(ctx) {
     const { state, refs, player, vehicles } = ctx;
+    if (window.UIShell?.isShopOpen?.()) window.UIShell.closeShop(true);
     const fine = Math.min(state.money, 25);
     state.money = Math.max(0, state.money - fine);
     state.health = 100;
@@ -269,7 +283,19 @@ window.GameWorldNPCs = (function () {
     state.bustTimer = 0;
     state.substanceEffect = null;
 
-    if (state.drivingVehicle) ctx.handleVehicleToggleF?.();
+    if (state.drivingVehicle) {
+      const dv = state.drivingVehicle;
+      dv.speed = 0; dv.vx = 0; dv.vz = 0;
+      state.drivingVehicle = null;
+      state.vehicleMount = null;
+      document.getElementById("hud-speedo")?.classList.remove("visible");
+      const iconEl = document.getElementById("hud-item-icon");
+      if (iconEl) iconEl.innerHTML = '<img class="hud-weapon-img" src="../assets/textures/hud_punho.png" alt="Punho">';
+      const lblEl = document.getElementById("hud-item-label");
+      if (lblEl) lblEl.textContent = "Punho";
+      window.AudioEngine?.setCarRadioActive?.(false);
+      window.UIShell?.updateSpeedoRadio?.("");
+    }
     for (let i = 0; i < vehicles.length; i++) {
       const v = vehicles[i];
       if (v && v.kind === "police") {
@@ -281,13 +307,22 @@ window.GameWorldNPCs = (function () {
     window.UIShell?.setWantedLevel?.(0, false);
 
     ctx.setActiveLocation?.("exterior");
+    state.elevatorFloor = 0;
+    state.elevatorY = 0;
+    if (refs.elevatorCabin) refs.elevatorCabin.position.y = 0;
     player.pos.set(-370.0, 0.14, 50.0);
     player.vel.set(0, 0, 0);
     player.yaw = Math.PI * 0.5;
     if (player.loco) player.loco.yaw = player.yaw;
+    refs.camYaw = player.yaw + Math.PI;
+    refs.camPitch = 0.16;
     if (player.group) {
       player.group.position.copy(player.pos);
       player.group.rotation.y = player.yaw;
+    }
+    for (let i = 0; i < ctx.npcs.length; i++) {
+      ctx.npcs[i].hostile = false;
+      ctx.npcs[i].confrontTimer = 0;
     }
     window.UIShell?.showFeedback(`Ficaste inconsciente · Tratamento médico (-€${fine})`, "warn", true);
     ctx.saveGame?.("ko");
@@ -295,6 +330,7 @@ window.GameWorldNPCs = (function () {
 
   function handlePSPBust(ctx) {
     const { state, refs, player, vehicles } = ctx;
+    if (window.UIShell?.isShopOpen?.()) window.UIShell.closeShop(true);
     const fine = Math.min(state.money, 15 + (state.wantedLevel || 1) * 10);
     state.money = Math.max(0, state.money - fine);
     state.health = 100;
@@ -303,7 +339,19 @@ window.GameWorldNPCs = (function () {
     state.bustTimer = 0;
     state.substanceEffect = null;
 
-    if (state.drivingVehicle) ctx.handleVehicleToggleF?.();
+    if (state.drivingVehicle) {
+      const dv = state.drivingVehicle;
+      dv.speed = 0; dv.vx = 0; dv.vz = 0;
+      state.drivingVehicle = null;
+      state.vehicleMount = null;
+      document.getElementById("hud-speedo")?.classList.remove("visible");
+      const iconEl = document.getElementById("hud-item-icon");
+      if (iconEl) iconEl.innerHTML = '<img class="hud-weapon-img" src="../assets/textures/hud_punho.png" alt="Punho">';
+      const lblEl = document.getElementById("hud-item-label");
+      if (lblEl) lblEl.textContent = "Punho";
+      window.AudioEngine?.setCarRadioActive?.(false);
+      window.UIShell?.updateSpeedoRadio?.("");
+    }
     for (let i = 0; i < vehicles.length; i++) {
       const v = vehicles[i];
       if (v && v.kind === "police") {
@@ -318,13 +366,22 @@ window.GameWorldNPCs = (function () {
     window.UIShell?.setWantedLevel?.(0, false);
 
     ctx.setActiveLocation?.("exterior");
+    state.elevatorFloor = 0;
+    state.elevatorY = 0;
+    if (refs.elevatorCabin) refs.elevatorCabin.position.y = 0;
     player.pos.set(-370.0, 0.14, 50.0);
     player.vel.set(0, 0, 0);
     player.yaw = Math.PI * 0.5;
     if (player.loco) player.loco.yaw = player.yaw;
+    refs.camYaw = player.yaw + Math.PI;
+    refs.camPitch = 0.16;
     if (player.group) {
       player.group.position.copy(player.pos);
       player.group.rotation.y = player.yaw;
+    }
+    for (let i = 0; i < ctx.npcs.length; i++) {
+      ctx.npcs[i].hostile = false;
+      ctx.npcs[i].confrontTimer = 0;
     }
     window.UIShell?.showFeedback(`🚓 Detido pela PSP · Coima de €${fine}`, "warn", true);
     ctx.saveGame?.("psp_bust");

@@ -63,6 +63,10 @@ window.GameCutscenes = (function () {
     if (shot.camPos && shot.lookPos) {
       camera.position.set(shot.camPos.x + drift, shot.camPos.y, shot.camPos.z);
       camera.lookAt(shot.lookPos.x, shot.lookPos.y, shot.lookPos.z);
+    } else if (shot.camOffset && shot.lookOffset) {
+      const a = cs.anchor;
+      camera.position.set(a.x + shot.camOffset.x + drift, a.y + shot.camOffset.y, a.z + shot.camOffset.z);
+      camera.lookAt(a.x + shot.lookOffset.x, a.y + shot.lookOffset.y, a.z + shot.lookOffset.z);
     } else {
       camera.position.set(
         cs.anchor.x + Math.sin(cs.idx * 1.4) * 3.8 + drift,
