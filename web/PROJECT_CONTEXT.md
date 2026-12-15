@@ -13,14 +13,15 @@ Jogo 3D de navegador de mundo aberto para o álbum **«Álbum Experimental»** d
   - **Garagem do Videoclip (Missão 3 — *«Carro para o Videoclip»*, €400):** virada para a Av. 24 de Julho / Cais do Sodré, portão automático metálico com sensor de proximidade e som de motor, holofotes de estúdio, câmara de cinema e bandeira da banda.
   - **Bares Visitáveis & Rua Viva:** **Pensão Amor** (interior visitável em veludo carmim na Pink Street), **Tasca do Cais** (interior visitável em azulejo azul junto à Av. 24 de Julho), além de letreiros legíveis e toldos nos bares reais OSM (*Velha Senhora*, *Bar do Cais*, *O'Gilins*, *Liverpool*, *The Couch*, *Oslo*, *MALT*, *Copenhagen*, *O Bom O Mau e O Vilão*, *Espumantaria do Cais*, *British Bar*).
 - **Idioma das respostas ao utilizador:** Português Europeu (**PT-PT**).
-- **Zero dependências externas / sem bundler:** HTML + CSS + JS puro com Three.js r128 via CDN.
+- **Zero dependências externas / 100% offline:** HTML + CSS + JS puro com **Three.js r128 alojado localmente** em `web/shared/vendor/three/` (sem CDNs externos — pronto para browser e para `.apk` Android sem internet; apenas streams de rádio ao vivo usam rede com fallback para estática).
+- **Edição Android `.apk` (`android/` + `.github/workflows/build-android-apk.yml`):** embrulho nativo Android `WebViewAssetLoader` sobre `web/` com controlos táteis automáticos exclusivamente em dispositivos touch (`web/shared/touch_controls.js`), compilável automaticamente no GitHub Actions ou localmente via `android/compilar_apk.ps1`.
 - **Servidor local:** `servidor_local.ps1` (TCP multi-thread em .NET, sem Node.js nem Python) lançado por `abrir_jogo.bat` em `http://127.0.0.1:8080/`.
 - **REGRA CRÍTICA (Windows):** **NUNCA** abrir o browser/Opera automaticamente via terminal (`Start-Process`), pois provoca o erro `0xc0000022` no Opera. Dar apenas o link ao utilizador.
 
 ## 2. Estrutura do Repositório (`TomasRosario1/Games-reprosit-rio`, pasta `web/`)
 - `../index.html` — Redirecionamento automático da raiz GitHub Pages (`https://tomasrosario1.github.io/Games-reprosit-rio/`) para `./web/`.
 - `index.html` — Menu inicial ilustrado («Álbum Experimental» com Nero Dancho, Editor de Menus `[F9]` e acesso ao «Sítio de Testes»).
-- `versao-a/` (`index.html`, `game_a.js`, `pink_street_details.js`) — **Versão Oficial Única do Jogo** (Three.js r128 + GLTFLoader, **100% Pink Street / Cais do Sodré, Lisboa**).
+- `versao-a/` (`index.html`, `game_a.js`, `interiors.js`, `cutscenes.js`, `mission_runtime.js`, `world_npcs.js`) — **Versão Oficial Única do Jogo** (Three.js r128 offline + GLTFLoader, **100% Pink Street / Cais do Sodré, Lisboa**).
 - `versao-b/index.html` — Redirecionamento direto para `../versao-a/index.html`.
 - `sandbox/` (`index.html`, `sandbox_test.js`) — **Sítio de Testes 3D** isolado do mapa da história (Praça, 20 Carros em 2 filas, Personagens, Objetos, Materiais PBR e Pista Oval de Drift/Lombas).
 - `shared/`:

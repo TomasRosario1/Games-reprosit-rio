@@ -41,3 +41,12 @@ unity/Assets/StreamingAssets/web_sync.meta
 # Vídeos brutos pesados (>50 MB) — mantidos apenas localmente para não bloquear o GitHub
 arquivo/videos personagens/
 *.mov
+
+# Android APK / Gradle (gerados localmente; nao versionar caches nem .apk)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/dist/
+android/*.apk
+android/*.aab

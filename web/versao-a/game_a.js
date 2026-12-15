@@ -128,6 +128,7 @@
   const CAM_MAGNET_DELAY = 3.0;
   const CAR_CAM_MAGNET_DELAY = 1.1;
   let mouseDragging = false;
+  let touchLookActive = false;
   let lastMouseX = 0, lastMouseY = 0;
 
   let renderer, scene, camera, gltfLoader, texLoader;
@@ -1639,7 +1640,7 @@
     }
 
     const canvasEl = renderer ? renderer.domElement : null;
-    const mouseActive = mouseDragging || (document.pointerLockElement === canvasEl);
+    const mouseActive = mouseDragging || touchLookActive || (document.pointerLockElement === canvasEl);
     const hasFullRig = !!(player.rig && player.rig.hasBones);
     const res = window.PlayerLocomotion.step(player.loco, {
       keys, camYaw, grounded: player.grounded, stamina: state.stamina,
@@ -1752,6 +1753,9 @@
           if (keys.KeyS || keys.ArrowDown) brakeIn = 1;
           if (keys.KeyA || keys.ArrowLeft) steerIn += 1;
           if (keys.KeyD || keys.ArrowRight) steerIn -= 1;
+          if (Math.abs(keys._touchSteer || 0) > 0.02) {
+            steerIn = Math.max(-1, Math.min(1, steerIn - keys._touchSteer));
+          }
         }
         const hb = vm.phase === "driving" && !!keys.Space;
 
@@ -1943,7 +1947,7 @@
         camera.fov += ((62 + Math.min(17, kmh * 0.18)) - camera.fov) * dt * 5;
         camera.updateProjectionMatrix();
 
-        if (!mouseDragging) {
+        if (!mouseDragging && !touchLookActive) {
           carCamIdleTimer += dt;
           if (carCamIdleTimer >= CAR_CAM_MAGNET_DELAY) {
             const mag = 1 - Math.exp(-8.5 * dt);
@@ -2241,6 +2245,7 @@
   // ---------- INIT ----------
   async function init() {
     const requestGamePointerLock = (el) => {
+      if (window.TouchControls?.isTouchMode?.() || window.TouchControls?.isTouchDevice?.()) return;
       const target = el || (renderer ? renderer.domElement : document.getElementById("game-canvas"));
       if (!target || document.pointerLockElement === target) return;
       try {
@@ -2610,12 +2615,92 @@
       else if (k === "d") keys.KeyD = down;
     };
     const lockPointer = () => {
+      if (window.TouchControls?.isTouchMode?.()) return;
       if (document.pointerLockElement === canvas) return;
       try {
         const res = canvas.requestPointerLock?.();
         if (res && typeof res.catch === "function") res.catch(() => {});
       } catch (_) {}
     };
+
+    window.TouchControls?.mount?.({
+      keys,
+      applyLookDelta: (dx, dy) => {
+        if (!state.started || UIShell.isPaused() || UIShell.isShopOpen?.() || state.cutscene || window.Rhythm5Lane.isActive()) return;
+        const sdx = Math.max(-0.28, Math.min(0.28, dx * (state.mouseSens || 1.0) * (state.invertX ? -1 : 1)));
+        const sdy = Math.max(-0.22, Math.min(0.22, dy * (state.mouseSens || 1.0) * (state.invertY ? -1 : 1)));
+        if (state.drivingVehicle) {
+          carCamYawOff = window.PlayerLocomotion.wrapAngle(carCamYawOff - sdx);
+          carCamPitch = Math.max(-0.08, Math.min(0.85, carCamPitch + sdy));
+          carCamIdleTimer = 0;
+        } else {
+          camYaw = window.PlayerLocomotion.wrapAngle(camYaw - sdx);
+          camPitch = Math.max(-0.18, Math.min(0.75, camPitch + sdy));
+          camIdleTimer = 0;
+        }
+      },
+      setTouchLookActive: (a) => { touchLookActive = !!a; },
+      isStarted: () => !!state.started,
+      isDriving: () => !!state.drivingVehicle,
+      isCutscene: () => !!state.cutscene,
+      isPaused: () => !!UIShell.isPaused(),
+      isShopOpen: () => !!UIShell.isShopOpen?.(),
+      isRhythmPlaying: () => !!(window.Rhythm5Lane?.isPlaying?.()),
+      isRhythmActive: () => !!(window.Rhythm5Lane?.isActive?.()),
+      hasInteractPrompt: () => {
+        const el = document.getElementById("interaction-prompt");
+        if (!el || !el.classList.contains("visible")) return false;
+        return (el.textContent || "").includes("[E]") || (el.textContent || "").includes("E ");
+      },
+      hasNearCar: () => !state.drivingVehicle && !!findNearestDrivableVehicle(4.2),
+      isCrouching: () => !!(player.loco && player.loco.crouching),
+      onInteract: () => {
+        window.AudioEngine?.ensureInit?.();
+        handleInteractE();
+      },
+      onVehicleToggle: () => {
+        window.AudioEngine?.ensureInit?.();
+        handleVehicleToggleF();
+      },
+      onPunch: () => {
+        window.AudioEngine?.ensureInit?.();
+        triggerPunchCombo();
+      },
+      onCrouch: () => {
+        if (state.started && !state.drivingVehicle && !UIShell.isPaused() && !UIShell.isShopOpen?.()) {
+          window.PlayerLocomotion.toggleCrouch(player.loco);
+          const cr = !!(player.loco && player.loco.crouching);
+          window.AudioEngine?.playToggle?.(cr);
+          UIShell.showFeedback(cr ? "Modo Furtivo (Agachado)" : "De Pé", "info", false);
+        }
+      },
+      onPause: () => {
+        if (state.started) UIShell.setPause(!UIShell.isPaused());
+      },
+      onHorn: () => {
+        if (state.drivingVehicle) {
+          window.AudioEngine?.ensureInit?.();
+          window.AudioEngine?.playHorn?.();
+          window.GameWorldNPCs?.triggerHornReaction?.(gameCtx, state.drivingVehicle.pos, state.drivingVehicle.yaw);
+        }
+      },
+      onRadio: () => {
+        if (state.drivingVehicle && !state.cutscene && !window.Rhythm5Lane.isActive()) {
+          window.AudioEngine?.ensureInit?.();
+          const st = window.AudioEngine?.cycleCarRadio?.(onRadioStatus);
+          if (st) {
+            UIShell.showRadioBanner?.(st.name, st.sub);
+            UIShell.updateSpeedoRadio?.(st.name);
+          }
+        }
+      },
+      onSkipCutscene: () => {
+        if (state.cutscene) endCutscene();
+      },
+      onRhythmLane: (code) => {
+        if (window.Rhythm5Lane?.handleKeyDown) window.Rhythm5Lane.handleKeyDown(code);
+      }
+    });
 
     let lastHoverX = null, lastHoverY = null;
     document.addEventListener("pointerlockchange", () => {
@@ -2740,6 +2825,7 @@
     }
 
     if (!state.started) {
+      window.TouchControls?.sync?.();
       camera.position.set(Math.sin(elapsed * 0.14) * 34, 15, Math.cos(elapsed * 0.14) * 38);
       camera.lookAt(0, 3, 0);
       renderer.render(scene, camera);
@@ -2747,7 +2833,7 @@
     }
 
     const shopOpen = !!UIShell.isShopOpen?.();
-    const hideCursor = state.started && !UIShell.isPaused() && !shopOpen && !state.cutscene && !window.Rhythm5Lane.isActive();
+    const hideCursor = state.started && !UIShell.isPaused() && !shopOpen && !state.cutscene && !window.Rhythm5Lane.isActive() && !window.TouchControls?.isTouchMode?.();
     if (renderer && renderer.domElement) {
       renderer.domElement.classList.toggle("gameplay-cursor-hidden", hideCursor);
     }
@@ -2880,6 +2966,7 @@
       const bodyYaw = state.drivingVehicle ? state.drivingVehicle.yaw : player.yaw;
       UIShell.drawRadar(player.pos, bodyYaw, getRadarTarget(), vehicles.map(v => ({ x: v.pos.x, z: v.pos.z })));
     }
+    window.TouchControls?.sync?.();
 
     if (window.LightGlare) window.LightGlare.update(camera, elapsed);
     if (window.Rhythm5Lane && window.Rhythm5Lane.isPlaying && window.Rhythm5Lane.isPlaying()) {

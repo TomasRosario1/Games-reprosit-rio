@@ -78,8 +78,8 @@ html, body {
   box-shadow: 0 0 0 1px #000000, 0 20px 80px rgba(0, 0, 0, 0.95);
 }
 
-/* Apenas telemóveis reais (touch) abrem em ecrã inteiro; no PC mantém sempre o retângulo 4:3 */
-@media (hover: none) and (pointer: coarse) and (max-width: 640px) {
+/* Apenas telemóveis reais (touch / Android) abrem em ecrã inteiro; no PC mantém sempre o retângulo 4:3 */
+@media (hover: none) and (pointer: coarse) {
   #viewport-4x3 {
     width: 100vw;
     height: 100vh;
@@ -87,6 +87,14 @@ html, body {
     border: none;
     border-radius: 0;
   }
+}
+
+body.touch-controls-enabled #viewport-4x3 {
+  width: 100vw;
+  height: 100vh;
+  aspect-ratio: auto;
+  border: none;
+  border-radius: 0;
 }
 
 #game-canvas {
@@ -3018,3 +3026,459 @@ kbd.keycap {
   text-align: center;
 }
 
+
+
+/* ============================================================================
+   ANDROID / TOUCH OVERLAY — APENAS ACTIVO QUANDO touch-controls-enabled = TRUE
+   Zero efeito no PC (desktop mantém sempre 4:3 e HUD originais)
+   ============================================================================ */
+#touch-controls-root {
+  position: absolute;
+  inset: 0;
+  z-index: 34;
+  display: none;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+#touch-controls-root.visible {
+  display: block;
+}
+
+.tc-look-pad {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 54%;
+  z-index: 1;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.tc-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: none;
+  pointer-events: none;
+}
+
+.tc-layer.active {
+  display: block;
+}
+
+.tc-btn {
+  pointer-events: auto;
+  touch-action: none;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 400;
+  color: #f8fafc;
+  background: rgba(8, 11, 18, 0.72);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.05;
+  cursor: pointer;
+  transition: transform 0.08s ease, background-color 0.08s ease, border-color 0.08s ease;
+}
+
+.tc-btn.tc-pressed,
+.tc-btn.active {
+  transform: scale(0.93);
+  background: rgba(242, 183, 5, 0.34);
+  border-color: #f2b705;
+  color: #ffffff;
+}
+
+.tc-btn.highlight {
+  border-color: #f2b705;
+  background: rgba(242, 183, 5, 0.24);
+  box-shadow: 0 0 16px rgba(242, 183, 5, 0.45);
+}
+
+.tc-btn-pause {
+  position: absolute;
+  top: 10px;
+  left: 110px;
+  z-index: 5;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  font-size: 20px;
+}
+
+/* Joystick Virtual Esquerdo */
+.tc-joy-zone {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  width: 176px;
+  height: 176px;
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tc-joy-base {
+  position: relative;
+  width: 126px;
+  height: 126px;
+  border-radius: 50%;
+  background: rgba(8, 11, 18, 0.56);
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.6);
+}
+
+.tc-joy-base.active {
+  border-color: rgba(242, 183, 5, 0.65);
+}
+
+.tc-joy-sprint-ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1px dashed rgba(242, 183, 5, 0.32);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 4px;
+  pointer-events: none;
+}
+
+.tc-joy-sprint-ring span {
+  font-size: 8px;
+  letter-spacing: 0.9px;
+  color: rgba(242, 183, 5, 0.58);
+}
+
+.tc-joy-base.sprinting {
+  border-color: #f2b705;
+  box-shadow: 0 0 22px rgba(242, 183, 5, 0.42), inset 0 0 18px rgba(242, 183, 5, 0.22);
+}
+
+.tc-joy-base.sprinting .tc-joy-sprint-ring span {
+  color: #f2b705;
+}
+
+.tc-joy-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 224, 130, 0.92), rgba(242, 183, 5, 0.80));
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+/* Arco de Botões A Pé (Direita) */
+.tc-foot-actions {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  width: 214px;
+  height: 186px;
+  pointer-events: none;
+}
+
+.tc-btn-round {
+  position: absolute;
+  border-radius: 50%;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.tc-btn-punch {
+  right: 4px;
+  bottom: 8px;
+  width: 68px;
+  height: 68px;
+  font-size: 13px;
+  border-color: rgba(239, 68, 68, 0.68);
+  background: rgba(140, 24, 34, 0.68);
+}
+
+.tc-btn-jump {
+  right: 4px;
+  bottom: 94px;
+  width: 56px;
+  height: 56px;
+}
+
+.tc-btn-crouch {
+  right: 84px;
+  bottom: 14px;
+  width: 54px;
+  height: 54px;
+  font-size: 9px;
+}
+
+.tc-btn-interact {
+  right: 78px;
+  bottom: 84px;
+  width: 56px;
+  height: 56px;
+  font-size: 18px;
+}
+
+.tc-btn-car {
+  right: 148px;
+  bottom: 52px;
+  width: 52px;
+  height: 52px;
+  font-size: 16px;
+}
+
+/* Condução: Direção Esquerda + Pedais & Ações Direita */
+.tc-steer-group {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  width: 210px;
+  height: 82px;
+  pointer-events: none;
+}
+
+.tc-steer-pad {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  background: rgba(8, 11, 18, 0.72);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.tc-steer-pad.active {
+  border-color: #f2b705;
+}
+
+.tc-steer-arrow {
+  font-size: 24px;
+  color: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.tc-steer-arrow.active {
+  color: #f2b705;
+  text-shadow: 0 0 10px rgba(242, 183, 5, 0.75);
+}
+
+.tc-steer-thumb {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 56px;
+  transform: translate(-50%, -50%);
+  border-radius: 12px;
+  background: rgba(242, 183, 5, 0.26);
+  border: 1.5px solid rgba(242, 183, 5, 0.75);
+  pointer-events: none;
+}
+
+.tc-drive-top-actions {
+  position: absolute;
+  right: 14px;
+  bottom: 138px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 280px;
+  pointer-events: none;
+}
+
+.tc-btn-pill {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 11px;
+  letter-spacing: 0.6px;
+}
+
+#tc-btn-drive-interact {
+  display: none;
+}
+
+.tc-pedals {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.tc-pedal {
+  border-radius: 12px;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+
+.tc-pedal-drift {
+  width: 58px;
+  height: 58px;
+}
+
+.tc-pedal-brake {
+  width: 68px;
+  height: 82px;
+  border-color: rgba(239, 68, 68, 0.65);
+  background: rgba(125, 20, 30, 0.66);
+}
+
+.tc-pedal-gas {
+  width: 74px;
+  height: 108px;
+  border-color: rgba(57, 169, 75, 0.72);
+  background: rgba(22, 92, 38, 0.68);
+}
+
+/* Minijogo 5 Pistas Multi-Toque */
+.tc-rhythm-pads {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 29%;
+  z-index: 6;
+  display: none;
+  gap: 6px;
+  padding: 6px 10px 10px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(4, 6, 12, 0.72) 28%);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.tc-rhythm-pads.active {
+  display: flex;
+}
+
+.tc-rhythm-col {
+  flex: 1;
+  border-radius: 10px;
+  border: 2px solid var(--lane-color, #ffffff);
+  background: rgba(12, 16, 26, 0.58);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 12px;
+  pointer-events: none;
+  transition: transform 0.05s ease, background-color 0.05s ease;
+}
+
+.tc-rhythm-col.pressed {
+  background: var(--lane-color, #ffffff);
+  transform: scale(0.97);
+  box-shadow: 0 0 24px var(--lane-color, #ffffff);
+}
+
+.tc-rhythm-key {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 18px;
+  color: #ffffff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+/* Botão Tátil Saltar Cutscene */
+.tc-cutscene-bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 7;
+  display: none;
+  pointer-events: auto;
+}
+
+.tc-cutscene-bar.active {
+  display: block;
+}
+
+.tc-btn-skip {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  letter-spacing: 0.8px;
+  border-color: rgba(242, 183, 5, 0.72);
+}
+
+/* Ajustes do HUD & Overlays no Modo Touch para nunca sobrepor controlos */
+body.touch-controls-enabled .hud-radar-wrap {
+  top: 10px;
+  left: 10px;
+  bottom: auto;
+  width: 92px;
+  height: 92px;
+  border-width: 3px;
+}
+
+body.touch-controls-enabled #radar-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+body.touch-controls-enabled .hud-coords {
+  top: 10px;
+  left: 162px;
+  max-width: calc(100vw - 325px);
+}
+
+body.touch-controls-enabled #interaction-prompt {
+  top: 40px;
+  left: 162px;
+  max-width: calc(100vw - 325px);
+}
+
+body.touch-controls-enabled #hud-speedo {
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 146px;
+}
+
+body.touch-controls-enabled #rhythm-hud-score-box {
+  top: 52px;
+  left: 12px;
+  bottom: auto;
+}
+
+body.touch-controls-enabled #rhythm-hud-meter-box {
+  top: 52px;
+  right: 12px;
+  bottom: auto;
+}
+
+body.touch-controls-enabled .shop-item-row {
+  min-height: 46px;
+  padding: 11px 14px;
+  font-size: 15px;
+}
+
+body.touch-controls-enabled .shop-close-btn {
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+body.touch-controls-enabled .cutscene-skip {
+  display: none;
+}

@@ -9,9 +9,10 @@
 <a id="ultimas-alteracoes"></a>
 ## 🆕 Últimas Alterações — O Que Mudou no Jogo e no Código
 
-> **Resumo da fase atual (15 de Dezembro de 2026):** **Auto-Save no Canto Superior Direito, Rádio Nacional nos Carros (`[R]`), Atenção PSP (`0–5 ★`), Economia em Bares/Roulottes/Esquinas, Reparação na Garagem, Soundscapes & Chuva Noturna Opcional (`web/`)!** Sem relógios (noite/nevoeiro contínuos), com 4 fachadas pombalinas partilhadas, interiores e roulottes povoados, piscas e semáforos sincronizados no trânsito AI, compressão de texturas (`10,64 MB → 5,86 MB`), remoção de código órfão e divisão modular de `web/versao-a/` (`interiors.js`, `cutscenes.js`, `mission_runtime.js`, `world_npcs.js`).
+> **Resumo da fase atual (15 de Dezembro de 2026):** **Android `.apk` 100% Offline + Controlos Táteis Completos + Auto-Save + Rádio Nacional + PSP `0–5 ★` (`web/` & `android/`)!** Guardado Three.js r128 localmente (`web/shared/vendor/three/`) sem CDNs, adicionados controlos táteis multi-toque completos em `web/shared/touch_controls.js` (joystick + câmara + condução + 5 pistas multi-toque + lojas/cutscenes — zero impacto no PC) e configurados **2 métodos de compilação `.apk`**: automático no **GitHub Actions** (`.github/workflows/build-android-apk.yml`) e local com SDK mínimo em **`android/compilar_apk.ps1`** (sem Android Studio).
 
 ### 🎮 O que aconteceu dentro do jogo
+- **Android APK Offline & Controlos Táteis (`android/`, `web/shared/touch_controls.js`, `web/shared/vendor/three/`):** aplicação Android nativa em paisagem servindo `web/` offline via `WebViewAssetLoader`; joystick virtual com corrida no anel exterior, câmara na metade direita, pedais e direção automática ao volante, 5 teclas musicais com multi-toque real e botão de saltar cutscene (PC mantém-se 100% intacto em 4:3).
 - **Auto-Save, Rádio Portuguesa, Economia & Garagem (`mission_runtime.js`, `audio_engine.js`, `ui_shell.js`):** gravação automática **GUARDADO** após missões/portas/compras, compras com nomes e preços claros (`€`) em balcões, roulottes e 2 pontos de esquina, reparação automóvel na *Garagem do Videoclip*, e 5 canais de rádio nacionais no carro (`[R]`).
 - **PSP `0–5 ★`, Reações Urbanas, Som Espacial, Trânsito & Chuva Noturna (`world_npcs.js`, `npc_traffic_ai.js`, `pink_street_masterplan.js`):** estrelas da PSP abaixo do saldo `€`, perseguição policial e detenção com coima, dispersão à buzina `[H]`, confronto com *Chungas* e reconhecimento pós-Elecuente, piscas + semáforos reais em 4 cruzamentos, som ambiente por zona, micro-feedback nos embates/portas/elevador e toggle **Chuva Noturna** com brilho no chão.
 - **Menu In-Game Preto & Âmbar + Mapa Interativo (`web/shared/ui_shell.js`, `game_ui.css`, `audio_engine.js`):** 8 separadores com barra superior limpa e rodapé `DIA / HH:MM / €`, mapa completo da *Pink Street / Cais do Sodré* com marcador GPS clicável sincronizado com o minimapa, barras planas sólidas para SFX/Música/Gráficos e preservação do Editor 3D (`F10`).
@@ -49,10 +50,12 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **15/12/2026 18:13** (branch `main`)_
+_Atualizado em: **15/12/2026 20:58** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 15/12 20:26 | `373f91c` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 20:26) — `web/index.html, web/mapa-3d/index.html, web/mapa-lidar/index.html (+7)` |
+| 15/12 18:14 | `3a5bc2f` | Código / Docs | Web: auto-save, radio PT, PSP 0-5, grupos urbanos, soundscapes, oficina, fachadas 2000s, chuva & modularizacao |
 | 15/12 18:11 | `a603f27` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 18:11) — `web/versao-a/cutscenes.js, web/versao-a/game_a.js, web/versao-a/index.html (+2)` |
 | 15/12 18:01 | `af42ff6` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 18:01) — `web/versao-a/cutscenes.js, web/versao-a/interiors.js, web/versao-a/mission_runtime.js (+1)` |
 | 15/12 17:56 | `ef56fb3` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 17:56) — `web/shared/frases_feitas.js, web/shared/game_ui.css, web/shared/ui_shell.js` |
@@ -63,8 +66,6 @@ _Atualizado em: **15/12/2026 18:13** (branch `main`)_
 | 14/12 01:29 | `7cb0b18` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-14 01:29) — `web/shared/game_ui.css, web/shared/ui_shell.js, web/versao-a/game_a.js (+1)` |
 | 14/12 00:59 | `1d11d8f` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-14 00:59) — `web/shared/audio_engine.js, web/shared/game_ui.css, web/shared/rhythm_5lane.js (+4)` |
 | 14/12 00:29 | `d0fc556` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-14 00:29) — `web/assets/fonts/iknowaghost.ttf, web/shared/game_ui.css, web/shared/rhythm_5lane.js (+3)` |
-| 13/12 23:59 | `1c91322` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-13 23:59) — `web/shared/sticker_loader.js, web/versao-a/index.html` |
-| 13/12 23:29 | `d5425e6` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-13 23:29) — `web/shared/game_ui.css, web/shared/rhythm_5lane.js, web/shared/sticker_loader.js (+2)` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

@@ -5,6 +5,24 @@
 
 ---
 
+## 🗓️ 15 de Dezembro de 2026 (Parte 2) — Android APK Offline (Touch Completo + Three.js Local + GitHub Actions & Compilador Local)
+
+### 🎮 O que mudou dentro do jogo
+- **Controlos Táteis Completos para Android (`web/shared/touch_controls.js`, `game_ui.css` — Zero alteração no PC):**
+  - Ativação automática exclusiva em dispositivos táteis, Android APK ou `?touch=1` (desktop mantém sempre 4:3 e sem sobreposição tátil).
+  - **A pé:** joystick virtual analógico à esquerda com anel exterior de corrida, câmara livre por arraste na metade direita do ecrã e botões táteis em arco (`E` Interagir, `F` Entrar no Carro, `Soco`, `Saltar`, `Agachar` e `☰` Pausa).
+  - **Ao volante:** zona deslizante de direção à esquerda + pedais `ACELERAR`, `TRAVAR / R`, `DRIFT`, `BUZINA H`, `RÁDIO R`, `SAIR F` e `E · REPARAR` na garagem, alternando automaticamente ao entrar e sair dos carros.
+  - **Minijogo de 5 Pistas (Piano & Elecuente), Cutscenes & Menus:** 5 zonas táteis coloridas na base com **multi-toque real simultâneo** ligadas diretamente ao `handleKeyDown` em `rhythm_5lane.js`, botão `SALTAR CENA` nas cutscenes e toque direto nos menus de bares/roulottes/esquinas (`#shop-modal`).
+- **Three.js r128 100% Offline (`web/shared/vendor/three/`):** guardados localmente `three.min.js`, `GLTFLoader.js`, `SkeletonUtils.js` e `OrbitControls.js` e removidos todos os CDNs em `versao-a/`, `sandbox/`, `mapa-3d/` e `mapa-lidar/` — o `.apk` arranca sem internet (apenas a rádio PT ao vivo utiliza rede, caindo suavemente para estática offline).
+
+### 💻 O que aconteceu no código
+- **Projeto Nativo Android WebView (`android/`):** adicionado wrapper Android (`compileSdk 34`, `minSdk 24`, Java 17) com `WebViewAssetLoader` local (`https://appassets.androidplatform.net/assets/web/index.html`), suporte ao botão físico Voltar, ecrã inteiro em paisagem e empacotamento direto da pasta `web/`.
+- **Os 2 Métodos de Compilação do `.apk`:**
+  - **GitHub Actions (`.github/workflows/build-android-apk.yml`):** gera `AlbumExperimental-Android-APK` nos *Artifacts* automaticamente sempre que houver alterações em `web/` ou `android/`.
+  - **Compilação Local (`android/compilar_apk.ps1` + `android/compilar_apk.bat`):** usa o JDK 17 existente, instala apenas as *Android Command-Line Tools* (SDK 34 mínimo, sem Android Studio) + Gradle Wrapper 8.7 e gera `android/dist/AlbumExperimental-Android.apk`.
+
+---
+
 ## 🗓️ 15 de Dezembro de 2026 — Auto-Save, Rádio Portuguesa, PSP 0–5 Estrelas, Economia de Rua/Bares, Reparação na Garagem, Som Espacial, Chuva Noturna & Modularização Web (`web/`)
 
 ### 🎮 O que mudou dentro do jogo

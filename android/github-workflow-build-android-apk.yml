@@ -1,0 +1,47 @@
+name: Compilar APK Android
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'web/**'
+      - 'android/**'
+      - '.github/workflows/build-android-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Configurar Android SDK 34
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-34 build-tools;34.0.0'
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compilar APK Android (Debug)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/AlbumExperimental-Android.apk
+
+      - name: Publicar APK nos Artifacts do GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlbumExperimental-Android-APK
+          path: android/dist/AlbumExperimental-Android.apk
+          retention-days: 30

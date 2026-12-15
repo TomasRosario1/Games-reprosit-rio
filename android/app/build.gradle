@@ -1,0 +1,64 @@
+plugins {
+    id 'com.android.application'
+}
+
+def generatedWebAssetsDir = layout.buildDirectory.dir("generated/webAssets")
+
+def syncWebAssets = tasks.register("syncWebAssets", Copy) {
+    from(rootProject.file("../web")) {
+        exclude "**/*.ps1"
+        exclude "**/*.bat"
+        exclude "**/*.vbs"
+        exclude "**/PROJECT_CONTEXT.md"
+        exclude "**/.DS_Store"
+    }
+    into(generatedWebAssetsDir.map { it.dir("web") })
+}
+
+android {
+    namespace "pt.odiopuro.albumexperimental"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "pt.odiopuro.albumexperimental"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+        debug {
+            debuggable true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    androidResources {
+        noCompress += ["glb", "gltf", "ogg", "mp3", "m4a", "wav", "otf", "ttf"]
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs += generatedWebAssetsDir
+        }
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(syncWebAssets)
+}
+
+dependencies {
+    implementation platform("org.jetbrains.kotlin:kotlin-bom:1.8.22")
+    implementation "androidx.appcompat:appcompat:1.7.0"
+    implementation "androidx.webkit:webkit:1.11.0"
+}

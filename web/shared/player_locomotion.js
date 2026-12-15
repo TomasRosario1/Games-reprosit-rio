@@ -191,12 +191,20 @@ window.PlayerLocomotion = (() => {
     if (ctrl.stopTimer > 0) ctrl.stopTimer = Math.max(0, ctrl.stopTimer - safeDt);
     if (ctrl.lungeTimer > 0) ctrl.lungeTimer = Math.max(0, ctrl.lungeTimer - safeDt);
 
-    // Input direcional relativo à câmara
+    // Input direcional relativo à câmara (teclado + joystick virtual analógico)
     let inF = 0, inR = 0;
+    const keyInput = !!(keys.KeyW || keys.ArrowUp || keys.KeyS || keys.ArrowDown || keys.KeyD || keys.ArrowRight || keys.KeyA || keys.ArrowLeft);
     if (keys.KeyW || keys.ArrowUp) inF += 1;
     if (keys.KeyS || keys.ArrowDown) inF -= 1;
     if (keys.KeyD || keys.ArrowRight) inR += 1;
     if (keys.KeyA || keys.ArrowLeft) inR -= 1;
+    const joyF = Number(keys._joyF) || 0;
+    const joyR = Number(keys._joyR) || 0;
+    const joyMag = Math.hypot(joyF, joyR);
+    if (joyMag > 0.04) {
+      inF = Math.max(-1, Math.min(1, inF + joyF));
+      inR = Math.max(-1, Math.min(1, inR + joyR));
+    }
     const hasInput = Math.abs(inF) > 0.01 || Math.abs(inR) > 0.01;
 
     // Detetor de Tap-Sprint estilo estilo clássico urbano (Shift repetido)
@@ -229,7 +237,12 @@ window.PlayerLocomotion = (() => {
       if (ctrl.crouching) targetSpeed = 1.30;
       else if (walkHold) targetSpeed = 1.55;
       else if (wantSprint) targetSpeed = 6.55 + ctrl.tapBoost * 1.40;
-      else targetSpeed = 3.95;
+      else {
+        targetSpeed = 3.95;
+        if (!keyInput && joyMag > 0.04 && joyMag < 0.75) {
+          targetSpeed *= (0.42 + 0.58 * (joyMag / 0.75));
+        }
+      }
     }
 
     // Direção desejada no mundo
