@@ -45,13 +45,13 @@ function Invoke-AvdCreate {
         [string]$Package,
         [string]$Device
     )
-    $argLine = "/c `"$AvdManagerPath`" create avd --force --name `"$Name`" --package `"$Package`""
+    $innerCmd = "`"$AvdManagerPath`" create avd --force --name `"$Name`" --package `"$Package`""
     if ($Device) {
-        $argLine += " --device `"$Device`""
+        $innerCmd += " --device `"$Device`""
     }
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = "cmd.exe"
-    $psi.Arguments = $argLine
+    $psi.Arguments = "/c `"$innerCmd`""
     $psi.RedirectStandardInput = $true
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
@@ -187,8 +187,11 @@ if (-not $LaunchOnly) {
     [System.IO.File]::WriteAllLines($avdConfig, $lines.ToArray(), (New-Object System.Text.UTF8Encoding($false)))
 
     Write-Host "[4/4] A verificar aceleracao de hardware..." -ForegroundColor Cyan
+    $oldEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     $accelOut = & $emulatorExe -accel-check 2>&1
     $accelCode = $LASTEXITCODE
+    $ErrorActionPreference = $oldEap
     $accelOut | ForEach-Object { Write-Host $_ }
 
     if ($accelCode -eq 0) {
@@ -206,8 +209,11 @@ if (-not $LaunchOnly) {
 }
 
 # Arranque e instalacao do APK
+$oldEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
 $accelCheckLaunch = & $emulatorExe -accel-check 2>&1
 $accelLaunchCode = $LASTEXITCODE
+$ErrorActionPreference = $oldEap
 if ($accelLaunchCode -ne 0) {
     $accelCheckLaunch | ForEach-Object { Write-Host $_ -ForegroundColor DarkYellow }
     Write-Host ""
@@ -216,7 +222,16 @@ if ($accelLaunchCode -ne 0) {
     exit 2
 }
 
-$running = & $adbExe devices 2>$null | Select-String -Pattern '^emulator-\d+\s+device'
+function Get-RunningEmulator {
+    param([string]$AdbPath)
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $out = cmd /c "`"$AdbPath`" devices 2>&1"
+    $ErrorActionPreference = $prev
+    return ($out | Select-String -Pattern '^emulator-\d+\s+device')
+}
+
+$running = Get-RunningEmulator -AdbPath $adbExe
 if (-not $running) {
     Write-Host "[INFO] A iniciar emulador $AvdName..." -ForegroundColor Cyan
     Start-Process -FilePath $emulatorExe -ArgumentList @("-avd", $AvdName, "-gpu", "auto", "-no-boot-anim") | Out-Null
@@ -228,9 +243,12 @@ Write-Host "[INFO] A aguardar arranque completo do Android (ate 180s)..." -Foreg
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
 $booted = $false
 while ($sw.Elapsed.TotalSeconds -lt 180) {
-    $devLine = & $adbExe devices 2>$null | Select-String -Pattern '^emulator-\d+\s+device'
+    $devLine = Get-RunningEmulator -AdbPath $adbExe
     if ($devLine) {
-        $bootProp = (& $adbExe shell getprop sys.boot_completed 2>$null | Out-String).Trim()
+        $prev = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        $bootProp = (cmd /c "`"$adbExe`" shell getprop sys.boot_completed 2>&1" | Out-String).Trim()
+        $ErrorActionPreference = $prev
         if ($bootProp -eq "1") {
             $booted = $true
             break
@@ -246,13 +264,21 @@ Write-Host "[OK] Emulador Android pronto." -ForegroundColor Green
 
 if (Test-Path $apkPath) {
     Write-Host "[INFO] A instalar $apkPath..." -ForegroundColor Cyan
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     & $adbExe install -r $apkPath
-    if ($LASTEXITCODE -ne 0) {
-        throw "adb install falhou com codigo $LASTEXITCODE."
+    $installCode = $LASTEXITCODE
+    $ErrorActionPreference = $prev
+    if ($installCode -ne 0) {
+        throw "adb install falhou com codigo $installCode."
     }
     Write-Host "[INFO] A abrir Album Experimental no emulador..." -ForegroundColor Cyan
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     & $adbExe shell am start -n pt.odiopuro.albumexperimental/.MainActivity
-    if ($LASTEXITCODE -ne 0) {
+    $startCode = $LASTEXITCODE
+    $ErrorActionPreference = $prev
+    if ($startCode -ne 0) {
         throw "Nao foi possivel iniciar a atividade principal no emulador."
     }
     Write-Host "[OK] Jogo aberto no Android Emulator oficial!" -ForegroundColor Green
