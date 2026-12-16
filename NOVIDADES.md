@@ -5,6 +5,23 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 4) — Correção de Sobreposição no Ecrã & Painéis de Explicação à Direita nos Menus (`web/`)
+
+### 🎮 O que mudou dentro do jogo
+- **Fim da sobreposição de texto no separador `Ecrã`:** o texto explicativo à direita colidia com os valores (`4:3 Clássico`, `Desligado`, `100%`) por a coluna da esquerda ser demasiado estreita; o layout passou a usar 2 colunas proporcionais bem separadas e com linha divisória subtil à direita.
+- **Painel de `Informação` unificado na maioria dos separadores do menu (`ESC`):**
+  - **`Controlos`:** seleção de plataforma (`PC`, `Comando`, `Telefone`) numa barra limpa no topo, deixando espaço à direita para explicar cada ajuste (sensibilidade, zona morta, esquema, opacidade, etc.) e o perfil ativo.
+  - **`Áudio`:** explicação à direita de cada controlo de som (*SFX*, *Música*, *Volume Geral*, *Saída Estéreo/Mono* e *Parar Música*).
+  - **`Ecrã`:** explicação clara à direita em **Modo Jogador** e caixa compacta explicativa acima dos 22 filtros em **Modo Editor**.
+  - **`Gráficos`:** cabeçalho com nome da opção selecionada e descrição completa à direita.
+  - **`Jogo` & `Estatísticas`:** caixa de resumo por opção/categoria no topo do painel direito em `Jogo` e em `Estatísticas`.
+
+### 💻 O que aconteceu no código
+- **`web/shared/game_ui.css`:** criação de `.pm-opt-desc-layout` (`minmax(0, 1.32fr) minmax(210px, 0.88fr)` com `gap: 36px`), `.pm-row` flexível sem transbordo (`minmax(145px, 200px) minmax(0, 1fr)`), estilos `.pm-desc-kicker`, `.pm-desc-title`, `.pm-desc-sub`, `.pm-desc-compact`, barra `.ctrl-variant-bar` e ajuste de compatibilidade no `#pause-modal.editor-live`.
+- **`web/shared/ui_shell.js` & `web/versao-a/index.html`:** aplicação do painel lateral em `#tab-controlos`, `#tab-audio`, `#tab-ecra`, `#tab-graficos`, `#tab-jogo` e `#tab-estatisticas`, helpers `updateTabDescForRow` e `updateJogoDesc`, sincronização ao entrar em cada separador em `switchPauseTab`, e cache-busters atualizados (`game_ui.css?v=58`, `ui_shell.js?v=69`).
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 3) — Variantes de Controlos para PC, Comando (Gamepad) e Telefone (Tátil) (`web/`)
 
 ### 🎮 O que mudou dentro do jogo

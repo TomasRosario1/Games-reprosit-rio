@@ -397,16 +397,13 @@ window.UIShell = (() => {
 
           <!-- TAB CONTROLOS -->
           <div class="tab-pane" id="tab-controlos">
-            <div class="pm-split-menu">
+            <div class="ctrl-variant-bar" id="ctrl-cat-list">
+              <div class="ctrl-variant-btn selected" data-ctrl-cat="pc">PC (Teclado e Rato)</div>
+              <div class="ctrl-variant-btn" data-ctrl-cat="comando">Comando (Gamepad)</div>
+              <div class="ctrl-variant-btn" data-ctrl-cat="telefone">Telefone (Tátil)</div>
+            </div>
+            <div class="pm-opt-desc-layout">
               <div class="pm-col-left">
-                <div class="pm-rows-list" id="ctrl-cat-list">
-                  <div class="pm-row pm-nav-row selected" data-ctrl-cat="pc"><span class="pm-lbl">PC (Teclado e Rato)</span></div>
-                  <div class="pm-row pm-nav-row" data-ctrl-cat="comando"><span class="pm-lbl">Comando (Gamepad)</span></div>
-                  <div class="pm-row pm-nav-row" data-ctrl-cat="telefone"><span class="pm-lbl">Telefone (Tátil)</span></div>
-                </div>
-                <div class="ctrl-cat-hint" id="ctrl-cat-hint">Configuração clássica para computador com rato livre e teclado.</div>
-              </div>
-              <div class="pm-col-right">
                 <!-- VARIANTE 1: PC (TECLADO E RATO) -->
                 <div class="ctrl-subpane active" id="ctrl-pane-pc">
                   <div class="pm-rows-list">
@@ -450,7 +447,7 @@ window.UIShell = (() => {
                 <!-- VARIANTE 2: COMANDO (GAMEPAD) -->
                 <div class="ctrl-subpane" id="ctrl-pane-comando">
                   <div class="pm-rows-list">
-                    <div class="pm-row" data-desc="Mostra o comando ligado por USB ou Bluetooth ao navegador.">
+                    <div class="pm-row" data-desc="Mostra em tempo real o comando ligado por USB ou Bluetooth ao navegador.">
                       <span class="pm-lbl">Estado do Comando</span>
                       <span class="pm-val" id="ctrl-gamepad-status">Nenhum comando detetado</span>
                     </div>
@@ -540,40 +537,55 @@ window.UIShell = (() => {
                   </div>
                 </div>
               </div>
+
+              <div class="pm-desc-panel" id="ctrl-desc-panel">
+                <div class="pm-desc-kicker">Informação</div>
+                <div id="ctrl-desc-title" class="pm-desc-title">Sensibilidade do Rato</div>
+                <div id="ctrl-desc-text" class="pm-desc-text">Ajusta a velocidade de rotação da câmara com o rato no PC.</div>
+                <div id="ctrl-cat-hint" class="pm-desc-sub">Configuração clássica para computador com rato livre e teclado.</div>
+              </div>
             </div>
           </div>
 
-          <!-- TAB ÁUDIO (SLIDERS PLANOS + PLAYLIST & MP3) -->
+          <!-- TAB ÁUDIO (SLIDERS PLANOS + INFORMAÇÃO À DIREITA + PLAYLIST & MP3) -->
           <div class="tab-pane" id="tab-audio">
-            <div class="pm-rows-list" id="audio-rows-list">
-              <div class="pm-row pm-opt-row selected" data-range-bar="aud-sfx" data-step="0.05">
-                <span class="pm-lbl">Nível de Efeitos (SFX)</span>
-                <div class="pm-val pm-bar-wrap">
-                  <div class="pm-bar-track" data-bar-target="aud-sfx"><div class="pm-bar-fill" id="bar-aud-sfx" style="width:90%;"></div></div>
-                  <span class="pm-bar-num" id="aud-sfx-val">90%</span>
+            <div class="pm-opt-desc-layout pm-audio-top">
+              <div class="pm-rows-list" id="audio-rows-list">
+                <div class="pm-row pm-opt-row selected" data-range-bar="aud-sfx" data-step="0.05" data-desc="Ajusta o volume dos efeitos sonoros: passos, motores, colisões, portas, buzina e menus.">
+                  <span class="pm-lbl">Nível de Efeitos (SFX)</span>
+                  <div class="pm-val pm-bar-wrap">
+                    <div class="pm-bar-track" data-bar-target="aud-sfx"><div class="pm-bar-fill" id="bar-aud-sfx" style="width:90%;"></div></div>
+                    <span class="pm-bar-num" id="aud-sfx-val">90%</span>
+                  </div>
+                </div>
+                <div class="pm-row pm-opt-row" data-range-bar="aud-music" data-step="0.05" data-desc="Controla o volume independente das faixas musicais, bares, rádio no veículo e atuação no piano.">
+                  <span class="pm-lbl">Nível de Música</span>
+                  <div class="pm-val pm-bar-wrap">
+                    <div class="pm-bar-track" data-bar-target="aud-music"><div class="pm-bar-fill" id="bar-aud-music" style="width:85%;"></div></div>
+                    <span class="pm-bar-num" id="aud-music-val">85%</span>
+                  </div>
+                </div>
+                <div class="pm-row pm-opt-row" data-range-bar="gfx-vol" data-step="0.05" data-desc="Regula o volume global (Master) aplicado por cima da música e de todos os efeitos.">
+                  <span class="pm-lbl">Volume Geral</span>
+                  <div class="pm-val pm-bar-wrap">
+                    <div class="pm-bar-track" data-bar-target="gfx-vol"><div class="pm-bar-fill" id="bar-gfx-vol" style="width:72%;"></div></div>
+                    <span class="pm-bar-num" id="gfx-vol-val">72%</span>
+                  </div>
+                </div>
+                <div class="pm-row pm-opt-row" data-cycle-key="audioOutput" data-desc="Alterna a mistura de áudio entre som espacial Estéreo ou saída Mono unificada.">
+                  <span class="pm-lbl">Saída de Áudio</span>
+                  <span class="pm-val" id="val-audioOutput">Estéreo</span>
+                </div>
+                <div class="pm-row pm-opt-row" data-action="stop-music" data-desc="Interrompe de imediato a faixa musical ou estação de rádio atualmente em reprodução.">
+                  <span class="pm-lbl">Parar Música Atual</span>
+                  <span class="pm-val" id="aud-now-playing">Silencioso</span>
                 </div>
               </div>
-              <div class="pm-row pm-opt-row" data-range-bar="aud-music" data-step="0.05">
-                <span class="pm-lbl">Nível de Música</span>
-                <div class="pm-val pm-bar-wrap">
-                  <div class="pm-bar-track" data-bar-target="aud-music"><div class="pm-bar-fill" id="bar-aud-music" style="width:85%;"></div></div>
-                  <span class="pm-bar-num" id="aud-music-val">85%</span>
-                </div>
-              </div>
-              <div class="pm-row pm-opt-row" data-range-bar="gfx-vol" data-step="0.05">
-                <span class="pm-lbl">Volume Geral</span>
-                <div class="pm-val pm-bar-wrap">
-                  <div class="pm-bar-track" data-bar-target="gfx-vol"><div class="pm-bar-fill" id="bar-gfx-vol" style="width:72%;"></div></div>
-                  <span class="pm-bar-num" id="gfx-vol-val">72%</span>
-                </div>
-              </div>
-              <div class="pm-row pm-opt-row" data-cycle-key="audioOutput">
-                <span class="pm-lbl">Saída de Áudio</span>
-                <span class="pm-val" id="val-audioOutput">Estéreo</span>
-              </div>
-              <div class="pm-row pm-opt-row" data-action="stop-music">
-                <span class="pm-lbl">Parar Música Atual</span>
-                <span class="pm-val" id="aud-now-playing">Silencioso</span>
+
+              <div class="pm-desc-panel">
+                <div class="pm-desc-kicker">Informação</div>
+                <div id="audio-desc-title" class="pm-desc-title">Nível de Efeitos (SFX)</div>
+                <div id="audio-desc-text" class="pm-desc-text">Ajusta o volume dos efeitos sonoros: passos, motores, colisões, portas, buzina e menus.</div>
               </div>
             </div>
 
@@ -590,9 +602,9 @@ window.UIShell = (() => {
             </div>
           </div>
 
-          <!-- TAB ECRÃ (TAMANHO, BRILHO, TOGGLES · FILTROS APENAS EM MODO EDITOR) -->
+          <!-- TAB ECRÃ (TAMANHO, BRILHO, TOGGLES + INFORMAÇÃO À DIREITA · FILTROS APENAS EM MODO EDITOR) -->
           <div class="tab-pane" id="tab-ecra">
-            <div class="pm-split-menu pm-ecra-split">
+            <div class="pm-opt-desc-layout pm-ecra-split">
               <div class="pm-rows-list" id="display-rows-list">
                 <div class="pm-row pm-opt-row selected" data-cycle-key="screenSize" data-desc="Ajusta a proporção e o tamanho da área de jogo no ecrã (4:3 Clássico, 16:9 Panorâmico, Ecrã Inteiro ou Compacto).">
                   <span class="pm-lbl">Tamanho do Ecrã</span>
@@ -641,10 +653,16 @@ window.UIShell = (() => {
 
               <div class="pm-col-right">
                 <div id="ecra-player-desc" class="pm-desc-panel player-only-block">
+                  <div class="pm-desc-kicker">Informação</div>
+                  <div id="ecra-desc-title" class="pm-desc-title">Tamanho do Ecrã</div>
                   <div id="ecra-desc-text" class="pm-desc-text">Ajusta a proporção e o tamanho da área de jogo no ecrã (4:3 Clássico, 16:9 Panorâmico, Ecrã Inteiro ou Compacto).</div>
                 </div>
 
                 <div id="ecra-filters-panel" class="editor-only-block">
+                  <div id="ecra-editor-desc-box" class="pm-desc-compact">
+                    <div id="ecra-editor-desc-title" class="pm-desc-compact-title">Tamanho do Ecrã</div>
+                    <div id="ecra-editor-desc-text" class="pm-desc-compact-text">Ajusta a proporção e o tamanho da área de jogo no ecrã (4:3 Clássico, 16:9 Panorâmico, Ecrã Inteiro ou Compacto).</div>
+                  </div>
                   <div class="pm-subhead" style="margin-bottom:8px;">22 Filtros Visuais (Modo Editor)</div>
                   <div class="filter-grid">${filtersHTML}</div>
                   <div class="pm-filter-sliders">
@@ -782,6 +800,8 @@ window.UIShell = (() => {
               </div>
 
               <div class="pm-desc-panel">
+                <div class="pm-desc-kicker">Informação</div>
+                <div id="gfx-desc-title" class="pm-desc-title">Qualidade Geral</div>
                 <div id="gfx-desc-text" class="pm-desc-text">Predefinição global de desempenho e fidelidade: Baixo (Telemóvel), Médio, Alto ou Ultra.</div>
               </div>
             </div>
@@ -791,17 +811,21 @@ window.UIShell = (() => {
           <div class="tab-pane" id="tab-jogo">
             <div class="pm-split-menu">
               <div class="pm-rows-list" id="jogo-menu-list">
-                <div class="pm-row pm-nav-row" data-jogo-action="resume"><span class="pm-lbl">Retomar Jogo</span></div>
-                <div class="pm-row pm-nav-row player-only-row selected" data-jogo-panel="pin"><span class="pm-lbl">Menu Editor</span></div>
-                <div class="pm-row pm-nav-row editor-only-row" data-jogo-panel="tp"><span class="pm-lbl">Viagem Rápida (Mapa)</span></div>
-                <div class="pm-row pm-nav-row editor-only-row" data-jogo-panel="editor"><span class="pm-lbl">Editor 3D (Mini-Blender + IA)</span></div>
-                <div class="pm-row pm-nav-row editor-only-row" data-jogo-action="sandbox"><span class="pm-lbl">Sítio de Testes</span></div>
-                <div class="pm-row pm-nav-row editor-only-row" data-jogo-action="toggle-save-editor"><span class="pm-lbl">Guardar como Editor: <span id="val-save-editor" style="color:#ffa200;">Desligado</span></span></div>
-                <div class="pm-row pm-nav-row editor-only-row" data-jogo-action="exit-editor"><span class="pm-lbl">Voltar a Modo Jogador</span></div>
-                <div class="pm-row pm-nav-row" data-jogo-action="exit"><span class="pm-lbl">Sair</span></div>
+                <div class="pm-row pm-nav-row" data-jogo-action="resume" data-desc="Fecha o menu de pausa e regressa imediatamente à tua sessão na Pink Street."><span class="pm-lbl">Retomar Jogo</span></div>
+                <div class="pm-row pm-nav-row player-only-row selected" data-jogo-panel="pin" data-desc="Desbloqueia o Modo Editor através do código para editar objetos 3D, aplicar filtros visuais e usar viagem rápida."><span class="pm-lbl">Menu Editor</span></div>
+                <div class="pm-row pm-nav-row editor-only-row" data-jogo-panel="tp" data-desc="Teleporta o protagonista instantaneamente para qualquer zona ou interior da Pink Street."><span class="pm-lbl">Viagem Rápida (Mapa)</span></div>
+                <div class="pm-row pm-nav-row editor-only-row" data-jogo-panel="editor" data-desc="Abre o editor 3D em tempo real para mover, pintar, criar ou pedir alterações ao cenário."><span class="pm-lbl">Editor 3D (Mini-Blender + IA)</span></div>
+                <div class="pm-row pm-nav-row editor-only-row" data-jogo-action="sandbox" data-desc="Abre o sítio experimental separado para testar novas mecânicas e cenários isolados."><span class="pm-lbl">Sítio de Testes</span></div>
+                <div class="pm-row pm-nav-row editor-only-row" data-jogo-action="toggle-save-editor" data-desc="Guarda a preferência para o jogo abrir já em Modo Editor da próxima vez que iniciares."><span class="pm-lbl">Guardar como Editor: <span id="val-save-editor" style="color:#ffa200;">Desligado</span></span></div>
+                <div class="pm-row pm-nav-row editor-only-row" data-jogo-action="exit-editor" data-desc="Sai do Modo Editor e volta às restrições normais do Modo Jogador."><span class="pm-lbl">Voltar a Modo Jogador</span></div>
+                <div class="pm-row pm-nav-row" data-jogo-action="exit" data-desc="Termina a sessão atual e regressa ao ecrã inicial de seleção de personagem."><span class="pm-lbl">Sair</span></div>
               </div>
 
               <div class="pm-col-right">
+                <div id="jogo-desc-box" class="pm-desc-compact">
+                  <div id="jogo-desc-title" class="pm-desc-compact-title">Menu Editor</div>
+                  <div id="jogo-desc-text" class="pm-desc-compact-text">Desbloqueia o Modo Editor através do código para editar objetos 3D, aplicar filtros visuais e usar viagem rápida.</div>
+                </div>
                 <!-- MODO JOGADOR: ACESSO AO MENU EDITOR POR CÓDIGO (1234) -->
                 <div class="jogo-subpane active" id="jogo-pane-pin">
                   <div class="ui-card pm-pin-card">
@@ -1081,7 +1105,9 @@ window.UIShell = (() => {
 
     // Sub-navegação de Jogo (Retomar, Menu Editor 1234, Teletransporte, Editor 3D, Sítio de Testes, Guardar como Editor, Voltar a Jogador, Sair)
     document.querySelectorAll("#jogo-menu-list .pm-nav-row").forEach(row => {
+      row.addEventListener("mouseenter", () => updateJogoDesc(row));
       row.addEventListener("click", () => {
+        updateJogoDesc(row);
         window.AudioEngine?.playUiClick?.();
         const act = row.dataset.jogoAction;
         const pnl = row.dataset.jogoPanel;
@@ -1403,13 +1429,18 @@ window.UIShell = (() => {
       });
     });
 
-    document.querySelectorAll("#pause-modal .pm-opt-row").forEach(row => {
-      row.addEventListener("mouseenter", () => setActiveOptRow(row));
-      row.addEventListener("click", (e) => {
-        if (e.target.closest(".pm-bar-track")) return;
-        setActiveOptRow(row);
-        triggerOptRow(row, 1);
+    document.querySelectorAll("#pause-modal .pm-opt-row, #pause-modal .pm-row[data-desc]").forEach(row => {
+      row.addEventListener("mouseenter", () => {
+        if (row.classList.contains("pm-opt-row")) setActiveOptRow(row);
+        else updateTabDescForRow(row);
       });
+      if (row.classList.contains("pm-opt-row")) {
+        row.addEventListener("click", (e) => {
+          if (e.target.closest(".pm-bar-track")) return;
+          setActiveOptRow(row);
+          triggerOptRow(row, 1);
+        });
+      }
     });
     document.querySelectorAll("#pause-modal .pm-filter-row").forEach(row => {
       row.addEventListener("mouseenter", () => setActiveOptRow(row));
@@ -1451,6 +1482,33 @@ window.UIShell = (() => {
     }
   }
 
+  function updateTabDescForRow(row) {
+    if (!row || !row.dataset.desc) return;
+    const rawLbl = row.querySelector(".pm-lbl")?.textContent?.trim() || "Informação";
+    const desc = row.dataset.desc;
+    const setPair = (titleId, textId) => {
+      const tEl = document.getElementById(titleId);
+      const dEl = document.getElementById(textId);
+      if (tEl) tEl.textContent = rawLbl;
+      if (dEl) dEl.textContent = desc;
+    };
+    if (row.closest("#tab-graficos")) setPair("gfx-desc-title", "gfx-desc-text");
+    if (row.closest("#tab-ecra")) {
+      setPair("ecra-desc-title", "ecra-desc-text");
+      setPair("ecra-editor-desc-title", "ecra-editor-desc-text");
+    }
+    if (row.closest("#tab-audio")) setPair("audio-desc-title", "audio-desc-text");
+    if (row.closest("#tab-controlos")) setPair("ctrl-desc-title", "ctrl-desc-text");
+  }
+
+  function updateJogoDesc(row) {
+    if (!row) return;
+    const tEl = document.getElementById("jogo-desc-title");
+    const dEl = document.getElementById("jogo-desc-text");
+    if (tEl) tEl.textContent = (row.querySelector(".pm-lbl")?.textContent || "Jogo").split(":")[0].trim();
+    if (dEl && row.dataset.desc) dEl.textContent = row.dataset.desc;
+  }
+
   function setActiveOptRow(row) {
     if (!row) return;
     const container = row.closest(".pm-rows-list, .pm-filter-sliders");
@@ -1458,14 +1516,7 @@ window.UIShell = (() => {
       container.querySelectorAll(".pm-opt-row, .pm-filter-row").forEach(r => r.classList.remove("selected"));
     }
     row.classList.add("selected");
-    const gfxDesc = document.getElementById("gfx-desc-text");
-    if (gfxDesc && row.closest("#tab-graficos") && row.dataset.desc) {
-      gfxDesc.textContent = row.dataset.desc;
-    }
-    const ecraDesc = document.getElementById("ecra-desc-text");
-    if (ecraDesc && row.closest("#tab-ecra") && row.dataset.desc) {
-      ecraDesc.textContent = row.dataset.desc;
-    }
+    updateTabDescForRow(row);
   }
 
   function applyEditorModeUI(silent = true) {
@@ -2042,10 +2093,22 @@ window.UIShell = (() => {
       ]
     };
 
+    const statsHints = {
+      geral: ["Resumo Geral", "Estado atual da personagem, dinheiro disponível, zona da cidade e saúde em tempo real."],
+      progresso: ["Progresso & Álbum", "Missões concluídas na história, faixas desbloqueadas no álbum e histórico de diálogos."],
+      exploracao: ["Exploração & Cidade", "Coordenadas exatas na Pink Street, distância ao ponto GPS e densidade ativa da cidade."],
+      desempenho: ["Desempenho do Sistema", "Taxa de fotogramas atual, duração da sessão, qualidade gráfica e consumo estimado de memória."]
+    };
+    const sHint = statsHints[activeStatCat] || statsHints.geral;
     const rows = blocks[activeStatCat] || blocks.geral;
-    panel.innerHTML = `<div class="pm-kv-grid">${rows.map(([k, v]) => `
-      <div class="pm-kv-row"><span class="pm-lbl">${escapeHtml(k)}</span><span class="pm-val">${escapeHtml(v)}</span></div>
-    `).join("")}</div>`;
+    panel.innerHTML = `
+      <div class="pm-desc-compact">
+        <div class="pm-desc-compact-title">${escapeHtml(sHint[0])}</div>
+        <div class="pm-desc-compact-text">${escapeHtml(sHint[1])}</div>
+      </div>
+      <div class="pm-kv-grid">${rows.map(([k, v]) => `
+        <div class="pm-kv-row"><span class="pm-lbl">${escapeHtml(k)}</span><span class="pm-val">${escapeHtml(v)}</span></div>
+      `).join("")}</div>`;
   }
 
   function renderHistoryPanel() {
@@ -2127,6 +2190,13 @@ window.UIShell = (() => {
       syncExtraOptionLabels();
     } else if (target === "mapa") {
       requestAnimationFrame(() => renderPauseMap());
+    }
+    const activeTabPane = document.getElementById("tab-" + target);
+    const selOpt = activeTabPane?.querySelector(".pm-opt-row.selected[data-desc]");
+    if (selOpt && selOpt.offsetParent !== null) updateTabDescForRow(selOpt);
+    if (target === "jogo") {
+      const selJogo = document.querySelector("#jogo-menu-list .pm-nav-row.selected");
+      if (selJogo) updateJogoDesc(selJogo);
     }
   }
 
@@ -2218,6 +2288,7 @@ window.UIShell = (() => {
           window.AudioEngine?.playUiClick?.();
           if (rows[curIdx].dataset.statCat) selectStatsCategory(rows[curIdx].dataset.statCat);
           if (rows[curIdx].dataset.jogoPanel) selectJogoPanel(rows[curIdx].dataset.jogoPanel);
+          if (activePauseTab === "jogo") updateJogoDesc(rows[curIdx]);
         } else if (e.code === "Enter" || e.code === "Space") {
           e.preventDefault();
           rows[curIdx].click();
