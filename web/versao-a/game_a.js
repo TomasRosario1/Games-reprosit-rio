@@ -168,6 +168,7 @@
   let masterplanUpdateTrafficLights = null;
   let masterplanSetWetness = null;
   let roulotteCounters = [];
+  let masterplanLampPositions = [];
   let barCounters = [];
   let cornerDealers = [];
   let garageRepairCenter = null;
@@ -693,6 +694,7 @@
       masterplanUpdateTrafficLights = mp.updateTrafficLights || null;
       masterplanSetWetness = mp.setWetness || null;
       roulotteCounters = mp.roulotteCounters || [];
+      masterplanLampPositions = mp.lampPositions || [];
       if (state.rainEnabled && masterplanSetWetness) masterplanSetWetness(1.0);
       for (let i = 0; i < mp.colliders.length; i++) {
         const c = mp.colliders[i];
@@ -1155,6 +1157,15 @@
         bodyHolder.add(clone);
         cloneRef = clone;
       }
+    }
+
+    if (cloneRef) {
+      cloneRef.traverse(ch => {
+        if (ch.isMesh && !ch.material?.transparent) {
+          ch.castShadow = true;
+          ch.receiveShadow = true;
+        }
+      });
     }
 
     const groundY = getCarGroundY(opts.x, opts.z);
@@ -2065,6 +2076,7 @@
   function updateNPCs(dt, elapsed) { window.GameWorldNPCs?.updateNPCs?.(gameCtx, dt, elapsed); }
 
   // Pool fixo de 4 PointLights reais (converte 35+ PointLights da cena em 4 luzes mais próximas -> +85% FPS em portáteis!)
+  const POOL_LIGHT_COUNT = 6;
   const virtualLights = [];
   const pooledLights = [];
   let lightPoolTick = 0;
@@ -2093,7 +2105,20 @@
     for (let i = 0; i < toRemove.length; i++) {
       if (toRemove[i].parent) toRemove[i].parent.remove(toRemove[i]);
     }
-    while (pooledLights.length < 4) {
+    for (let i = 0; i < masterplanLampPositions.length; i++) {
+      const lp = masterplanLampPositions[i];
+      const vSrc = { visible: true, intensity: 1.55 };
+      exteriorLights.push(vSrc);
+      virtualLights.push({
+        x: lp.x, y: lp.y, z: lp.z,
+        color: 0xffc470,
+        intensity: 1.55,
+        distance: 22,
+        decay: 1.8,
+        src: vSrc
+      });
+    }
+    while (pooledLights.length < POOL_LIGHT_COUNT) {
       const pl = new THREE.PointLight(0xffd29e, 0, 18, 1.8);
       scene.add(pl);
       pooledLights.push(pl);
@@ -2107,27 +2132,26 @@
     if (!force && lightPoolTick !== 0) return;
 
     const px = refPos.x, py = refPos.y + 1.5, pz = refPos.z;
-    const best = [null, null, null, null];
-    const bestD2 = [1e9, 1e9, 1e9, 1e9];
+    const best = new Array(POOL_LIGHT_COUNT).fill(null);
+    const bestD2 = new Array(POOL_LIGHT_COUNT).fill(1e9);
 
     for (let i = 0; i < virtualLights.length; i++) {
       const vl = virtualLights[i];
       if (!vl.src.visible || vl.src.intensity <= 0.02) continue;
       const dx = vl.x - px, dy = (vl.y - py) * 2.2, dz = vl.z - pz;
       const d2 = dx * dx + dy * dy + dz * dz;
-      const maxR = vl.distance + 12;
+      const maxR = vl.distance + 14;
       if (d2 > maxR * maxR) continue;
-      // Inserir nos 4 mais próximos
-      for (let k = 0; k < 4; k++) {
+      for (let k = 0; k < POOL_LIGHT_COUNT; k++) {
         if (d2 < bestD2[k]) {
-          for (let j = 3; j > k; j--) { best[j] = best[j - 1]; bestD2[j] = bestD2[j - 1]; }
+          for (let j = POOL_LIGHT_COUNT - 1; j > k; j--) { best[j] = best[j - 1]; bestD2[j] = bestD2[j - 1]; }
           best[k] = vl; bestD2[k] = d2;
           break;
         }
       }
     }
 
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < POOL_LIGHT_COUNT; k++) {
       const pl = pooledLights[k];
       const vl = best[k];
       if (vl) {
@@ -2390,6 +2414,7 @@
                 }
               }
             }
+            renderer.shadowMap.needsUpdate = true;
           }
 
           if (cfg.anisotropy !== undefined && Number(cfg.anisotropy) !== state.anisotropy && scene) {
@@ -2539,10 +2564,19 @@
     hemiLight = new THREE.HemisphereLight(0x6d84c4, 0x3b2d22, 0.56);
     scene.add(hemiLight);
     moonLight = new THREE.DirectionalLight(0xffd8aa, 0.58);
-    moonLight.position.set(80, 120, -60);
+    moonLight.position.set(48, 78, -38);
     moonLight.castShadow = false;
     moonLight.shadow.mapSize.set(1024, 1024);
+    moonLight.shadow.camera.left = -64;
+    moonLight.shadow.camera.right = 64;
+    moonLight.shadow.camera.top = 64;
+    moonLight.shadow.camera.bottom = -64;
+    moonLight.shadow.camera.near = 10;
+    moonLight.shadow.camera.far = 260;
+    moonLight.shadow.bias = -0.0005;
+    moonLight.shadow.normalBias = 0.04;
     scene.add(moonLight);
+    scene.add(moonLight.target);
 
     // Aplicar de imediato todas as definições guardadas no painel Opções do Menu Inicial!
     UIShell.applySavedGraphics?.();
@@ -3221,6 +3255,16 @@
       }
       updateEnvironmentAndTriggers(dt, elapsed);
       updatePrompts();
+
+      if (moonLight && moonLight.castShadow) {
+        const refP = state.drivingVehicle ? state.drivingVehicle.pos : player.pos;
+        const sx = Math.round(refP.x / 2) * 2;
+        const sz = Math.round(refP.z / 2) * 2;
+        if (moonLight.target.position.x !== sx || moonLight.target.position.z !== sz) {
+          moonLight.target.position.set(sx, 0, sz);
+          moonLight.position.set(sx + 48, 78, sz - 38);
+        }
+      }
 
       if (state.punchCooldown > 0) state.punchCooldown -= dt;
       if (state.fightTimer > 0) {

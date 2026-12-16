@@ -730,7 +730,7 @@ window.UIShell = (() => {
                   </div>
                   <div class="pm-row pm-opt-row" data-cycle-key="shadowQuality" data-preview="shadows" data-desc="Controla a existência e a nitidez das sombras projetadas pela luz noturna e edifícios.">
                     <span class="pm-lbl">Qualidade de Sombras</span>
-                    <span class="pm-val" id="val-shadowQuality">Desligado</span>
+                    <span class="pm-val" id="val-shadowQuality">Média (1024)</span>
                   </div>
                   <div class="pm-row pm-opt-row" data-cycle-key="anisotropy" data-preview="anisotropy" data-desc="Melhora a definição do asfalto, calçada e fachadas quando vistos em ângulos inclinados.">
                     <span class="pm-lbl">Filtragem de Texturas</span>
@@ -945,7 +945,7 @@ window.UIShell = (() => {
             <input id="ctrl-touch-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0">
             <input id="ctrl-touch-opacity" type="range" min="0.35" max="1.0" step="0.05" value="0.85">
             <input id="gfx-subs" type="checkbox" checked>
-            <input id="gfx-shadows" type="checkbox">
+            <input id="gfx-shadows" type="checkbox" checked>
             <input id="gfx-rain" type="checkbox">
             <input id="gfx-fps" type="checkbox">
             <input id="gfx-barriers" type="checkbox" checked>
@@ -1252,11 +1252,11 @@ window.UIShell = (() => {
     const SETTINGS_KEY = "album_exp_settings_v1";
     const DEFAULT_GFX = {
       preset: "med", res: 0.9, lod: 165, npcRadius: 38, fov: 60, trafficDensity: 1.0,
-      shadowQuality: "off", anisotropy: 4, aaMode: "smooth", waterReflect: "med",
+      shadowQuality: "med", anisotropy: 4, aaMode: "smooth", waterReflect: "med",
       lightingQuality: "med", fogDensity: "normal", fpsLimit: 0,
       screenSize: "4x3", screenBrightness: 1.0,
       vol: 0.72, sfxVol: 0.90, musicVol: 0.85,
-      subs: true, shadows: false, rain: false, showFps: false, showBarriers: true,
+      subs: true, shadows: true, rain: false, showFps: false, showBarriers: true,
       showRadar: true, showHud: true, gpsRoute: true, crosshairMode: "complex",
       mouseSens: 1.0, invertY: false, invertX: false, pcLayout: "classic",
       padSens: 1.0, padDeadzone: 0.15, padInvertY: false, padLayout: "standard", padVibration: true,
@@ -1268,8 +1268,8 @@ window.UIShell = (() => {
       const rawGfx = localStorage.getItem(SETTINGS_KEY);
       if (rawGfx) {
         const parsed = JSON.parse(rawGfx);
-        if (parsed.preset === "med" && parsed.shadows === true && !parsed.perfV2) {
-          parsed.shadows = false; parsed.shadowQuality = "off"; parsed.res = 0.9; parsed.lod = 165; parsed.npcRadius = 38; parsed.perfV2 = true;
+        if (parsed.preset === "med" && !parsed.perfV3) {
+          parsed.shadows = true; parsed.shadowQuality = "med"; parsed.res = 0.9; parsed.lod = 165; parsed.npcRadius = 38; parsed.perfV3 = true;
         }
         if (!parsed.shadowQuality && parsed.shadows) parsed.shadowQuality = "med";
         savedGfx = { ...DEFAULT_GFX, ...parsed };
@@ -1386,7 +1386,7 @@ window.UIShell = (() => {
     const applyGfxPreset = (p, notify = true) => {
       const map = {
         low:   { res: 0.7, lod: 120, npcRadius: 28, fov: 60, traffic: 0.4, shadowQuality: "off",  anisotropy: 1,  aaMode: "off",    waterReflect: "low",  lightingQuality: "low",  fogDensity: "normal", label: "Baixo" },
-        med:   { res: 0.9, lod: 165, npcRadius: 38, fov: 60, traffic: 0.8, shadowQuality: "off",  anisotropy: 4,  aaMode: "smooth", waterReflect: "med",  lightingQuality: "med",  fogDensity: "normal", label: "Médio" },
+        med:   { res: 0.9, lod: 165, npcRadius: 38, fov: 60, traffic: 0.8, shadowQuality: "med",  anisotropy: 4,  aaMode: "smooth", waterReflect: "med",  lightingQuality: "med",  fogDensity: "normal", label: "Médio" },
         high:  { res: 1.0, lod: 230, npcRadius: 55, fov: 62, traffic: 1.0, shadowQuality: "med",  anisotropy: 8,  aaMode: "sharp",  waterReflect: "high", lightingQuality: "high", fogDensity: "normal", label: "Alto" },
         ultra: { res: 1.2, lod: 300, npcRadius: 80, fov: 64, traffic: 1.0, shadowQuality: "high", anisotropy: 16, aaMode: "sharp",  waterReflect: "high", lightingQuality: "high", fogDensity: "low",    label: "Ultra" }
       }[p];
@@ -2093,7 +2093,7 @@ window.UIShell = (() => {
           touchScale: st.touchScale || "normal",
           touchOpacity,
           audioOutput: st.audioOutput || "stereo",
-          perfV2: true
+          perfV3: true
         }));
         localStorage.setItem("album_exp_show_fps", showFps ? "1" : "0");
       } catch (_) {}

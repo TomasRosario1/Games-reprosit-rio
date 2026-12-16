@@ -5,6 +5,24 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 8) — Sombras Reais em Todos os Objetos & Postes de Luz nos Dois Lados das Ruas (`web/`)
+
+### 🎮 O que mudou dentro do jogo
+- **Sombras reais em toda a cidade (ativadas por padrão no perfil `Médio`):**
+  - Edifícios, carros (Monza, Táxis, Sedans, PSP, etc.), personagem/NPCs, postes de luz, semáforos, pinos anti-carro, guarda-chuvas da Pink Street, bancos ribeirinhos, parapeitos e colunas do Cais das Colunas passaram a projetar e receber sombras reais no chão e nas estradas.
+  - A câmara de sombras (`moonLight`) acompanha dinamicamente o jogador pela cidade em passos quantizados de `2m` com frustum de `128×128m`, evitando sombras cintilantes ao andar ou conduzir.
+- **Rede de postes de iluminação nos dois lados das ruas de X em X metros:**
+  - Todas as estradas principais e a Av. Ribeira das Naus passaram a ter postes dos **dois lados** sobre os passeios/piais espaçados de **`26 em 26 metros`** com o braço luminoso virado perpendicularmente para o asfalto.
+  - A **Pink Street** e as travessas amarelas passaram a ter postes alternados junto às fachadas a cada **`22–28 m`** (sem tapar os 3 carros nem portas), e o **Passadiço Ribeirinho** passou a ter postes a cada **`32 m`** virados ao Cais.
+  - Os `6` postes mais próximos do jogador emitem luz dinâmica de sódio quente (`#ffc470`) no asfalto através do pool de luzes.
+
+### 💻 O que aconteceu no código
+- **`web/shared/destructible_props.js`:** suporte a `rotY` na cabeça/braço dos postes sem alterar o pivô de impacto, e `castShadow`/`receiveShadow` completos nos postes de iluminação e semáforos.
+- **`web/shared/pink_street_masterplan.js`:** `castShadow = true` nos edifícios e mobiliário urbano, gerador automático `trySpawnLamp` / `canPlaceLamp` (anti-edifício, anti-faixa, anti-cruzamento, anti-porta, anti-semáforo e anti-sobreposição) e retorno de `lampPositions`.
+- **`web/versao-a/game_a.js`, `web/shared/ui_shell.js` & `index.html`:** sombras ativadas em `createVehicleEntity`, pool dinâmico alargado para `6` luzes com todos os `lampPositions` integrados em `exteriorLights`, seguimento quantizado da `moonLight`, perfil `Médio`/`DEFAULT_GFX` atualizado para `shadowQuality: "med"` (`perfV3`), e cache-busters (`destructible_props.js?v=4`, `pink_street_masterplan.js?v=23`, `ui_shell.js?v=72`, `game_a.js?v=91`).
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 7) — Correção do Buraco no 1.º Andar da Casa de Nero (N.º 14) & Teto da Tasca do Cais (`web/`)
 
 ### 🎮 O que mudou dentro do jogo

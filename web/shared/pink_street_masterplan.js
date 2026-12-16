@@ -1623,6 +1623,7 @@ window.PinkStreetMasterplan = (function () {
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.y = y0;
+    mesh.castShadow = true;
     mesh.receiveShadow = true;
     return mesh;
   }
@@ -1830,6 +1831,8 @@ window.PinkStreetMasterplan = (function () {
       const parapet = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.96, len + 0.4), parapetMat);
       parapet.position.set(mx, 0.48, mz);
       parapet.rotation.y = yaw;
+      parapet.castShadow = true;
+      parapet.receiveShadow = true;
       root.add(parapet);
 
       if (withCollider) {
@@ -1869,8 +1872,8 @@ window.PinkStreetMasterplan = (function () {
     const colGeo = new THREE.CylinderGeometry(0.50, 0.58, 4.6, 12);
     const colCapGeo = new THREE.BoxGeometry(1.45, 0.36, 1.45);
     [-11.8, 11.8].forEach(cx => {
-      const col = new THREE.Mesh(colGeo, parapetMat); col.position.set(cx, 2.3, 209.44); root.add(col);
-      const cap = new THREE.Mesh(colCapGeo, parapetMat); cap.position.set(cx, 4.72, 209.44); root.add(cap);
+      const col = new THREE.Mesh(colGeo, parapetMat); col.position.set(cx, 2.3, 209.44); col.castShadow = true; col.receiveShadow = true; root.add(col);
+      const cap = new THREE.Mesh(colCapGeo, parapetMat); cap.position.set(cx, 4.72, 209.44); cap.castShadow = true; root.add(cap);
     });
     for (let st = 0; st < 5; st++) {
       const step = new THREE.Mesh(new THREE.BoxGeometry(22.4, 0.42, 1.1), quayStoneMat);
@@ -1883,8 +1886,8 @@ window.PinkStreetMasterplan = (function () {
     const moorCapGeo = new THREE.CylinderGeometry(0.32, 0.25, 0.14, 8);
     for (let mx = -360; mx <= 300; mx += 60) {
       if (Math.abs(mx) < 18) continue;
-      const b1 = new THREE.Mesh(moorGeo, railIronMat); b1.position.set(mx, 0.32, 207.34); root.add(b1);
-      const b2 = new THREE.Mesh(moorCapGeo, railIronMat); b2.position.set(mx, 0.66, 207.34); root.add(b2);
+      const b1 = new THREE.Mesh(moorGeo, railIronMat); b1.position.set(mx, 0.32, 207.34); b1.castShadow = true; root.add(b1);
+      const b2 = new THREE.Mesh(moorCapGeo, railIronMat); b2.position.set(mx, 0.66, 207.34); b2.castShadow = true; root.add(b2);
     }
     const benchSeatGeo = new THREE.BoxGeometry(2.4, 0.10, 0.56);
     const benchBackGeo = new THREE.BoxGeometry(2.4, 0.46, 0.08);
@@ -1892,9 +1895,9 @@ window.PinkStreetMasterplan = (function () {
     [-300, -220, -140, -70, -30, 30, 70, 140, 220, 280].forEach(bx => {
       const bg = new THREE.Group();
       bg.position.set(bx, 0.04, 203.04);
-      const seat = new THREE.Mesh(benchSeatGeo, benchWoodMat); seat.position.y = 0.48; bg.add(seat);
-      const back = new THREE.Mesh(benchBackGeo, benchWoodMat); back.position.set(0, 0.74, -0.24); back.rotation.x = -0.15; bg.add(back);
-      [-0.95, 0.95].forEach(lx => { const lg = new THREE.Mesh(benchLegGeo, railIronMat); lg.position.set(lx, 0.24, 0); bg.add(lg); });
+      const seat = new THREE.Mesh(benchSeatGeo, benchWoodMat); seat.position.y = 0.48; seat.castShadow = true; seat.receiveShadow = true; bg.add(seat);
+      const back = new THREE.Mesh(benchBackGeo, benchWoodMat); back.position.set(0, 0.74, -0.24); back.rotation.x = -0.15; back.castShadow = true; bg.add(back);
+      [-0.95, 0.95].forEach(lx => { const lg = new THREE.Mesh(benchLegGeo, railIronMat); lg.position.set(lx, 0.24, 0); lg.castShadow = true; bg.add(lg); });
       root.add(bg);
     });
 
@@ -2647,6 +2650,7 @@ window.PinkStreetMasterplan = (function () {
       const uz = -1.35 + (u % 2 === 0 ? -1.6 : 1.6);
       const um = new THREE.Mesh(umbGeo, umbMats[u % umbMats.length]);
       um.position.set(ux, 5.4 + (u % 3) * 0.22, uz);
+      um.castShadow = true;
       root.add(um);
     }
 
@@ -2688,6 +2692,8 @@ window.PinkStreetMasterplan = (function () {
     }
     bollardBodyInst.instanceMatrix.needsUpdate = true;
     bollardBandInst.instanceMatrix.needsUpdate = true;
+    bollardBodyInst.castShadow = true;
+    bollardBodyInst.receiveShadow = true;
     root.add(bollardBodyInst);
     root.add(bollardBandInst);
 
@@ -2882,11 +2888,13 @@ window.PinkStreetMasterplan = (function () {
       grp.position.set(p.x, 0, p.z);
       const post = new THREE.Mesh(postGeoTL, tlPoleMat);
       post.position.y = 2.3;
+      post.castShadow = true;
       grp.add(post);
 
       // Caixa orientada Este-Oeste (luzes nos lados +X/-X)
       const ewHead = new THREE.Mesh(boxGeoTL, tlBoxMat);
       ewHead.position.set(0.32, 4.2, 0);
+      ewHead.castShadow = true;
       grp.add(ewHead);
       ["red", "yellow", "green"].forEach((c, idx) => {
         const yOff = 4.48 - idx * 0.28;
@@ -2935,31 +2943,156 @@ window.PinkStreetMasterplan = (function () {
     const swInfo = buildSidewalksAndStreetParking(THREE, root, isNight);
     const getSidewalkY = swInfo.getSidewalkY;
 
-    // 7. Candeeiros urbanos destrutíveis auditados 100% sobre os piais (1.85m) e passadiço (0 obstáculos nas estradas!)
+    // 7. Postes de iluminação urbana em AMBOS os lados de todas as ruas, espaçados regularmente (0 obstáculos na via!)
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x1f242e, roughness: 0.5, metalness: 0.7 });
     const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe09e });
-    const lampCoords = [
-      // Passadiço junto à Av. Ribeira das Naus (Z = 131.5 -> 6.8m do eixo da estrada!)
-      [-235, 131.5], [-130, 131.5], [-25, 131.5], [85, 131.5], [175, 131.5],
-      // Passeio Norte da Rua de São Paulo (Z = -53.1 -> 5.35m do eixo, dentro do pial de 1.85m!)
-      [-260, -53.1], [-120, -53.1], [0, -53.1], [105, -53.1],
-      // Passeio Norte da Rua da Boavista (Z = 49.6 -> 5.35m do eixo, dentro do pial de 1.85m!)
-      [-235, 49.6], [-120, 49.6], [85, 49.6], [170, 49.6],
-      // Passeio da Casa de Nero na Rua do Alecrim (X = -371.7 -> 5.35m do eixo, dentro do pial de 1.85m!)
-      [-371.7, 12], [-371.7, 36], [-371.7, 74], [-371.7, 102],
-      // Passadiço Ribeirinho (Sul junto ao novo Cais em Z = 208.84)
-      [-210, 198.5], [0, 198.5], [195, 198.5]
+    const lampPositions = [];
+    const placedLampCoords = [];
+
+    const distToSeg2D = (px, pz, ax, az, bx, bz) => {
+      const dx = bx - ax, dz = bz - az;
+      const lenSq = dx * dx + dz * dz;
+      if (lenSq < 1e-6) return Math.hypot(px - ax, pz - az);
+      let t = ((px - ax) * dx + (pz - az) * dz) / lenSq;
+      if (t < 0) t = 0; else if (t > 1) t = 1;
+      return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
+    };
+
+    const blockedDoors = [
+      [-372.6, 50.0],  // Casa de Nero
+      [-19.0,  -5.1],  // Music Box
+      [202.3,  -27.8], // Elecuente
+      [-54.2,  21.4],  // Pensão Amor
+      [195.0,  110.2], // Tasca do Cais
+      [164.0,  -144.0] // Garagem
     ];
-    for (let i = 0; i < lampCoords.length; i++) {
-      const [lx, lz] = lampCoords[i];
+
+    const canPlaceLamp = (lx, lz) => {
+      // 1. Não colidir com edifícios (excluindo parques)
+      for (let bi = 0; bi < BUILDINGS.length; bi++) {
+        const b = BUILDINGS[bi];
+        if (b.type === "parking") continue;
+        if (
+          pointInPolygon2D(lx, lz, b.poly) ||
+          pointInPolygon2D(lx + 0.35, lz, b.poly) ||
+          pointInPolygon2D(lx - 0.35, lz, b.poly) ||
+          pointInPolygon2D(lx, lz + 0.35, b.poly) ||
+          pointInPolygon2D(lx, lz - 0.35, b.poly)
+        ) return false;
+      }
+      // 2. Nunca invadir a faixa de rodagem
+      for (let si = 0; si < ROAD_STROKES.length; si++) {
+        const st = ROAD_STROKES[si];
+        const minClear = st.width * 0.5 + 0.45;
+        for (let pi = 0; pi < st.pts.length - 1; pi++) {
+          const a = st.pts[pi], b = st.pts[pi + 1];
+          if (distToSeg2D(lx, lz, a[0], a[1], b[0], b[1]) < minClear) return false;
+        }
+      }
+      // 3. Manter cruzamentos livres
+      for (let ji = 0; ji < ROAD_JUNCTIONS.length; ji++) {
+        if (Math.hypot(lx - ROAD_JUNCTIONS[ji][0], lz - ROAD_JUNCTIONS[ji][1]) < 5.6) return false;
+      }
+      for (let ji = 0; ji < ROAD_JUNCTIONS_4LANE.length; ji++) {
+        if (Math.hypot(lx - ROAD_JUNCTIONS_4LANE[ji][0], lz - ROAD_JUNCTIONS_4LANE[ji][1]) < 6.6) return false;
+      }
+      // 4. Portas visitáveis, semáforos e entrada Parque Sul
+      for (let di = 0; di < blockedDoors.length; di++) {
+        if (Math.hypot(lx - blockedDoors[di][0], lz - blockedDoors[di][1]) < 4.8) return false;
+      }
+      if (lx >= 38 && lx <= 64 && lz >= 114 && lz <= 122) return false;
+      for (let ti = 0; ti < tlNodes.length; ti++) {
+        if (Math.hypot(lx - tlNodes[ti].x, lz - tlNodes[ti].z) < 4.0) return false;
+      }
+      // 5. Espaçamento mínimo entre postes vizinhos
+      for (let li = 0; li < placedLampCoords.length; li++) {
+        if (Math.hypot(lx - placedLampCoords[li][0], lz - placedLampCoords[li][1]) < 11.5) return false;
+      }
+      return true;
+    };
+
+    const trySpawnLamp = (lx, lz, inX, inZ) => {
+      if (!canPlaceLamp(lx, lz)) return;
+      placedLampCoords.push([lx, lz]);
+      const rotY = Math.atan2(-inZ, inX);
+      const sy = getSidewalkY(lx, lz);
+      const baseY = sy > 0.01 ? sy - 0.02 : 0.04;
       if (opts.propsFX && opts.propsFX.createModularLampPost) {
-        opts.propsFX.createModularLampPost({ x: lx, y: 0.04, z: lz, height: 6.4, armDirX: 0, poleMat, bulbMat, withPointLight: false });
+        opts.propsFX.createModularLampPost({
+          x: lx, y: baseY, z: lz,
+          height: 6.4, armDirX: 1, rotY,
+          poleMat, bulbMat,
+          castShadow: true,
+          withPointLight: false
+        });
       } else {
         const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 6.0, 6), poleMat);
-        mast.position.set(lx, 3.0, lz); root.add(mast);
+        mast.position.set(lx, baseY + 3.0, lz);
+        mast.castShadow = true;
+        root.add(mast);
         const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), bulbMat);
-        lamp.position.set(lx, 6.1, lz); root.add(lamp);
+        lamp.position.set(lx + inX * 1.1, baseY + 6.1, lz + inZ * 1.1);
+        root.add(lamp);
       }
+      lampPositions.push({ x: lx + inX * 1.2, y: baseY + 6.1, z: lz + inZ * 1.2 });
+    };
+
+    // A. Estradas de carros (ambos os lados, a cada 26m!)
+    for (let si = 0; si < ROAD_STROKES.length; si++) {
+      const st = ROAD_STROKES[si];
+      const offset = st.width * 0.5 + 0.78;
+      for (let pi = 0; pi < st.pts.length - 1; pi++) {
+        const a = st.pts[pi], b = st.pts[pi + 1];
+        const dx = b[0] - a[0], dz = b[1] - a[1];
+        const len = Math.hypot(dx, dz);
+        if (len < 16) continue;
+        const tx = dx / len, tz = dz / len;
+        const nx = -tz, nz = tx;
+        for (let d = 13.0; d <= len - 13.0; d += 26.0) {
+          const cx = a[0] + tx * d, cz = a[1] + tz * d;
+          trySpawnLamp(cx + nx * offset, cz + nz * offset, -nx, -nz);
+          trySpawnLamp(cx - nx * offset, cz - nz * offset,  nx,  nz);
+        }
+      }
+    }
+
+    // B. Pink Street & Travessas a amarelo (dois lados em alternância para manter os 3 carros livres!)
+    for (let pi = 0; pi < PINK_STROKES.length; pi++) {
+      const st = PINK_STROKES[pi];
+      const a = st.pts[0], b = st.pts[1];
+      const dx = b[0] - a[0], dz = b[1] - a[1];
+      const len = Math.hypot(dx, dz);
+      const tx = dx / len, tz = dz / len;
+      const nx = -tz, nz = tx;
+      let alt = 0;
+      for (let d = 12.0; d <= len - 12.0; d += 22.0) {
+        const s = (alt++ % 2 === 0) ? 1 : -1;
+        const cx = a[0] + tx * d, cz = a[1] + tz * d;
+        trySpawnLamp(cx + nx * 3.25 * s, cz + nz * 3.25 * s, -nx * s, -nz * s);
+      }
+    }
+    for (let si = 0; si < PED_STROKES.length; si++) {
+      const st = PED_STROKES[si];
+      for (let pi = 0; pi < st.pts.length - 1; pi++) {
+        const a = st.pts[pi], b = st.pts[pi + 1];
+        const dx = b[0] - a[0], dz = b[1] - a[1];
+        const len = Math.hypot(dx, dz);
+        if (len < 18) continue;
+        const tx = dx / len, tz = dz / len;
+        const nx = -tz, nz = tx;
+        let alt = pi;
+        for (let d = 14.0; d <= len - 14.0; d += 28.0) {
+          const s = (alt++ % 2 === 0) ? 1 : -1;
+          const cx = a[0] + tx * d, cz = a[1] + tz * d;
+          trySpawnLamp(cx + nx * 3.25 * s, cz + nz * 3.25 * s, -nx * s, -nz * s);
+        }
+      }
+    }
+
+    // C. Passadiço Ribeirinho (Sul junto ao Rio Tejo, a cada 32m!)
+    for (let rx = -320; rx <= 260; rx += 32.0) {
+      if (Math.abs(rx) < 18) continue;
+      trySpawnLamp(rx, 199.5, 0, -1);
     }
 
     return {
@@ -2968,6 +3101,7 @@ window.PinkStreetMasterplan = (function () {
       updateWaterfront: updateWaterfrontAll,
       updateTrafficLights,
       setWetness,
+      lampPositions,
       roulotteCounters: roulotteSys.roulotteCounters,
       getSidewalkY,
       colliders,

@@ -369,6 +369,8 @@ window.DestructibleProps = (() => {
       // 1. Coto da base (permanece cravado no passeio/asfalto!)
       const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 0.34, 8), poleMat);
       stump.position.y = 0.17;
+      stump.castShadow = !!opts.castShadow;
+      stump.receiveShadow = true;
       root.add(stump);
 
       const tornCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.22, 6), tornMetalMat);
@@ -401,12 +403,17 @@ window.DestructibleProps = (() => {
       upperShaft.position.y = upperH * 0.5;
       const upMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.115, upperH, 8), poleMat);
       upMesh.castShadow = !!opts.castShadow;
+      upMesh.receiveShadow = true;
       upperShaft.add(upMesh);
+      const fixtureGroup = new THREE.Group();
+      if (opts.rotY) fixtureGroup.rotation.y = opts.rotY;
+      upperShaft.add(fixtureGroup);
       const bx = armDirX * 1.4;
       if (armDirX !== 0) {
         const arm = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.10, 0.10), poleMat);
         arm.position.set(armDirX * 0.75, upperH * 0.48, 0);
-        upperShaft.add(arm);
+        arm.castShadow = !!opts.castShadow;
+        fixtureGroup.add(arm);
       }
       upperPivot.add(upperShaft);
 
@@ -415,11 +422,12 @@ window.DestructibleProps = (() => {
       headGroup.position.set(bx, upperH - 0.04, 0);
       const hood = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.12, 0.34), poleMat);
       hood.position.y = 0.06;
+      hood.castShadow = !!opts.castShadow;
       headGroup.add(hood);
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.19, 8, 8), bulbMat);
       bulb.position.y = -0.06;
       headGroup.add(bulb);
-      upperPivot.add(headGroup);
+      fixtureGroup.add(headGroup);
 
       const lightNodes = [];
       if (opts.attachGlare !== false && window.LightGlare) {
@@ -496,7 +504,9 @@ window.DestructibleProps = (() => {
 
       const lowerShaft = new THREE.Group();
       lowerShaft.position.y = 1.15;
-      lowerShaft.add(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.095, 2.3, 6), ironMat));
+      const tlLow = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.095, 2.3, 6), ironMat);
+      tlLow.castShadow = true;
+      lowerShaft.add(tlLow);
       bendPivot.add(lowerShaft);
 
       const upperPivot = new THREE.Group();
@@ -505,13 +515,16 @@ window.DestructibleProps = (() => {
 
       const upperShaft = new THREE.Group();
       upperShaft.position.y = 1.1;
-      upperShaft.add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 2.2, 6), ironMat));
+      const tlUp = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 2.2, 6), ironMat);
+      tlUp.castShadow = true;
+      upperShaft.add(tlUp);
       upperPivot.add(upperShaft);
 
       const headGroup = new THREE.Group();
       headGroup.position.set(0, 1.85, 0);
       const housingMat = new THREE.MeshStandardMaterial({ color: 0x15181e, roughness: 0.72, metalness: 0.28 });
       const box = new THREE.Mesh(new THREE.BoxGeometry(0.40, 1.02, 0.34), housingMat);
+      box.castShadow = true;
       headGroup.add(box);
       const lR = new THREE.Mesh(new THREE.CircleGeometry(0.10, 12), phase === 0 ? redOn : redOff);
       const lA = new THREE.Mesh(new THREE.CircleGeometry(0.10, 12), ambOff);
