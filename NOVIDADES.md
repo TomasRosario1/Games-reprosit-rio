@@ -5,6 +5,19 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 21) — Explicação Técnica do Carregamento, Memória (Quarto vs Cidade) e Otimizações
+
+### 💻 O que foi explicado sobre o funcionamento interno do jogo
+- **Peso real do projeto (`67,82 MB` em `web/` / `65,82 MB` no `.apk`):**
+  - `web/musicas/` (`33,12 MB`, 12 faixas) só é carregada **sob pedido** ao tocar músicas (`0 MB` no arranque).
+  - `pink_street_hd.csv` (`4,87 MB`) e `pink_street_lidar.csv` (`1,27 MB`) servem apenas o visualizador `web/mapa-lidar/`; o jogo 3D lê somente `pink_street_osm.json` (`0,04 MB`).
+  - Arranque inicial (`preloadAllRealModels()` em `web/versao-a/game_a.js`): descarrega código/fontes/texturas + `pink_street_osm.json` + protagonista (`personagem_m_andar.glb`) + **6 modelos humanos iniciais** + **4 veículos** (`~16–18 MB` para entrar rapidamente no apartamento); depois `loadRemainingHumansInBackground()` carrega os restantes **14 humanos** (`~10,2 MB`) em blocos de 4, totalizando `~26–28 MB` em disco de assets do jogo 3D.
+- **Quarto/Apartamento (`hero_house`) vs Cidade (`exterior`) e táticas de poupança:**
+  - *Streaming por local* (`setActiveLocation()` em `web/versao-a/interiors.js`): no quarto/apartamento, toda a cidade, luzes exteriores, chuva, veículos e os outros 4 interiores ficam invisíveis (`visible = false`) e a simulação dos carros pára (`if (activeLocation === "exterior") updateVehicles(...)`), reduzindo drasticamente o trabalho da GPU/CPU sem destruir a cena da RAM (mantendo portas instantâneas em `1,25 s`).
+  - Outras táticas já implementadas: `SkeletonUtils.clone` com templates partilhados, `THREE.InstancedMesh` para centenas de árvores/arbustos/rochas, geometria urbana procedural a partir de `pink_street_osm.json` (`0,04 MB`), *pool* dinâmica de luzes próximas, corte de densidade do tráfego, controlo de `pixelRatio` / neblina (`scene.fog`) e caixa de sombras localizada (`-64..64`).
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 20) — Capa Panorâmica Adaptativa para Telemóveis (`menu_hero_lisboa_wide.jpg`) Sem Cortar a Cabeça (`web/` & `android/`)
 
 ### 🎮 O que mudou no jogo (Telemóveis)
