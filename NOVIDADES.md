@@ -5,6 +5,22 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 2) — Modo Jogador vs Modo Editor (Código `1234`), Ecrã (Tamanho & Brilho) e Gráficos Avançados Completos (`web/`)
+
+### 🎮 O que mudou dentro do jogo
+- **Separação Modo Jogador vs Modo Editor (`1234`) no Menu In-Game (`ESC`):**
+  - O jogo arranca sempre em **Modo Jogador** (exceto se o utilizador ativar *"Guardar jogo como Editor"*, ficando gravado em `localStorage` e no auto-save `album_exp_save_v1` para reabrir diretamente como Editor).
+  - Em **Modo Jogador**: o menu mostra `Mapa`, `Briefing`, `Estatísticas`, `Controlos`, `Áudio`, `Ecrã` (sem os 22 Filtros Visuais), `Gráficos` (sem `Barreiras Visíveis`) e `Jogo` apenas com **`Retomar Jogo`**, **`Menu Editor`** (pede o código **`1234`** e permite guardar como Editor) e **`Sair`** (regressa ao menu inicial).
+  - Em **Modo Editor** (desbloqueado com `1234`): mantém todas as ferramentas avançadas — 22 Filtros Visuais em `Ecrã`, `Barreiras Visíveis`, Viagem Rápida (Teletransporte), Editor 3D (`Mini-Blender + IA` ao vivo `F10`), *Sítio de Testes*, opção *Guardar como Editor* e *Voltar a Modo Jogador*.
+- **Novo Separador `Ecrã` (`Tamanho do Ecrã` + `Ecrã Cheio` + `Brilho do Ecrã`):** adicionados controlos de **Tamanho do Ecrã** (`4:3 Clássico`, `16:9 Panorâmico`, `Ecrã Inteiro`, `Compacto 85%`), **Ecrã Cheio** e **Brilho do Ecrã** (`60%–140%`) sobre o contentor principal sem conflito com filtros ou controlos táteis.
+- **Separador `Gráficos` com Ajustes Avançados Completos:** adicionados **Qualidade Geral** (`Baixo / Médio / Alto / Ultra`), **Escala de Resolução**, **Qualidade de Sombras** (`Desligado / Baixa 512 / Média 1024 / Alta 2048`), **Filtragem de Texturas** (`1× / 4× / 8× / 16×`), **Suavização (AA)** (`Desligado / Suave / Nítido`), **Reflexos & Água**, **Iluminação & Halos**, **Distância de Visão**, **Densidade de Neblina**, **Campo de Visão (FOV `50°–90°`)**, **Densidade de Tráfego (`20%–100%`)**, **Raio de NPCs**, **Chuva Noturna**, **Limite de FPS (`30 / 60 / Ilimitado`)** e cálculo dinâmico de **Uso de Recursos (`MB`)**.
+
+### 💻 O que aconteceu no código
+- **`web/shared/ui_shell.js` & `web/shared/game_ui.css`:** controlo de visibilidade `.is-editor-mode`, painel de código `1234` (`#jogo-pane-pin`), modos de viewport `.vp-mode-*`, `--screen-brightness`, e lista com scroll `.pm-gfx-scroll` em Gráficos Avançados.
+- **`web/versao-a/game_a.js`, `mission_runtime.js` & `index.html`:** ligação real ao WebGL/Three.js para sombras, anisotropia, anti-aliasing, reflexos/água, iluminação/exposição, neblina, FOV, densidade de tráfego AI e limite de FPS, persistência `editorMode` no `album_exp_save_v1` e atualização dos cache-busters (`game_ui.css?v=56`, `ui_shell.js?v=67`, `mission_runtime.js?v=2`, `game_a.js?v=88`).
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 — Regra Permanente de Atualização do GitHub em Todas as Respostas & Guia de Teste no Telemóvel
 
 ### 💻 O que aconteceu no código e nas respostas

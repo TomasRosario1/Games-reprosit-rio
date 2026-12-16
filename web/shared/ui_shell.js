@@ -8,6 +8,12 @@ window.UIShell = (() => {
   let onGraphicsChange = null;
   let onStoryStart = null;
   let onResumeCallback = null;
+  let onEditorSaveCallback = null;
+
+  const EDITOR_PIN = "1234";
+  const EDITOR_SAVED_KEY = "album_exp_editor_saved_v1";
+  let editorMode = false;
+  let savedAsEditor = false;
 
   // Estado partilhado do novo menu in-game + Mapa interativo + Registo de diálogos
   const MAP_DEFAULT_STATE = {
@@ -47,7 +53,7 @@ window.UIShell = (() => {
   let activePauseTab = "mapa";
   let activeStatCat = "geral";
   let activeControlCat = "teclado";
-  let activeJogoPanel = "tp";
+  let activeJogoPanel = "pin";
   let lastMapRenderTs = 0;
 
   function formatGameClock() {
@@ -65,6 +71,7 @@ window.UIShell = (() => {
     onGraphicsChange = opts.onGraphicsChange || null;
     onStoryStart = opts.onStoryStart || null;
     onResumeCallback = opts.onResume || null;
+    onEditorSaveCallback = opts.onEditorModeSave || null;
 
     const root = document.getElementById("viewport-4x3");
     if (!root) return;
@@ -332,6 +339,7 @@ window.UIShell = (() => {
             <button class="pause-tab" data-tab="graficos" role="tab">Gráficos</button>
             <button class="pause-tab" data-tab="jogo" role="tab">Jogo</button>
           </div>
+          <div id="pause-editor-badge" class="pause-editor-badge">MODO EDITOR</div>
           <div class="pause-live-bar">
             <button id="pause-live-toggle" class="ui-btn" type="button">Vista 3D Ao Vivo</button>
             <button id="pause-resume-btn" class="ui-btn primary" type="button">Voltar [ESC]</button>
@@ -429,7 +437,7 @@ window.UIShell = (() => {
                     <div class="pm-kv-row"><span class="pm-lbl">H</span><span class="pm-val">Buzina (afasta peões)</span></div>
                     <div class="pm-kv-row"><span class="pm-lbl">M</span><span class="pm-val">Abrir Áudio &amp; Playlist</span></div>
                     <div class="pm-kv-row"><span class="pm-lbl">F G H J K</span><span class="pm-val">5 Pistas de Ritmo</span></div>
-                    <div class="pm-kv-row"><span class="pm-lbl">F10</span><span class="pm-val">Editor 3D Ao Vivo</span></div>
+                    <div class="pm-kv-row editor-only-row"><span class="pm-lbl">F10</span><span class="pm-val">Editor 3D Ao Vivo</span></div>
                     <div class="pm-kv-row"><span class="pm-lbl">ESC</span><span class="pm-val">Menu / Voltar</span></div>
                   </div>
                 </div>
@@ -496,11 +504,26 @@ window.UIShell = (() => {
             </div>
           </div>
 
-          <!-- TAB ECRÃ (TOGGLES LIGADO/DESLIGADO + 22 FILTROS VISUAIS) -->
+          <!-- TAB ECRÃ (TAMANHO, BRILHO, TOGGLES · FILTROS APENAS EM MODO EDITOR) -->
           <div class="tab-pane" id="tab-ecra">
-            <div class="pm-split-menu">
+            <div class="pm-split-menu pm-ecra-split">
               <div class="pm-rows-list" id="display-rows-list">
-                <div class="pm-row pm-opt-row selected" data-checkbox-target="gfx-subs" data-desc="Ativa ou desativa as legendas das personagens e cutscenes.">
+                <div class="pm-row pm-opt-row selected" data-cycle-key="screenSize" data-desc="Ajusta a proporção e o tamanho da área de jogo no ecrã (4:3 Clássico, 16:9 Panorâmico, Ecrã Inteiro ou Compacto).">
+                  <span class="pm-lbl">Tamanho do Ecrã</span>
+                  <span class="pm-val" id="val-screenSize">4:3 Clássico</span>
+                </div>
+                <div class="pm-row pm-opt-row" data-action="toggle-fullscreen" data-desc="Alterna o modo de ecrã inteiro do navegador para maior imersão.">
+                  <span class="pm-lbl">Ecrã Cheio</span>
+                  <span class="pm-val" id="val-fullscreen">Desligado</span>
+                </div>
+                <div class="pm-row pm-opt-row" data-range-bar="disp-bright" data-step="0.05" data-desc="Controla a intensidade geral do brilho do ecrã sem alterar as cores.">
+                  <span class="pm-lbl">Brilho do Ecrã</span>
+                  <div class="pm-val pm-bar-wrap">
+                    <div class="pm-bar-track" data-bar-target="disp-bright"><div class="pm-bar-fill" id="bar-disp-bright" style="width:50%;"></div></div>
+                    <span class="pm-bar-num" id="disp-bright-val">100%</span>
+                  </div>
+                </div>
+                <div class="pm-row pm-opt-row" data-checkbox-target="gfx-subs" data-desc="Ativa ou desativa as legendas das personagens e cutscenes.">
                   <span class="pm-lbl">Legendas</span>
                   <span class="pm-val" id="val-gfx-subs">Ligado</span>
                 </div>
@@ -524,49 +547,55 @@ window.UIShell = (() => {
                   <span class="pm-lbl">Mostrar FPS</span>
                   <span class="pm-val" id="val-gfx-fps">Desligado</span>
                 </div>
-                <div class="pm-row pm-opt-row" data-action="reset-display" data-desc="Repõe as definições de ecrã e filtro visual para os valores de origem.">
+                <div class="pm-row pm-opt-row" data-action="reset-display" data-desc="Repõe o tamanho do ecrã, brilho e opções de interface para os valores de origem.">
                   <span class="pm-lbl">Padrão</span>
                   <span class="pm-val">Repor</span>
                 </div>
               </div>
 
               <div class="pm-col-right">
-                <div class="pm-subhead" style="margin-bottom:8px;">22 Filtros Visuais</div>
-                <div class="filter-grid">${filtersHTML}</div>
-                <div class="pm-filter-sliders">
-                  <div class="pm-row pm-filter-row" data-range-bar="flt-int" data-step="0.05">
-                    <span class="pm-lbl">Intensidade</span>
-                    <div class="pm-val pm-bar-wrap">
-                      <div class="pm-bar-track" data-bar-target="flt-int"><div class="pm-bar-fill" id="bar-flt-int" style="width:100%;"></div></div>
-                      <span class="pm-bar-num" id="flt-int-val">100%</span>
+                <div id="ecra-player-desc" class="pm-desc-panel player-only-block">
+                  <div id="ecra-desc-text" class="pm-desc-text">Ajusta a proporção e o tamanho da área de jogo no ecrã (4:3 Clássico, 16:9 Panorâmico, Ecrã Inteiro ou Compacto).</div>
+                </div>
+
+                <div id="ecra-filters-panel" class="editor-only-block">
+                  <div class="pm-subhead" style="margin-bottom:8px;">22 Filtros Visuais (Modo Editor)</div>
+                  <div class="filter-grid">${filtersHTML}</div>
+                  <div class="pm-filter-sliders">
+                    <div class="pm-row pm-filter-row" data-range-bar="flt-int" data-step="0.05">
+                      <span class="pm-lbl">Intensidade</span>
+                      <div class="pm-val pm-bar-wrap">
+                        <div class="pm-bar-track" data-bar-target="flt-int"><div class="pm-bar-fill" id="bar-flt-int" style="width:100%;"></div></div>
+                        <span class="pm-bar-num" id="flt-int-val">100%</span>
+                      </div>
                     </div>
-                  </div>
-                  <div class="pm-row pm-filter-row" data-range-bar="flt-con" data-step="0.04">
-                    <span class="pm-lbl">Contraste</span>
-                    <div class="pm-val pm-bar-wrap">
-                      <div class="pm-bar-track" data-bar-target="flt-con"><div class="pm-bar-fill" id="bar-flt-con" style="width:48%;"></div></div>
-                      <span class="pm-bar-num" id="flt-con-val">1.14</span>
+                    <div class="pm-row pm-filter-row" data-range-bar="flt-con" data-step="0.04">
+                      <span class="pm-lbl">Contraste</span>
+                      <div class="pm-val pm-bar-wrap">
+                        <div class="pm-bar-track" data-bar-target="flt-con"><div class="pm-bar-fill" id="bar-flt-con" style="width:48%;"></div></div>
+                        <span class="pm-bar-num" id="flt-con-val">1.14</span>
+                      </div>
                     </div>
-                  </div>
-                  <div class="pm-row pm-filter-row" data-range-bar="flt-sat" data-step="0.05">
-                    <span class="pm-lbl">Saturação</span>
-                    <div class="pm-val pm-bar-wrap">
-                      <div class="pm-bar-track" data-bar-target="flt-sat"><div class="pm-bar-fill" id="bar-flt-sat" style="width:65%;"></div></div>
-                      <span class="pm-bar-num" id="flt-sat-val">1.18</span>
+                    <div class="pm-row pm-filter-row" data-range-bar="flt-sat" data-step="0.05">
+                      <span class="pm-lbl">Saturação</span>
+                      <div class="pm-val pm-bar-wrap">
+                        <div class="pm-bar-track" data-bar-target="flt-sat"><div class="pm-bar-fill" id="bar-flt-sat" style="width:65%;"></div></div>
+                        <span class="pm-bar-num" id="flt-sat-val">1.18</span>
+                      </div>
                     </div>
-                  </div>
-                  <div class="pm-row pm-filter-row" data-range-bar="flt-bri" data-step="0.03">
-                    <span class="pm-lbl">Brilho</span>
-                    <div class="pm-val pm-bar-wrap">
-                      <div class="pm-bar-track" data-bar-target="flt-bri"><div class="pm-bar-fill" id="bar-flt-bri" style="width:50%;"></div></div>
-                      <span class="pm-bar-num" id="flt-bri-val">1.02</span>
+                    <div class="pm-row pm-filter-row" data-range-bar="flt-bri" data-step="0.03">
+                      <span class="pm-lbl">Brilho Filtro</span>
+                      <div class="pm-val pm-bar-wrap">
+                        <div class="pm-bar-track" data-bar-target="flt-bri"><div class="pm-bar-fill" id="bar-flt-bri" style="width:50%;"></div></div>
+                        <span class="pm-bar-num" id="flt-bri-val">1.02</span>
+                      </div>
                     </div>
-                  </div>
-                  <div class="pm-row pm-filter-row" data-range-bar="flt-scn" data-step="0.03">
-                    <span class="pm-lbl">Scanlines CRT</span>
-                    <div class="pm-val pm-bar-wrap">
-                      <div class="pm-bar-track" data-bar-target="flt-scn"><div class="pm-bar-fill" id="bar-flt-scn" style="width:23%;"></div></div>
-                      <span class="pm-bar-num" id="flt-scn-val">0.14</span>
+                    <div class="pm-row pm-filter-row" data-range-bar="flt-scn" data-step="0.03">
+                      <span class="pm-lbl">Scanlines CRT</span>
+                      <div class="pm-val pm-bar-wrap">
+                        <div class="pm-bar-track" data-bar-target="flt-scn"><div class="pm-bar-fill" id="bar-flt-scn" style="width:23%;"></div></div>
+                        <span class="pm-bar-num" id="flt-scn-val">0.14</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -574,27 +603,65 @@ window.UIShell = (() => {
             </div>
           </div>
 
-          <!-- TAB GRÁFICOS (BARRAS PLANAS + DESCRIÇÃO À DIREITA + USO DE RECURSOS A VERDE) -->
+          <!-- TAB GRÁFICOS (AJUSTES AVANÇADOS COMPLETOS + DESCRIÇÃO À DIREITA + USO DE RECURSOS A VERDE) -->
           <div class="tab-pane" id="tab-graficos">
             <div class="pm-gfx-layout">
               <div class="pm-gfx-left">
-                <div class="pm-rows-list" id="gfx-rows-list">
-                  <div class="pm-row pm-opt-row selected" data-cycle-key="presetCycle" data-desc="Seleciona rapidamente entre desempenho para telemóvel, equilíbrio clássico ou detalhe máximo.">
+                <div class="pm-rows-list pm-gfx-scroll" id="gfx-rows-list">
+                  <div class="pm-row pm-opt-row selected" data-cycle-key="presetCycle" data-desc="Predefinição global de desempenho e fidelidade: Baixo (Telemóvel), Médio, Alto ou Ultra.">
                     <span class="pm-lbl">Qualidade Geral</span>
                     <span class="pm-val" id="val-gfx-preset">Médio</span>
                   </div>
-                  <div class="pm-row pm-opt-row" data-range-bar="gfx-res" data-step="0.1" data-desc="Altera a nitidez e a memória de vídeo usada para renderizar o cenário 3D.">
+                  <div class="pm-row pm-opt-row" data-range-bar="gfx-res" data-step="0.1" data-desc="Altera a nitidez interna de renderização e o consumo de memória da placa gráfica.">
                     <span class="pm-lbl">Escala de Resolução</span>
                     <div class="pm-val pm-bar-wrap">
                       <div class="pm-bar-track" data-bar-target="gfx-res"><div class="pm-bar-fill" id="bar-gfx-res" style="width:40%;"></div></div>
                       <span class="pm-bar-num" id="gfx-res-val">90%</span>
                     </div>
                   </div>
-                  <div class="pm-row pm-opt-row" data-range-bar="gfx-lod" data-step="10" data-desc="Define a distância máxima de visão e o alcance da neblina noturna em Lisboa.">
+                  <div class="pm-row pm-opt-row" data-cycle-key="shadowQuality" data-desc="Controla a existência e a nitidez das sombras projetadas pela luz noturna e edifícios.">
+                    <span class="pm-lbl">Qualidade de Sombras</span>
+                    <span class="pm-val" id="val-shadowQuality">Desligado</span>
+                  </div>
+                  <div class="pm-row pm-opt-row" data-cycle-key="anisotropy" data-desc="Melhora a definição do asfalto, calçada e fachadas quando vistos em ângulos inclinados.">
+                    <span class="pm-lbl">Filtragem de Texturas</span>
+                    <span class="pm-val" id="val-anisotropy">4×</span>
+                  </div>
+                  <div class="pm-row pm-opt-row" data-cycle-key="aaMode" data-desc="Reduz o serrilhado nas arestas dos edifícios e veículos.">
+                    <span class="pm-lbl">Suavização (AA)</span>
+                    <span class="pm-val" id="val-aaMode">Suave</span>
+                  </div>
+                  <div class="pm-row pm-opt-row" data-cycle-key="waterReflect" data-desc="Ajusta o brilho especular no Rio Tejo e o reflexo húmido no pavimento da cidade.">
+                    <span class="pm-lbl">Reflexos &amp; Água</span>
+                    <span class="pm-val" id="val-waterReflect">Média</span>
+                  </div>
+                  <div class="pm-row pm-opt-row" data-cycle-key="lightingQuality" data-desc="Regula a intensidade da exposição noturna, iluminação ambiente e encandeamento dos candeeiros.">
+                    <span class="pm-lbl">Iluminação &amp; Halos</span>
+                    <span class="pm-val" id="val-lightingQuality">Média</span>
+                  </div>
+                  <div class="pm-row pm-opt-row" data-range-bar="gfx-lod" data-step="10" data-desc="Define a distância máxima de visão dos edifícios, horizonte e alcance da neblina.">
                     <span class="pm-lbl">Distância de Visão</span>
                     <div class="pm-val pm-bar-wrap">
                       <div class="pm-bar-track" data-bar-target="gfx-lod"><div class="pm-bar-fill" id="bar-gfx-lod" style="width:35%;"></div></div>
                       <span class="pm-bar-num" id="gfx-lod-val">165m</span>
+                    </div>
+                  </div>
+                  <div class="pm-row pm-opt-row" data-cycle-key="fogDensity" data-desc="Altera a densidade atmosférica da neblina noturna nas ruas de Lisboa.">
+                    <span class="pm-lbl">Densidade de Neblina</span>
+                    <span class="pm-val" id="val-fogDensity">Normal</span>
+                  </div>
+                  <div class="pm-row pm-opt-row" data-range-bar="gfx-fov" data-step="2" data-desc="Ajusta a abertura angular da câmara em terceira pessoa e ao volante (50° a 90°).">
+                    <span class="pm-lbl">Campo de Visão (FOV)</span>
+                    <div class="pm-val pm-bar-wrap">
+                      <div class="pm-bar-track" data-bar-target="gfx-fov"><div class="pm-bar-fill" id="bar-gfx-fov" style="width:25%;"></div></div>
+                      <span class="pm-bar-num" id="gfx-fov-val">60°</span>
+                    </div>
+                  </div>
+                  <div class="pm-row pm-opt-row" data-range-bar="gfx-traffic" data-step="0.1" data-desc="Controla a quantidade de veículos autónomos em circulação na zona.">
+                    <span class="pm-lbl">Densidade de Tráfego</span>
+                    <div class="pm-val pm-bar-wrap">
+                      <div class="pm-bar-track" data-bar-target="gfx-traffic"><div class="pm-bar-fill" id="bar-gfx-traffic" style="width:100%;"></div></div>
+                      <span class="pm-bar-num" id="gfx-traffic-val">100%</span>
                     </div>
                   </div>
                   <div class="pm-row pm-opt-row" data-range-bar="gfx-npc-radius" data-step="5" data-desc="Raio de atividade, frases feitas e simulação dos peões à volta da personagem.">
@@ -604,15 +671,15 @@ window.UIShell = (() => {
                       <span class="pm-bar-num" id="gfx-npc-radius-val">38m</span>
                     </div>
                   </div>
-                  <div class="pm-row pm-opt-row" data-checkbox-target="gfx-shadows" data-desc="Ativa sombras dinâmicas projetadas pelos edifícios, veículos e candeeiros.">
-                    <span class="pm-lbl">Sombras Dinâmicas</span>
-                    <span class="pm-val" id="val-gfx-shadows">Desligado</span>
-                  </div>
                   <div class="pm-row pm-opt-row" data-checkbox-target="gfx-rain" data-desc="Ativa chuva noturna e brilho molhado no asfalto e na Pink Street.">
                     <span class="pm-lbl">Chuva Noturna</span>
                     <span class="pm-val" id="val-gfx-rain">Desligado</span>
                   </div>
-                  <div class="pm-row pm-opt-row" data-checkbox-target="gfx-barriers" data-desc="Mostra as linhas vermelhas de limite de colisão nos passeios e becos.">
+                  <div class="pm-row pm-opt-row" data-cycle-key="fpsLimit" data-desc="Limita a taxa máxima de fotogramas por segundo (30 FPS poupa bateria; Ilimitado usa a taxa do monitor).">
+                    <span class="pm-lbl">Limite de FPS</span>
+                    <span class="pm-val" id="val-fpsLimit">Ilimitado</span>
+                  </div>
+                  <div class="pm-row pm-opt-row editor-only-row" data-checkbox-target="gfx-barriers" data-desc="Mostra as linhas vermelhas de limite de colisão nos passeios e becos (Modo Editor).">
                     <span class="pm-lbl">Barreiras Visíveis</span>
                     <span class="pm-val" id="val-gfx-barriers">Ligado</span>
                   </div>
@@ -629,24 +696,44 @@ window.UIShell = (() => {
               </div>
 
               <div class="pm-desc-panel">
-                <div id="gfx-desc-text" class="pm-desc-text">Seleciona rapidamente entre desempenho para telemóvel, equilíbrio clássico ou detalhe máximo.</div>
+                <div id="gfx-desc-text" class="pm-desc-text">Predefinição global de desempenho e fidelidade: Baixo (Telemóvel), Médio, Alto ou Ultra.</div>
               </div>
             </div>
           </div>
 
-          <!-- TAB JOGO (RETOMAR, TELETRANSPORTE, EDITOR 3D + IA, SÍTIO DE TESTES, SAIR) -->
+          <!-- TAB JOGO (MODO JOGADOR: RETOMAR / MENU EDITOR 1234 / SAIR · MODO EDITOR: TUDO) -->
           <div class="tab-pane" id="tab-jogo">
             <div class="pm-split-menu">
               <div class="pm-rows-list" id="jogo-menu-list">
                 <div class="pm-row pm-nav-row" data-jogo-action="resume"><span class="pm-lbl">Retomar Jogo</span></div>
-                <div class="pm-row pm-nav-row selected" data-jogo-panel="tp"><span class="pm-lbl">Viagem Rápida (Mapa)</span></div>
-                <div class="pm-row pm-nav-row" data-jogo-panel="editor"><span class="pm-lbl">Editor 3D (Mini-Blender + IA)</span></div>
-                <div class="pm-row pm-nav-row" data-jogo-action="sandbox"><span class="pm-lbl">Sítio de Testes</span></div>
-                <div class="pm-row pm-nav-row" data-jogo-action="exit"><span class="pm-lbl">Voltar ao Menu Inicial</span></div>
+                <div class="pm-row pm-nav-row player-only-row selected" data-jogo-panel="pin"><span class="pm-lbl">Menu Editor</span></div>
+                <div class="pm-row pm-nav-row editor-only-row" data-jogo-panel="tp"><span class="pm-lbl">Viagem Rápida (Mapa)</span></div>
+                <div class="pm-row pm-nav-row editor-only-row" data-jogo-panel="editor"><span class="pm-lbl">Editor 3D (Mini-Blender + IA)</span></div>
+                <div class="pm-row pm-nav-row editor-only-row" data-jogo-action="sandbox"><span class="pm-lbl">Sítio de Testes</span></div>
+                <div class="pm-row pm-nav-row editor-only-row" data-jogo-action="toggle-save-editor"><span class="pm-lbl">Guardar como Editor: <span id="val-save-editor" style="color:#ffa200;">Desligado</span></span></div>
+                <div class="pm-row pm-nav-row editor-only-row" data-jogo-action="exit-editor"><span class="pm-lbl">Voltar a Modo Jogador</span></div>
+                <div class="pm-row pm-nav-row" data-jogo-action="exit"><span class="pm-lbl">Sair</span></div>
               </div>
 
               <div class="pm-col-right">
-                <div class="jogo-subpane active" id="jogo-pane-tp">
+                <!-- MODO JOGADOR: ACESSO AO MENU EDITOR POR CÓDIGO (1234) -->
+                <div class="jogo-subpane active" id="jogo-pane-pin">
+                  <div class="ui-card pm-pin-card">
+                    <h3>Acesso ao Menu Editor</h3>
+                    <p style="margin-bottom:10px; color:#9a9da3;">O jogo inicia em Modo Jogador. Introduz o código de editor para aceder aos 22 filtros visuais, viagem rápida, Sítio de Testes e Editor 3D ao vivo.</p>
+                    <div class="pm-pin-row">
+                      <input id="editor-pin-input" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Código">
+                      <button id="editor-pin-submit" class="ui-btn primary" type="button">Entrar</button>
+                    </div>
+                    <label class="pm-pin-remember">
+                      <input id="editor-pin-remember" type="checkbox">
+                      <span>Guardar jogo como Editor (iniciar sempre em Modo Editor)</span>
+                    </label>
+                    <div id="editor-pin-error" class="pm-pin-error"></div>
+                  </div>
+                </div>
+
+                <div class="jogo-subpane" id="jogo-pane-tp">
                   <div class="pm-subhead" style="margin-bottom:10px;">Teletransporte Imediato · Pink Street &amp; Interiores</div>
                   <div class="pm-tp-grid">
                     <button class="ui-btn" data-tp="casa">1.º Direito (Casa de Nero)</button>
@@ -737,6 +824,9 @@ window.UIShell = (() => {
             <input id="gfx-res" type="range" min="0.5" max="1.5" step="0.1" value="0.9">
             <input id="gfx-lod" type="range" min="80" max="320" step="10" value="165">
             <input id="gfx-npc-radius" type="range" min="20" max="100" step="5" value="38">
+            <input id="gfx-fov" type="range" min="50" max="90" step="2" value="60">
+            <input id="gfx-traffic" type="range" min="0.2" max="1.0" step="0.1" value="1.0">
+            <input id="disp-bright" type="range" min="0.6" max="1.4" step="0.05" value="1.0">
             <input id="gfx-vol" type="range" min="0" max="1" step="0.05" value="0.72">
             <input id="aud-sfx" type="range" min="0" max="1" step="0.05" value="0.90">
             <input id="aud-music" type="range" min="0" max="1" step="0.05" value="0.85">
@@ -899,17 +989,64 @@ window.UIShell = (() => {
       });
     });
 
-    // Sub-navegação de Jogo (Retomar, Teletransporte, Editor 3D, Sítio de Testes, Sair)
+    // Sub-navegação de Jogo (Retomar, Menu Editor 1234, Teletransporte, Editor 3D, Sítio de Testes, Guardar como Editor, Voltar a Jogador, Sair)
     document.querySelectorAll("#jogo-menu-list .pm-nav-row").forEach(row => {
       row.addEventListener("click", () => {
         window.AudioEngine?.playUiClick?.();
         const act = row.dataset.jogoAction;
         const pnl = row.dataset.jogoPanel;
         if (act === "resume") setPause(false);
-        else if (act === "sandbox") window.location.href = "../sandbox/index.html";
+        else if (act === "sandbox") {
+          if (!editorMode) return;
+          window.location.href = "../sandbox/index.html";
+        }
         else if (act === "exit") window.location.href = "../index.html?menu=1";
+        else if (act === "toggle-save-editor") {
+          setEditorMode(true, { persistSave: !savedAsEditor, silent: true });
+          showFeedback(savedAsEditor ? "Jogo guardado como Editor" : "Modo Jogador ao reiniciar", "ok", true);
+        }
+        else if (act === "exit-editor") {
+          setEditorMode(false, { persistSave: false });
+          showFeedback("Regressaste a Modo Jogador", "info", true);
+        }
         else if (pnl) selectJogoPanel(pnl);
       });
+    });
+
+    // Acesso ao Menu Editor por código PIN (1234)
+    const tryUnlockEditor = () => {
+      const inp = document.getElementById("editor-pin-input");
+      const errEl = document.getElementById("editor-pin-error");
+      const remCb = document.getElementById("editor-pin-remember");
+      if (!inp) return;
+      const val = (inp.value || "").trim();
+      if (val === EDITOR_PIN) {
+        if (errEl) errEl.textContent = "";
+        inp.value = "";
+        const persistSave = !!(remCb && remCb.checked);
+        setEditorMode(true, { persistSave });
+        selectJogoPanel("tp");
+        window.AudioEngine?.playToggle?.(true);
+        showFeedback(persistSave ? "Modo Editor ativo e guardado!" : "Modo Editor desbloqueado!", "ok", true);
+      } else {
+        window.AudioEngine?.playToggle?.(false);
+        if (errEl) errEl.textContent = "Código incorreto. Tenta novamente.";
+        inp.focus();
+        inp.select?.();
+      }
+    };
+    document.getElementById("editor-pin-submit")?.addEventListener("click", tryUnlockEditor);
+    document.getElementById("editor-pin-input")?.addEventListener("keydown", (e) => {
+      if (e.code === "Enter") {
+        e.preventDefault();
+        tryUnlockEditor();
+      } else if (e.code === "Escape") {
+        e.preventDefault();
+        setPause(false);
+      } else {
+        const errEl = document.getElementById("editor-pin-error");
+        if (errEl) errEl.textContent = "";
+      }
     });
 
     // Rhythm buttons
@@ -960,7 +1097,11 @@ window.UIShell = (() => {
     // Gráficos, Áudio, Ecrã & Controlos (sincronizados via localStorage)
     const SETTINGS_KEY = "album_exp_settings_v1";
     const DEFAULT_GFX = {
-      preset: "med", res: 0.9, lod: 165, npcRadius: 38, vol: 0.72, sfxVol: 0.90, musicVol: 0.85,
+      preset: "med", res: 0.9, lod: 165, npcRadius: 38, fov: 60, trafficDensity: 1.0,
+      shadowQuality: "off", anisotropy: 4, aaMode: "smooth", waterReflect: "med",
+      lightingQuality: "med", fogDensity: "normal", fpsLimit: 0,
+      screenSize: "4x3", screenBrightness: 1.0,
+      vol: 0.72, sfxVol: 0.90, musicVol: 0.85,
       subs: true, shadows: false, rain: false, showFps: false, showBarriers: true,
       showRadar: true, showHud: true, gpsRoute: true, crosshairMode: "complex",
       mouseSens: 1.0, invertY: false, invertX: false, touchMode: "auto", audioOutput: "stereo"
@@ -971,8 +1112,9 @@ window.UIShell = (() => {
       if (rawGfx) {
         const parsed = JSON.parse(rawGfx);
         if (parsed.preset === "med" && parsed.shadows === true && !parsed.perfV2) {
-          parsed.shadows = false; parsed.res = 0.9; parsed.lod = 165; parsed.npcRadius = 38; parsed.perfV2 = true;
+          parsed.shadows = false; parsed.shadowQuality = "off"; parsed.res = 0.9; parsed.lod = 165; parsed.npcRadius = 38; parsed.perfV2 = true;
         }
+        if (!parsed.shadowQuality && parsed.shadows) parsed.shadowQuality = "med";
         savedGfx = { ...DEFAULT_GFX, ...parsed };
       }
       const legacyFps = localStorage.getItem("album_exp_show_fps");
@@ -981,8 +1123,29 @@ window.UIShell = (() => {
       }
     } catch (_) {}
 
+    // Verificar se o jogo foi guardado como Editor
+    try {
+      const edFlag = localStorage.getItem(EDITOR_SAVED_KEY) === "1";
+      let saveFlag = false;
+      const rawSave = localStorage.getItem("album_exp_save_v1");
+      if (rawSave) saveFlag = !!JSON.parse(rawSave)?.editorMode;
+      savedAsEditor = edFlag || saveFlag;
+      editorMode = savedAsEditor;
+    } catch (_) {
+      savedAsEditor = false;
+      editorMode = false;
+    }
+
     window._pauseExtraState = {
       preset: savedGfx.preset,
+      shadowQuality: savedGfx.shadowQuality || (savedGfx.shadows ? "med" : "off"),
+      anisotropy: savedGfx.anisotropy || 4,
+      aaMode: savedGfx.aaMode || "smooth",
+      waterReflect: savedGfx.waterReflect || "med",
+      lightingQuality: savedGfx.lightingQuality || "med",
+      fogDensity: savedGfx.fogDensity || "normal",
+      fpsLimit: Number(savedGfx.fpsLimit || 0),
+      screenSize: savedGfx.screenSize || "4x3",
       showRadar: savedGfx.showRadar,
       showHud: savedGfx.showHud,
       gpsRoute: savedGfx.gpsRoute,
@@ -998,12 +1161,15 @@ window.UIShell = (() => {
     setElVal("gfx-res", savedGfx.res);
     setElVal("gfx-lod", savedGfx.lod);
     setElVal("gfx-npc-radius", savedGfx.npcRadius);
+    setElVal("gfx-fov", savedGfx.fov);
+    setElVal("gfx-traffic", savedGfx.trafficDensity);
+    setElVal("disp-bright", savedGfx.screenBrightness);
     setElVal("gfx-vol", savedGfx.vol);
     setElVal("aud-sfx", savedGfx.sfxVol);
     setElVal("aud-music", savedGfx.musicVol);
     setElVal("ctrl-sens", savedGfx.mouseSens);
     setElChk("gfx-subs", savedGfx.subs);
-    setElChk("gfx-shadows", savedGfx.shadows);
+    setElChk("gfx-shadows", savedGfx.shadows || savedGfx.shadowQuality !== "off");
     setElChk("gfx-rain", savedGfx.rain);
     setElChk("gfx-barriers", savedGfx.showBarriers);
     setElChk("gfx-fps", savedGfx.showFps);
@@ -1028,21 +1194,46 @@ window.UIShell = (() => {
       const fpsEl = document.getElementById("hud-fps");
       const showFps = !!document.getElementById("gfx-fps")?.checked;
       if (fpsEl) fpsEl.classList.toggle("visible", showFps && hudVis);
+
+      // Tamanho do ecrã e brilho no contentor principal (sem afetar modo tátil)
+      const vp = document.getElementById("viewport-4x3");
+      if (vp) {
+        const prevMode = vp.dataset.vpMode || "4x3";
+        const nextMode = st.screenSize || "4x3";
+        vp.classList.remove("vp-mode-4x3", "vp-mode-16x9", "vp-mode-fill", "vp-mode-compact");
+        vp.classList.add("vp-mode-" + nextMode);
+        vp.dataset.vpMode = nextMode;
+        const bright = parseFloat(document.getElementById("disp-bright")?.value || 1.0);
+        vp.style.setProperty("--screen-brightness", String(Math.max(0.6, Math.min(1.4, bright))));
+        if (prevMode !== nextMode) {
+          requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+        }
+      }
     };
     window._applyDisplayVisibility = applyDisplayVisibility;
 
     const applyGfxPreset = (p, notify = true) => {
       const map = {
-        low: { res: 0.7, lod: 120, npcRadius: 28, shadows: false, label: "Baixo" },
-        med: { res: 0.9, lod: 165, npcRadius: 38, shadows: false, label: "Médio" },
-        high: { res: 1.0, lod: 230, npcRadius: 55, shadows: true, label: "Alto" }
+        low:   { res: 0.7, lod: 120, npcRadius: 28, fov: 60, traffic: 0.4, shadowQuality: "off",  anisotropy: 1,  aaMode: "off",    waterReflect: "low",  lightingQuality: "low",  fogDensity: "normal", label: "Baixo" },
+        med:   { res: 0.9, lod: 165, npcRadius: 38, fov: 60, traffic: 0.8, shadowQuality: "off",  anisotropy: 4,  aaMode: "smooth", waterReflect: "med",  lightingQuality: "med",  fogDensity: "normal", label: "Médio" },
+        high:  { res: 1.0, lod: 230, npcRadius: 55, fov: 62, traffic: 1.0, shadowQuality: "med",  anisotropy: 8,  aaMode: "sharp",  waterReflect: "high", lightingQuality: "high", fogDensity: "normal", label: "Alto" },
+        ultra: { res: 1.2, lod: 300, npcRadius: 80, fov: 64, traffic: 1.0, shadowQuality: "high", anisotropy: 16, aaMode: "sharp",  waterReflect: "high", lightingQuality: "high", fogDensity: "low",    label: "Ultra" }
       }[p];
       if (!map) return;
+      const st = window._pauseExtraState;
       document.getElementById("gfx-res").value = map.res;
       document.getElementById("gfx-lod").value = map.lod;
       document.getElementById("gfx-npc-radius").value = map.npcRadius;
-      document.getElementById("gfx-shadows").checked = map.shadows;
-      window._pauseExtraState.preset = p;
+      document.getElementById("gfx-fov").value = map.fov;
+      document.getElementById("gfx-traffic").value = map.traffic;
+      document.getElementById("gfx-shadows").checked = map.shadowQuality !== "off";
+      st.preset = p;
+      st.shadowQuality = map.shadowQuality;
+      st.anisotropy = map.anisotropy;
+      st.aaMode = map.aaMode;
+      st.waterReflect = map.waterReflect;
+      st.lightingQuality = map.lightingQuality;
+      st.fogDensity = map.fogDensity;
       emitGraphics(p);
       if (notify) showFeedback(`Gráficos: ${map.label}`, "ok", true);
     };
@@ -1051,17 +1242,24 @@ window.UIShell = (() => {
     ["gfx-res", "gfx-lod", "gfx-shadows"].forEach(id => {
       document.getElementById(id)?.addEventListener("input", () => {
         window._pauseExtraState.preset = "custom";
+        if (id === "gfx-shadows") {
+          window._pauseExtraState.shadowQuality = document.getElementById("gfx-shadows")?.checked ? "med" : "off";
+        }
         emitGraphics("custom");
       });
       document.getElementById(id)?.addEventListener("change", () => {
         window._pauseExtraState.preset = "custom";
+        if (id === "gfx-shadows") {
+          window._pauseExtraState.shadowQuality = document.getElementById("gfx-shadows")?.checked ? "med" : "off";
+        }
         emitGraphics("custom");
       });
     });
-    ["gfx-npc-radius", "gfx-vol", "gfx-subs", "gfx-rain", "gfx-barriers", "gfx-fps", "aud-sfx", "aud-music", "ctrl-sens"].forEach(id => {
+    ["gfx-npc-radius", "gfx-fov", "gfx-traffic", "disp-bright", "gfx-vol", "gfx-subs", "gfx-rain", "gfx-barriers", "gfx-fps", "aud-sfx", "aud-music", "ctrl-sens"].forEach(id => {
       document.getElementById(id)?.addEventListener("input", () => emitGraphics());
       document.getElementById(id)?.addEventListener("change", () => emitGraphics());
     });
+    document.addEventListener("fullscreenchange", () => syncExtraOptionLabels());
 
     const setRangeFromPointer = (track, clientX) => {
       const targetId = track.dataset.barTarget;
@@ -1113,6 +1311,7 @@ window.UIShell = (() => {
     });
 
     applyDisplayVisibility();
+    applyEditorModeUI(true);
     emitGraphics(savedGfx.preset, false);
     syncExtraOptionLabels();
 
@@ -1153,9 +1352,51 @@ window.UIShell = (() => {
       container.querySelectorAll(".pm-opt-row, .pm-filter-row").forEach(r => r.classList.remove("selected"));
     }
     row.classList.add("selected");
-    const descEl = document.getElementById("gfx-desc-text");
-    if (descEl && row.closest("#tab-graficos") && row.dataset.desc) {
-      descEl.textContent = row.dataset.desc;
+    const gfxDesc = document.getElementById("gfx-desc-text");
+    if (gfxDesc && row.closest("#tab-graficos") && row.dataset.desc) {
+      gfxDesc.textContent = row.dataset.desc;
+    }
+    const ecraDesc = document.getElementById("ecra-desc-text");
+    if (ecraDesc && row.closest("#tab-ecra") && row.dataset.desc) {
+      ecraDesc.textContent = row.dataset.desc;
+    }
+  }
+
+  function applyEditorModeUI(silent = true) {
+    const modal = document.getElementById("pause-modal");
+    if (modal) modal.classList.toggle("is-editor-mode", !!editorMode);
+    if (!editorMode && liveEditorMode) {
+      liveEditorMode = false;
+      modal?.classList.remove("editor-live");
+    }
+    const saveEl = document.getElementById("val-save-editor");
+    if (saveEl) saveEl.textContent = savedAsEditor ? "Ligado" : "Desligado";
+    const rememberCb = document.getElementById("editor-pin-remember");
+    if (rememberCb) rememberCb.checked = !!savedAsEditor;
+
+    if (!editorMode && activeJogoPanel !== "pin") {
+      selectJogoPanel("pin");
+    } else if (editorMode && activeJogoPanel === "pin") {
+      selectJogoPanel("tp");
+    }
+
+    refreshBriefing(activeMissionId);
+    if (pauseOpen && activePauseTab === "estatisticas") renderStatsPanel();
+    if (!silent) emitGraphics(null, false);
+  }
+
+  function setEditorMode(enabled, opts = {}) {
+    const next = !!enabled;
+    const persistSave = opts.persistSave !== undefined ? !!opts.persistSave : (next ? savedAsEditor : false);
+    editorMode = next;
+    savedAsEditor = next && persistSave;
+    try {
+      if (savedAsEditor) localStorage.setItem(EDITOR_SAVED_KEY, "1");
+      else localStorage.removeItem(EDITOR_SAVED_KEY);
+    } catch (_) {}
+    applyEditorModeUI(!!opts.silent);
+    if (!opts.skipSaveCallback && onEditorSaveCallback) {
+      try { onEditorSaveCallback(editorMode, savedAsEditor); } catch (_) {}
     }
   }
 
@@ -1179,13 +1420,19 @@ window.UIShell = (() => {
   }
 
   function selectJogoPanel(panel) {
-    activeJogoPanel = panel === "editor" ? "editor" : "tp";
+    if (!editorMode && (panel === "tp" || panel === "editor")) {
+      panel = "pin";
+    }
+    activeJogoPanel = panel === "editor" ? "editor" : (panel === "pin" ? "pin" : "tp");
     document.querySelectorAll("#jogo-menu-list .pm-nav-row").forEach(r => {
       r.classList.toggle("selected", r.dataset.jogoPanel === activeJogoPanel);
     });
     document.querySelectorAll("#tab-jogo .jogo-subpane").forEach(p => {
       p.classList.toggle("active", p.id === "jogo-pane-" + activeJogoPanel);
     });
+    if (activeJogoPanel === "pin") {
+      setTimeout(() => document.getElementById("editor-pin-input")?.focus(), 40);
+    }
   }
 
   function updateGamepadStatus() {
@@ -1202,10 +1449,26 @@ window.UIShell = (() => {
   function syncExtraOptionLabels() {
     const st = window._pauseExtraState || {};
     const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
-    const presetNames = { low: "Baixo (Telemóvel)", med: "Médio", high: "Alto", custom: "Personalizado" };
+    const presetNames = { low: "Baixo (Telemóvel)", med: "Médio", high: "Alto", ultra: "Ultra", custom: "Personalizado" };
     setTxt("val-gfx-preset", presetNames[st.preset] || "Médio");
+    const shNames = { off: "Desligado", low: "Baixa (512)", med: "Média (1024)", high: "Alta (2048)" };
+    setTxt("val-shadowQuality", shNames[st.shadowQuality || "off"] || "Desligado");
+    setTxt("val-anisotropy", `${st.anisotropy || 4}×`);
+    const aaNames = { off: "Desligado", smooth: "Suave", sharp: "Nítido" };
+    setTxt("val-aaMode", aaNames[st.aaMode || "smooth"] || "Suave");
+    const lvlNames = { low: "Baixa", med: "Média", high: "Alta" };
+    setTxt("val-waterReflect", lvlNames[st.waterReflect || "med"] || "Média");
+    setTxt("val-lightingQuality", lvlNames[st.lightingQuality || "med"] || "Média");
+    const fogNames = { low: "Baixa", normal: "Normal", high: "Densa" };
+    setTxt("val-fogDensity", fogNames[st.fogDensity || "normal"] || "Normal");
+    const fpsLim = Number(st.fpsLimit || 0);
+    setTxt("val-fpsLimit", fpsLim === 30 ? "30 FPS" : (fpsLim === 60 ? "60 FPS" : "Ilimitado"));
+
+    const sizeNames = { "4x3": "4:3 Clássico", "16x9": "16:9 Panorâmico", "fill": "Ecrã Inteiro", "compact": "Compacto (85%)" };
+    setTxt("val-screenSize", sizeNames[st.screenSize || "4x3"] || "4:3 Clássico");
+    setTxt("val-fullscreen", document.fullscreenElement ? "Ligado" : "Desligado");
+
     setTxt("val-gfx-subs", document.getElementById("gfx-subs")?.checked ? "Ligado" : "Desligado");
-    setTxt("val-gfx-shadows", document.getElementById("gfx-shadows")?.checked ? "Ligado" : "Desligado");
     setTxt("val-gfx-rain", document.getElementById("gfx-rain")?.checked ? "Ligado" : "Desligado");
     setTxt("val-gfx-barriers", document.getElementById("gfx-barriers")?.checked ? "Ligado" : "Desligado");
     setTxt("val-gfx-fps", document.getElementById("gfx-fps")?.checked ? "Ligado" : "Desligado");
@@ -1219,6 +1482,7 @@ window.UIShell = (() => {
     const touchNames = { auto: "Automático", on: "Ligado", off: "Desligado" };
     setTxt("val-touchMode", touchNames[st.touchMode] || "Automático");
     setTxt("val-audioOutput", st.audioOutput === "mono" ? "Mono" : "Estéreo");
+    setTxt("val-save-editor", savedAsEditor ? "Ligado" : "Desligado");
 
     const track = window.AudioEngine?.getCurrentTrack?.();
     const playing = window.AudioEngine?.isPlaying?.();
@@ -1270,21 +1534,53 @@ window.UIShell = (() => {
 
     if (row.dataset.cycleKey) {
       const k = row.dataset.cycleKey;
+      const cycleArr = (arr, cur) => {
+        const idx = arr.indexOf(cur);
+        return arr[((idx === -1 ? 0 : idx) + (dir >= 0 ? 1 : -1) + arr.length) % arr.length];
+      };
       if (k === "presetCycle") {
-        const order = ["low", "med", "high"];
-        const idx = order.indexOf(st.preset);
-        const next = order[(idx === -1 ? 1 : (idx + (dir >= 0 ? 1 : -1) + order.length) % order.length)];
-        window._applyGfxPreset?.(next, true);
+        const order = ["low", "med", "high", "ultra"];
+        window._applyGfxPreset?.(cycleArr(order, st.preset || "med"), true);
+        return;
+      } else if (k === "shadowQuality") {
+        st.shadowQuality = cycleArr(["off", "low", "med", "high"], st.shadowQuality || "off");
+        const shCb = document.getElementById("gfx-shadows");
+        if (shCb) shCb.checked = st.shadowQuality !== "off";
+        st.preset = "custom";
+        emitGraphics("custom");
+      } else if (k === "anisotropy") {
+        st.anisotropy = cycleArr([1, 4, 8, 16], Number(st.anisotropy || 4));
+        st.preset = "custom";
+        emitGraphics("custom");
+      } else if (k === "aaMode") {
+        st.aaMode = cycleArr(["off", "smooth", "sharp"], st.aaMode || "smooth");
+        st.preset = "custom";
+        emitGraphics("custom");
+      } else if (k === "waterReflect") {
+        st.waterReflect = cycleArr(["low", "med", "high"], st.waterReflect || "med");
+        st.preset = "custom";
+        emitGraphics("custom");
+      } else if (k === "lightingQuality") {
+        st.lightingQuality = cycleArr(["low", "med", "high"], st.lightingQuality || "med");
+        st.preset = "custom";
+        emitGraphics("custom");
+      } else if (k === "fogDensity") {
+        st.fogDensity = cycleArr(["low", "normal", "high"], st.fogDensity || "normal");
+        st.preset = "custom";
+        emitGraphics("custom");
+      } else if (k === "fpsLimit") {
+        st.fpsLimit = cycleArr([30, 60, 0], Number(st.fpsLimit || 0));
+        emitGraphics();
+      } else if (k === "screenSize") {
+        st.screenSize = cycleArr(["4x3", "16x9", "fill", "compact"], st.screenSize || "4x3");
+        window._applyDisplayVisibility?.();
+        emitGraphics();
       } else if (k === "crosshairMode") {
-        const order = ["complex", "simple", "off"];
-        const idx = Math.max(0, order.indexOf(st.crosshairMode || "complex"));
-        st.crosshairMode = order[(idx + (dir >= 0 ? 1 : -1) + order.length) % order.length];
+        st.crosshairMode = cycleArr(["complex", "simple", "off"], st.crosshairMode || "complex");
         window._applyDisplayVisibility?.();
         emitGraphics();
       } else if (k === "touchMode") {
-        const order = ["auto", "on", "off"];
-        const idx = Math.max(0, order.indexOf(st.touchMode || "auto"));
-        st.touchMode = order[(idx + (dir >= 0 ? 1 : -1) + order.length) % order.length];
+        st.touchMode = cycleArr(["auto", "on", "off"], st.touchMode || "auto");
         emitGraphics();
       } else if (k === "audioOutput") {
         st.audioOutput = st.audioOutput === "mono" ? "stereo" : "mono";
@@ -1302,20 +1598,35 @@ window.UIShell = (() => {
         renderPlaylistUI();
         syncExtraOptionLabels();
         showFeedback("Música parada", "info", true);
+      } else if (act === "toggle-fullscreen") {
+        try {
+          if (document.fullscreenElement) {
+            document.exitFullscreen?.().catch?.(() => {});
+          } else {
+            document.documentElement.requestFullscreen?.().catch?.(() => {});
+          }
+          window.AudioEngine?.playUiClick?.();
+          setTimeout(() => syncExtraOptionLabels(), 120);
+        } catch (_) {}
       } else if (act === "reset-display") {
+        st.screenSize = "4x3";
         st.showRadar = true;
         st.showHud = true;
         st.gpsRoute = true;
         st.crosshairMode = "complex";
+        const brightEl = document.getElementById("disp-bright");
         const subs = document.getElementById("gfx-subs");
         const fps = document.getElementById("gfx-fps");
+        if (brightEl) brightEl.value = "1.0";
         if (subs) subs.checked = true;
         if (fps) fps.checked = false;
-        window.FiltersSystem?.selectPreset?.("noite_sodio_quente");
-        syncFilterUI();
+        if (editorMode) {
+          window.FiltersSystem?.selectPreset?.("noite_sodio_quente");
+          syncFilterUI();
+        }
         window._applyDisplayVisibility?.();
         emitGraphics();
-        showFeedback("Ecrã e filtro repostos para o padrão", "ok", true);
+        showFeedback("Definições de ecrã repostas para o padrão", "ok", true);
       } else if (act === "gfx-auto") {
         const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") || window.innerWidth < 760;
         window._applyGfxPreset?.(isMobile ? "low" : "med", true);
@@ -1327,27 +1638,39 @@ window.UIShell = (() => {
     const res = parseFloat(document.getElementById("gfx-res")?.value || 0.9);
     const lod = parseFloat(document.getElementById("gfx-lod")?.value || 165);
     const npcRadius = parseFloat(document.getElementById("gfx-npc-radius")?.value || 38);
+    const fov = parseFloat(document.getElementById("gfx-fov")?.value || 60);
+    const trafficDensity = parseFloat(document.getElementById("gfx-traffic")?.value || 1.0);
+    const screenBrightness = parseFloat(document.getElementById("disp-bright")?.value || 1.0);
     const vol = parseFloat(document.getElementById("gfx-vol")?.value || 0.72);
     const sfxVol = parseFloat(document.getElementById("aud-sfx")?.value || 0.90);
     const musicVol = parseFloat(document.getElementById("aud-music")?.value || 0.85);
     const mouseSens = parseFloat(document.getElementById("ctrl-sens")?.value || 1.0);
     const subs = !!document.getElementById("gfx-subs")?.checked;
-    const shadows = !!document.getElementById("gfx-shadows")?.checked;
+    const st = window._pauseExtraState || {};
+    const shadowQuality = st.shadowQuality || (document.getElementById("gfx-shadows")?.checked ? "med" : "off");
+    const shadows = shadowQuality !== "off";
     const rain = !!document.getElementById("gfx-rain")?.checked;
     const showFps = !!document.getElementById("gfx-fps")?.checked;
-    const showBarriers = document.getElementById("gfx-barriers") ? !!document.getElementById("gfx-barriers").checked : true;
-    const st = window._pauseExtraState || {};
+    const rawBarriers = document.getElementById("gfx-barriers") ? !!document.getElementById("gfx-barriers").checked : true;
+    const showBarriers = editorMode ? rawBarriers : false;
 
     updateFlatBarVisual("gfx-res", res, 0.5, 1.5, "gfx-res-val", 100, "%", 0);
     updateFlatBarVisual("gfx-lod", lod, 80, 320, "gfx-lod-val", 1, "m", 0);
     updateFlatBarVisual("gfx-npc-radius", npcRadius, 20, 100, "gfx-npc-radius-val", 1, "m", 0);
+    updateFlatBarVisual("gfx-fov", fov, 50, 90, "gfx-fov-val", 1, "°", 0);
+    updateFlatBarVisual("gfx-traffic", trafficDensity, 0.2, 1.0, "gfx-traffic-val", 100, "%", 0);
+    updateFlatBarVisual("disp-bright", screenBrightness, 0.6, 1.4, "disp-bright-val", 100, "%", 0);
     updateFlatBarVisual("gfx-vol", vol, 0, 1, "gfx-vol-val", 100, "%", 0);
     updateFlatBarVisual("aud-sfx", sfxVol, 0, 1, "aud-sfx-val", 100, "%", 0);
     updateFlatBarVisual("aud-music", musicVol, 0, 1, "aud-music-val", 100, "%", 0);
     updateFlatBarVisual("ctrl-sens", mouseSens, 0.4, 2.0, "ctrl-sens-val", 100, "%", 0);
 
     const budgetMb = 1024;
-    const estMb = Math.round(145 + (res * res * 130) + ((lod - 80) * 0.55) + (shadows ? 180 : 0) + (npcRadius * 1.1));
+    const shCost = shadowQuality === "high" ? 280 : (shadowQuality === "med" ? 160 : (shadowQuality === "low" ? 85 : 0));
+    const anisoCost = Number(st.anisotropy || 4) * 3;
+    const waterCost = st.waterReflect === "high" ? 45 : (st.waterReflect === "med" ? 20 : 5);
+    const lightCost = st.lightingQuality === "high" ? 50 : (st.lightingQuality === "med" ? 25 : 8);
+    const estMb = Math.round(135 + (res * res * 130) + ((lod - 80) * 0.52) + shCost + anisoCost + waterCost + lightCost + (npcRadius * 0.9) + (trafficDensity * 35) + (rain ? 28 : 0));
     const resRow = document.getElementById("gfx-resource-row");
     const resVal = document.getElementById("gfx-resource-val");
     if (resVal) resVal.textContent = `${estMb} / ${budgetMb} MB`;
@@ -1362,7 +1685,12 @@ window.UIShell = (() => {
         const preset = presetOverride || st.preset || prev.preset || "med";
         st.preset = preset;
         localStorage.setItem("album_exp_settings_v1", JSON.stringify({
-          preset, res, lod, npcRadius, vol, sfxVol, musicVol, subs, shadows, rain, showFps, showBarriers,
+          preset, res, lod, npcRadius, fov, trafficDensity,
+          shadowQuality, anisotropy: st.anisotropy || 4, aaMode: st.aaMode || "smooth",
+          waterReflect: st.waterReflect || "med", lightingQuality: st.lightingQuality || "med",
+          fogDensity: st.fogDensity || "normal", fpsLimit: Number(st.fpsLimit || 0),
+          screenSize: st.screenSize || "4x3", screenBrightness,
+          vol, sfxVol, musicVol, subs, shadows, rain, showFps, showBarriers: rawBarriers,
           showRadar: st.showRadar !== false,
           showHud: st.showHud !== false,
           gpsRoute: st.gpsRoute !== false,
@@ -1388,7 +1716,12 @@ window.UIShell = (() => {
     }
     if (onGraphicsChange) {
       onGraphicsChange({
-        res, lod, npcRadius, vol, sfxVol, musicVol, subs, shadows, rain, showFps, showBarriers,
+        res, lod, npcRadius, fov, trafficDensity,
+        shadowQuality, anisotropy: Number(st.anisotropy || 4), aaMode: st.aaMode || "smooth",
+        waterReflect: st.waterReflect || "med", lightingQuality: st.lightingQuality || "med",
+        fogDensity: st.fogDensity || "normal", fpsLimit: Number(st.fpsLimit || 0),
+        screenSize: st.screenSize || "4x3", screenBrightness,
+        vol, sfxVol, musicVol, subs, shadows, rain, showFps, showBarriers,
         mouseSens, invertY: !!st.invertY, invertX: !!st.invertX,
         showRadar: st.showRadar !== false, showHud: st.showHud !== false,
         gpsRoute: st.gpsRoute !== false, crosshairMode: st.crosshairMode || "complex"
@@ -1495,7 +1828,7 @@ window.UIShell = (() => {
         ["Tempo de Sessão", `${mins}m ${String(secs).padStart(2, "0")}s`],
         ["Predefinição Gráfica", document.getElementById("val-gfx-preset")?.textContent || "Médio"],
         ["Uso de Recursos", document.getElementById("gfx-resource-val")?.textContent || "—"],
-        ["Filtro Visual", window.FiltersSystem?.getState?.().presetId || "noite_sodio_quente"]
+        ["Modo Atual", editorMode ? "Modo Editor" : "Modo Jogador"]
       ]
     };
 
@@ -1582,11 +1915,18 @@ window.UIShell = (() => {
 
   function setPause(open, tabName = null, live = false) {
     pauseOpen = open;
-    liveEditorMode = open ? live : false;
+    let requestedTab = tabName;
+    let allowLive = open && live && editorMode;
+    if (open && (tabName === "editor" || live) && !editorMode) {
+      requestedTab = "jogo";
+      allowLive = false;
+    }
+    liveEditorMode = allowLive;
     const modal = document.getElementById("pause-modal");
     if (!modal) return;
     modal.classList.toggle("open", open);
     modal.classList.toggle("editor-live", liveEditorMode);
+    modal.classList.toggle("is-editor-mode", !!editorMode);
     const btnInline = document.getElementById("pause-live-toggle-inline");
     const btnTop = document.getElementById("pause-live-toggle");
     if (btnInline) btnInline.textContent = liveEditorMode ? "Ecrã Inteiro" : "Vista 3D Ao Vivo";
@@ -1594,9 +1934,13 @@ window.UIShell = (() => {
 
     if (open) {
       updatePauseFooterClock();
-      const desiredTab = tabName || (liveEditorMode ? "editor" : "mapa");
+      const desiredTab = requestedTab || (liveEditorMode ? "editor" : "mapa");
       switchPauseTab(desiredTab);
       if (liveEditorMode) selectJogoPanel("editor");
+      else if ((tabName === "editor" || live) && !editorMode) {
+        selectJogoPanel("pin");
+        showFeedback("Introduz o código 1234 para entrar no Menu Editor", "info", true);
+      }
       if (document.pointerLockElement) document.exitPointerLock();
     } else if (onResumeCallback) {
       onResumeCallback();
@@ -1695,9 +2039,13 @@ window.UIShell = (() => {
     const tip = document.getElementById("brief-tip");
     if (!m) {
       if (t) t.textContent = "Modo Livre · Pink Street, Lisboa";
-      if (s) s.textContent = "Concluíste todas as 3 missões de «Ódio Puro no Meu Peito» na Pink Street! Podes explorar a Rua Nova do Carvalho e os bares, conduzir pela Av. 24 de Julho e Rua do Alecrim, treinar no piano do 1.º Direito, atuar na Elecuente ou editar o cenário com o Mini-Blender + IA (F10).";
+      if (s) s.textContent = editorMode
+        ? "Concluíste todas as 3 missões de «Ódio Puro no Meu Peito» na Pink Street! Podes explorar a Rua Nova do Carvalho e os bares, conduzir pela Av. 24 de Julho e Rua do Alecrim, treinar no piano do 1.º Direito, atuar na Elecuente ou editar o cenário com o Mini-Blender + IA (F10)."
+        : "Concluíste todas as 3 missões de «Ódio Puro no Meu Peito» na Pink Street! Podes explorar a Rua Nova do Carvalho e os bares, conduzir pela Av. 24 de Julho e Rua do Alecrim, treinar no piano do 1.º Direito e atuar na Elecuente.";
       if (ul) ul.innerHTML = "";
-      if (tip) tip.textContent = "Dica: Usa F10 para testar o Mini-Blender + IA em Vista 3D Ao Vivo.";
+      if (tip) tip.textContent = editorMode
+        ? "Dica: Usa F10 para testar o Mini-Blender + IA em Vista 3D Ao Vivo."
+        : "Dica: Explora os bares, as roulottes do Passadiço e treina no piano.";
       return;
     }
     if (t) t.textContent = `Missão ${m.id} · ${m.title}`;
@@ -2808,6 +3156,9 @@ window.UIShell = (() => {
     setPause,
     isPaused: () => pauseOpen,
     isLiveEditor: () => pauseOpen && liveEditorMode,
+    isEditorMode: () => editorMode,
+    isSavedAsEditor: () => savedAsEditor,
+    setEditorMode,
     switchPauseTab,
     refreshBriefing,
     showMissionTitleCorner,

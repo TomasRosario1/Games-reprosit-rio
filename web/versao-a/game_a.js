@@ -110,7 +110,16 @@
     mouseSens: 1.0,
     invertY: false,
     invertX: false,
-    currentFps: 60
+    currentFps: 60,
+    baseFov: 60,
+    fpsLimit: 0,
+    trafficDensity: 1.0,
+    lightingQuality: "med",
+    waterReflect: "med",
+    fogDensity: "normal",
+    anisotropy: 4,
+    shadowQuality: "off",
+    aaMode: "smooth"
   };
 
   const keys = {};
@@ -1711,7 +1720,7 @@
       }
     }
     const fovBoost = state.substanceEffect?.fovDelta || 0;
-    camera.fov += (((res.sprinting ? 66 : 60) + fovBoost) - camera.fov) * dt * 5.2;
+    camera.fov += ((((state.baseFov || 60) + (res.sprinting ? 6 : 0)) + fovBoost) - camera.fov) * dt * 5.2;
     camera.updateProjectionMatrix();
 
     const inApt = player.pos.y >= 3.2 && player.pos.x < (-21.8 + HOME_OX) && player.pos.z > (HOME_OZ - 5) && player.pos.z < (HOME_OZ + 26);
@@ -1944,7 +1953,7 @@
           dtEl.style.color = hpInt <= 0 ? "#ff4757" : "rgba(255,255,255,0.86)";
         }
 
-        camera.fov += ((62 + Math.min(17, kmh * 0.18)) - camera.fov) * dt * 5;
+        camera.fov += (((state.baseFov || 60) + 2 + Math.min(17, kmh * 0.18)) - camera.fov) * dt * 5;
         camera.updateProjectionMatrix();
 
         if (!mouseDragging && !touchLookActive) {
@@ -2280,27 +2289,107 @@
           requestGamePointerLock();
         }
       },
+      onEditorModeSave: () => {
+        if (state.started) window.GameMissionRuntime?.saveGame?.(gameCtx, "editor_mode");
+      },
       onGraphicsChange: (cfg) => {
         state.lodDistance = cfg.lod; state.npcRadius = cfg.npcRadius; state.shadows = cfg.shadows;
         if (cfg.mouseSens !== undefined) state.mouseSens = Number(cfg.mouseSens) || 1.0;
         if (cfg.invertY !== undefined) state.invertY = !!cfg.invertY;
         if (cfg.invertX !== undefined) state.invertX = !!cfg.invertX;
+        if (cfg.fov !== undefined) state.baseFov = Math.max(50, Math.min(90, Number(cfg.fov) || 60));
+        if (cfg.fpsLimit !== undefined) state.fpsLimit = Number(cfg.fpsLimit || 0);
+        if (cfg.lightingQuality !== undefined) state.lightingQuality = cfg.lightingQuality;
+        if (cfg.waterReflect !== undefined) state.waterReflect = cfg.waterReflect;
+        if (cfg.fogDensity !== undefined) state.fogDensity = cfg.fogDensity;
+        if (cfg.aaMode !== undefined) state.aaMode = cfg.aaMode;
+
         if (cfg.rain !== undefined) {
           state.rainEnabled = !!cfg.rain;
-          masterplanSetWetness?.(state.rainEnabled ? 1.0 : 0.0);
           window.AudioEngine?.setRainLevel?.(state.rainEnabled ? 1.0 : 0.0);
         }
+        const wetTarget = state.rainEnabled ? 1.0 : (state.waterReflect === "high" ? 0.24 : (state.waterReflect === "med" ? 0.10 : 0.0));
+        masterplanSetWetness?.(wetTarget);
+
+        if (waterMesh && waterMesh.material) {
+          if (waterMesh.material.roughness !== undefined) {
+            waterMesh.material.roughness = state.waterReflect === "high" ? 0.12 : (state.waterReflect === "med" ? 0.28 : 0.55);
+          }
+          if (waterMesh.material.shininess !== undefined) {
+            waterMesh.material.shininess = state.waterReflect === "high" ? 110 : (state.waterReflect === "med" ? 55 : 15);
+          }
+        }
+
+        if (cfg.trafficDensity !== undefined) {
+          state.trafficDensity = Math.max(0.2, Math.min(1.0, Number(cfg.trafficDensity) || 1.0));
+          const aiCars = vehicles.filter(v => (v.ai || v.aiAgent) && v !== state.drivingVehicle);
+          const keep = Math.max(1, Math.round(aiCars.length * state.trafficDensity));
+          aiCars.forEach((v, idx) => {
+            const vis = idx < keep;
+            v._trafficCulled = !vis;
+            if (v.group) v.group.visible = vis;
+          });
+        }
+
         if (cfg.showBarriers !== undefined) {
           showInvisibleBarriers = !!cfg.showBarriers;
           if (invisibleBarrierGroup) invisibleBarrierGroup.visible = showInvisibleBarriers;
         }
+
         if (renderer) {
-          renderer.setPixelRatio(Math.min(1.25, (window.devicePixelRatio || 1) * cfg.res));
-          renderer.shadowMap.enabled = !!cfg.shadows;
-          if (moonLight) moonLight.castShadow = !!cfg.shadows;
+          const maxPR = state.aaMode === "sharp" ? 1.5 : (state.aaMode === "smooth" ? 1.25 : 1.0);
+          renderer.setPixelRatio(Math.min(maxPR, (window.devicePixelRatio || 1) * cfg.res));
+          if (renderer.domElement) {
+            renderer.domElement.style.imageRendering = state.aaMode === "off" ? "pixelated" : "auto";
+          }
+          renderer.toneMappingExposure = state.lightingQuality === "high" ? 1.08 : (state.lightingQuality === "low" ? 0.88 : 0.98);
+
+          const sq = cfg.shadowQuality || (cfg.shadows ? "med" : "off");
+          const shOn = sq !== "off";
+          if (state.shadowQuality !== sq) {
+            state.shadowQuality = sq;
+            renderer.shadowMap.enabled = shOn;
+            renderer.shadowMap.type = sq === "low" ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
+            if (moonLight) {
+              moonLight.castShadow = shOn;
+              const sz = sq === "high" ? 2048 : (sq === "med" ? 1024 : 512);
+              if (moonLight.shadow.mapSize.x !== sz) {
+                moonLight.shadow.mapSize.set(sz, sz);
+                if (moonLight.shadow.map) {
+                  moonLight.shadow.map.dispose();
+                  moonLight.shadow.map = null;
+                }
+              }
+            }
+          }
+
+          if (cfg.anisotropy !== undefined && Number(cfg.anisotropy) !== state.anisotropy && scene) {
+            const targetAniso = Math.min(renderer.capabilities?.getMaxAnisotropy?.() || 8, Math.max(1, Number(cfg.anisotropy) || 4));
+            state.anisotropy = Number(cfg.anisotropy) || 4;
+            scene.traverse((obj) => {
+              const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+              for (const m of mats) {
+                if (m.map) { m.map.anisotropy = targetAniso; m.map.needsUpdate = true; }
+                if (m.bumpMap) { m.bumpMap.anisotropy = targetAniso; m.bumpMap.needsUpdate = true; }
+              }
+            });
+          }
         }
-        if (camera) { camera.far = Math.max(2100, cfg.lod + 1150); camera.updateProjectionMatrix(); }
-        if (scene?.fog) scene.fog.far = Math.max(480, cfg.lod + 260);
+
+        if (hemiLight) hemiLight.intensity = state.lightingQuality === "high" ? 0.66 : (state.lightingQuality === "low" ? 0.46 : 0.56);
+        if (moonLight) moonLight.intensity = state.lightingQuality === "high" ? 0.68 : (state.lightingQuality === "low" ? 0.48 : 0.58);
+
+        if (camera) {
+          camera.far = Math.max(2100, cfg.lod + 1150);
+          camera.fov = state.baseFov || 60;
+          camera.updateProjectionMatrix();
+        }
+        if (scene?.fog) {
+          const fogNearMult = state.fogDensity === "high" ? 0.45 : (state.fogDensity === "low" ? 1.35 : 1.0);
+          const fogFarMult = state.fogDensity === "high" ? 0.68 : (state.fogDensity === "low" ? 1.38 : 1.0);
+          scene.fog.near = Math.max(45, 130 * fogNearMult);
+          scene.fog.far = Math.max(320, (cfg.lod + 260) * fogFarMult);
+        }
       }
     });
 
@@ -2719,7 +2808,15 @@
       if (state.cutscene && (e.code === "Enter" || e.code === "Space")) { e.preventDefault(); endCutscene(); return; }
       if (e.code === "Escape" && UIShell.isShopOpen?.()) { UIShell.closeShop(); return; }
       if (e.code === "Escape" && state.started) { UIShell.setPause(!UIShell.isPaused()); return; }
-      if (e.code === "F10" && state.started) { e.preventDefault(); UIShell.setPause(!UIShell.isPaused() || !UIShell.isLiveEditor(), "editor", true); return; }
+      if (e.code === "F10" && state.started) {
+        e.preventDefault();
+        if (UIShell.isEditorMode?.()) {
+          UIShell.setPause(!UIShell.isPaused() || !UIShell.isLiveEditor(), "editor", true);
+        } else {
+          UIShell.setPause(true, "editor", false);
+        }
+        return;
+      }
       if (e.code === "KeyM" && state.started && !UIShell.isPaused()) { UIShell.setPause(true, "musicas", false); return; }
       if (UIShell.isPaused() || UIShell.isShopOpen?.()) return;
       if (state.started && !UIShell.isPaused() && !UIShell.isShopOpen?.() && !state.cutscene && !window.Rhythm5Lane.isActive() && ["KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) {
@@ -2809,9 +2906,11 @@
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
-  let lastTs = performance.now(), fpsFrames = 0, fpsAcc = 0, lastSnapTs = 0;
+  let lastTs = performance.now(), fpsFrames = 0, fpsAcc = 0, lastSnapTs = 0, lastFrameRenderTs = 0;
   function animate(now = performance.now()) {
     requestAnimationFrame(animate);
+    if (state.fpsLimit > 0 && (now - lastFrameRenderTs) < (1000 / state.fpsLimit) - 1.5) return;
+    lastFrameRenderTs = now;
     const dt = Math.min(0.05, (now - lastTs) / 1000);
     lastTs = now;
     const elapsed = now * 0.001;
@@ -2964,7 +3063,7 @@
       }
       // O minimapa acompanha SEMPRE a orientação do corpo do personagem/veículo (NÃO a câmara!)
       const bodyYaw = state.drivingVehicle ? state.drivingVehicle.yaw : player.yaw;
-      UIShell.drawRadar(player.pos, bodyYaw, getRadarTarget(), vehicles.map(v => ({ x: v.pos.x, z: v.pos.z })));
+      UIShell.drawRadar(player.pos, bodyYaw, getRadarTarget(), vehicles.filter(v => !v._trafficCulled).map(v => ({ x: v.pos.x, z: v.pos.z })));
     }
     window.TouchControls?.sync?.();
 

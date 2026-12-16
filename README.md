@@ -9,9 +9,10 @@
 <a id="ultimas-alteracoes"></a>
 ## 🆕 Últimas Alterações — O Que Mudou no Jogo e no Código
 
-> **Resumo da fase atual (16 de Dezembro de 2026):** **Sincronização Automática em Todas as Respostas (`README.md` + `NOVIDADES.md`) + Android `.apk` 100% Offline (`65,54 MB`) + Controlos Táteis Completos (`web/` & `android/`)!** Guardado Three.js r128 localmente (`web/shared/vendor/three/`) sem CDNs, adicionados controlos táteis multi-toque completos em `web/shared/touch_controls.js` (zero impacto no PC), configurados **2 métodos de compilação `.apk`** (`android/compilar_apk.ps1` local com SDK mínimo e template `android/github-workflow-build-android-apk.yml`) e instituída em [AGENTS.md](AGENTS.md) a regra permanente de atualizar `README.md` + `NOVIDADES.md` + `git push` após todas as respostas.
+> **Resumo da fase atual (16 de Dezembro de 2026):** **Modo Jogador vs Modo Editor (código `1234`), Novo `Ecrã` (Tamanho & Brilho) e `Gráficos` Avançados Completos (`web/`) + Android `.apk` Offline (`android/`)!** O jogo arranca agora em **Modo Jogador** (escondendo os 22 Filtros Visuais, `Barreiras Visíveis` e ferramentas de edição até introduzir `1234` em `Jogo → Menu Editor`, com opção de guardar como Editor); adicionados controlos de tamanho/brilho do ecrã em `Ecrã` e ajustes gráficos completos (sombras, anisotropia, AA, reflexos, iluminação, neblina, FOV, tráfego, chuva e limite de FPS) em `Gráficos`.
 
 ### 🎮 O que aconteceu dentro do jogo
+- **Modo Jogador vs Modo Editor (`1234`) + `Ecrã` & `Gráficos` Avançados (`ui_shell.js`, `game_ui.css`, `game_a.js`, `mission_runtime.js`):** arranque limpo em Modo Jogador (`Jogo` com *Retomar Jogo*, *Menu Editor* `1234` e *Sair*; `Ecrã` com *Tamanho do Ecrã*, *Ecrã Cheio*, *Brilho do Ecrã* e toggles sem filtros), desbloqueio completo do Modo Editor (com persistência opcional no save), e painel `Gráficos` completo com qualidade de sombras, filtragem anisotrópica, suavização, reflexos/água, iluminação/halos, neblina, FOV, densidade de tráfego, chuva noturna e limite de FPS.
 - **Android APK Offline & Controlos Táteis (`android/`, `web/shared/touch_controls.js`, `web/shared/vendor/three/`):** aplicação Android nativa em paisagem servindo `web/` offline via `WebViewAssetLoader`; joystick virtual com corrida no anel exterior, câmara na metade direita, pedais e direção automática ao volante, 5 teclas musicais com multi-toque real e botão de saltar cutscene (PC mantém-se 100% intacto em 4:3).
 - **Auto-Save, Rádio Portuguesa, Economia & Garagem (`mission_runtime.js`, `audio_engine.js`, `ui_shell.js`):** gravação automática **GUARDADO** após missões/portas/compras, compras com nomes e preços claros (`€`) em balcões, roulottes e 2 pontos de esquina, reparação automóvel na *Garagem do Videoclip*, e 5 canais de rádio nacionais no carro (`[R]`).
 - **PSP `0–5 ★`, Reações Urbanas, Som Espacial, Trânsito & Chuva Noturna (`world_npcs.js`, `npc_traffic_ai.js`, `pink_street_masterplan.js`):** estrelas da PSP abaixo do saldo `€`, perseguição policial e detenção com coima, dispersão à buzina `[H]`, confronto com *Chungas* e reconhecimento pós-Elecuente, piscas + semáforos reais em 4 cruzamentos, som ambiente por zona, micro-feedback nos embates/portas/elevador e toggle **Chuva Noturna** com brilho no chão.
@@ -51,10 +52,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **16/12/2026 00:52** (branch `main`)_
+_Atualizado em: **16/12/2026 01:06** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 16/12 00:52 | `2cff782` | Código / Docs | Docs: regra permanente de atualizacao GitHub (README + NOVIDADES) em todas as respostas |
 | 15/12 20:58 | `d67ec15` | Jogo + Código | Android APK offline + controlos tateis + Three.js local + compilador local e template GitHub Actions |
 | 15/12 20:26 | `373f91c` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 20:26) — `web/index.html, web/mapa-3d/index.html, web/mapa-lidar/index.html (+7)` |
 | 15/12 18:14 | `3a5bc2f` | Código / Docs | Web: auto-save, radio PT, PSP 0-5, grupos urbanos, soundscapes, oficina, fachadas 2000s, chuva & modularizacao |
@@ -66,7 +68,6 @@ _Atualizado em: **16/12/2026 00:52** (branch `main`)_
 | 15/12 17:41 | `171713a` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 17:41) — `web/assets/textures/bandeira_odio_puro.png, web/assets/textures/facade_0_normal.png, web/assets/textures/facade_1_normal.png (+11)` |
 | 14/12 23:16 | `c06189f` | Código / Docs | Publica menu in-game com mapa, fluxo musical 3 ecras, portais e limpa videos pesados do historico local |
 | 14/12 01:29 | `7cb0b18` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-14 01:29) — `web/shared/game_ui.css, web/shared/ui_shell.js, web/versao-a/game_a.js (+1)` |
-| 14/12 00:59 | `1d11d8f` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-14 00:59) — `web/shared/audio_engine.js, web/shared/game_ui.css, web/shared/rhythm_5lane.js (+4)` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

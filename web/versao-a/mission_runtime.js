@@ -72,6 +72,7 @@ window.GameMissionRuntime = (function () {
           z: Number(player.pos.z.toFixed(2))
         },
         playerYaw: Number((player.yaw || 0).toFixed(3)),
+        editorMode: !!window.UIShell?.isSavedAsEditor?.(),
         savedAt: Date.now()
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
@@ -117,6 +118,9 @@ window.GameMissionRuntime = (function () {
 
       if (typeof data.activeLocation === "string" && ctx.setActiveLocation) {
         ctx.setActiveLocation(data.activeLocation);
+      }
+      if (data.editorMode === true && window.UIShell?.setEditorMode) {
+        window.UIShell.setEditorMode(true, { silent: true, persistSave: true, skipSaveCallback: true });
       }
       window.UIShell?.refreshBriefing?.(state.missionId <= 3 ? state.missionId : 0);
       return true;

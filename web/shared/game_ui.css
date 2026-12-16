@@ -67,6 +67,7 @@ html, body {
 
 /* Contentor 4:3 retangular horizontal obrigatório estilo clássico / TV clássica */
 #viewport-4x3 {
+  --screen-brightness: 1;
   position: relative;
   aspect-ratio: 4 / 3;
   width: min(96vw, calc(94vh * 4 / 3));
@@ -76,6 +77,27 @@ html, body {
   border: 2px solid rgba(255, 255, 255, 0.16);
   border-radius: 3px;
   box-shadow: 0 0 0 1px #000000, 0 20px 80px rgba(0, 0, 0, 0.95);
+  filter: brightness(var(--screen-brightness, 1));
+}
+
+#viewport-4x3.vp-mode-16x9 {
+  aspect-ratio: 16 / 9;
+  width: min(98vw, calc(94vh * 16 / 9));
+  height: min(94vh, calc(98vw * 9 / 16));
+}
+
+#viewport-4x3.vp-mode-fill {
+  width: 100vw;
+  height: 100vh;
+  aspect-ratio: auto;
+  border: none;
+  border-radius: 0;
+}
+
+#viewport-4x3.vp-mode-compact {
+  aspect-ratio: 4 / 3;
+  width: min(82vw, calc(80vh * 4 / 3));
+  height: min(80vh, calc(82vw * 3 / 4));
 }
 
 /* Apenas telemóveis reais (touch / Android) abrem em ecrã inteiro; no PC mantém sempre o retângulo 4:3 */
@@ -1712,6 +1734,32 @@ kbd.keycap {
   color: #ffa200;
 }
 
+.pause-editor-badge {
+  display: none;
+  padding: 2px 7px;
+  border: 1px solid #ffa200;
+  color: #ffa200;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  flex-shrink: 0;
+}
+
+#pause-modal.is-editor-mode .pause-editor-badge {
+  display: inline-flex;
+  align-items: center;
+}
+
+#pause-modal:not(.is-editor-mode) .editor-only-row,
+#pause-modal:not(.is-editor-mode) .editor-only-block {
+  display: none !important;
+}
+
+#pause-modal.is-editor-mode .player-only-row,
+#pause-modal.is-editor-mode .player-only-block {
+  display: none !important;
+}
+
 .pause-live-bar {
   display: none;
   gap: 6px;
@@ -1964,7 +2012,72 @@ kbd.keycap {
 .pm-gfx-left {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  max-height: 100%;
+}
+
+.pm-gfx-scroll {
+  max-height: 315px;
+  overflow-y: auto;
+  padding-right: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 162, 0, 0.45) #111318;
+}
+
+.pm-gfx-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.pm-gfx-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 162, 0, 0.45);
+}
+
+.pm-pin-card {
+  max-width: 390px;
+}
+
+.pm-pin-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+#editor-pin-input {
+  flex: 1;
+  background: #05060a;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  padding: 6px 10px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  outline: none;
+  user-select: text;
+}
+
+#editor-pin-input:focus {
+  border-color: #ffa200;
+}
+
+.pm-pin-remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #d4d7de;
+  cursor: pointer;
+}
+
+.pm-pin-remember input {
+  accent-color: #ffa200;
+}
+
+.pm-pin-error {
+  margin-top: 8px;
+  min-height: 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ef4444;
 }
 
 .pm-desc-panel {
