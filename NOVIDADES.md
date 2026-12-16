@@ -5,6 +5,14 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 — Regra Permanente de Atualização do GitHub em Todas as Respostas & Guia de Teste no Telemóvel
+
+### 💻 O que aconteceu no código e nas respostas
+- **Regra permanente de sincronização documental (`AGENTS.md`, `web/PROJECT_CONTEXT.md`):** ficou definido que **após todas as respostas sem exceção** (incluindo explicações e respostas a perguntas), é registado um resumo datado em [NOVIDADES.md](NOVIDADES.md), atualizado o cabeçalho em [README.md](README.md), executado `tools/atualizar_novidades.ps1` e feito `commit` + `push` para `origin/main`.
+- **Guia verificado para testar no telemóvel:** documentados os 3 caminhos ativos — instalação direta offline do `.apk` compilado localmente (`android/dist/AlbumExperimental-Android.apk`, `65,54 MB`), acesso via browser no Wi-Fi local (`http://192.168.128.92:8080/versao-a/` com o servidor ativo na porta `8080`) e versão publicada no GitHub Pages.
+
+---
+
 ## 🗓️ 15 de Dezembro de 2026 (Parte 2) — Android APK Offline (Touch Completo + Three.js Local + GitHub Actions & Compilador Local)
 
 ### 🎮 O que mudou dentro do jogo

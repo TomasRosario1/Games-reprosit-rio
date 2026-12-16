@@ -59,3 +59,4 @@ Jogo 3D de navegador de mundo aberto para o álbum **«Álbum Experimental»** d
    - Reler sempre na íntegra os ficheiros afetados, regras do projeto e histórico/estado remoto no GitHub (`git fetch origin`, comparar `HEAD` vs `origin/main`, rever `git status` e `git log` recentes) antes de agir, para nunca passar por cima de trabalho existente.
    - Colocar sempre questões claras ao criador antes de implementar quando houver qualquer dúvida ou risco de sobreposição com algo já feito.
    - Usar ligação direta ao Git/GitHub, leitura direta de ficheiros e auditorias locais rápidas — **NÃO** abrir o agente de browser automaticamente para poupar créditos (salvo pedido explícito).
+   - **Atualização do GitHub após TODAS as respostas sem exceção:** após cada resposta (incluindo respostas a perguntas ou explicações), registar resumo em `NOVIDADES.md` + `README.md`, correr `tools/atualizar_novidades.ps1`, fazer `commit` e `git push origin main`.

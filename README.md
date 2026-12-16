@@ -9,7 +9,7 @@
 <a id="ultimas-alteracoes"></a>
 ## 🆕 Últimas Alterações — O Que Mudou no Jogo e no Código
 
-> **Resumo da fase atual (15 de Dezembro de 2026):** **Android `.apk` 100% Offline + Controlos Táteis Completos + Auto-Save + Rádio Nacional + PSP `0–5 ★` (`web/` & `android/`)!** Guardado Three.js r128 localmente (`web/shared/vendor/three/`) sem CDNs, adicionados controlos táteis multi-toque completos em `web/shared/touch_controls.js` (joystick + câmara + condução + 5 pistas multi-toque + lojas/cutscenes — zero impacto no PC) e configurados **2 métodos de compilação `.apk`**: automático no **GitHub Actions** (`.github/workflows/build-android-apk.yml`) e local com SDK mínimo em **`android/compilar_apk.ps1`** (sem Android Studio).
+> **Resumo da fase atual (16 de Dezembro de 2026):** **Sincronização Automática em Todas as Respostas (`README.md` + `NOVIDADES.md`) + Android `.apk` 100% Offline (`65,54 MB`) + Controlos Táteis Completos (`web/` & `android/`)!** Guardado Three.js r128 localmente (`web/shared/vendor/three/`) sem CDNs, adicionados controlos táteis multi-toque completos em `web/shared/touch_controls.js` (zero impacto no PC), configurados **2 métodos de compilação `.apk`** (`android/compilar_apk.ps1` local com SDK mínimo e template `android/github-workflow-build-android-apk.yml`) e instituída em [AGENTS.md](AGENTS.md) a regra permanente de atualizar `README.md` + `NOVIDADES.md` + `git push` após todas as respostas.
 
 ### 🎮 O que aconteceu dentro do jogo
 - **Android APK Offline & Controlos Táteis (`android/`, `web/shared/touch_controls.js`, `web/shared/vendor/three/`):** aplicação Android nativa em paisagem servindo `web/` offline via `WebViewAssetLoader`; joystick virtual com corrida no anel exterior, câmara na metade direita, pedais e direção automática ao volante, 5 teclas musicais com multi-toque real e botão de saltar cutscene (PC mantém-se 100% intacto em 4:3).
@@ -38,6 +38,7 @@
 - **Capa Pintada Semi-Realista, Editor Visual de Menus (`F9`), Stencil Cinzento Escuro (`3 s`), Luzes com Difração nas Pestanas & HUD Compacto (`128px`):** Protagonista único **Nero Dancho**, ecrã de carregamento em cartão cinzento escuro com spray branco *«Ódio Puro no Meu Peito»* (**3 segundos** após retirar o cartão), candeeiros com **halo radial progressivo + encandeamento horizontal por difração palpebral** (`light_glare.js`), ambiente dinâmico por **local e hora** (`filters_20.js`), **6 grupos urbanos de NPCs** com comportamento e falas próprias (`npc_variants.js` + `frases_feitas.js`), HUD compacto de `128px` com punho transparente e FPS opcional, música sob pedido e **Visualizador 3D LiDAR HD da Pink Street** ([web/mapa-lidar/](web/mapa-lidar/index.html)).
 
 ### 💻 O que aconteceu no código e nas ferramentas
+- **Regra Permanente de Registo & Push no GitHub (`AGENTS.md`, `web/PROJECT_CONTEXT.md`, `NOVIDADES.md`):** todas as respostas (incluindo dúvidas, explicações e revisões) passam a atualizar automaticamente `NOVIDADES.md`, `README.md` (via `tools/atualizar_novidades.ps1`) e o ramo `main` no GitHub.
 - **Edição Unity 6 LTS + Fonte Única de Assets ([unity/](unity/README.md) + [unity/sincronizar_assets_web.bat](unity/sincronizar_assets_web.bat)):** Estrutura Unity completa (`Packages/manifest.json` com URP + `glTFast`, `ProjectSettings/` em Force Text, `.gitignore` blindado contra `Library/`/`Temp/`, scripts C# em `unity/Assets/Scripts/` e menu `Álbum Experimental` no Unity Editor para sincronizar assets de `web/` e gerar a cena Pink Street em 2 cliques) + regra permanente de atualização simultânea em [AGENTS.md](AGENTS.md).
 - **Motor Principal Exclusivo Pink Street ([web/versao-a/game_a.js](web/versao-a/game_a.js) + [web/versao-a/pink_street_details.js](web/versao-a/pink_street_details.js)):** Mapa centrado em `(0, 0)` a partir dos dados OSM reais da Pink Street ([web/assets/maps/pink_street_osm.json](web/assets/maps/pink_street_osm.json)), carregamento progressivo dos 20 `.glb` humanos com `SkeletonUtils.clone` e transições `fadeIn/fadeOut` nas 11 animações, patrulha diagonal por waypoints na curva da rua rosa, grelha espacial de colisões (`colliderGrid`) e setores fundidos com *distance culling*.
 - **Luzes com Difração Palpebral, Atmosfera Dinâmica & Personalidade dos 6 Grupos ([web/shared/](web/shared/)):** Novo módulo [light_glare.js](web/shared/light_glare.js) (halo circular que se dissolve do centro para as pontas + traços horizontais de difração nas pestanas quando a câmara olha para a luz), filtro dinâmico por local/hora em [filters_20.js](web/shared/filters_20.js), perfis e diálogos PT-PT dos 6 grupos urbanos em [npc_variants.js](web/shared/npc_variants.js) e [frases_feitas.js](web/shared/frases_feitas.js), e pausa pós-stencil ajustada para **3 segundos** em [loading_screen.js](web/shared/loading_screen.js).
@@ -50,10 +51,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **15/12/2026 20:58** (branch `main`)_
+_Atualizado em: **16/12/2026 00:52** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 15/12 20:58 | `d67ec15` | Jogo + Código | Android APK offline + controlos tateis + Three.js local + compilador local e template GitHub Actions |
 | 15/12 20:26 | `373f91c` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 20:26) — `web/index.html, web/mapa-3d/index.html, web/mapa-lidar/index.html (+7)` |
 | 15/12 18:14 | `3a5bc2f` | Código / Docs | Web: auto-save, radio PT, PSP 0-5, grupos urbanos, soundscapes, oficina, fachadas 2000s, chuva & modularizacao |
 | 15/12 18:11 | `a603f27` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 18:11) — `web/versao-a/cutscenes.js, web/versao-a/game_a.js, web/versao-a/index.html (+2)` |
@@ -65,7 +67,6 @@ _Atualizado em: **15/12/2026 20:58** (branch `main`)_
 | 14/12 23:16 | `c06189f` | Código / Docs | Publica menu in-game com mapa, fluxo musical 3 ecras, portais e limpa videos pesados do historico local |
 | 14/12 01:29 | `7cb0b18` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-14 01:29) — `web/shared/game_ui.css, web/shared/ui_shell.js, web/versao-a/game_a.js (+1)` |
 | 14/12 00:59 | `1d11d8f` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-14 00:59) — `web/shared/audio_engine.js, web/shared/game_ui.css, web/shared/rhythm_5lane.js (+4)` |
-| 14/12 00:29 | `d0fc556` | Jogo + Código | Sync automatico (DESKTOP-PD7LLOA - 2026-12-14 00:29) — `web/assets/fonts/iknowaghost.ttf, web/shared/game_ui.css, web/shared/rhythm_5lane.js (+3)` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
