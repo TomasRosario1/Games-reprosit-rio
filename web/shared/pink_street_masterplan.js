@@ -41,10 +41,15 @@ window.PinkStreetMasterplan = (function () {
   }
 
   function forestStartU(v) {
-    if (v <= -38) return -2.5;
-    if (v <= -26) {
-      const t = (v + 38) / 12;
-      return -2.5 + t * 7.0;
+    if (v <= -109) return -2.5;
+    if (v <= -102) {
+      const t = (v + 109) / 7;
+      return -2.5 - t * 42.7;
+    }
+    if (v <= 42) return -45.2;
+    if (v <= 49) {
+      const t = (v - 42) / 7;
+      return -45.2 + t * 49.7;
     }
     if (v <= 118) return 4.5;
     if (v <= 134) {
@@ -59,7 +64,7 @@ window.PinkStreetMasterplan = (function () {
     const startU = forestStartU(v);
     const du = u - startU;
     if (du <= 0 || v < -225 || v > 205) return 0;
-    const t = Math.min(1, du / 320);
+    const t = Math.min(1, du / 340);
     const valleyDist = Math.abs(v + 12);
     const baseClimb = Math.pow(t, 1.32) * 64.0;
     const ridgeWall = Math.pow(t, 0.92) * Math.pow(Math.min(1, valleyDist / 145), 1.45) * 58.0;
@@ -73,8 +78,10 @@ window.PinkStreetMasterplan = (function () {
 
   const FOREST_VALLEY_POLY = [
     forestXZ(-2.5, -205),
-    forestXZ(-2.5, -38),
-    forestXZ(4.5, -26),
+    forestXZ(-2.5, -109),
+    forestXZ(-45.2, -102),
+    forestXZ(-45.2, 42),
+    forestXZ(4.5, 49),
     forestXZ(4.5, 118),
     forestXZ(10.5, 134),
     forestXZ(10.5, 185),
@@ -126,10 +133,8 @@ window.PinkStreetMasterplan = (function () {
     { id: "hg_28", type: "house_garage", floors: 3, label: "Moradia c/ Garagem NW-6",  color: 0x9c8b68, street: "RUA DE SÃO PAULO", doorEdge: 0, doorNums: [12, 14], doorTs: [0.28, 0.72], poly: [[-253.40, -54.00], [-154.90, -54.00], [-154.90, -124.63], [-253.40, -124.63]] },
     // Paredão Centro-Norte (encostado entre h_36 e h_38, EXATAMENTE na linha Z = -54.00!)
     { id: "hg_37", type: "house_garage", floors: 4, label: "Prédio c/ Garagem Norte",  color: 0x9c8b68, street: "RUA DE SÃO PAULO", doorEdge: 0, doorNums: [28, 30], doorTs: [0.28, 0.72], poly: [[-19.20, -54.00], [57.74, -54.00], [57.74, -124.00], [-19.20, -124.00]] },
-    // Pátio Nordeste & Anel Este (5 blocos inclinados 33.75° sem nenhuma sobreposição!)
+    // Pátio Nordeste & Anel Este (acesso aberto à mata NE no lugar dos antigos lotes NE-2 e NE-3!)
     { id: "hg_46", type: "house_garage", floors: 4, slanted: true, label: "Casa c/ Garagem NE-1", color: 0x9c8b68, street: "PÁTIO DO CORPO SANTO", doorEdge: 3, doorNums: [2, 4], doorTs: [0.24, 0.50], poly: [[229.90, -225.66], [200.36, -269.87], [118.68, -215.29], [148.22, -171.08]] },
-    { id: "hg_39", type: "house_garage", floors: 5, slanted: true, label: "Casa c/ Garagem NE-2", color: 0x8b7e5c, street: "PÁTIO DO CORPO SANTO", doorEdge: 2, doorNums: [6, 8], doorTs: [0.30, 0.72], poly: [[271.67, -163.14], [229.90, -225.66], [189.42, -198.61], [231.19, -136.09]] },
-    { id: "hg_43", type: "house_garage", floors: 4, slanted: true, label: "Casa c/ Garagem NE-3", color: 0x9c8b68, street: "CALÇADA DO FERRAGIAL", doorEdge: 2, doorNums: [10, 12], doorTs: [0.30, 0.72], poly: [[321.69, -103.59], [278.74, -167.86], [238.92, -141.25], [281.87, -76.98]] },
     { id: "hg_44", type: "house_garage", floors: 5, slanted: true, label: "Casa c/ Garagem NE-4", color: 0x7c8a6b, street: "CALÇADA DO FERRAGIAL", doorEdge: 2, doorNums: [14, 16], doorTs: [0.30, 0.72], poly: [[365.36, -38.23], [321.69, -103.59], [281.87, -76.98], [325.54, -11.63]] },
     { id: "hg_45", type: "house_garage", floors: 3, slanted: true, label: "Casa c/ Garagem NE-5", color: 0x8b7e5c, street: "CALÇADA DO FERRAGIAL", doorEdge: 1, doorNums: [18, 20], doorTs: [0.32, 0.72], poly: [[406.23, 12.81], [377.09, -30.80], [282.39, 32.48], [311.53, 76.09]] },
 
@@ -1585,7 +1590,7 @@ window.PinkStreetMasterplan = (function () {
       const isPedFrontDoor = (
         b.id === "h_west_corner" ||
         b.id === "hg_31" || b.id === "hg_30" ||
-        b.id === "hg_46" || b.id === "hg_39" || b.id === "h_41" ||
+        b.id === "hg_46" || b.id === "h_41" ||
         b.id === "bar_musicbox" || b.id === "h_13" || b.id === "h_48" ||
         b.id === "h_50" || b.id === "h_12" || b.id === "h_11" || b.id === "bar_elecuente"
       );
@@ -1623,7 +1628,6 @@ window.PinkStreetMasterplan = (function () {
       { id: "h_41",         edge: 3, t0: 0.0, t1: 1.0 },  // Calçada do Ferragial
       { id: "bar_elecuente",edge: 1, t0: 0.0, t1: 1.0 },  // Calçada do Ferragial
       { id: "bar_elecuente",edge: 3, t0: 0.0, t1: 1.0 },  // Anel Este Sul
-      { id: "hg_43",        edge: 2, t0: 0.0, t1: 1.0 },  // Anel Este
       { id: "hg_44",        edge: 2, t0: 0.0, t1: 1.0 }   // Anel Este
     ];
     for (let i = 0; i < extraRoadFronts.length; i++) {
@@ -1931,8 +1935,8 @@ window.PinkStreetMasterplan = (function () {
         uvs[vi * 2] = tu * 16;
         uvs[vi * 2 + 1] = tv * 18;
 
-        const trailCenterV = -12 + Math.sin(u * 0.035) * 14;
-        const onTrail = u < 190 && du > 1 && Math.abs(v - trailCenterV) < 5.5;
+        const trailCenterV = -12 + Math.sin((u + 45.2) * 0.032) * 14;
+        const onTrail = u < 185 && du > 0.5 && Math.abs(v - trailCenterV) < 5.5;
         if (onTrail) {
           tmpCol.copy(cTrail).lerp(cEdge, Math.max(0, (Math.abs(v - trailCenterV) - 2.0) / 3.5));
         } else if (y > 68) {
@@ -2011,8 +2015,8 @@ window.PinkStreetMasterplan = (function () {
       const u = isForeground
         ? (sU + 3.5 + rand() * 52.0)
         : (sU + 8.0 + Math.pow(rand(), 0.92) * 312.0);
-      const trailCenterV = -12 + Math.sin(u * 0.035) * 14;
-      if (u < 175 && Math.abs(v - trailCenterV) < 4.5) continue;
+      const trailCenterV = -12 + Math.sin((u + 45.2) * 0.032) * 14;
+      if (u < 185 && Math.abs(v - trailCenterV) < 5.5) continue;
 
       const xz = forestXZ(u, v);
       const wx = xz[0], wz = xz[1];
@@ -2030,7 +2034,7 @@ window.PinkStreetMasterplan = (function () {
       else if (roll < 0.84 && pineList.length < 165) pineList.push(item);
       else if (oakList.length < 60) oakList.push(item);
 
-      if (du < 110 && wx <= 393 && wz >= -301) {
+      if (du < 180 && wx <= 510 && wz >= -360) {
         colliders.push({ minX: wx - 0.42, maxX: wx + 0.42, minZ: wz - 0.42, maxZ: wz + 0.42, minY: wy - 0.5, maxY: wy + 6.0 });
       }
     }
@@ -2039,8 +2043,8 @@ window.PinkStreetMasterplan = (function () {
       const v = -180 + rand() * 345;
       const sU = forestStartU(v);
       const u = sU + 2.5 + rand() * 145;
-      const trailCenterV = -12 + Math.sin(u * 0.035) * 14;
-      if (u < 170 && Math.abs(v - trailCenterV) < 3.4) continue;
+      const trailCenterV = -12 + Math.sin((u + 45.2) * 0.032) * 14;
+      if (u < 185 && Math.abs(v - trailCenterV) < 4.5) continue;
       const xz = forestXZ(u, v);
       const wx = xz[0], wz = xz[1];
       if (!isClearOfBuildings(wx, wz)) continue;

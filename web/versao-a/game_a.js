@@ -1502,9 +1502,10 @@
 
   // ---------- FÍSICA, COLISÕES ESPACIAIS (GRELHA O(1) + POLÍGONOS EXATOS) & CÂMARA LEVE ----------
   function resolveCollisions(pos, radius) {
-    // Limites exatos da Península Road-First
-    pos.x = Math.max(-494 + radius, Math.min(394 - radius, pos.x));
-    pos.z = Math.max(-302 + radius, Math.min(298 - radius, pos.z));
+    // Limites exatos da Península Road-First + acesso aberto à Mata Nordeste
+    const inForestAccess = (pos.x > 210 && pos.z < -40);
+    pos.x = Math.max(-494 + radius, Math.min((inForestAccess ? 510 : 394) - radius, pos.x));
+    pos.z = Math.max((inForestAccess ? -360 : -302) + radius, Math.min(298 - radius, pos.z));
 
     const nearCols = queryCollidersNear(pos.x, pos.z, radius + 1.5);
     for (let i = 0; i < nearCols.length; i++) {
@@ -3327,6 +3328,7 @@
         else if (cp.z >= 130.0) locName = "Passadiço / Rio Tejo";
         else if (cp.z >= 125.0) locName = "Av. Ribeira das Naus";
         else if (cp.x >= -72 && cp.x <= 214 && cp.z >= -6.3 && cp.z <= 6.3) locName = "Pink Street";
+        else if (masterplanGetForestY && masterplanGetForestY(cp.x, cp.z) > 0.15) locName = "Mata & Vale Nordeste";
         else if (cp.x >= 140 && cp.z <= -42) locName = "Pátio Nordeste";
         UIShell.updateCoords(cp.x, cp.y, cp.z, locName);
         if (now - lastSnapTs > 250 || UIShell.isPaused()) {

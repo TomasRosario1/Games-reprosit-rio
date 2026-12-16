@@ -5,6 +5,19 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 12) — Acesso Direto à Mata Nordeste (Remoção dos 2 Prédios `hg_39` & `hg_43`) (`web/`)
+
+### 🎮 O que mudou dentro do jogo
+- **Entrada aberta da estrada diretamente para a Mata & Vale Nordeste:**
+  - Removidos os 2 prédios (`hg_39` / *NE-2* e `hg_43` / *NE-3*) que fechavam a berma da estrada em frente ao Pátio Nordeste (`X = 241.0, Z = -120.3`).
+  - O solo arborizado, a orla de árvores, o trilho largo de terra batida (`11 m`) e a mancha verde no minimapa/mapa estendem-se agora mesmo até ao lancil da estrada, permitindo entrar a pé ou de carro diretamente da via para dentro da mata e subir pela encosta (`Mata & Vale Nordeste`).
+
+### 💻 O que aconteceu no código
+- **`web/shared/pink_street_masterplan.js`:** removidos `hg_39` e `hg_43` de `BUILDINGS`, `isPedFrontDoor` e `extraRoadFronts`; avançados `forestStartU` e `FOREST_VALLEY_POLY` até `u = -45.2` (face exterior da estrada junto ao cruzamento `243.45, -123.23`), recuado o início do trilho para `u = -45.2` e alargado o alcance dos colisores de troncos para `du < 180`.
+- **`web/versao-a/game_a.js` & `web/versao-a/index.html`:** alargados os limites jogáveis em `resolveCollisions` dentro da Mata Nordeste (`inForestAccess` até `X = 510, Z = -360`), adicionada a zona `"Mata & Vale Nordeste"` no HUD, e atualizados os *cache-busters* (`pink_street_masterplan.js?v=25`, `game_a.js?v=94`).
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 11) — Mata Densa & Vale Alto Arborizado a Nordeste do Pátio (`web/`)
 
 ### 🎮 O que mudou dentro do jogo
