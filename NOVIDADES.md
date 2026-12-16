@@ -5,6 +5,15 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 18) — Correção do MIME Type no WebView Android (HTML Renderizado Corretamente) (`android/`)
+
+### 🎮 O que foi diagnosticado e resolvido
+- **Ecrã com código HTML/CSS em texto simples no emulador:** ao abrir a app Android, o `WebViewAssetLoader` devolvia MIME types com `; charset=utf-8` diretamente no primeiro parâmetro de `WebResourceResponse`, o que faz o WebView rejeitar o MIME type e mostrar o HTML como texto simples.
+- **Correção em `android/app/src/main/java/pt/odiopuro/albumexperimental/MainActivity.java`:** removidos os sufixos `; charset=utf-8` do mapa `MIME_TYPES` (`text/html`, `application/javascript`, `text/css`, `application/json`, `text/csv`) e passado `"UTF-8"` apenas para ficheiros de texto (`null` para binários).
+- **Recompilado, reinstalado e verificado:** recompilado `android/dist/AlbumExperimental-Android.apk` (`65,69 MB`), reinstalado via `adb install -r` (`Success`) e confirmada visualmente por captura de ecrã no `emulator-5554` a interface do jogo renderizada normalmente (Menu e *Opções · Definições Gerais* em horizontal).
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 17) — Instalação Manual do Jogo no Emulador Já Aberto
 
 ### 🎮 O que foi diagnosticado e resolvido

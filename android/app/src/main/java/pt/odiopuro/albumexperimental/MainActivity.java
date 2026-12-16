@@ -228,13 +228,13 @@ public class MainActivity extends AppCompatActivity {
         private static final Map<String, String> MIME_TYPES = new HashMap<>();
 
         static {
-            MIME_TYPES.put("html", "text/html; charset=utf-8");
-            MIME_TYPES.put("htm", "text/html; charset=utf-8");
-            MIME_TYPES.put("js", "application/javascript; charset=utf-8");
-            MIME_TYPES.put("mjs", "application/javascript; charset=utf-8");
-            MIME_TYPES.put("css", "text/css; charset=utf-8");
-            MIME_TYPES.put("json", "application/json; charset=utf-8");
-            MIME_TYPES.put("csv", "text/csv; charset=utf-8");
+            MIME_TYPES.put("html", "text/html");
+            MIME_TYPES.put("htm", "text/html");
+            MIME_TYPES.put("js", "application/javascript");
+            MIME_TYPES.put("mjs", "application/javascript");
+            MIME_TYPES.put("css", "text/css");
+            MIME_TYPES.put("json", "application/json");
+            MIME_TYPES.put("csv", "text/csv");
             MIME_TYPES.put("png", "image/png");
             MIME_TYPES.put("jpg", "image/jpeg");
             MIME_TYPES.put("jpeg", "image/jpeg");
@@ -280,10 +280,14 @@ public class MainActivity extends AppCompatActivity {
             }
 
             String mime = guessMimeType(clean);
+            boolean isText = mime.startsWith("text/")
+                    || "application/javascript".equals(mime)
+                    || "application/json".equals(mime)
+                    || "image/svg+xml".equals(mime);
             Map<String, String> headers = new HashMap<>();
             headers.put("Access-Control-Allow-Origin", "*");
             headers.put("Cache-Control", "no-store");
-            return new WebResourceResponse(mime, "UTF-8", 200, "OK", headers, is);
+            return new WebResourceResponse(mime, isText ? "UTF-8" : null, 200, "OK", headers, is);
         }
 
         private static boolean hasExtension(String p) {
