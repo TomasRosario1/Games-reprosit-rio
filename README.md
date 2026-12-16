@@ -9,9 +9,10 @@
 <a id="ultimas-alteracoes"></a>
 ## 🆕 Últimas Alterações — O Que Mudou no Jogo e no Código
 
-> **Resumo da fase atual (16 de Dezembro de 2026):** **Sombras Reais em Todos os Objetos + Rede de Postes de Luz Bilaterais, Correção da Casa de Nero (N.º 14), Pré-Visualizações Antes / Depois (`Gráficos` & `Ecrã`), Página Dedicada do `Menu Editor` e Variantes de Controlos (`web/`) + Android `.apk` Offline (`android/`)!** Ativadas sombras dinâmicas (`1024px`) em edifícios, carros, personagens e mobiliário urbano com seguimento ao jogador, e instalados postes regulares em ambos os lados de todas as ruas com iluminação de sódio dinâmica.
+> **Resumo da fase atual (16 de Dezembro de 2026):** **Rodas, Cavas & Piscas Corrigidos em Toda a Frota Automóvel, Sombras Reais em Todos os Objetos + Rede de Postes de Luz Bilaterais, Correção da Casa de Nero (N.º 14), Pré-Visualizações Antes / Depois (`Gráficos` & `Ecrã`), Página Dedicada do `Menu Editor` e Variantes de Controlos (`web/`) + Android `.apk` Offline (`android/`).** Alinhadas as 4 rodas dos modelos `.glb`/`.gltf` à face dos guarda-lamas sem artefactos nem invasão do núcleo mecânico, colados os piscas à carroçaria por *raycast*, e abertas cavas de roda reais nos 5 veículos esculpidos.
 
 ### 🎮 O que aconteceu dentro do jogo
+- **Rodas, Cavas & Piscas em Toda a Frota (`car_physics_fx.js`):** corrigidas as rodas afundadas/descentradas do *Monza SL/E 84* e as saliências do *Táxi* alinhando a face exterior ao chassi real (`computeBodyHalfWidth`), estreitado o bloco mecânico interno para não invadir as cavas dianteiras, colados os 4 piscas âmbar à carroçaria real por *raycast* (`probeCorner` sem flutuar fora dos para-choques), e recortadas cavas de roda reais nos 5 modelos esculpidos (*Compacto*, *Carrinha*, *SUV*, *Pickup*, *PSP*).
 - **Sombras nos Objetos & Postes Bilaterais de X em X Metros (`destructible_props.js`, `pink_street_masterplan.js`, `game_a.js`, `ui_shell.js`):** sombras ativas por padrão (`Médio`) em edifícios, veículos, NPCs, postes, guarda-chuvas e bancos com câmara de sombra a acompanhar o jogador; postes de luz instalados nos dois lados das estradas (`26m`), Pink Street/travessas (`22–28m`) e Passadiço (`32m`) sempre com o braço apontado à via e iluminados dinamicamente pelo pool de `6` luzes próximas.
 - **Correção da Casa de Nero (N.º 14) & Tasca do Cais (`interiors.js`):** adicionada a fachada exterior do 1.º andar ao `exteriorShellGroup` para eliminar o buraco acima do R/C visto a partir da Rua do Alecrim, e selada a cobertura exterior da Tasca do Cais.
 - **Pré-Visualizações Visuais Antes / Depois & Explicação Na Vida Real (`settings_preview.js`, `ui_shell.js`, `game_ui.css`, `game_a.js`):** todas as opções visuais de **Gráficos** (FOV `50°–105°` com cone geométrico, `1×–16×`, AA, sombras, água animada do Tejo, tráfego, neblina, chuva e FPS) e **Ecrã** mostram exemplos visuais ao vivo da Pink Street à direita, com blocos **Antes / Depois** e **Na Vida Real**.
@@ -58,10 +59,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **16/12/2026 01:34** (branch `main`)_
+_Atualizado em: **16/12/2026 01:43** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 16/12 01:34 | `51024e6` | Jogo + Código | feat(web): sombras reais nos objetos e postes bilaterais em todas as ruas |
 | 16/12 01:29 | `3ee8e7c` | Jogo + Código | fix(web): selar 1.º andar exterior da Casa de Nero e teto da Tasca do Cais |
 | 16/12 01:26 | `1b565e0` | Jogo + Código | feat(web): pré-visualizações visuais Antes/Depois nos menus Gráficos e Ecrã |
 | 16/12 01:22 | `7a20564` | Jogo + Código | feat(web): página dedicada do Menu Editor com deteção automática |
@@ -73,7 +75,6 @@ _Atualizado em: **16/12/2026 01:34** (branch `main`)_
 | 15/12 20:26 | `373f91c` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 20:26) — `web/index.html, web/mapa-3d/index.html, web/mapa-lidar/index.html (+7)` |
 | 15/12 18:14 | `3a5bc2f` | Código / Docs | Web: auto-save, radio PT, PSP 0-5, grupos urbanos, soundscapes, oficina, fachadas 2000s, chuva & modularizacao |
 | 15/12 18:11 | `a603f27` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 18:11) — `web/versao-a/cutscenes.js, web/versao-a/game_a.js, web/versao-a/index.html (+2)` |
-| 15/12 18:01 | `af42ff6` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 18:01) — `web/versao-a/cutscenes.js, web/versao-a/interiors.js, web/versao-a/mission_runtime.js (+1)` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

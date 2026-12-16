@@ -5,6 +5,23 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 9) — Correção de Rodas, Cavas & Piscas em Toda a Frota Automóvel (`web/`)
+
+### 🎮 O que mudou dentro do jogo
+- **Monza SL/E 84 (`monza_sle_84.glb`):**
+  - Corrigidas as rodas dianteiras e traseiras que estavam afundadas/enterradas dentro das cavas e deixavam vestígios metálicos no interior — os 4 pneus e jantes ficam agora alinhados exatamente à face exterior dos guarda-lamas com largura e centragem simétricas por eixo.
+  - Removido o bloco interno do motor que invadia a zona das cavas das rodas dianteiras.
+- **Piscas de canto colados ao chassi (toda a frota):**
+  - Corrigidos os 4 piscas âmbar dianteiros e traseiros que flutuavam fora dos para-choques/cantos (causados pelo cálculo a partir dos espelhos retrovisores). Passam a encostar com precisão à superfície real da carroçaria de cada veículo, ligeiramente mais esguios e integrados no para-choques.
+- **Auditoria completa às restantes 8 classes de veículos:**
+  - **Táxi de Lisboa (`car_blender.glb`), Sedan (`car.gltf`) e Hatchback (`car_hatchback.gltf`):** removida a folga lateral das rodas baseada nos espelhos retrovisores (no Táxi as rodas saíam 11 cm fora do guarda-lamas) e ajustada a posição do condutor dentro da cabine pela largura real da carroçaria.
+  - **Compacto, Carrinha, SUV, Pickup e Polícia PSP (modelos esculpidos):** substituídos os painéis laterais fechados por guarda-lamas e painéis traseiros com **cava de roda real recortada**, forra escura e friso exterior, alinhando as 4 rodas ao interior da cava sem sobreposições ao virar.
+
+### 💻 O que aconteceu no código
+- **`web/shared/car_physics_fx.js` & `web/versao-a/index.html`:** adicionada `computeBodyHalfWidth` (medição real da largura do chassi sem espelhos), criada `buildArchedSidePanel` em `buildSculptedCarModel` com recorte de cava para os 5 carros esculpidos (`wheelTrackX = hw - prof.wheelW * 0.50 - 0.015`), melhorada a extração `rigWheelsForModelCar` com `tightGroundBoxes` / `fullTireBoxes` / `qMinAbsX` e alinhamento simétrico por eixo (`axleOuterX`), estreitado `addHiddenMechanicalCore` à entrevia das rodas (`frontInnerWheelX`), implementado `probeCorner` por *raycast* na malha real dos carros `.glb`/`.gltf` para os piscas de canto em `initCarDynamicState`, e atualizado o cache-buster para `car_physics_fx.js?v=19`.
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 8) — Sombras Reais em Todos os Objetos & Postes de Luz nos Dois Lados das Ruas (`web/`)
 
 ### 🎮 O que mudou dentro do jogo

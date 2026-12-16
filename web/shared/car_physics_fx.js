@@ -412,11 +412,14 @@ window.CarPhysicsFX = (() => {
     const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 24), tireMat);
     tire.rotation.z = Math.PI / 2;
     tire.castShadow = true;
+    tire.receiveShadow = true;
     spinGroup.add(tire);
 
     const rimRad = radius * (pal.rimR || 0.62);
     const rim = new THREE.Mesh(new THREE.CylinderGeometry(rimRad, rimRad, width + 0.004, 20), rimMat);
     rim.rotation.z = Math.PI / 2;
+    rim.castShadow = true;
+    rim.receiveShadow = true;
     spinGroup.add(rim);
 
     // 6 raios rasos dentro da jante (zero caixas salientes para fora do pneu!)
@@ -508,20 +511,72 @@ window.CarPhysicsFX = (() => {
       root.add(sill);
     });
 
-    // Guarda-lamas dianteiros REAIS (peças próprias: amolgam e podem saltar, revelando o cofre do motor!)
+    // Helper local para painéis laterais com cava de roda real (impede o chassi de tapar/cortar os pneus!)
+    const buildArchedSidePanel = (side, zStart, zEnd, axleZ, targetGrp, isPoliceStripe, ox = 0, oy = 0, oz = 0) => {
+      const archHalfZ = prof.wheelR + 0.065;
+      const archTopY = Math.min(lowerBeltY - 0.06, prof.wheelR * 2 + 0.055);
+      const openZ0 = Math.max(zStart + 0.06, axleZ - archHalfZ);
+      const openZ1 = Math.min(zEnd - 0.06, axleZ + archHalfZ);
+      const panelX = side * (hw - 0.12);
+      const topH = Math.max(0.06, lowerBeltY - archTopY);
+
+      const topBridge = new THREE.Mesh(new THREE.BoxGeometry(0.24, topH, zEnd - zStart, 1, 2, 5), paintMat);
+      topBridge.position.set(panelX - ox, (archTopY + lowerBeltY) * 0.5 - oy, (zStart + zEnd) * 0.5 - oz);
+      topBridge.castShadow = true;
+      topBridge.receiveShadow = true;
+      targetGrp.add(topBridge);
+
+      const legH = Math.max(0.06, archTopY - prof.rideY);
+      const legY = (prof.rideY + archTopY) * 0.5;
+      if (openZ0 - zStart > 0.03) {
+        const legRear = new THREE.Mesh(new THREE.BoxGeometry(0.24, legH, openZ0 - zStart, 1, 2, 2), paintMat);
+        legRear.position.set(panelX - ox, legY - oy, (zStart + openZ0) * 0.5 - oz);
+        legRear.castShadow = true;
+        legRear.receiveShadow = true;
+        targetGrp.add(legRear);
+      }
+      if (zEnd - openZ1 > 0.03) {
+        const legFront = new THREE.Mesh(new THREE.BoxGeometry(0.24, legH, zEnd - openZ1, 1, 2, 2), paintMat);
+        legFront.position.set(panelX - ox, legY - oy, (openZ1 + zEnd) * 0.5 - oz);
+        legFront.castShadow = true;
+        legFront.receiveShadow = true;
+        targetGrp.add(legFront);
+      }
+
+      const wellLen = Math.max(0.32, openZ1 - openZ0 + 0.08);
+      const innerWell = new THREE.Mesh(new THREE.BoxGeometry(0.06, legH + 0.06, wellLen), bayDarkMat);
+      innerWell.position.set(side * (hw - prof.wheelW - 0.06) - ox, legY - oy, axleZ - oz);
+      targetGrp.add(innerWell);
+
+      const archLip = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.035, wellLen), trimMat);
+      archLip.position.set(side * (hw + 0.005) - ox, archTopY - oy, axleZ - oz);
+      targetGrp.add(archLip);
+
+      if (policeBlueMat && isPoliceStripe) {
+        const stripeY = Math.max(archTopY + 0.055, lowerBeltY - 0.12);
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.14, Math.max(0.20, (zEnd - zStart) - 0.08)), policeBlueMat);
+        stripe.position.set(side * (hw + 0.004) - ox, stripeY - oy, (zStart + zEnd) * 0.5 - oz);
+        targetGrp.add(stripe);
+      }
+    };
+
+    // Guarda-lamas dianteiros REAIS (peças próprias com cava de roda aberta: amolgam e podem saltar!)
     const frontLen = Math.max(0.55, (maxZ - 0.08) - prof.cabinZ1);
     const frontMidZ = prof.cabinZ1 + frontLen * 0.5;
     const pendingFenders = [];
     [-1, 1].forEach(side => {
       const fGrp = new THREE.Group();
-      const fender = new THREE.Mesh(new THREE.BoxGeometry(0.24, bodyH, frontLen, 1, 4, 6), paintMat);
-      fender.castShadow = true;
-      fGrp.add(fender);
-      if (policeBlueMat) {
-        const fs = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.20, frontLen - 0.08), policeBlueMat);
-        fs.position.set(side * 0.124, bodyH * 0.02, 0);
-        fGrp.add(fs);
-      }
+      buildArchedSidePanel(
+        side,
+        prof.cabinZ1,
+        prof.cabinZ1 + frontLen,
+        prof.frontAxleZ,
+        fGrp,
+        !!policeBlueMat,
+        side * (hw - 0.12),
+        prof.rideY + bodyH * 0.5,
+        frontMidZ
+      );
       pendingFenders.push({ side, fGrp });
     });
     // Painel frontal inferior estrutural + parede corta-fogo (expostos quando para-choques / grelha caem!)
@@ -546,19 +601,21 @@ window.CarPhysicsFX = (() => {
     battery.position.set(hw - 0.38, prof.rideY + 0.26, frontMidZ + 0.08);
     root.add(battery);
 
-    // Painéis traseiros laterais (enquadram a mala / caixa da pickup!)
+    // Painéis traseiros laterais com cava de roda real (enquadram a mala / caixa da pickup!)
     const rearLen = Math.max(0.45, prof.cabinZ0 - (minZ + 0.08));
     const rearMidZ = (minZ + 0.08) + rearLen * 0.5;
     [-1, 1].forEach(side => {
-      const qPanel = new THREE.Mesh(new THREE.BoxGeometry(0.24, bodyH, rearLen, 1, 4, 5), paintMat);
-      qPanel.position.set(side * (hw - 0.12), prof.rideY + bodyH * 0.5, rearMidZ);
-      qPanel.castShadow = true;
-      root.add(qPanel);
-      if (policeBlueMat) {
-        const rs = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.20, rearLen - 0.08), policeBlueMat);
-        rs.position.set(side * (hw + 0.004), prof.rideY + bodyH * 0.52, rearMidZ);
-        root.add(rs);
-      }
+      buildArchedSidePanel(
+        side,
+        minZ + 0.08,
+        minZ + 0.08 + rearLen,
+        prof.rearAxleZ,
+        root,
+        !!policeBlueMat,
+        0,
+        0,
+        0
+      );
     });
     // Interior da bagageira / caixa da pickup + pneu suplente visível se a mala saltar!
     const rearWell = new THREE.Mesh(new THREE.BoxGeometry(prof.w - 0.46, 0.10, rearLen - 0.08), bayDarkMat);
@@ -785,7 +842,7 @@ window.CarPhysicsFX = (() => {
     }
 
     // ---------- 4. 4 RODAS 3D INDEPENDENTES (FL, FR, RL, RR) ----------
-    const wheelTrackX = hw - prof.wheelW * 0.38;
+    const wheelTrackX = hw - prof.wheelW * 0.50 - 0.015;
     const wheelCoords = [
       { x:  wheelTrackX, z: prof.frontAxleZ, front: true,  left: true  },
       { x: -wheelTrackX, z: prof.frontAxleZ, front: true,  left: false },
@@ -797,7 +854,7 @@ window.CarPhysicsFX = (() => {
       const wa = makeWheelAssembly(THREE, prof.wheelR, prof.wheelW);
       wa.steerGroup.position.set(wc.x, prof.wheelR, wc.z);
       root.add(wa.steerGroup);
-      wheelRigs.push({ ...wa, ...wc, radius: prof.wheelR });
+      wheelRigs.push({ ...wa, ...wc, width: prof.wheelW, radius: prof.wheelR });
     });
 
     root.userData.wheelRigs = wheelRigs;
@@ -805,6 +862,11 @@ window.CarPhysicsFX = (() => {
     root.userData.cabinRoofY = prof.roofH - 0.08;
     root.userData.isPolice = !!prof.isPolice;
     root.userData.realParts = realParts;
+    root.userData.bodyHalfW = hw;
+    root.userData.minZ = minZ;
+    root.userData.maxZ = maxZ;
+    root.userData.lowerBeltY = lowerBeltY;
+    root.userData.profW = prof.w;
     return root;
   }
 
@@ -813,6 +875,42 @@ window.CarPhysicsFX = (() => {
   //     Separa pneus + jantes reais (FL, FR, RL, RR) para pivots centrados no
   //     eixo exato de cada roda -> todas as 4 rodas rolam e as 2 dianteiras viram!
   // ============================================================================
+  function computeBodyHalfWidth(THREE, modelRoot, vBox, vSize) {
+    if (modelRoot?.userData?.bodyHalfW) return modelRoot.userData.bodyHalfW;
+    if (!modelRoot || !vBox || !vSize) return (vSize?.x || 1.8) * 0.45;
+    const minY = vBox.min.y, sy = vSize.y || 1.4, sx = vSize.x || 1.8;
+    const yLo = minY + sy * 0.14;
+    const yHi = minY + sy * 0.54;
+    const va = new THREE.Vector3();
+    let maxAbsX = 0;
+
+    modelRoot.traverse(ch => {
+      if (!ch.isMesh || !ch.visible || !ch.geometry?.attributes?.position) return;
+      let p = ch;
+      let skip = false;
+      while (p && p !== modelRoot) {
+        if (p.userData?.isWheelRig) { skip = true; break; }
+        p = p.parent;
+      }
+      if (skip) return;
+      const matObj = Array.isArray(ch.material) ? ch.material[0] : ch.material;
+      const nm = ((ch.name || "") + " " + (matObj?.name || "")).toLowerCase();
+      if (nm.includes("wheel") || nm.includes("tire") || nm.includes("pneu") || nm.includes("roda")) return;
+      if (nm.includes("glass") || nm.includes("window") || nm.includes("vidro") || (matObj?.transparent && matObj?.opacity < 0.72)) return;
+
+      const posAttr = ch.geometry.attributes.position;
+      const mW = ch.matrixWorld;
+      for (let i = 0; i < posAttr.count; i++) {
+        va.fromBufferAttribute(posAttr, i).applyMatrix4(mW);
+        if (va.y >= yLo && va.y <= yHi) {
+          const ax = Math.abs(va.x);
+          if (ax > maxAbsX) maxAbsX = ax;
+        }
+      }
+    });
+    return maxAbsX > sx * 0.32 ? maxAbsX : sx * 0.45;
+  }
+
   function rigWheelsForModelCar(THREE, v, vBox, vSize) {
     if (!v.modelRoot || !v.bodyHolder) return;
     if (v.wheelRigs && v.wheelRigs.length === 4) return;
@@ -823,9 +921,10 @@ window.CarPhysicsFX = (() => {
     v.group.rotation.set(0, 0, 0);
     v.group.updateMatrixWorld(true);
 
-    const minX = vBox.min.x, maxX = vBox.max.x;
-    const minY = vBox.min.y, maxY = vBox.max.y;
-    const minZ = vBox.min.z, maxZ = vBox.max.z;
+    const bodyHalfW = computeBodyHalfWidth(THREE, v.modelRoot, vBox, vSize);
+    v.bodyHalfW = bodyHalfW;
+
+    const minY = vBox.min.y;
     const sx = vSize.x || 1.8, sy = vSize.y || 1.4, sz = vSize.z || 4.2;
 
     const meshes = [];
@@ -923,9 +1022,11 @@ window.CarPhysicsFX = (() => {
       }
     } else {
       // PASSO 2: Modelos com malhas fundidas (car.gltf, car_hatchback.gltf, monza_sle_84.glb)
-      // 2.1 Encontrar o centro (cx, cy, cz) e raio exato de cada uma das 4 rodas pelo contacto no solo / pneus!
+      // 2.1 Encontrar o centro (cx, cy, cz) e raio exato de cada uma das 4 rodas pelo contacto real no solo / pneus!
       const pureBoxes = [0, 1, 2, 3].map(() => new THREE.Box3());
+      const tightGroundBoxes = [0, 1, 2, 3].map(() => new THREE.Box3());
       const groundBoxes = [0, 1, 2, 3].map(() => new THREE.Box3());
+      const groundMeshSet = new Set();
 
       for (const mesh of meshes) {
         const meta = getMeta(mesh);
@@ -937,10 +1038,34 @@ window.CarPhysicsFX = (() => {
           if (meta.isPureTire) {
             const q = (va.z >= 0 ? 0 : 2) + (va.x >= 0 ? 0 : 1);
             pureBoxes[q].expandByPoint(va);
-          } else if (va.y <= minY + sy * 0.16 && Math.abs(va.x) >= sx * 0.26
-            && Math.abs(va.z) >= sz * 0.15 && Math.abs(va.z) <= sz * 0.44) {
+          } else if (Math.abs(va.x) >= sx * 0.24 && Math.abs(va.z) >= sz * 0.15 && Math.abs(va.z) <= sz * 0.44) {
             const q = (va.z >= 0 ? 0 : 2) + (va.x >= 0 ? 0 : 1);
-            groundBoxes[q].expandByPoint(va);
+            if (va.y <= minY + Math.min(0.085, sy * 0.065) && Math.abs(va.z) >= sz * 0.16) {
+              tightGroundBoxes[q].expandByPoint(va);
+              groundMeshSet.add(mesh);
+            }
+            if (va.y <= minY + sy * 0.16) {
+              groundBoxes[q].expandByPoint(va);
+            }
+          }
+        }
+      }
+
+      // Expandir o pneu completo a partir das malhas que realmente tocam o solo (evita embaladeiras/forras!)
+      const fullTireBoxes = [0, 1, 2, 3].map(() => new THREE.Box3());
+      if (groundMeshSet.size > 0) {
+        const tightCenters = tightGroundBoxes.map(b => b.isEmpty() ? null : b.getCenter(new THREE.Vector3()));
+        for (const mesh of groundMeshSet) {
+          const posAttr = mesh.geometry.attributes.position;
+          const mW = mesh.matrixWorld;
+          for (let i = 0; i < posAttr.count; i++) {
+            va.fromBufferAttribute(posAttr, i).applyMatrix4(mW);
+            const q = (va.z >= 0 ? 0 : 2) + (va.x >= 0 ? 0 : 1);
+            const tc = tightCenters[q];
+            if (!tc) continue;
+            if (Math.abs(va.x - tc.x) <= 0.16 && Math.abs(va.z - tc.z) <= 0.46 && va.y <= minY + sy * 0.56) {
+              fullTireBoxes[q].expandByPoint(va);
+            }
           }
         }
       }
@@ -948,6 +1073,7 @@ window.CarPhysicsFX = (() => {
       const qCenters = [];
       const qRadii = [];
       const qHalfW = [];
+      const qMinAbsX = [null, null, null, null];
       for (let q = 0; q < 4; q++) {
         const isFront = q < 2;
         const isLeft = (q % 2 === 0);
@@ -958,6 +1084,17 @@ window.CarPhysicsFX = (() => {
           qCenters[q] = c;
           qRadii[q] = clamp(Math.max(s.y, s.z) * 0.5, 0.24, 0.44);
           qHalfW[q] = clamp(s.x * 0.55, 0.12, 0.28);
+        } else if (!tightGroundBoxes[q].isEmpty()) {
+          const b = !fullTireBoxes[q].isEmpty() ? fullTireBoxes[q] : tightGroundBoxes[q];
+          const c = b.getCenter(new THREE.Vector3());
+          const s = b.getSize(new THREE.Vector3());
+          const rad = (!fullTireBoxes[q].isEmpty() && s.y > 0.20)
+            ? clamp(Math.max(s.y, s.z) * 0.5, 0.24, 0.44)
+            : clamp(sy * 0.235, 0.26, 0.38);
+          qCenters[q] = new THREE.Vector3(c.x, minY + rad, c.z);
+          qRadii[q] = rad;
+          qHalfW[q] = clamp(s.x * 0.55, 0.10, 0.24);
+          qMinAbsX[q] = Math.min(Math.abs(b.min.x), Math.abs(b.max.x));
         } else if (!groundBoxes[q].isEmpty()) {
           const b = groundBoxes[q];
           const c = b.getCenter(new THREE.Vector3());
@@ -969,7 +1106,7 @@ window.CarPhysicsFX = (() => {
         } else {
           const estR = clamp(sy * 0.235, 0.26, 0.36);
           qCenters[q] = new THREE.Vector3(
-            (isLeft ? 1 : -1) * (sx * 0.42),
+            (isLeft ? 1 : -1) * (bodyHalfW - 0.11),
             minY + estR,
             (isFront ? 1 : -1) * (sz * 0.31)
           );
@@ -1015,9 +1152,11 @@ window.CarPhysicsFX = (() => {
             const qc = qCenters[q];
             const qr = qRadii[q];
             const qhw = qHalfW[q];
-            if (Math.hypot(tz - qc.z, ty - qc.y) <= qr * 1.03
-              && Math.abs(tx - qc.x) <= qhw * 1.06
-              && ty <= minY + qr * 2.06) {
+            const minAbsX = qMinAbsX[q];
+            if (Math.hypot(tz - qc.z, ty - qc.y) <= qr * 1.09
+              && Math.abs(tx - qc.x) <= Math.max(qhw * 1.22, 0.13)
+              && ty <= minY + qr * 2.12
+              && (minAbsX === null || Math.abs(tx) >= minAbsX - 0.035)) {
               triQ[t] = q;
               extractedAny = true;
             }
@@ -1058,64 +1197,83 @@ window.CarPhysicsFX = (() => {
       }
     }
 
-    // PASSO 3: Construir os 4 pivots independentes (steerGroup -> spinGroup) no centro exato de cada roda!
+    // PASSO 3: Construir os 4 pivots independentes alinhados à face exterior do guarda-lamas (zero rodas afundadas ou salientes!)
     const wheelRigs = [];
     const offsets = [];
     let radSum = 0, radCount = 0;
-    const lugMat = new THREE.MeshStandardMaterial({ color: 0xd0d6e0, roughness: 0.30, metalness: 0.78 });
 
-    for (let q = 0; q < 4; q++) {
+    const rawSpecs = [0, 1, 2, 3].map(q => {
       const isFront = q < 2;
       const isLeft = (q % 2 === 0);
       const bk = wheelBuckets[q];
-
       if (bk.triCount >= 6 && !bk.bbox.isEmpty()) {
         const bb = bk.bbox;
         const center = bb.getCenter(new THREE.Vector3());
         const size = bb.getSize(new THREE.Vector3());
         const rad = clamp(Math.max(size.y, size.z) * 0.5, 0.25, 0.42);
         const wheelW = clamp(size.x, 0.17, 0.28);
-
-        // Construir roda 100% redonda e limpa (ZERO triângulos rasgados da cava/guarda-lamas a rodar de lado!)
-        // usando a mesma paleta amostrada do modelo para transição idêntica antes e depois dos 20 km/h!
-        const wheelPalette = sampleModelWheelPalette(bk, center, rad);
-        const wa = makeWheelAssembly(THREE, rad, wheelW, wheelPalette);
-        wa.steerGroup.name = `wheel_rig_${q}`;
-        wa.steerGroup.userData.isWheelRig = true;
-        wa.steerGroup.position.set(center.x, minY + rad, center.z);
-
-        v.bodyHolder.add(wa.steerGroup);
-        wheelRigs.push({
-          ...wa,
-          baseY: minY + rad,
-          x: center.x, z: center.z,
-          front: isFront, left: isLeft,
-          radius: rad
-        });
-        offsets.push({ x: center.x, z: center.z });
-        radSum += rad;
-        radCount++;
-      } else {
-        // Fallback seguro com roda 3D completa caso algum modelo venha sem malha de roda neste quadrante
-        const estR = clamp(sy * 0.235, 0.28, 0.36);
-        const wa = makeWheelAssembly(THREE, estR, 0.22);
-        const cx = (isLeft ? 1 : -1) * (sx * 0.44);
-        const cz = (isFront ? 1 : -1) * (sz * 0.31);
-        wa.steerGroup.name = `wheel_rig_${q}`;
-        wa.steerGroup.userData.isWheelRig = true;
-        wa.steerGroup.position.set(cx, minY + estR, cz);
-        v.bodyHolder.add(wa.steerGroup);
-        wheelRigs.push({
-          ...wa,
-          baseY: minY + estR,
-          x: cx, z: cz,
-          front: isFront, left: isLeft,
-          radius: estR
-        });
-        offsets.push({ x: cx, z: cz });
-        radSum += estR;
-        radCount++;
+        const rawOuterAbsX = isLeft ? bb.max.x : -bb.min.x;
+        const targetOuterX = clamp(rawOuterAbsX, bodyHalfW - 0.032, bodyHalfW + 0.006);
+        return {
+          bk, center, rad, wheelW, targetOuterX, cz: center.z, hasBucket: true
+        };
       }
+      const rad = clamp(sy * 0.235, 0.28, 0.36);
+      const wheelW = 0.22;
+      return {
+        bk,
+        center: null,
+        rad,
+        wheelW,
+        targetOuterX: bodyHalfW - 0.015,
+        cz: (isFront ? 1 : -1) * (sz * 0.31),
+        hasBucket: false
+      };
+    });
+
+    // Simetrizar cada eixo (dianteiro 0/1, traseiro 2/3) para via perfeita sem desvios
+    const axlePairs = [[0, 1], [2, 3]];
+    const finalSpecs = new Array(4);
+    axlePairs.forEach(([qL, qR]) => {
+      const sL = rawSpecs[qL], sR = rawSpecs[qR];
+      const axleOuterX = (sL.targetOuterX + sR.targetOuterX) * 0.5;
+      const axleWheelW = (sL.wheelW + sR.wheelW) * 0.5;
+      const axleRad = (sL.rad + sR.rad) * 0.5;
+      const axleZ = (sL.cz + sR.cz) * 0.5;
+      [qL, qR].forEach(q => {
+        finalSpecs[q] = {
+          ...rawSpecs[q],
+          axleOuterX,
+          axleWheelW,
+          axleRad,
+          axleZ
+        };
+      });
+    });
+
+    for (let q = 0; q < 4; q++) {
+      const isFront = q < 2;
+      const isLeft = (q % 2 === 0);
+      const fs = finalSpecs[q];
+      const finalX = (isLeft ? 1 : -1) * (fs.axleOuterX - fs.axleWheelW * 0.5);
+      const wheelPalette = fs.hasBucket ? sampleModelWheelPalette(fs.bk, fs.center, fs.axleRad) : null;
+      const wa = makeWheelAssembly(THREE, fs.axleRad, fs.axleWheelW, wheelPalette);
+      wa.steerGroup.name = `wheel_rig_${q}`;
+      wa.steerGroup.userData.isWheelRig = true;
+      wa.steerGroup.position.set(finalX, minY + fs.axleRad, fs.axleZ);
+
+      v.bodyHolder.add(wa.steerGroup);
+      wheelRigs.push({
+        ...wa,
+        baseY: minY + fs.axleRad,
+        x: finalX, z: fs.axleZ,
+        front: isFront, left: isLeft,
+        width: fs.axleWheelW,
+        radius: fs.axleRad
+      });
+      offsets.push({ x: finalX, z: fs.axleZ });
+      radSum += fs.axleRad;
+      radCount++;
     }
 
     v.wheelRigs = wheelRigs;
@@ -1133,21 +1291,29 @@ window.CarPhysicsFX = (() => {
   //    retrovisores diretamente da geometria do carro e coloca-os em pivots reais!
   // ============================================================================
   function addHiddenMechanicalCore(THREE, v, vBox, vSize) {
-    // Núcleo mecânico interno recuado 14cm para dentro da carroçaria: invisível enquanto
-    // o carro está intacto, mas revela o motor 3D e vigas reais quando o capô/para-choques cai!
+    // Núcleo mecânico interno estreitado dentro da entrevia das rodas: invisível enquanto
+    // o carro está intacto e nunca invade a cava das rodas dianteiras/traseiras!
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.92 });
     const engMat = new THREE.MeshStandardMaterial({ color: 0x7a828d, roughness: 0.44, metalness: 0.70 });
     const radMat = new THREE.MeshStandardMaterial({ color: 0xb8c0ca, roughness: 0.32, metalness: 0.78 });
     const core = new THREE.Group();
     core.name = "internal_mechanical_core";
 
-    const innerW = Math.max(0.7, vSize.x - 0.42);
+    const bodyHalfW = v.bodyHalfW || (vSize.x * 0.45);
+    let frontInnerWheelX = bodyHalfW - 0.34;
+    (v.wheelRigs || []).forEach(w => {
+      if (w && w.front) {
+        const innerFace = Math.abs(w.x) - ((w.width || 0.22) * 0.5) - 0.07;
+        if (innerFace < frontInnerWheelX) frontInnerWheelX = innerFace;
+      }
+    });
+    const innerW = clamp(Math.min(bodyHalfW * 2 - 0.58, frontInnerWheelX * 2), 0.52, 1.08);
     const engLen = Math.max(0.45, vSize.z * 0.22);
     const engZ = vBox.max.z - engLen * 0.5 - 0.24;
-    const baseY = vBox.min.y + 0.26;
+    const baseY = vBox.min.y + Math.max(0.30, (v.wheelRadius || 0.30) + 0.02);
 
-    const bay = new THREE.Mesh(new THREE.BoxGeometry(innerW, 0.26, engLen), darkMat);
-    bay.position.set(0, baseY + 0.13, engZ);
+    const bay = new THREE.Mesh(new THREE.BoxGeometry(innerW, 0.22, engLen), darkMat);
+    bay.position.set(0, baseY + 0.11, engZ);
     core.add(bay);
     const block = new THREE.Mesh(new THREE.BoxGeometry(innerW * 0.54, 0.26, engLen * 0.68), engMat);
     block.position.set(0, baseY + 0.26, engZ);
@@ -1155,7 +1321,7 @@ window.CarPhysicsFX = (() => {
     const rad = new THREE.Mesh(new THREE.BoxGeometry(innerW * 0.74, 0.28, 0.06), radMat);
     rad.position.set(0, baseY + 0.19, vBox.max.z - 0.22);
     core.add(rad);
-    const rearBeam = new THREE.Mesh(new THREE.BoxGeometry(innerW * 0.84, 0.16, 0.14), darkMat);
+    const rearBeam = new THREE.Mesh(new THREE.BoxGeometry(innerW * 0.86, 0.16, 0.14), darkMat);
     rearBeam.position.set(0, baseY + 0.10, vBox.min.z + 0.22);
     core.add(rearBeam);
 
@@ -1954,9 +2120,6 @@ window.CarPhysicsFX = (() => {
     v.vmax = tn.vmax;
     v.accel = tn.accel;
     v.grip = tn.grip;
-    v.halfW = vSize.x * 0.48;
-    v.halfL = vSize.z * 0.49;
-    v.radius = Math.max(1.8, vSize.z * 0.46);
     v.vBox = vBox;
     v.vSize = vSize;
     v.cabinRoofY = (v.modelRoot?.userData?.cabinRoofY !== undefined)
@@ -1964,19 +2127,35 @@ window.CarPhysicsFX = (() => {
       : (vBox.max.y - 0.10);
     v.wheelRigs = v.modelRoot?.userData?.wheelRigs || null;
     v.wheelRadius = v.modelRoot?.userData?.wheelRadius || 0.33;
-    v.wheelOffsets = [
-      { x:  v.halfW * 0.84, z:  v.halfL * 0.64 }, // FL
-      { x: -v.halfW * 0.84, z:  v.halfL * 0.64 }, // FR
-      { x:  v.halfW * 0.84, z: -v.halfL * 0.64 }, // RL
-      { x: -v.halfW * 0.84, z: -v.halfL * 0.64 }  // RR
-    ];
-    // Seat spec calculado diretamente da altura real da cabine (ZERO cabeça fora do tejadilho!)
+
+    // Extrair e animar automaticamente as 4 rodas reais nos modelos .GLB/.GLTF (rolar + virar à esquerda/direita!)
+    if (!v.wheelRigs || v.wheelRigs.length < 4) {
+      rigWheelsForModelCar(THREE, v, vBox, vSize);
+    }
+    attachBreakableParts(THREE, v, vBox, vSize, paintHex);
+
+    const bodyHalfW = v.bodyHalfW || v.modelRoot?.userData?.bodyHalfW || (vSize.x * 0.45);
+    v.bodyHalfW = bodyHalfW;
+    v.halfW = bodyHalfW * 0.98;
+    v.halfL = vSize.z * 0.49;
+    v.radius = Math.max(1.8, vSize.z * 0.46);
+    if (v.wheelRigs && v.wheelRigs.length === 4 && (!v.wheelOffsets || v.wheelOffsets.length < 4)) {
+      v.wheelOffsets = v.wheelRigs.map(w => ({ x: w.x, z: w.z }));
+    } else if (!v.wheelOffsets || v.wheelOffsets.length < 4) {
+      v.wheelOffsets = [
+        { x:  v.halfW * 0.84, z:  v.halfL * 0.64 }, // FL
+        { x: -v.halfW * 0.84, z:  v.halfL * 0.64 }, // FR
+        { x:  v.halfW * 0.84, z: -v.halfL * 0.64 }, // RL
+        { x: -v.halfW * 0.84, z: -v.halfL * 0.64 }  // RR
+      ];
+    }
+    // Seat spec calculado diretamente da altura real da cabine e largura da carroçaria (ZERO cabeça/braço fora!)
     v.seatSpec = {
       kind: "car",
-      seatX: vSize.x * 0.21,
+      seatX: clamp(bodyHalfW * 0.40, 0.28, 0.36),
       seatY: clamp(v.cabinRoofY - 1.50, -0.44, -0.10),
       seatZ: -0.10,
-      doorX: vSize.x * 0.5 + 0.56,
+      doorX: bodyHalfW + 0.56,
       doorY: 0.0,
       doorZ: -0.10,
       roofClearY: v.cabinRoofY,
@@ -1985,30 +2164,102 @@ window.CarPhysicsFX = (() => {
       leanMult: 0.055,
       mountTilt: 0.025
     };
-    // Extrair e animar automaticamente as 4 rodas reais nos modelos .GLB/.GLTF (rolar + virar à esquerda/direita!)
-    if (!v.wheelRigs || v.wheelRigs.length < 4) {
-      rigWheelsForModelCar(THREE, v, vBox, vSize);
-    }
-    attachBreakableParts(THREE, v, vBox, vSize, paintHex);
 
-    // Piscas de canto (âmbar frente/trás esquerdo/direito) para sinalização de tráfego e manobras
+    // Piscas de canto (âmbar frente/trás esquerdo/direito) colados exatamente à superfície real do chassi
     v.blinker = null;
     v.sirenOn = false;
     if (v.bodyHolder && vBox && vSize) {
-      const sigGeo = new THREE.BoxGeometry(0.11, 0.08, 0.09);
+      const sigGeo = new THREE.BoxGeometry(0.085, 0.062, 0.052);
       const sigLMat = new THREE.MeshStandardMaterial({ color: 0x3a2304, emissive: 0xff9400, emissiveIntensity: 0, roughness: 0.35 });
       const sigRMat = new THREE.MeshStandardMaterial({ color: 0x3a2304, emissive: 0xff9400, emissiveIntensity: 0, roughness: 0.35 });
-      const hx = Math.max(0.45, vSize.x * 0.44);
-      const yf = vBox.min.y + vSize.y * 0.36;
-      const yr = vBox.min.y + vSize.y * 0.38;
-      const zf = vBox.max.z - 0.07;
-      const zr = vBox.min.z + 0.07;
-      const corners = [
-        { x: hx, y: yf, z: zf, mat: sigLMat },
-        { x: hx, y: yr, z: zr, mat: sigLMat },
-        { x: -hx, y: yf, z: zf, mat: sigRMat },
-        { x: -hx, y: yr, z: zr, mat: sigRMat }
-      ];
+      const corners = [];
+
+      if (v.modelRoot?.userData?.realParts) {
+        const ud = v.modelRoot.userData;
+        const bx = (ud.profW || bodyHalfW * 2) * 0.445;
+        const yf = (ud.lowerBeltY !== undefined ? ud.lowerBeltY - 0.18 : vBox.min.y + vSize.y * 0.40);
+        const yr = (ud.lowerBeltY !== undefined ? ud.lowerBeltY - 0.16 : vBox.min.y + vSize.y * 0.42);
+        const zf = (ud.maxZ !== undefined ? ud.maxZ - 0.02 : vBox.max.z - 0.05);
+        const zr = (ud.minZ !== undefined ? ud.minZ + 0.02 : vBox.min.z + 0.05);
+        corners.push(
+          { x:  bx, y: yf, z: zf, mat: sigLMat },
+          { x:  bx, y: yr, z: zr, mat: sigLMat },
+          { x: -bx, y: yf, z: zf, mat: sigRMat },
+          { x: -bx, y: yr, z: zr, mat: sigRMat }
+        );
+      } else {
+        const savedPos = v.group.position.clone();
+        const savedRot = v.group.rotation.clone();
+        v.group.position.set(0, 0, 0);
+        v.group.rotation.set(0, 0, 0);
+        v.group.updateMatrixWorld(true);
+
+        const probeMeshes = [];
+        v.bodyHolder.traverse(ch => {
+          if (!ch.isMesh || !ch.visible) return;
+          const mat = Array.isArray(ch.material) ? ch.material[0] : ch.material;
+          if (mat && mat.transparent) return;
+          let p = ch;
+          while (p && p !== v.bodyHolder) {
+            if (p.userData?.isWheelRig || p.name === "internal_mechanical_core") return;
+            p = p.parent;
+          }
+          probeMeshes.push(ch);
+        });
+
+        const rc = new THREE.Raycaster();
+        const dirVec = new THREE.Vector3();
+        const origVec = new THREE.Vector3();
+        const xFracs = [0.85, 0.80, 0.75, 0.70, 0.65];
+        const yOffs = [0, -0.05, 0.05, -0.10, 0.10];
+
+        const probeCorner = (side, isFront) => {
+          const dirZ = isFront ? -1 : 1;
+          const startZ = isFront ? (vBox.max.z + 1.0) : (vBox.min.z - 1.0);
+          const baseY = isFront ? (v.lightY || (vBox.min.y + vSize.y * 0.44)) : (vBox.min.y + vSize.y * 0.46);
+          const minAbsZ = isFront ? Math.abs(vBox.max.z) * 0.72 : Math.abs(vBox.min.z) * 0.72;
+          dirVec.set(0, 0, dirZ);
+
+          if (probeMeshes.length > 0) {
+            for (let yi = 0; yi < yOffs.length; yi++) {
+              for (let xi = 0; xi < xFracs.length; xi++) {
+                origVec.set(side * bodyHalfW * xFracs[xi], baseY + yOffs[yi], startZ);
+                rc.set(origVec, dirVec);
+                const hits = rc.intersectObjects(probeMeshes, false);
+                if (hits.length > 0 && Math.abs(hits[0].point.z) >= minAbsZ) {
+                  const pt = hits[0].point;
+                  return {
+                    x: pt.x - side * 0.015,
+                    y: pt.y,
+                    z: pt.z + dirZ * 0.014
+                  };
+                }
+              }
+            }
+          }
+          return {
+            x: side * bodyHalfW * 0.74,
+            y: baseY,
+            z: isFront ? (vBox.max.z - 0.14) : (vBox.min.z + 0.14)
+          };
+        };
+
+        const cFL = probeCorner(1, true);
+        const cRL = probeCorner(1, false);
+        const cFR = probeCorner(-1, true);
+        const cRR = probeCorner(-1, false);
+        corners.push(
+          { ...cFL, mat: sigLMat },
+          { ...cRL, mat: sigLMat },
+          { ...cFR, mat: sigRMat },
+          { ...cRR, mat: sigRMat }
+        );
+
+        v.group.position.copy(savedPos);
+        v.group.rotation.copy(savedRot);
+        v.group.updateMatrixWorld(true);
+      }
+
       corners.forEach(c => {
         const m = new THREE.Mesh(sigGeo, c.mat);
         m.position.set(c.x, c.y, c.z);
