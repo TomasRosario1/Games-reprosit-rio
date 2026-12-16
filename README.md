@@ -62,10 +62,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **16/12/2026 02:28** (branch `main`)_
+_Atualizado em: **16/12/2026 15:06** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 16/12 02:28 | `05f8e4b` | Jogo + Código | Remove hg_39 and hg_43 at Patio Nordeste to open direct access and trail into the Northeast forest |
 | 16/12 01:55 | `2ff1a39` | Jogo + Código | Add Northeast forest edge and high rising wooded valley directly ahead of Patio Nordeste (3D terrain, instanced trees, floor height, map/radar) |
 | 16/12 01:49 | `e6992f7` | Jogo + Código | Keep HUD item slot strictly for monochrome held objects (no car icon), merge Cerveja/Fino, and add 17 B&W stencil bar/roulotte icons |
 | 16/12 01:43 | `1863942` | Jogo + Código | Fix vehicle wheels, wheel arches, mechanical core clearance, and surface-probed blinkers across all car classes |
@@ -77,7 +78,6 @@ _Atualizado em: **16/12/2026 02:28** (branch `main`)_
 | 16/12 01:14 | `8a59959` | Jogo + Código | feat(web): variantes de controlos para PC, Comando (Gamepad) e Telefone (Tátil) |
 | 16/12 01:06 | `abd3208` | Jogo + Código | Separa Modo Jogador e Modo Editor (1234), adiciona tamanho e brilho em Ecra e Graficos avancados |
 | 16/12 00:52 | `2cff782` | Código / Docs | Docs: regra permanente de atualizacao GitHub (README + NOVIDADES) em todas as respostas |
-| 15/12 20:58 | `d67ec15` | Jogo + Código | Android APK offline + controlos tateis + Three.js local + compilador local e template GitHub Actions |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
