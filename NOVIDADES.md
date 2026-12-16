@@ -5,6 +5,23 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 22) — Auditoria Completa de MB por Cena (Disco, VRAM, RAM), Tempos no Telemóvel e Tabela Antes/Depois
+
+### 💻 Medições exatas por zona, cena e minijogo
+- **Menu Inicial:** capa wide `127 KB` (`6,78 MB` VRAM) ou capa padrão `66,3 KB` (`3,98 MB` VRAM) + fontes (`1,86 MB`); tempo estimado no telemóvel `~0,4–1,0 s` (APK) / `~1,0–2,0 s` (4G/Wi-Fi).
+- **Cidade (`pink_street_masterplan.js`):** `pink_street_osm.json` (`0,04 MB`) + `2` texturas (`240,3 KB` disco / `1,33 MB` VRAM) + `93` edifícios procedurais + `13` `InstancedMesh` + `16` `CanvasTexture` (~`6–12 MB` VRAM procedural); transição pela porta fixa em `1,25 s`.
+- **Interiores (`interiors.js` — `32` texturas únicas = `2,58 MB` disco → `63,98 MB` GPU VRAM devido às texturas PBR `1024×1024` a `5,33 MB` cada):**
+  - *Casa de Nero completa (`hero_house`):* `51` malhas, `9` `PointLight`, `20` texturas (`1,45 MB` disco / `45,32 MB` VRAM); só *1.º Direito + Quarto*: `35` malhas, `6` `PointLight`, `3` texturas próprias (`172,7 KB` disco / `4,00 MB` VRAM).
+  - *Bar Music Box:* `4` malhas base, `2` `PointLight`, `8` texturas (`0,65 MB` disco / `18,66 MB` VRAM).
+  - *Discoteca Elecuente:* `22` malhas, `2` `PointLight` + holofotes + 14 dançarinos, `5` texturas (`0,30 MB` disco / `9,33 MB` VRAM).
+  - *Garagem do Videoclip:* `12` malhas, `6` texturas (`0,62 MB` disco / `8,66 MB` VRAM).
+  - *Tasca do Cais:* `7` malhas, `3` `PointLight`, `2` texturas (`0,22 MB` disco / `3,33 MB` VRAM).
+  - *Pensão Amor:* `26` malhas, `3` `PointLight`, `2` texturas (`0,22 MB` disco / `3,33 MB` VRAM).
+- **Jogo da Música (`rhythm_5lane.js`):** faixa escolhida `3,51–6,10 MB` (ou demos `0,19–0,21 MB`), pico temporário em RAM durante `decodeAudioData()` de `~60–85 MB` PCM, `< 2 MB` GPU (`1` `CanvasTexture`) e `~0,8–2,5 s` (APK) / `~1,5–4,0 s` (Web) no telemóvel.
+- **Comparação Antes vs Depois documentada:** músicas sob pedido (`~61 MB → ~16–18 MB` no arranque), cidade procedural (`~80–150 MB → 0,28 MB` disco), humanos em 2 fases (`14,23 MB → ~4,4 MB` no boot), templates clonados (`~40 MB → 14,23 MB`) e futuras otimizações (`512×512` PBR `-48 MB` VRAM, exclusão de CSVs LiDAR do APK `-6,14 MB`, recompressão áudio `-15 a -19 MB` e JSON de batidas `-60–85 MB` pico RAM).
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 21) — Explicação Técnica do Carregamento, Memória (Quarto vs Cidade) e Otimizações
 
 ### 💻 O que foi explicado sobre o funcionamento interno do jogo
