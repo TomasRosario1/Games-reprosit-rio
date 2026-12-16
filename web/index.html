@@ -123,7 +123,9 @@
     }
 
     html.mobile-adaptive .hero-art {
-      object-position: 15% 14%;
+      object-fit: cover;
+      object-position: left top;
+      transform-origin: left top;
     }
 
     html.mobile-adaptive .corner-emblem {
@@ -150,6 +152,10 @@
     }
 
     @media (orientation: portrait) {
+      html.mobile-adaptive .hero-art {
+        object-position: 28% top;
+        transform-origin: 28% top;
+      }
       html.mobile-adaptive .hero-logo-block {
         left: 50%;
         right: auto;
@@ -1026,6 +1032,20 @@
       if (isMobile) {
         document.documentElement.classList.add("mobile-adaptive");
         document.body.classList.add("mobile-adaptive");
+        var wideHeroSrc = "./assets/textures/menu_hero_lisboa_wide.jpg?v=1";
+        var stdHeroSrc = "./assets/textures/menu_hero_lisboa.jpg?v=6";
+        var syncHeroArtForPhone = function () {
+          var heroEl = document.getElementById("hero-art");
+          if (!heroEl) return;
+          var ratio = window.innerWidth / Math.max(1, window.innerHeight);
+          var targetSrc = ratio >= 1.5 ? wideHeroSrc : stdHeroSrc;
+          if (heroEl.getAttribute("src") !== targetSrc) {
+            heroEl.setAttribute("src", targetSrc);
+          }
+        };
+        document.addEventListener("DOMContentLoaded", syncHeroArtForPhone);
+        window.addEventListener("resize", syncHeroArtForPhone);
+        window.addEventListener("orientationchange", syncHeroArtForPhone);
       }
       if (qs.get("touch") === "1") {
         document.addEventListener("DOMContentLoaded", function () {

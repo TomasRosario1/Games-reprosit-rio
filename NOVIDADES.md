@@ -5,6 +5,19 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 20) — Capa Panorâmica Adaptativa para Telemóveis (`menu_hero_lisboa_wide.jpg`) Sem Cortar a Cabeça (`web/` & `android/`)
+
+### 🎮 O que mudou no jogo (Telemóveis)
+- **Nova capa panorâmica (`21:9`, `1764×756`) para telemóveis sem alterar a imagem original:** o ficheiro original `web/assets/textures/menu_hero_lisboa.jpg` (`1024×765`, `4:3`) manteve-se **100% intocado** para PC e orientação vertical, tendo sido criada uma versão alargada fiel (`web/assets/textures/menu_hero_lisboa_wide.jpg`) que prolonga a largura da neblina e do cenário de Lisboa para a direita.
+- **Cabeça, mãos e Lisboa 100% visíveis em ecrãs largos:** no emulador Android (confirmado visualmente por captura de ecrã), toda a cabeça/rosto, as duas mãos a ajustar o punho, as colinas de Lisboa, a Ponte 25 de Abril, o Cristo Rei e o título *«Ódio Puro no Meu Peito»* cabem integralmente sem cortes.
+
+### 💻 O que aconteceu no código
+- **`web/assets/textures/menu_hero_lisboa_wide.jpg`:** gerada versão panorâmica `1764×756` (`2.333:1`, `127 KB`) mantendo a ilustração original intacta e prolongando suavemente a neblina ribeirinha para a direita.
+- **`web/index.html`:** adicionado seletor dinâmico `syncHeroArtForPhone()` (ativo apenas em `mobile-adaptive` nos eventos `DOMContentLoaded`, `resize` e `orientationchange`) para carregar `menu_hero_lisboa_wide.jpg?v=1` quando a proporção do ecrã for `>= 1.5` e `menu_hero_lisboa.jpg?v=6` em retrato; PC Desktop mantém sempre `menu_hero_lisboa.jpg?v=6`.
+- **APK (`android/dist/AlbumExperimental-Android.apk`):** recompilado (`65,82 MB`), reinstalado em `emulator-5554` (`Success`) e verificado visualmente.
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 19) — HUD e Menus 100% Adaptativos em Todos os Telemóveis (Android & iPhone, Sem Moldura 4:3) (`web/` & `android/`)
 
 ### 🎮 O que mudou no jogo (Android & iPhone)

@@ -64,10 +64,12 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **16/12/2026 20:12** (branch `main`)_
+_Atualizado em: **16/12/2026 20:20** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 16/12 20:16 | `ddac687` | Jogo / Visual | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 20:16) — `web/assets/textures/menu_hero_lisboa_wide.jpg` |
+| 16/12 20:13 | `deeed16` | Código / Docs | Feat(mobile): adaptar HUD e todos os menus a ecrans Android e iPhone sem moldura 4:3 |
 | 16/12 20:11 | `d0d68bc` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 20:11) — `web/index.html, web/shared/game_ui.css, web/shared/touch_controls.js (+1)` |
 | 16/12 20:01 | `9fbcc7d` | Código / Docs | Fix(android): corrigir MIME types no WebViewAssetLoader para renderizar HTML/JS/CSS |
 | 16/12 19:55 | `aac1595` | Código / Docs | Docs: instalacao manual do jogo no emulador aberto |
@@ -78,8 +80,6 @@ _Atualizado em: **16/12/2026 20:12** (branch `main`)_
 | 16/12 15:55 | `362b1a6` | Código / Docs | Docs: guia passo a passo para abrir o ficheiro APK no PC e no telemovel |
 | 16/12 15:43 | `4708461` | Código / Docs | Docs: reativacao do servidor local 8080 apos reinicio e refresh da tabela README |
 | 16/12 15:37 | `d9e2856` | Código / Docs | Docs: guia de simulacao em modo telemovel no PC e diagnostico de emulador Android |
-| 16/12 15:06 | `0b46d86` | Código / Docs | Docs: atualizar tabela de ultimas alteracoes no README.md |
-| 16/12 02:28 | `05f8e4b` | Jogo + Código | Remove hg_39 and hg_43 at Patio Nordeste to open direct access and trail into the Northeast forest |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
