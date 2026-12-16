@@ -5,6 +5,20 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 5) — Página Dedicada do Menu Editor & Deteção Automática de Estado (`web/`)
+
+### 🎮 O que mudou dentro do jogo
+- **Página dedicada para o `Menu Editor`:** no separador `Jogo`, o campo de código deixou de aparecer aberto ao lado da lista; ao clicar em **`Menu Editor`**, abre agora uma página dedicada em ecrã completo apenas com o essencial:
+  - Em **Modo Jogador**: pede apenas o **Código** (`1234`) com botões **`Entrar`** e **`Sair`** (ou `ESC` para voltar ao menu).
+  - Em **Modo Editor**: permite **`Sair do Modo Editor`** ou **`Voltar`**.
+- **Sem botão/checkbox de guardar:** removidos por completo *"Guardar como Editor"* e a checkbox de memorização; o jogo **deteta e memoriza automaticamente** se o utilizador entrou ou saiu do Modo Editor ao reabrir.
+
+### 💻 O que aconteceu no código
+- **`web/shared/ui_shell.js` & `web/shared/game_ui.css`:** criação do overlay `#editor-pin-page` (`openEditorGate`, `closeEditorGate`), remoção de `#jogo-pane-pin`, `toggle-save-editor` e `#editor-pin-remember`, adição de `#jogo-player-desc` em `Jogo` (Modo Jogador), persistência automática em `album_exp_editor_saved_v1` (`"1"` / `"0"`) dentro de `setEditorMode`, e captura de `Escape` para fechar apenas `#editor-pin-page`.
+- **`web/versao-a/mission_runtime.js` & `index.html`:** guarda ao restaurar `album_exp_save_v1` para respeitar a preferência `"0"` caso o utilizador tenha saído do Modo Editor, e cache-busters atualizados (`game_ui.css?v=59`, `ui_shell.js?v=70`, `mission_runtime.js?v=3`).
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 4) — Correção de Sobreposição no Ecrã & Painéis de Explicação à Direita nos Menus (`web/`)
 
 ### 🎮 O que mudou dentro do jogo

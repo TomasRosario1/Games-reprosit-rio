@@ -807,43 +807,31 @@ window.UIShell = (() => {
             </div>
           </div>
 
-          <!-- TAB JOGO (MODO JOGADOR: RETOMAR / MENU EDITOR 1234 / SAIR · MODO EDITOR: TUDO) -->
+          <!-- TAB JOGO (MODO JOGADOR: RETOMAR / MENU EDITOR / SAIR · MODO EDITOR: FERRAMENTAS + MENU EDITOR) -->
           <div class="tab-pane" id="tab-jogo">
-            <div class="pm-split-menu">
+            <div class="pm-opt-desc-layout">
               <div class="pm-rows-list" id="jogo-menu-list">
-                <div class="pm-row pm-nav-row" data-jogo-action="resume" data-desc="Fecha o menu de pausa e regressa imediatamente à tua sessão na Pink Street."><span class="pm-lbl">Retomar Jogo</span></div>
-                <div class="pm-row pm-nav-row player-only-row selected" data-jogo-panel="pin" data-desc="Desbloqueia o Modo Editor através do código para editar objetos 3D, aplicar filtros visuais e usar viagem rápida."><span class="pm-lbl">Menu Editor</span></div>
+                <div class="pm-row pm-nav-row selected" data-jogo-action="resume" data-desc="Fecha o menu de pausa e regressa imediatamente à tua sessão na Pink Street."><span class="pm-lbl">Retomar Jogo</span></div>
+                <div class="pm-row pm-nav-row" data-jogo-action="open-editor-gate" data-desc="Abre a página do Menu Editor para introduzir o código de acesso ou sair do Modo Editor."><span class="pm-lbl">Menu Editor</span></div>
                 <div class="pm-row pm-nav-row editor-only-row" data-jogo-panel="tp" data-desc="Teleporta o protagonista instantaneamente para qualquer zona ou interior da Pink Street."><span class="pm-lbl">Viagem Rápida (Mapa)</span></div>
                 <div class="pm-row pm-nav-row editor-only-row" data-jogo-panel="editor" data-desc="Abre o editor 3D em tempo real para mover, pintar, criar ou pedir alterações ao cenário."><span class="pm-lbl">Editor 3D (Mini-Blender + IA)</span></div>
                 <div class="pm-row pm-nav-row editor-only-row" data-jogo-action="sandbox" data-desc="Abre o sítio experimental separado para testar novas mecânicas e cenários isolados."><span class="pm-lbl">Sítio de Testes</span></div>
-                <div class="pm-row pm-nav-row editor-only-row" data-jogo-action="toggle-save-editor" data-desc="Guarda a preferência para o jogo abrir já em Modo Editor da próxima vez que iniciares."><span class="pm-lbl">Guardar como Editor: <span id="val-save-editor" style="color:#ffa200;">Desligado</span></span></div>
-                <div class="pm-row pm-nav-row editor-only-row" data-jogo-action="exit-editor" data-desc="Sai do Modo Editor e volta às restrições normais do Modo Jogador."><span class="pm-lbl">Voltar a Modo Jogador</span></div>
                 <div class="pm-row pm-nav-row" data-jogo-action="exit" data-desc="Termina a sessão atual e regressa ao ecrã inicial de seleção de personagem."><span class="pm-lbl">Sair</span></div>
               </div>
 
               <div class="pm-col-right">
-                <div id="jogo-desc-box" class="pm-desc-compact">
-                  <div id="jogo-desc-title" class="pm-desc-compact-title">Menu Editor</div>
-                  <div id="jogo-desc-text" class="pm-desc-compact-text">Desbloqueia o Modo Editor através do código para editar objetos 3D, aplicar filtros visuais e usar viagem rápida.</div>
-                </div>
-                <!-- MODO JOGADOR: ACESSO AO MENU EDITOR POR CÓDIGO (1234) -->
-                <div class="jogo-subpane active" id="jogo-pane-pin">
-                  <div class="ui-card pm-pin-card">
-                    <h3>Acesso ao Menu Editor</h3>
-                    <p style="margin-bottom:10px; color:#9a9da3;">O jogo inicia em Modo Jogador. Introduz o código de editor para aceder aos 22 filtros visuais, viagem rápida, Sítio de Testes e Editor 3D ao vivo.</p>
-                    <div class="pm-pin-row">
-                      <input id="editor-pin-input" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Código">
-                      <button id="editor-pin-submit" class="ui-btn primary" type="button">Entrar</button>
-                    </div>
-                    <label class="pm-pin-remember">
-                      <input id="editor-pin-remember" type="checkbox">
-                      <span>Guardar jogo como Editor (iniciar sempre em Modo Editor)</span>
-                    </label>
-                    <div id="editor-pin-error" class="pm-pin-error"></div>
-                  </div>
+                <div id="jogo-player-desc" class="pm-desc-panel player-only-block">
+                  <div class="pm-desc-kicker">Informação</div>
+                  <div id="jogo-player-desc-title" class="pm-desc-title">Retomar Jogo</div>
+                  <div id="jogo-player-desc-text" class="pm-desc-text">Fecha o menu de pausa e regressa imediatamente à tua sessão na Pink Street.</div>
                 </div>
 
-                <div class="jogo-subpane" id="jogo-pane-tp">
+                <div class="editor-only-block">
+                  <div id="jogo-desc-box" class="pm-desc-compact">
+                    <div id="jogo-desc-title" class="pm-desc-compact-title">Viagem Rápida (Mapa)</div>
+                    <div id="jogo-desc-text" class="pm-desc-compact-text">Teleporta o protagonista instantaneamente para qualquer zona ou interior da Pink Street.</div>
+                  </div>
+                  <div class="jogo-subpane active" id="jogo-pane-tp">
                   <div class="pm-subhead" style="margin-bottom:10px;">Teletransporte Imediato · Pink Street &amp; Interiores</div>
                   <div class="pm-tp-grid">
                     <button class="ui-btn" data-tp="casa">1.º Direito (Casa de Nero)</button>
@@ -925,6 +913,7 @@ window.UIShell = (() => {
                     </div>
                   </div>
                 </div>
+                </div>
               </div>
             </div>
           </div>
@@ -966,6 +955,29 @@ window.UIShell = (() => {
             <span class="pm-hint"><kbd class="pm-key">←</kbd><kbd class="pm-key">→</kbd> MOVER</span>
             <span class="pm-hint"><kbd class="pm-key">ENTER</kbd> SELECIONAR</span>
             <span class="pm-hint"><kbd class="pm-key">ESC</kbd> VOLTAR</span>
+          </div>
+        </div>
+
+        <!-- PÁGINA DEDICADA DO MENU EDITOR (ABERTA AO CLICAR EM "MENU EDITOR") -->
+        <div id="editor-pin-page" role="dialog" aria-modal="true" aria-label="Menu Editor">
+          <div class="pm-editor-gate-card">
+            <div class="pm-editor-gate-title">Menu Editor</div>
+            <div id="editor-gate-locked">
+              <p class="pm-editor-gate-sub">Introduz o código para aceder ao Modo Editor.</p>
+              <input id="editor-pin-input" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Código">
+              <div id="editor-pin-error" class="pm-pin-error"></div>
+              <div class="pm-editor-gate-actions">
+                <button id="editor-pin-submit" class="ui-btn primary" type="button">Entrar</button>
+                <button id="editor-pin-cancel" class="ui-btn" type="button">Sair</button>
+              </div>
+            </div>
+            <div id="editor-gate-unlocked" style="display:none;">
+              <p class="pm-editor-gate-sub">Modo Editor ativo.</p>
+              <div class="pm-editor-gate-actions">
+                <button id="editor-gate-exit-editor" class="ui-btn primary" type="button">Sair do Modo Editor</button>
+                <button id="editor-gate-back" class="ui-btn" type="button">Voltar</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1103,7 +1115,7 @@ window.UIShell = (() => {
       });
     });
 
-    // Sub-navegação de Jogo (Retomar, Menu Editor 1234, Teletransporte, Editor 3D, Sítio de Testes, Guardar como Editor, Voltar a Jogador, Sair)
+    // Sub-navegação de Jogo (Retomar, Menu Editor, Teletransporte, Editor 3D, Sítio de Testes, Sair)
     document.querySelectorAll("#jogo-menu-list .pm-nav-row").forEach(row => {
       row.addEventListener("mouseenter", () => updateJogoDesc(row));
       row.addEventListener("click", () => {
@@ -1112,38 +1124,30 @@ window.UIShell = (() => {
         const act = row.dataset.jogoAction;
         const pnl = row.dataset.jogoPanel;
         if (act === "resume") setPause(false);
+        else if (act === "open-editor-gate") openEditorGate();
         else if (act === "sandbox") {
           if (!editorMode) return;
           window.location.href = "../sandbox/index.html";
         }
         else if (act === "exit") window.location.href = "../index.html?menu=1";
-        else if (act === "toggle-save-editor") {
-          setEditorMode(true, { persistSave: !savedAsEditor, silent: true });
-          showFeedback(savedAsEditor ? "Jogo guardado como Editor" : "Modo Jogador ao reiniciar", "ok", true);
-        }
-        else if (act === "exit-editor") {
-          setEditorMode(false, { persistSave: false });
-          showFeedback("Regressaste a Modo Jogador", "info", true);
-        }
         else if (pnl) selectJogoPanel(pnl);
       });
     });
 
-    // Acesso ao Menu Editor por código PIN (1234)
+    // Página dedicada do Menu Editor (código 1234 ou sair)
     const tryUnlockEditor = () => {
       const inp = document.getElementById("editor-pin-input");
       const errEl = document.getElementById("editor-pin-error");
-      const remCb = document.getElementById("editor-pin-remember");
       if (!inp) return;
       const val = (inp.value || "").trim();
       if (val === EDITOR_PIN) {
         if (errEl) errEl.textContent = "";
         inp.value = "";
-        const persistSave = !!(remCb && remCb.checked);
-        setEditorMode(true, { persistSave });
+        setEditorMode(true);
         selectJogoPanel("tp");
+        closeEditorGate();
         window.AudioEngine?.playToggle?.(true);
-        showFeedback(persistSave ? "Modo Editor ativo e guardado!" : "Modo Editor desbloqueado!", "ok", true);
+        showFeedback("Modo Editor ativo!", "ok", true);
       } else {
         window.AudioEngine?.playToggle?.(false);
         if (errEl) errEl.textContent = "Código incorreto. Tenta novamente.";
@@ -1152,18 +1156,42 @@ window.UIShell = (() => {
       }
     };
     document.getElementById("editor-pin-submit")?.addEventListener("click", tryUnlockEditor);
+    document.getElementById("editor-pin-cancel")?.addEventListener("click", () => {
+      window.AudioEngine?.playUiClick?.();
+      closeEditorGate();
+    });
+    document.getElementById("editor-gate-back")?.addEventListener("click", () => {
+      window.AudioEngine?.playUiClick?.();
+      closeEditorGate();
+    });
+    document.getElementById("editor-gate-exit-editor")?.addEventListener("click", () => {
+      window.AudioEngine?.playToggle?.(false);
+      setEditorMode(false);
+      closeEditorGate();
+      showFeedback("Regressaste a Modo Jogador", "info", true);
+    });
     document.getElementById("editor-pin-input")?.addEventListener("keydown", (e) => {
       if (e.code === "Enter") {
         e.preventDefault();
         tryUnlockEditor();
       } else if (e.code === "Escape") {
         e.preventDefault();
-        setPause(false);
+        e.stopPropagation();
+        closeEditorGate();
       } else {
         const errEl = document.getElementById("editor-pin-error");
         if (errEl) errEl.textContent = "";
       }
     });
+    window.addEventListener("keydown", (e) => {
+      const gate = document.getElementById("editor-pin-page");
+      if (!gate || !gate.classList.contains("open")) return;
+      if (e.code === "Escape") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeEditorGate();
+      }
+    }, true);
 
     // Rhythm buttons
     document.getElementById("rhythm-close-btn")?.addEventListener("click", () => window.Rhythm5Lane.close(true));
@@ -1242,14 +1270,18 @@ window.UIShell = (() => {
       }
     } catch (_) {}
 
-    // Verificar se o jogo foi guardado como Editor
+    // Detetar automaticamente se o utilizador já abriu como Editor
     try {
-      const edFlag = localStorage.getItem(EDITOR_SAVED_KEY) === "1";
-      let saveFlag = false;
-      const rawSave = localStorage.getItem("album_exp_save_v1");
-      if (rawSave) saveFlag = !!JSON.parse(rawSave)?.editorMode;
-      savedAsEditor = edFlag || saveFlag;
-      editorMode = savedAsEditor;
+      const edRaw = localStorage.getItem(EDITOR_SAVED_KEY);
+      if (edRaw === "1") {
+        editorMode = true;
+      } else if (edRaw === "0") {
+        editorMode = false;
+      } else {
+        const rawSave = localStorage.getItem("album_exp_save_v1");
+        editorMode = !!(rawSave && JSON.parse(rawSave)?.editorMode);
+      }
+      savedAsEditor = editorMode;
     } catch (_) {
       savedAsEditor = false;
       editorMode = false;
@@ -1503,10 +1535,42 @@ window.UIShell = (() => {
 
   function updateJogoDesc(row) {
     if (!row) return;
+    const title = (row.querySelector(".pm-lbl")?.textContent || "Jogo").split(":")[0].trim();
+    const desc = row.dataset.desc || "";
     const tEl = document.getElementById("jogo-desc-title");
     const dEl = document.getElementById("jogo-desc-text");
-    if (tEl) tEl.textContent = (row.querySelector(".pm-lbl")?.textContent || "Jogo").split(":")[0].trim();
-    if (dEl && row.dataset.desc) dEl.textContent = row.dataset.desc;
+    if (tEl) tEl.textContent = title;
+    if (dEl && desc) dEl.textContent = desc;
+    const ptEl = document.getElementById("jogo-player-desc-title");
+    const pdEl = document.getElementById("jogo-player-desc-text");
+    if (ptEl) ptEl.textContent = title;
+    if (pdEl && desc) pdEl.textContent = desc;
+  }
+
+  function openEditorGate() {
+    const page = document.getElementById("editor-pin-page");
+    if (!page) return;
+    const locked = document.getElementById("editor-gate-locked");
+    const unlocked = document.getElementById("editor-gate-unlocked");
+    const inp = document.getElementById("editor-pin-input");
+    const errEl = document.getElementById("editor-pin-error");
+    if (locked) locked.style.display = editorMode ? "none" : "block";
+    if (unlocked) unlocked.style.display = editorMode ? "block" : "none";
+    if (errEl) errEl.textContent = "";
+    if (inp) inp.value = "";
+    page.classList.add("open");
+    if (!editorMode) {
+      setTimeout(() => document.getElementById("editor-pin-input")?.focus(), 40);
+    }
+  }
+
+  function closeEditorGate() {
+    const page = document.getElementById("editor-pin-page");
+    if (page) page.classList.remove("open");
+    const inp = document.getElementById("editor-pin-input");
+    const errEl = document.getElementById("editor-pin-error");
+    if (inp) inp.value = "";
+    if (errEl) errEl.textContent = "";
   }
 
   function setActiveOptRow(row) {
@@ -1526,14 +1590,7 @@ window.UIShell = (() => {
       liveEditorMode = false;
       modal?.classList.remove("editor-live");
     }
-    const saveEl = document.getElementById("val-save-editor");
-    if (saveEl) saveEl.textContent = savedAsEditor ? "Ligado" : "Desligado";
-    const rememberCb = document.getElementById("editor-pin-remember");
-    if (rememberCb) rememberCb.checked = !!savedAsEditor;
-
-    if (!editorMode && activeJogoPanel !== "pin") {
-      selectJogoPanel("pin");
-    } else if (editorMode && activeJogoPanel === "pin") {
+    if (editorMode && (activeJogoPanel !== "tp" && activeJogoPanel !== "editor")) {
       selectJogoPanel("tp");
     }
 
@@ -1544,12 +1601,10 @@ window.UIShell = (() => {
 
   function setEditorMode(enabled, opts = {}) {
     const next = !!enabled;
-    const persistSave = opts.persistSave !== undefined ? !!opts.persistSave : (next ? savedAsEditor : false);
     editorMode = next;
-    savedAsEditor = next && persistSave;
+    savedAsEditor = next;
     try {
-      if (savedAsEditor) localStorage.setItem(EDITOR_SAVED_KEY, "1");
-      else localStorage.removeItem(EDITOR_SAVED_KEY);
+      localStorage.setItem(EDITOR_SAVED_KEY, editorMode ? "1" : "0");
     } catch (_) {}
     applyEditorModeUI(!!opts.silent);
     if (!opts.skipSaveCallback && onEditorSaveCallback) {
@@ -1635,19 +1690,14 @@ window.UIShell = (() => {
   }
 
   function selectJogoPanel(panel) {
-    if (!editorMode && (panel === "tp" || panel === "editor")) {
-      panel = "pin";
-    }
-    activeJogoPanel = panel === "editor" ? "editor" : (panel === "pin" ? "pin" : "tp");
+    if (!editorMode) return;
+    activeJogoPanel = panel === "editor" ? "editor" : "tp";
     document.querySelectorAll("#jogo-menu-list .pm-nav-row").forEach(r => {
       r.classList.toggle("selected", r.dataset.jogoPanel === activeJogoPanel);
     });
     document.querySelectorAll("#tab-jogo .jogo-subpane").forEach(p => {
       p.classList.toggle("active", p.id === "jogo-pane-" + activeJogoPanel);
     });
-    if (activeJogoPanel === "pin") {
-      setTimeout(() => document.getElementById("editor-pin-input")?.focus(), 40);
-    }
   }
 
   function updateGamepadStatus() {
@@ -1708,7 +1758,6 @@ window.UIShell = (() => {
     setTxt("val-touchScale", touchScaleNames[st.touchScale || "normal"] || "Normal");
     renderControlKeymaps();
     setTxt("val-audioOutput", st.audioOutput === "mono" ? "Mono" : "Estéreo");
-    setTxt("val-save-editor", savedAsEditor ? "Ligado" : "Desligado");
 
     const track = window.AudioEngine?.getCurrentTrack?.();
     const playing = window.AudioEngine?.isPlaying?.();
@@ -2220,17 +2269,18 @@ window.UIShell = (() => {
     if (btnTop) btnTop.textContent = liveEditorMode ? "Ecrã Inteiro" : "Vista 3D Ao Vivo";
 
     if (open) {
+      closeEditorGate();
       updatePauseFooterClock();
       const desiredTab = requestedTab || (liveEditorMode ? "editor" : "mapa");
       switchPauseTab(desiredTab);
       if (liveEditorMode) selectJogoPanel("editor");
       else if ((tabName === "editor" || live) && !editorMode) {
-        selectJogoPanel("pin");
-        showFeedback("Introduz o código 1234 para entrar no Menu Editor", "info", true);
+        openEditorGate();
       }
       if (document.pointerLockElement) document.exitPointerLock();
-    } else if (onResumeCallback) {
-      onResumeCallback();
+    } else {
+      closeEditorGate();
+      if (onResumeCallback) onResumeCallback();
     }
   }
 

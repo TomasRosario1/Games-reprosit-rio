@@ -2041,44 +2041,72 @@ kbd.keycap {
   background: rgba(255, 162, 0, 0.45);
 }
 
-.pm-pin-card {
-  max-width: 390px;
+/* Página dedicada do Menu Editor (aberta ao clicar em "Menu Editor") */
+#editor-pin-page {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: #000000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
 }
 
-.pm-pin-row {
+#editor-pin-page.open {
   display: flex;
-  gap: 8px;
-  margin-bottom: 10px;
+}
+
+.pm-editor-gate-card {
+  width: 100%;
+  max-width: 340px;
+  background: #050608;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 22px;
+}
+
+.pm-editor-gate-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #ffa200;
+  margin-bottom: 8px;
+}
+
+.pm-editor-gate-sub {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #b8bcc4;
+  margin-bottom: 12px;
+}
+
+.pm-editor-gate-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.pm-editor-gate-actions .ui-btn {
+  flex: 1;
 }
 
 #editor-pin-input {
-  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
   background: #05060a;
   border: 1px solid rgba(255, 255, 255, 0.28);
   color: #ffffff;
-  padding: 6px 10px;
-  font-size: 14px;
+  padding: 8px 10px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 2px;
+  letter-spacing: 3px;
   outline: none;
   user-select: text;
 }
 
 #editor-pin-input:focus {
   border-color: #ffa200;
-}
-
-.pm-pin-remember {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: #d4d7de;
-  cursor: pointer;
-}
-
-.pm-pin-remember input {
-  accent-color: #ffa200;
 }
 
 .pm-pin-error {
@@ -2176,7 +2204,8 @@ kbd.keycap {
   align-items: start;
 }
 
-.pm-split-menu .pm-rows-list .pm-nav-row {
+.pm-split-menu .pm-rows-list .pm-nav-row,
+.pm-opt-desc-layout .pm-rows-list .pm-nav-row {
   grid-template-columns: 1fr;
 }
 

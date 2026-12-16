@@ -120,7 +120,11 @@ window.GameMissionRuntime = (function () {
         ctx.setActiveLocation(data.activeLocation);
       }
       if (data.editorMode === true && window.UIShell?.setEditorMode) {
-        window.UIShell.setEditorMode(true, { silent: true, persistSave: true, skipSaveCallback: true });
+        let edPref = null;
+        try { edPref = localStorage.getItem("album_exp_editor_saved_v1"); } catch (_) {}
+        if (edPref !== "0") {
+          window.UIShell.setEditorMode(true, { silent: true, skipSaveCallback: true });
+        }
       }
       window.UIShell?.refreshBriefing?.(state.missionId <= 3 ? state.missionId : 0);
       return true;
