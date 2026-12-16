@@ -5,6 +5,16 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 14) — Guia Passo a Passo para Abrir o `.apk` (PC com Emulador, PC no Browser sem Emulador e Telemóvel Android) (`web/` & `android/`)
+
+### 🎮 O que foi explicado ao jogador
+- **Como abrir o ficheiro `android/dist/AlbumExperimental-Android.apk` (`65,54 MB`):**
+  - **No Windows (PC):** o sistema não abre `.apk` nativamente com duplo clique — para executar o `.apk` diretamente no PC é necessário um emulador Android (ex.: *LDPlayer*, *BlueStacks* ou Android Emulator oficial após libertar algum espaço em `C:\`, atualmente com `7,97 GB` livres).
+  - **No PC sem emulador:** abre-se o jogo diretamente no browser com o servidor local ativo ([web/servidor_local.ps1](web/servidor_local.ps1) na porta `8080`) em **`http://127.0.0.1:8080/versao-a/?touch=1`** + modo dispositivo (`F12` → `Ctrl + Shift + M`, orientação horizontal, `F5`).
+  - **No telemóvel Android:** não precisa de emulador — basta transferir o `.apk` (USB, Google Drive, WhatsApp ou Telegram), abrir nos *Ficheiros* e permitir a instalação de fontes desconhecidas.
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 13) — Diagnóstico de Emulador Android & Simulação em Modo Telemóvel no PC (`web/` & `android/`)
 
 ### 🎮 O que muda na forma de testar no PC

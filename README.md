@@ -63,10 +63,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **16/12/2026 15:43** (branch `main`)_
+_Atualizado em: **16/12/2026 15:55** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 16/12 15:43 | `4708461` | Código / Docs | Docs: reativacao do servidor local 8080 apos reinicio e refresh da tabela README |
 | 16/12 15:37 | `d9e2856` | Código / Docs | Docs: guia de simulacao em modo telemovel no PC e diagnostico de emulador Android |
 | 16/12 15:06 | `0b46d86` | Código / Docs | Docs: atualizar tabela de ultimas alteracoes no README.md |
 | 16/12 02:28 | `05f8e4b` | Jogo + Código | Remove hg_39 and hg_43 at Patio Nordeste to open direct access and trail into the Northeast forest |
@@ -78,7 +79,6 @@ _Atualizado em: **16/12/2026 15:43** (branch `main`)_
 | 16/12 01:26 | `1b565e0` | Jogo + Código | feat(web): pré-visualizações visuais Antes/Depois nos menus Gráficos e Ecrã |
 | 16/12 01:22 | `7a20564` | Jogo + Código | feat(web): página dedicada do Menu Editor com deteção automática |
 | 16/12 01:18 | `94aab7d` | Jogo + Código | fix(web): corrigir sobreposição no Ecrã e painéis de explicação nos menus |
-| 16/12 01:14 | `8a59959` | Jogo + Código | feat(web): variantes de controlos para PC, Comando (Gamepad) e Telefone (Tátil) |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
