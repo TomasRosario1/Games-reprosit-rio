@@ -5,6 +5,21 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 15) — Instalação do Android Emulator Oficial & Scripts de Arranque (`android/`)
+
+### 🎮 O que muda para testar no PC
+- **Android Emulator oficial instalado e a correr o jogo (`AlbumExperimental_Phone`):**
+  - Descarregado e instalado o emulador oficial Google (`emulator`) + imagem de sistema **Android 14 (`system-images;android-34;google_apis;x86_64`)** no SDK em `%LOCALAPPDATA%\Android\Sdk`.
+  - Criado o telemóvel virtual **`AlbumExperimental_Phone`** em orientação horizontal (`landscape`), GPU ativada e `2048 MB` RAM, validado por `emulator.exe -accel-check` (`WHPX(10.0.26300) is installed and usable.`, `ACCEL_STATUS=OK`).
+  - Arrancado o emulador, instalado `android/dist/AlbumExperimental-Android.apk` (`Success`) e iniciada a atividade `pt.odiopuro.albumexperimental/.MainActivity` diretamente no emulador (`13,24 GB` / `13562,2 MB` livres restantes em `C:\`).
+
+### 💻 O que aconteceu no código e ferramentas (`android/`)
+- **`android/instalar_e_abrir_emulador.ps1`:** script automático que verifica o JDK 17 e o SDK, aceita licenças, instala `emulator` e `system-images;android-34;google_apis;x86_64`, cria/configura o AVD `AlbumExperimental_Phone`, valida `emulator.exe -accel-check`, arranca o emulador e instala/abre `android/dist/AlbumExperimental-Android.apk`.
+- **`android/abrir_emulador.bat`:** atalho de duplo clique para iniciar ou atualizar o emulador e abrir o `.apk`.
+- **`android/ativar_aceleracao_emulador.bat`:** utilitário opcional (*Executar como administrador*) para ativar `HypervisorPlatform` (`WHPX`) via `dism` caso seja necessário noutro PC.
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 14) — Guia Passo a Passo para Abrir o `.apk` (PC com Emulador, PC no Browser sem Emulador e Telemóvel Android) (`web/` & `android/`)
 
 ### 🎮 O que foi explicado ao jogador

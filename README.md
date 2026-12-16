@@ -50,6 +50,7 @@
 
 ### 💻 O que aconteceu no código e nas ferramentas
 - **Regra Permanente de Registo & Push no GitHub (`AGENTS.md`, `web/PROJECT_CONTEXT.md`, `NOVIDADES.md`):** todas as respostas (incluindo dúvidas, explicações e revisões) passam a atualizar automaticamente `NOVIDADES.md`, `README.md` (via `tools/atualizar_novidades.ps1`) e o ramo `main` no GitHub.
+- **Android Emulator Oficial & Arranque Automático (`android/instalar_e_abrir_emulador.ps1`, `android/abrir_emulador.bat`, `android/ativar_aceleracao_emulador.bat`):** instalação automática de `emulator` + `system-images;android-34;google_apis;x86_64`, criação do AVD `AlbumExperimental_Phone` em paisagem com aceleração `WHPX`, instalação do `.apk` via `adb install -r` e abertura direta no emulador oficial.
 - **Simulação em Modo Telemóvel no PC & Diagnóstico de Emulador Android ([touch_controls.js](web/shared/touch_controls.js), [servidor_local.ps1](web/servidor_local.ps1), `android/`):** teste imediato no browser como smartphone via `http://127.0.0.1:8080/versao-a/?touch=1` + Simulador de Dispositivo (`F12` → `Ctrl + Shift + M` em paisagem); verificado SDK mínimo em `%LOCALAPPDATA%\Android\Sdk` sem módulo `emulator`/`system-images` e `7,97 GB` livres em `C:\` (`AlbumExperimental-Android.apk` pronto com `65,54 MB`).
 - **Edição Unity 6 LTS + Fonte Única de Assets ([unity/](unity/README.md) + [unity/sincronizar_assets_web.bat](unity/sincronizar_assets_web.bat)):** Estrutura Unity completa (`Packages/manifest.json` com URP + `glTFast`, `ProjectSettings/` em Force Text, `.gitignore` blindado contra `Library/`/`Temp/`, scripts C# em `unity/Assets/Scripts/` e menu `Álbum Experimental` no Unity Editor para sincronizar assets de `web/` e gerar a cena Pink Street em 2 cliques) + regra permanente de atualização simultânea em [AGENTS.md](AGENTS.md).
 - **Motor Principal Exclusivo Pink Street ([web/versao-a/game_a.js](web/versao-a/game_a.js) + [web/versao-a/pink_street_details.js](web/versao-a/pink_street_details.js)):** Mapa centrado em `(0, 0)` a partir dos dados OSM reais da Pink Street ([web/assets/maps/pink_street_osm.json](web/assets/maps/pink_street_osm.json)), carregamento progressivo dos 20 `.glb` humanos com `SkeletonUtils.clone` e transições `fadeIn/fadeOut` nas 11 animações, patrulha diagonal por waypoints na curva da rua rosa, grelha espacial de colisões (`colliderGrid`) e setores fundidos com *distance culling*.
@@ -63,10 +64,13 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **16/12/2026 15:55** (branch `main`)_
+_Atualizado em: **16/12/2026 17:43** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 16/12 17:41 | `da0f146` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 17:41) — `android/instalar_e_abrir_emulador.ps1` |
+| 16/12 17:36 | `2b87544` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 17:36) — `android/abrir_emulador.bat, android/ativar_aceleracao_emulador.bat, android/instalar_e_abrir_emulador.ps1` |
+| 16/12 15:55 | `362b1a6` | Código / Docs | Docs: guia passo a passo para abrir o ficheiro APK no PC e no telemovel |
 | 16/12 15:43 | `4708461` | Código / Docs | Docs: reativacao do servidor local 8080 apos reinicio e refresh da tabela README |
 | 16/12 15:37 | `d9e2856` | Código / Docs | Docs: guia de simulacao em modo telemovel no PC e diagnostico de emulador Android |
 | 16/12 15:06 | `0b46d86` | Código / Docs | Docs: atualizar tabela de ultimas alteracoes no README.md |
@@ -76,9 +80,6 @@ _Atualizado em: **16/12/2026 15:55** (branch `main`)_
 | 16/12 01:43 | `1863942` | Jogo + Código | Fix vehicle wheels, wheel arches, mechanical core clearance, and surface-probed blinkers across all car classes |
 | 16/12 01:34 | `51024e6` | Jogo + Código | feat(web): sombras reais nos objetos e postes bilaterais em todas as ruas |
 | 16/12 01:29 | `3ee8e7c` | Jogo + Código | fix(web): selar 1.º andar exterior da Casa de Nero e teto da Tasca do Cais |
-| 16/12 01:26 | `1b565e0` | Jogo + Código | feat(web): pré-visualizações visuais Antes/Depois nos menus Gráficos e Ecrã |
-| 16/12 01:22 | `7a20564` | Jogo + Código | feat(web): página dedicada do Menu Editor com deteção automática |
-| 16/12 01:18 | `94aab7d` | Jogo + Código | fix(web): corrigir sobreposição no Ecrã e painéis de explicação nos menus |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
