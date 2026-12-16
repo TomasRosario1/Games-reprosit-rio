@@ -5,6 +5,21 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 11) — Mata Densa & Vale Alto Arborizado a Nordeste do Pátio (`web/`)
+
+### 🎮 O que mudou dentro do jogo
+- **Começo da Mata logo atrás das casas do Pátio Nordeste (`hg_46`, `hg_39`, `hg_43`, `hg_44`, `hg_45`):**
+  - Ao sair do Pátio Nordeste rumo às casas em frente de `X = 207.7, Z = -97.7`, estende-se agora imediatamente para lá das fachadas o começo de uma mata densa com árvore de folha larga (cartões cruzados 3D com `arbaro_tree_broad_leaved.png`), pinheiros altos de 3 camadas, sobreiros/carvalhos, arbustos rasteiros e rochas graníticas.
+- **Vale alto que sobe em mata visível acima dos telhados:**
+  - Terreno esculpido que sobe desde a cota da cidade (`y = 0 m`) até `y ≈ 64 m` ao centro do vale e `y ≈ 115–122 m` nas cristas laterais, rasgado por um trilho térreo sinuoso e com árvores de `12–26 m` visíveis por cima dos prédios.
+  - A cota do chão da encosta inferior é totalmente caminhável e conduzível (a pé e de carro), com colisão nos troncos da zona explorável e silhueta verde desenhada tanto no minimapa como no mapa de pausa.
+
+### 💻 O que aconteceu no código
+- **`web/shared/pink_street_masterplan.js`:** adicionados os sistemas `forestUV`, `forestXZ`, `forestStartU`, `getForestTerrainY`, `FOREST_VALLEY_POLY`, `makeForestGroundTexture`, `makeCrossedTreeCardGeometry` e `buildNortheastForestValley` (terreno `54×48` com cores por vértice + 3 arquétipos em `InstancedMesh` + arbustos + rochas + colisores de tronco), ajustada a muralha costeira Este e o fecho norte para se fundirem no vale sem costuras.
+- **`web/versao-a/game_a.js`, `web/shared/ui_shell.js` & `web/versao-a/index.html`:** integrada `masterplanGetForestY` em `getCarGroundY` e `getFloorHeightAt`, desenhado `FOREST_VALLEY_POLY` em `drawBigMap` e `drawRadar`, e atualizados os *cache-busters* (`pink_street_masterplan.js?v=24`, `ui_shell.js?v=74`, `game_a.js?v=93`).
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 10) — Ranhura Exclusiva de Objetos no HUD, «Cerveja/Fino» & Ícones Preto-e-Branco de Bebidas (`web/`)
 
 ### 🎮 O que mudou dentro do jogo

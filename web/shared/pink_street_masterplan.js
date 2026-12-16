@@ -26,6 +26,62 @@ window.PinkStreetMasterplan = (function () {
   //   • Ruas pedonais amarelas & Pink Street = 7.50m livres de fachada a fachada (3 carros lado a lado!)
   const BOARDWALK_POLY = [[-372.60, 130.00], [-406.30, 208.84], [330.90, 208.84], [266.80, 130.00]];
 
+  // Sistema de coordenadas do Vale & Mata Nordeste (exatamente à frente de Pátio NE / hg_46..hg_45)
+  const FO_OX = 295.0, FO_OZ = -140.0;
+  const FO_NX = 0.8315, FO_NZ = -0.5556; // eixo +u para Nordeste (vale adentro)
+  const FO_TX = 0.5556, FO_TZ = 0.8315;  // eixo +v transversal (NW -> SE)
+
+  function forestUV(x, z) {
+    const dx = x - FO_OX, dz = z - FO_OZ;
+    return { u: dx * FO_NX + dz * FO_NZ, v: dx * FO_TX + dz * FO_TZ };
+  }
+
+  function forestXZ(u, v) {
+    return [FO_OX + u * FO_NX + v * FO_TX, FO_OZ + u * FO_NZ + v * FO_TZ];
+  }
+
+  function forestStartU(v) {
+    if (v <= -38) return -2.5;
+    if (v <= -26) {
+      const t = (v + 38) / 12;
+      return -2.5 + t * 7.0;
+    }
+    if (v <= 118) return 4.5;
+    if (v <= 134) {
+      const t = (v - 118) / 16;
+      return 4.5 + t * 6.0;
+    }
+    return 10.5;
+  }
+
+  function getForestTerrainY(x, z) {
+    const { u, v } = forestUV(x, z);
+    const startU = forestStartU(v);
+    const du = u - startU;
+    if (du <= 0 || v < -225 || v > 205) return 0;
+    const t = Math.min(1, du / 320);
+    const valleyDist = Math.abs(v + 12);
+    const baseClimb = Math.pow(t, 1.32) * 64.0;
+    const ridgeWall = Math.pow(t, 0.92) * Math.pow(Math.min(1, valleyDist / 145), 1.45) * 58.0;
+    const edgeSmooth = Math.min(1, du / 40);
+    const undul = edgeSmooth * (Math.sin(u * 0.036 + v * 0.024) * 4.2 + Math.cos(u * 0.068 - v * 0.049) * 2.1);
+    let flankFade = 1.0;
+    if (v > 165) flankFade *= Math.max(0, 1 - (v - 165) / 40);
+    if (v < -185) flankFade *= Math.max(0, 1 - (-185 - v) / 40);
+    return Math.max(0, (baseClimb + ridgeWall + undul) * flankFade);
+  }
+
+  const FOREST_VALLEY_POLY = [
+    forestXZ(-2.5, -205),
+    forestXZ(-2.5, -38),
+    forestXZ(4.5, -26),
+    forestXZ(4.5, 118),
+    forestXZ(10.5, 134),
+    forestXZ(10.5, 185),
+    forestXZ(320, 185),
+    forestXZ(320, -205)
+  ];
+
   const BUILDINGS = [
     // --- 7 ZONAS DE ROULOTTES DE COMIDA & BEBIDA NO PASSADIÇO (5 arquétipos distintos: 3 bebida + 2 comida!) ---
     { id: "k_1", type: "kiosk", floors: 1, label: "Zona Roulottes · Cais Poente",   roulottes: ["drink_imperial", "food_bifanas"],  poly: [[-327.8, 189.45], [-274.4, 189.45], [-274.4, 165.50], [-327.8, 165.50]] },
@@ -1779,6 +1835,440 @@ window.PinkStreetMasterplan = (function () {
   }
 
   // ============================================================================
+  // MATA & VALE ALTO ARBORIZADO A NORDESTE (ATRÁS DAS CASAS DE PÁTIO NE)
+  // ============================================================================
+  function makeForestGroundTexture(THREE) {
+    const S = 256;
+    const c = document.createElement("canvas");
+    c.width = S; c.height = S;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#5b6953";
+    ctx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 420; i++) {
+      const h = (i * 2654435761) >>> 0;
+      const x = h % S;
+      const y = ((h >>> 8) % S);
+      const r = 4 + (h % 14);
+      const dark = (i % 3) === 0;
+      ctx.fillStyle = dark ? "rgba(26, 40, 24, 0.28)" : (i % 2 === 0 ? "rgba(96, 118, 72, 0.22)" : "rgba(74, 62, 46, 0.20)");
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(22, 22);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function makeCrossedTreeCardGeometry(THREE) {
+    const angles = [0, Math.PI / 3, (2 * Math.PI) / 3];
+    const pos = [];
+    const norm = [];
+    const uv = [];
+    const idx = [];
+    let vOff = 0;
+    for (let i = 0; i < angles.length; i++) {
+      const ca = Math.cos(angles[i]) * 0.5;
+      const sa = Math.sin(angles[i]) * 0.5;
+      const nx = -Math.sin(angles[i]);
+      const nz = Math.cos(angles[i]);
+      pos.push(-ca, 0, -sa,  ca, 0, sa,  ca, 1, sa,  -ca, 1, -sa);
+      norm.push(nx, 0.2, nz,  nx, 0.2, nz,  nx, 0.2, nz,  nx, 0.2, nz);
+      uv.push(0, 0,  1, 0,  1, 1,  0, 1);
+      idx.push(vOff, vOff + 1, vOff + 2,  vOff, vOff + 2, vOff + 3);
+      vOff += 4;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    return geo;
+  }
+
+  function buildNortheastForestValley(THREE, root, colliders, isNight) {
+    const forestGroup = new THREE.Group();
+    forestGroup.name = "NortheastForestValley";
+    root.add(forestGroup);
+
+    // 1. Malha esculpida do vale alto que sobe atrás das casas NE (54 x 48 vértices em (u, v))
+    const segU = 54, segV = 48;
+    const cols = segV + 1, rows = segU + 1;
+    const positions = new Float32Array(rows * cols * 3);
+    const colors = new Float32Array(rows * cols * 3);
+    const uvs = new Float32Array(rows * cols * 2);
+    const indices = [];
+
+    const cEdge = new THREE.Color(0x284527);
+    const cMid = new THREE.Color(0x1b3621);
+    const cTrail = new THREE.Color(0x554938);
+    const cRock = new THREE.Color(0x4a524b);
+    const tmpCol = new THREE.Color();
+
+    for (let iu = 0; iu < rows; iu++) {
+      const tu = iu / segU;
+      for (let iv = 0; iv < cols; iv++) {
+        const tv = iv / segV;
+        const v = -228 + tv * 436; // [-228 .. +208]
+        const sU = forestStartU(v);
+        const u = (sU - 1.5) + tu * (352 - (sU - 1.5));
+        const xz = forestXZ(u, v);
+        const wx = xz[0], wz = xz[1];
+        const du = u - sU;
+        let y = du <= 0 ? -0.08 : getForestTerrainY(wx, wz);
+
+        // Saia suave nos limites longínquos para fechar visualmente contra água/horizonte
+        if (iu === segU) y = -6.0;
+        else if (iv === 0 || iv === segV) y = -3.5;
+
+        const vi = (iu * cols + iv);
+        positions[vi * 3] = wx;
+        positions[vi * 3 + 1] = y;
+        positions[vi * 3 + 2] = wz;
+        uvs[vi * 2] = tu * 16;
+        uvs[vi * 2 + 1] = tv * 18;
+
+        const trailCenterV = -12 + Math.sin(u * 0.035) * 14;
+        const onTrail = u < 190 && du > 1 && Math.abs(v - trailCenterV) < 5.5;
+        if (onTrail) {
+          tmpCol.copy(cTrail).lerp(cEdge, Math.max(0, (Math.abs(v - trailCenterV) - 2.0) / 3.5));
+        } else if (y > 68) {
+          tmpCol.copy(cMid).lerp(cRock, Math.min(1, (y - 68) / 42));
+        } else {
+          tmpCol.copy(cEdge).lerp(cMid, Math.min(1, Math.max(0, du) / 140));
+        }
+        colors[vi * 3] = tmpCol.r;
+        colors[vi * 3 + 1] = tmpCol.g;
+        colors[vi * 3 + 2] = tmpCol.b;
+      }
+    }
+
+    for (let iu = 0; iu < segU; iu++) {
+      for (let iv = 0; iv < segV; iv++) {
+        const a = iu * cols + iv;
+        const b = (iu + 1) * cols + iv;
+        const c = (iu + 1) * cols + (iv + 1);
+        const d = iu * cols + (iv + 1);
+        indices.push(a, b, d,  b, c, d);
+      }
+    }
+
+    const terrGeo = new THREE.BufferGeometry();
+    terrGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    terrGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    terrGeo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+    terrGeo.setIndex(indices);
+    terrGeo.computeVertexNormals();
+
+    const terrMat = new THREE.MeshStandardMaterial({
+      map: makeForestGroundTexture(THREE),
+      vertexColors: true,
+      roughness: 0.96,
+      metalness: 0.02,
+      emissive: isNight ? new THREE.Color(0x09160d) : new THREE.Color(0x000000),
+      emissiveIntensity: isNight ? 0.34 : 0.0
+    });
+    const terrMesh = new THREE.Mesh(terrGeo, terrMat);
+    terrMesh.receiveShadow = true;
+    forestGroup.add(terrMesh);
+
+    // 2. População de árvores em 3 arquétipos (folhosas clássicas com textura arbaro + pinheiros em camadas + carvalhos de copa cheia)
+    let seed = 19840517;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    const broadList = [];
+    const pineList = [];
+    const oakList = [];
+    const bushList = [];
+    const rockList = [];
+
+    const isClearOfBuildings = (wx, wz) => {
+      for (let bi = 0; bi < BUILDINGS.length; bi++) {
+        const b = BUILDINGS[bi];
+        if (!b.poly) continue;
+        if (
+          pointInPolygon2D(wx, wz, b.poly) ||
+          pointInPolygon2D(wx + 3.0, wz, b.poly) ||
+          pointInPolygon2D(wx - 3.0, wz, b.poly) ||
+          pointInPolygon2D(wx, wz + 3.0, b.poly) ||
+          pointInPolygon2D(wx, wz - 3.0, b.poly)
+        ) return false;
+      }
+      return true;
+    };
+
+    // Orla imediata densa ("começo da mata") + subida completa do vale arborizado
+    for (let n = 0; n < 560; n++) {
+      const isForeground = n < 155;
+      const v = isForeground ? (-168 + rand() * 340) : (-195 + rand() * 370);
+      const sU = forestStartU(v);
+      const u = isForeground
+        ? (sU + 3.5 + rand() * 52.0)
+        : (sU + 8.0 + Math.pow(rand(), 0.92) * 312.0);
+      const trailCenterV = -12 + Math.sin(u * 0.035) * 14;
+      if (u < 175 && Math.abs(v - trailCenterV) < 4.5) continue;
+
+      const xz = forestXZ(u, v);
+      const wx = xz[0], wz = xz[1];
+      if (!isClearOfBuildings(wx, wz)) continue;
+      const wy = getForestTerrainY(wx, wz);
+      if (wy < -0.2) continue;
+
+      const roll = rand();
+      const du = u - sU;
+      const hScale = du < 45 ? (12.0 + rand() * 7.5) : (14.5 + rand() * 11.5);
+      const yaw = rand() * Math.PI * 2;
+      const item = { x: wx, y: wy - 0.35, z: wz, h: hScale, w: hScale * (0.62 + rand() * 0.24), yaw, tint: 0.78 + rand() * 0.34, u, du };
+
+      if (roll < 0.45 && broadList.length < 185) broadList.push(item);
+      else if (roll < 0.84 && pineList.length < 165) pineList.push(item);
+      else if (oakList.length < 60) oakList.push(item);
+
+      if (du < 110 && wx <= 393 && wz >= -301) {
+        colliders.push({ minX: wx - 0.42, maxX: wx + 0.42, minZ: wz - 0.42, maxZ: wz + 0.42, minY: wy - 0.5, maxY: wy + 6.0 });
+      }
+    }
+
+    for (let b = 0; b < 110; b++) {
+      const v = -180 + rand() * 345;
+      const sU = forestStartU(v);
+      const u = sU + 2.5 + rand() * 145;
+      const trailCenterV = -12 + Math.sin(u * 0.035) * 14;
+      if (u < 170 && Math.abs(v - trailCenterV) < 3.4) continue;
+      const xz = forestXZ(u, v);
+      const wx = xz[0], wz = xz[1];
+      if (!isClearOfBuildings(wx, wz)) continue;
+      const wy = getForestTerrainY(wx, wz);
+      if (wy < 0) continue;
+      bushList.push({ x: wx, y: wy, z: wz, s: 1.4 + rand() * 2.1, yaw: rand() * Math.PI * 2, tint: 0.75 + rand() * 0.35 });
+    }
+
+    for (let r = 0; r < 55; r++) {
+      const v = -185 + rand() * 355;
+      const sU = forestStartU(v);
+      const u = sU + 12 + rand() * 280;
+      const xz = forestXZ(u, v);
+      const wx = xz[0], wz = xz[1];
+      if (!isClearOfBuildings(wx, wz)) continue;
+      const wy = getForestTerrainY(wx, wz);
+      if (wy < 1.5) continue;
+      rockList.push({ x: wx, y: wy - 0.3, z: wz, sx: 1.8 + rand() * 3.4, sy: 1.1 + rand() * 2.2, sz: 1.6 + rand() * 3.0, yaw: rand() * Math.PI * 2 });
+    }
+
+    const dummy = new THREE.Object3D();
+    const instColor = new THREE.Color();
+    const barkMat = new THREE.MeshStandardMaterial({
+      color: 0x3b2a1e,
+      roughness: 0.94,
+      emissive: isNight ? new THREE.Color(0x100a06) : new THREE.Color(0x000000),
+      emissiveIntensity: isNight ? 0.25 : 0.0
+    });
+    const trunkGeo = new THREE.CylinderGeometry(0.18, 0.36, 1.0, 6);
+    trunkGeo.translate(0, 0.5, 0);
+
+    // Arquétipo 1: Folhosas clássicas com cartões cruzados 3D (textura arbaro_tree_broad_leaved.png)
+    if (broadList.length > 0) {
+      const treeCardTex = new THREE.TextureLoader().load("../assets/textures/pbr/arbaro_tree_broad_leaved.png");
+      treeCardTex.encoding = THREE.sRGBEncoding;
+      treeCardTex.anisotropy = 2;
+
+      const cardGeo = makeCrossedTreeCardGeometry(THREE);
+      const cardMat = new THREE.MeshStandardMaterial({
+        map: treeCardTex,
+        alphaTest: 0.42,
+        side: THREE.DoubleSide,
+        roughness: 0.88,
+        color: isNight ? 0x92b596 : 0xffffff,
+        emissive: isNight ? new THREE.Color(0x0c2212) : new THREE.Color(0x000000),
+        emissiveIntensity: isNight ? 0.36 : 0.0
+      });
+      const broadCards = new THREE.InstancedMesh(cardGeo, cardMat, broadList.length);
+      broadCards.castShadow = true;
+      broadCards.receiveShadow = true;
+
+      const broadTrunks = new THREE.InstancedMesh(trunkGeo, barkMat, broadList.length);
+      broadTrunks.castShadow = true;
+      broadTrunks.receiveShadow = true;
+
+      for (let i = 0; i < broadList.length; i++) {
+        const it = broadList[i];
+        dummy.position.set(it.x, it.y, it.z);
+        dummy.rotation.set(0, it.yaw, 0);
+        dummy.scale.set(it.w, it.h, it.w);
+        dummy.updateMatrix();
+        broadCards.setMatrixAt(i, dummy.matrix);
+        instColor.setRGB(it.tint * 0.92, it.tint, it.tint * 0.88);
+        broadCards.setColorAt(i, instColor);
+
+        dummy.scale.set(it.w * 0.14, it.h * 0.42, it.w * 0.14);
+        dummy.updateMatrix();
+        broadTrunks.setMatrixAt(i, dummy.matrix);
+      }
+      broadCards.instanceMatrix.needsUpdate = true;
+      if (broadCards.instanceColor) broadCards.instanceColor.needsUpdate = true;
+      broadTrunks.instanceMatrix.needsUpdate = true;
+      forestGroup.add(broadCards);
+      forestGroup.add(broadTrunks);
+    }
+
+    // Arquétipo 2: Pinheiros altos em 3 camadas cónicas para o vale e cumeadas
+    if (pineList.length > 0) {
+      const pineMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.90,
+        emissive: isNight ? new THREE.Color(0x0a1c10) : new THREE.Color(0x000000),
+        emissiveIntensity: isNight ? 0.34 : 0.0
+      });
+      const coneGeo = new THREE.ConeGeometry(1.0, 1.0, 7);
+      coneGeo.translate(0, 0.5, 0);
+
+      const pineTrunks = new THREE.InstancedMesh(trunkGeo, barkMat, pineList.length);
+      pineTrunks.castShadow = true;
+      const pineTier1 = new THREE.InstancedMesh(coneGeo, pineMat, pineList.length);
+      const pineTier2 = new THREE.InstancedMesh(coneGeo, pineMat, pineList.length);
+      const pineTier3 = new THREE.InstancedMesh(coneGeo, pineMat, pineList.length);
+      pineTier1.castShadow = true;
+      pineTier2.castShadow = true;
+      pineTier3.castShadow = true;
+
+      for (let i = 0; i < pineList.length; i++) {
+        const it = pineList[i];
+        const baseR = it.h * 0.25;
+        dummy.position.set(it.x, it.y, it.z);
+        dummy.rotation.set(0, it.yaw, 0);
+        dummy.scale.set(it.h * 0.055, it.h * 0.46, it.h * 0.055);
+        dummy.updateMatrix();
+        pineTrunks.setMatrixAt(i, dummy.matrix);
+
+        instColor.setRGB(0.11 * it.tint, 0.26 * it.tint, 0.15 * it.tint);
+
+        dummy.position.set(it.x, it.y + it.h * 0.28, it.z);
+        dummy.scale.set(baseR, it.h * 0.38, baseR);
+        dummy.updateMatrix();
+        pineTier1.setMatrixAt(i, dummy.matrix);
+        pineTier1.setColorAt(i, instColor);
+
+        dummy.position.set(it.x, it.y + it.h * 0.50, it.z);
+        dummy.scale.set(baseR * 0.76, it.h * 0.34, baseR * 0.76);
+        dummy.updateMatrix();
+        pineTier2.setMatrixAt(i, dummy.matrix);
+        pineTier2.setColorAt(i, instColor);
+
+        dummy.position.set(it.x, it.y + it.h * 0.72, it.z);
+        dummy.scale.set(baseR * 0.48, it.h * 0.28, baseR * 0.48);
+        dummy.updateMatrix();
+        pineTier3.setMatrixAt(i, dummy.matrix);
+        pineTier3.setColorAt(i, instColor);
+      }
+      pineTrunks.instanceMatrix.needsUpdate = true;
+      [pineTier1, pineTier2, pineTier3].forEach(m => {
+        m.instanceMatrix.needsUpdate = true;
+        if (m.instanceColor) m.instanceColor.needsUpdate = true;
+        forestGroup.add(m);
+      });
+      forestGroup.add(pineTrunks);
+    }
+
+    // Arquétipo 3: Carvalhos / sobreiros de copa arredondada
+    if (oakList.length > 0) {
+      const oakMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.90,
+        emissive: isNight ? new THREE.Color(0x0c2111) : new THREE.Color(0x000000),
+        emissiveIntensity: isNight ? 0.32 : 0.0
+      });
+      const crownGeo = new THREE.DodecahedronGeometry(1.0, 0);
+      const oakTrunks = new THREE.InstancedMesh(trunkGeo, barkMat, oakList.length);
+      const oakCrownsA = new THREE.InstancedMesh(crownGeo, oakMat, oakList.length);
+      const oakCrownsB = new THREE.InstancedMesh(crownGeo, oakMat, oakList.length);
+      oakTrunks.castShadow = true;
+      oakCrownsA.castShadow = true;
+      oakCrownsB.castShadow = true;
+
+      for (let i = 0; i < oakList.length; i++) {
+        const it = oakList[i];
+        dummy.position.set(it.x, it.y, it.z);
+        dummy.rotation.set(0, it.yaw, 0);
+        dummy.scale.set(it.h * 0.07, it.h * 0.50, it.h * 0.07);
+        dummy.updateMatrix();
+        oakTrunks.setMatrixAt(i, dummy.matrix);
+
+        instColor.setRGB(0.14 * it.tint, 0.30 * it.tint, 0.14 * it.tint);
+        dummy.position.set(it.x, it.y + it.h * 0.64, it.z);
+        dummy.scale.set(it.h * 0.34, it.h * 0.26, it.h * 0.32);
+        dummy.updateMatrix();
+        oakCrownsA.setMatrixAt(i, dummy.matrix);
+        oakCrownsA.setColorAt(i, instColor);
+
+        dummy.position.set(it.x + Math.cos(it.yaw) * it.h * 0.12, it.y + it.h * 0.72, it.z + Math.sin(it.yaw) * it.h * 0.12);
+        dummy.scale.set(it.h * 0.24, it.h * 0.21, it.h * 0.24);
+        dummy.updateMatrix();
+        oakCrownsB.setMatrixAt(i, dummy.matrix);
+        oakCrownsB.setColorAt(i, instColor);
+      }
+      oakTrunks.instanceMatrix.needsUpdate = true;
+      oakCrownsA.instanceMatrix.needsUpdate = true;
+      oakCrownsB.instanceMatrix.needsUpdate = true;
+      if (oakCrownsA.instanceColor) oakCrownsA.instanceColor.needsUpdate = true;
+      if (oakCrownsB.instanceColor) oakCrownsB.instanceColor.needsUpdate = true;
+      forestGroup.add(oakTrunks);
+      forestGroup.add(oakCrownsA);
+      forestGroup.add(oakCrownsB);
+    }
+
+    // 3. Arbustos rasteiros da orla da mata + afloramentos rochosos no vale
+    if (bushList.length > 0) {
+      const bushGeo = new THREE.DodecahedronGeometry(1.0, 0);
+      const bushMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.94,
+        emissive: isNight ? new THREE.Color(0x0b1c0e) : new THREE.Color(0x000000),
+        emissiveIntensity: isNight ? 0.30 : 0.0
+      });
+      const bushes = new THREE.InstancedMesh(bushGeo, bushMat, bushList.length);
+      bushes.castShadow = true;
+      bushes.receiveShadow = true;
+      for (let i = 0; i < bushList.length; i++) {
+        const b = bushList[i];
+        dummy.position.set(b.x, b.y + b.s * 0.38, b.z);
+        dummy.rotation.set(0, b.yaw, 0);
+        dummy.scale.set(b.s, b.s * 0.62, b.s * 0.92);
+        dummy.updateMatrix();
+        bushes.setMatrixAt(i, dummy.matrix);
+        instColor.setRGB(0.14 * b.tint, 0.28 * b.tint, 0.13 * b.tint);
+        bushes.setColorAt(i, instColor);
+      }
+      bushes.instanceMatrix.needsUpdate = true;
+      if (bushes.instanceColor) bushes.instanceColor.needsUpdate = true;
+      forestGroup.add(bushes);
+    }
+
+    if (rockList.length > 0) {
+      const rockGeo = new THREE.DodecahedronGeometry(1.0, 0);
+      const rockMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x4b514c : 0x6a7068, roughness: 0.96 });
+      const rocks = new THREE.InstancedMesh(rockGeo, rockMat, rockList.length);
+      rocks.castShadow = true;
+      rocks.receiveShadow = true;
+      for (let i = 0; i < rockList.length; i++) {
+        const r = rockList[i];
+        dummy.position.set(r.x, r.y + r.sy * 0.3, r.z);
+        dummy.rotation.set(0.2, r.yaw, 0.15);
+        dummy.scale.set(r.sx, r.sy, r.sz);
+        dummy.updateMatrix();
+        rocks.setMatrixAt(i, dummy.matrix);
+      }
+      rocks.instanceMatrix.needsUpdate = true;
+      forestGroup.add(rocks);
+    }
+  }
+
+  // ============================================================================
   // PENÍNSULA DO CAIS DO SODRÉ, BARREIRA DO CAIS, RIO TEJO, CACILHEIRO,
   // PONTE 25 DE ABRIL E CRISTO REI (RECUPERADOS E ADAPTADOS À ESCALA 880×644m!)
   // ============================================================================
@@ -1907,19 +2397,19 @@ window.PinkStreetMasterplan = (function () {
     addCoastalEdge(-496.0, 130.3, -372.6, 130.3, true);  // Fecho Sul-Oeste
     addCoastalEdge(266.8,  130.3,  396.0, 130.3, true);  // Fecho Sul-Este
     addCoastalEdge(-496.0, -302.0, -496.0, 130.3, true); // Orla costeira Poente da Península
-    addCoastalEdge(396.0,  -302.0,  396.0, 130.3, true); // Orla costeira Nascente da Península
+    addCoastalEdge(396.0,   58.0,  396.0, 130.3, true); // Orla costeira Sudeste (termina antes da mata NE!)
 
-    // 4. Fecho Urbano da Encosta Norte (Chiado / Alcântara — recebe a extremidade Norte da Ponte 25 de Abril!)
-    const northWall = new THREE.Mesh(new THREE.BoxGeometry(896, 5.2, 1.8), northWallMat);
-    northWall.position.set(-50.0, 2.6, -302.0);
+    // 4. Fecho Urbano da Encosta Norte (abre-se a Este no Vale & Mata Nordeste!)
+    const northWall = new THREE.Mesh(new THREE.BoxGeometry(716, 5.2, 1.8), northWallMat);
+    northWall.position.set(-140.0, 2.6, -302.0);
     root.add(northWall);
-    colliders.push({ minX: -500, maxX: 400, minZ: -308.0, maxZ: -300.6, minY: 0, maxY: 6.0 });
+    colliders.push({ minX: -500, maxX: 218, minZ: -308.0, maxZ: -300.6, minY: 0, maxY: 6.0 });
 
     const northHill = new THREE.Mesh(
-      new THREE.BoxGeometry(1320, 54, 120),
+      new THREE.BoxGeometry(740, 54, 120),
       new THREE.MeshStandardMaterial({ color: isNight ? 0x1b2029 : 0x3b443b, roughness: 0.96, fog: false })
     );
-    northHill.position.set(-80, 22, -372);
+    northHill.position.set(-220, 22, -372);
     northHill.rotation.x = 0.16;
     root.add(northHill);
 
@@ -2598,6 +3088,9 @@ window.PinkStreetMasterplan = (function () {
     const waterMesh = wf.waterMesh;
     const updateWaterfront = wf.updateWaterfront;
 
+    // 2B. Começo da Mata & Vale Alto Arborizado a Nordeste (exatamente à frente das casas de Pátio NE!)
+    buildNortheastForestValley(THREE, root, colliders, isNight);
+
     // 3. Passagens para Pedestres em Calçada (Amarelo — y = 0.026, por baixo da Pink Street e das estradas!)
     const pedMat = new THREE.MeshStandardMaterial({ map: yellowPedTex, roughness: 0.86 });
     PED_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.026, pedMat));
@@ -3104,6 +3597,7 @@ window.PinkStreetMasterplan = (function () {
       lampPositions,
       roulotteCounters: roulotteSys.roulotteCounters,
       getSidewalkY,
+      getForestTerrainY,
       colliders,
       landmarks,
       buildingMeshes,
@@ -3130,10 +3624,12 @@ window.PinkStreetMasterplan = (function () {
     PED_STROKES,
     PINK_STROKES,
     BOARDWALK_POLY,
+    FOREST_VALLEY_POLY,
     ROULOTTE_STYLES,
     STREET_DEFS,
     STREET_SIGN_PLACEMENTS,
     getStreetName,
+    getForestTerrainY,
     buildMasterplan3D,
     resolveCircleAgainstPoly
   };

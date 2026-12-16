@@ -167,6 +167,7 @@
   let masterplanDoors = [];
   let masterplanUpdateWaterfront = null;
   let masterplanGetSidewalkY = null;
+  let masterplanGetForestY = null;
   let masterplanUpdateTrafficLights = null;
   let masterplanSetWetness = null;
   let roulotteCounters = [];
@@ -693,6 +694,7 @@
       masterplanDoors = mp.doors || [];
       masterplanUpdateWaterfront = mp.updateWaterfront || null;
       masterplanGetSidewalkY = mp.getSidewalkY || null;
+      masterplanGetForestY = mp.getForestTerrainY || null;
       masterplanUpdateTrafficLights = mp.updateTrafficLights || null;
       masterplanSetWetness = mp.setWetness || null;
       roulotteCounters = mp.roulotteCounters || [];
@@ -1132,6 +1134,10 @@
   function getCarGroundY(x, z) {
     const gr = worldToGar(x, z);
     if (gr.x >= 6.0 && gr.x <= 32.3 && gr.z >= -22.0 && gr.z <= -0.7) return 0.16; // Garagem do Videoclip (Pátio NE)
+    if (masterplanGetForestY) {
+      const fy = masterplanGetForestY(x, z);
+      if (fy > 0.06) return fy + 0.06;
+    }
     return 0.06;
   }
 
@@ -1574,6 +1580,7 @@
     const gr = worldToGar(x, z);
     if (gr.x >= 6.0 && gr.x <= 32.3 && gr.z >= -22.0 && gr.z <= -0.7) return 0.16;
     if (masterplanGetSidewalkY) { const swy = masterplanGetSidewalkY(x, z); if (swy > 0) return swy; }
+    if (masterplanGetForestY) { const fy = masterplanGetForestY(x, z); if (fy > 0.06) return fy + 0.06; }
     if (x >= -72.0 && x <= 214.0 && z >= -6.2 && z <= 6.2) return 0.05;
     if (z >= 141.0) return 0.03;
     return 0.06;

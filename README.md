@@ -9,9 +9,10 @@
 <a id="ultimas-alteracoes"></a>
 ## 🆕 Últimas Alterações — O Que Mudou no Jogo e no Código
 
-> **Resumo da fase atual (16 de Dezembro de 2026):** **Ranhura de Objetos Monocromática (Sem Carro no Punho) + «Cerveja/Fino» & Ícones P&B de Todas as Bebidas, Rodas/Cavas/Piscas Corrigidos, Sombras Reais + Postes Bilaterais, Casa de Nero Selada & Pré-Visualizações Antes/Depois (`web/`) + Android `.apk` (`android/`).** A ranhura do HUD mostra apenas o punho normal ou objetos equipados (mantendo-se igual ao volante), com 17 ícones stencil preto-e-branco para todas as bebidas do bar, roulottes e esquinas e `Cerveja/Fino` unificado.
+> **Resumo da fase atual (16 de Dezembro de 2026):** **Mata & Vale Alto Arborizado a Nordeste, Ranhura de Objetos Monocromática (Sem Carro no Punho) + «Cerveja/Fino» & Ícones P&B, Rodas/Cavas/Piscas Corrigidos, Sombras Reais + Postes Bilaterais, Casa de Nero Selada & Pré-Visualizações (`web/`) + Android `.apk` (`android/`).** Adicionado o começo de uma mata densa e um vale alto arborizado com trilho imediatamente atrás das casas do Pátio Nordeste (`hg_46`–`hg_45`), visível sobre os telhados e representado no minimapa e mapa.
 
 ### 🎮 O que aconteceu dentro do jogo
+- **Mata & Vale Alto Arborizado a Nordeste (`pink_street_masterplan.js`, `game_a.js`, `ui_shell.js`):** logo atrás das casas do Pátio Nordeste nasce uma encosta em vale (`0 m` → `~122 m`) revestida por centenas de árvores em 3 arquétipos (folhosas `arbaro_tree_broad_leaved.png` em cartões cruzados 3D, pinheiros cónicos e sobreiros), arbustos, rochas e trilho de terra batida, caminhável/conduzível na encosta baixa (`getForestTerrainY`) e visível no radar e mapa de pausa.
 - **Ranhura Exclusiva de Objetos, «Cerveja/Fino» & 17 Ícones Preto-e-Branco (`ui_shell.js`, `mission_runtime.js`, `game_a.js`, `icons/*.svg`):** removido o ícone `🚗`/*Volante* da ranhura do HUD (os carros deixam de aparecer nesse espaço, mantendo o punho ou o objeto equipado); unificado *Imperial*+*Fino* em **`Cerveja/Fino`**; criados 17 ícones monocromáticos preto-e-branco (`#000000`/`#e3e5e1`) idênticos ao `hud_punho.png` para todas as bebidas do bar, comida de roulotte e esquinas, com consumo (`[G]`/Clique) e alternância (`[Q]`/Clique na ranhura).
 - **Rodas, Cavas & Piscas em Toda a Frota (`car_physics_fx.js`):** corrigidas as rodas afundadas/descentradas do *Monza SL/E 84* e as saliências do *Táxi* alinhando a face exterior ao chassi real (`computeBodyHalfWidth`), estreitado o bloco mecânico interno para não invadir as cavas dianteiras, colados os 4 piscas âmbar à carroçaria real por *raycast* (`probeCorner` sem flutuar fora dos para-choques), e recortadas cavas de roda reais nos 5 modelos esculpidos (*Compacto*, *Carrinha*, *SUV*, *Pickup*, *PSP*).
 - **Sombras nos Objetos & Postes Bilaterais de X em X Metros (`destructible_props.js`, `pink_street_masterplan.js`, `game_a.js`, `ui_shell.js`):** sombras ativas por padrão (`Médio`) em edifícios, veículos, NPCs, postes, guarda-chuvas e bancos com câmara de sombra a acompanhar o jogador; postes de luz instalados nos dois lados das estradas (`26m`), Pink Street/travessas (`22–28m`) e Passadiço (`32m`) sempre com o braço apontado à via e iluminados dinamicamente pelo pool de `6` luzes próximas.
@@ -60,10 +61,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **16/12/2026 01:49** (branch `main`)_
+_Atualizado em: **16/12/2026 01:55** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 16/12 01:49 | `e6992f7` | Jogo + Código | Keep HUD item slot strictly for monochrome held objects (no car icon), merge Cerveja/Fino, and add 17 B&W stencil bar/roulotte icons |
 | 16/12 01:43 | `1863942` | Jogo + Código | Fix vehicle wheels, wheel arches, mechanical core clearance, and surface-probed blinkers across all car classes |
 | 16/12 01:34 | `51024e6` | Jogo + Código | feat(web): sombras reais nos objetos e postes bilaterais em todas as ruas |
 | 16/12 01:29 | `3ee8e7c` | Jogo + Código | fix(web): selar 1.º andar exterior da Casa de Nero e teto da Tasca do Cais |
@@ -75,7 +77,6 @@ _Atualizado em: **16/12/2026 01:49** (branch `main`)_
 | 16/12 00:52 | `2cff782` | Código / Docs | Docs: regra permanente de atualizacao GitHub (README + NOVIDADES) em todas as respostas |
 | 15/12 20:58 | `d67ec15` | Jogo + Código | Android APK offline + controlos tateis + Three.js local + compilador local e template GitHub Actions |
 | 15/12 20:26 | `373f91c` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 20:26) — `web/index.html, web/mapa-3d/index.html, web/mapa-lidar/index.html (+7)` |
-| 15/12 18:14 | `3a5bc2f` | Código / Docs | Web: auto-save, radio PT, PSP 0-5, grupos urbanos, soundscapes, oficina, fachadas 2000s, chuva & modularizacao |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

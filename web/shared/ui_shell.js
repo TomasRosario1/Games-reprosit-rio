@@ -3059,6 +3059,7 @@ window.UIShell = (() => {
       ctx.lineWidth = 1.2;
       ctx.strokeRect(landTL.x, landTL.y, 892 * scale, 432 * scale);
 
+      if (mp.FOREST_VALLEY_POLY) fillPoly(mp.FOREST_VALLEY_POLY, "#1b3324", "#2f573d", 1.2);
       fillPoly(mp.BOARDWALK_POLY, "#2d3037", "#535863", 1.2);
 
       if (mp.PED_STROKES) {
@@ -3289,6 +3290,7 @@ window.UIShell = (() => {
       ctx.fillStyle = "#353942";
       ctx.fillRect(landTL.x, landTL.y, 892 * scale, 432 * scale);
 
+      if (mp.FOREST_VALLEY_POLY) fillPoly(mp.FOREST_VALLEY_POLY, "#1f3d28", "#122417", 1.2);
       fillPoly(mp.BOARDWALK_POLY, "#4c463d", "#181a1e", 1.2);
 
       if (mp.PED_STROKES) {
