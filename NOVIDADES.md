@@ -5,6 +5,14 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 17) — Instalação Manual do Jogo no Emulador Já Aberto
+
+### 🎮 O que foi diagnosticado e resolvido
+- **Emulador aberto sem a app instalada:** o emulador oficial (`emulator-5554`) já estava aberto e arrancado no ecrã inicial do Android, mas `adb shell pm list packages pt.odiopuro` não devolvia a aplicação instalada.
+- **Instalação e arranque direto via ADB:** instalado [android/dist/AlbumExperimental-Android.apk](android/dist/AlbumExperimental-Android.apk) através de `adb -s emulator-5554 install -r` (`Performing Streamed Install` → `Success`) e iniciada a atividade `pt.odiopuro.albumexperimental/.MainActivity`.
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 16) — Guia Prático para Abrir o Jogo no PC (Emulador Android & Browser)
 
 ### 🎮 Como abrir na prática (3 formas simples)
