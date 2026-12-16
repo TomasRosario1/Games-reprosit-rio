@@ -64,10 +64,12 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **16/12/2026 20:00** (branch `main`)_
+_Atualizado em: **16/12/2026 20:12** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 16/12 20:11 | `d0d68bc` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 20:11) — `web/index.html, web/shared/game_ui.css, web/shared/touch_controls.js (+1)` |
+| 16/12 20:01 | `9fbcc7d` | Código / Docs | Fix(android): corrigir MIME types no WebViewAssetLoader para renderizar HTML/JS/CSS |
 | 16/12 19:55 | `aac1595` | Código / Docs | Docs: instalacao manual do jogo no emulador aberto |
 | 16/12 18:51 | `3f43cf7` | Código / Docs | Docs: guia pratico para abrir o jogo no PC |
 | 16/12 17:44 | `9aa4181` | Código / Docs | Docs: instalar Android Emulator oficial e scripts de arranque/aceleracao |
@@ -78,8 +80,6 @@ _Atualizado em: **16/12/2026 20:00** (branch `main`)_
 | 16/12 15:37 | `d9e2856` | Código / Docs | Docs: guia de simulacao em modo telemovel no PC e diagnostico de emulador Android |
 | 16/12 15:06 | `0b46d86` | Código / Docs | Docs: atualizar tabela de ultimas alteracoes no README.md |
 | 16/12 02:28 | `05f8e4b` | Jogo + Código | Remove hg_39 and hg_43 at Patio Nordeste to open direct access and trail into the Northeast forest |
-| 16/12 01:55 | `2ff1a39` | Jogo + Código | Add Northeast forest edge and high rising wooded valley directly ahead of Patio Nordeste (3D terrain, instanced trees, floor height, map/radar) |
-| 16/12 01:49 | `e6992f7` | Jogo + Código | Keep HUD item slot strictly for monochrome held objects (no car icon), merge Cerveja/Fino, and add 17 B&W stencil bar/roulotte icons |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

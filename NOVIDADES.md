@@ -5,6 +5,19 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 19) — HUD e Menus 100% Adaptativos em Todos os Telemóveis (Android & iPhone, Sem Moldura 4:3) (`web/` & `android/`)
+
+### 🎮 O que mudou no jogo (Android & iPhone)
+- **Fim da moldura `4:3` de TV antiga em todos os telemóveis:** o menu principal, ecrãs de opções/músicas/saída, barra de carregamento, HUD em jogo, loja, ecrã de pausa, modo ritmo e controlos táteis preenchem agora **100% do ecrã** (`100dvw × 100dvh`) tanto em **Android** (incluindo Android Emulator e WebView) como em **iPhone / iPadOS** (incluindo modo retrato ou horizontal e `?touch=1`), mantendo o PC Desktop 100% intacto em `4:3`.
+- **Respeito por *notch*, Dynamic Island e barras do sistema (`safe-area-inset-*`):** HUD, radar, barra de pausa, botões táteis e separadores deslizantes adaptam-se automaticamente às margens seguras de cada ecrã, com escala automática em telemóveis compactos e grelha de coluna única em ecrãs estreitos.
+
+### 💻 O que aconteceu no código
+- **`web/index.html` & `web/versao-a/index.html`:** adicionada deteção síncrona inicial (`mobile-adaptive`) cobrindo Android, iPhone, iPad (`MacIntel` tátil), WebView nativo e `?touch=1`, suporte a `100dvh` / `env(safe-area-inset-*)`, ajuste do logótipo/barra inferior em ecrãs largos ou verticais e atualização dos *cache-busters* (`game_ui.css?v=62`, `touch_controls.js?v=3`).
+- **`web/shared/touch_controls.js` & `web/shared/game_ui.css`:** adicionada deteção de iPadOS desktop-mode (`isTouchDevice()`), classe `mobile-adaptive`, override total de `#viewport-4x3` (sobrepondo `.vp-mode-*`) e bloco completo de layout adaptativo para HUD, controlos táteis, `#pause-modal`, `#shop-modal`, `#editor-pin-page` e `#rhythm-setup`.
+- **APK (`android/dist/AlbumExperimental-Android.apk`):** recompilado (`65,69 MB`), reinstalado em `emulator-5554` (`Success`) e confirmado visualmente em ecrã inteiro sem barras `4:3`.
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 18) — Correção do MIME Type no WebView Android (HTML Renderizado Corretamente) (`android/`)
 
 ### 🎮 O que foi diagnosticado e resolvido
