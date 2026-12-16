@@ -74,6 +74,8 @@ window.GameInteriors = (function () {
     hBox(16.16, 8.14, 5.88, extNorthWingMat, -30.0, 4.09, -7.14 + OZ, true, "Ala Norte Prédio", true);
     hBox(4.24, 8.14, 7.86, extNorthWingMat, -35.96, 4.09, -0.25 + OZ, true, "Ala Oeste Escadas", true);
     hBox(16.16, 3.94, 20.08, extLowerSideMat, -30.0, 1.98, 14.04 + OZ, true, null, true);
+    // 1.º Andar exterior (Apartamento 1.º Direito na vista de rua — evita buraco com streaming de interiores)
+    hBox(16.16, 4.04, 20.08, extLowerSideMat, -30.0, 6.16, 14.04 + OZ, false, "Casa de Nero (1.º Andar Exterior)", true);
     hBox(0.18, 3.96, 2.66, extPlainPlaster, -22.00, 2.00, -2.90 + OZ, false, null, true);
     hBox(0.18, 3.96, 2.66, extPlainPlaster, -22.00, 2.00,  2.90 + OZ, false, null, true);
     hBox(0.18, 1.06, 3.24, extPlainPlaster, -22.00, 3.45, OZ, false, null, true);
@@ -686,6 +688,7 @@ window.GameInteriors = (function () {
     addTascaExtBox(0.44, 3.55, 0.16, tsWoodMat,  194.98, 1.78, 112.52);
     addTascaExtBox(0.44, 0.18, 4.80, tsWoodMat,  194.98, 3.52, 110.20);
     addTascaExtBox(0.14, 3.45, 4.50, doorDarkMat, 195.00, 1.75, 110.20);
+    addTascaExtBox(18.0, 0.24, 20.0, tsCeilMat,   203.82, 4.30, 110.20);
     const tsSign = makeNeonSign("TASCA DO CAIS · BAR", "#082f2c", "#fbbf24", 5.8, 1.05);
     tsSign.position.set(194.66, 3.96, 110.20); tsSign.rotation.y = -Math.PI / 2; refs.exteriorShellGroup.add(tsSign);
     [104.0, 116.4].forEach(tz => {

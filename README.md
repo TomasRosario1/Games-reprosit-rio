@@ -9,9 +9,10 @@
 <a id="ultimas-alteracoes"></a>
 ## 🆕 Últimas Alterações — O Que Mudou no Jogo e no Código
 
-> **Resumo da fase atual (16 de Dezembro de 2026):** **Pré-Visualizações Visuais Antes / Depois (`Gráficos` & `Ecrã`, FOV até `105°`), Página Dedicada do `Menu Editor` com Deteção Automática, Variantes de Controlos (`PC`, `Comando` e `Telefone`) (`web/`) + Android `.apk` Offline (`android/`)!** Os menus de **Gráficos** e **Ecrã** mostram agora exemplos visuais interativos da Pink Street / Rio Tejo em tempo real (progressão de FOV com diagrama de ângulo e lentes reais, filtragem `1×–16×`, AA, sombras, reflexos na água, tráfego, brilho, radar e mira) com resumo **Antes / Depois** e **Na Vida Real**.
+> **Resumo da fase atual (16 de Dezembro de 2026):** **Correção da Fachada da Casa de Nero (N.º 14), Pré-Visualizações Visuais Antes / Depois (`Gráficos` & `Ecrã`, FOV até `105°`), Página Dedicada do `Menu Editor` e Variantes de Controlos (`web/`) + Android `.apk` Offline (`android/`)!** Selado o 1.º andar exterior da Casa de Nero (fim do buraco visto da rua durante o streaming de interiores) e o teto exterior da Tasca do Cais.
 
 ### 🎮 O que aconteceu dentro do jogo
+- **Correção da Casa de Nero (N.º 14) & Tasca do Cais (`interiors.js`):** adicionada a fachada exterior do 1.º andar ao `exteriorShellGroup` para eliminar o buraco acima do R/C visto a partir da Rua do Alecrim, e selada a cobertura exterior da Tasca do Cais.
 - **Pré-Visualizações Visuais Antes / Depois & Explicação Na Vida Real (`settings_preview.js`, `ui_shell.js`, `game_ui.css`, `game_a.js`):** todas as opções visuais de **Gráficos** (FOV `50°–105°` com cone geométrico, `1×–16×`, AA, sombras, água animada do Tejo, tráfego, neblina, chuva e FPS) e **Ecrã** mostram exemplos visuais ao vivo da Pink Street à direita, com blocos **Antes / Depois** e **Na Vida Real**.
 - **Página Dedicada do `Menu Editor` & Deteção Automática (`ui_shell.js`, `game_ui.css`, `mission_runtime.js`):** no separador `Jogo`, o formulário de PIN deixou de ficar visível ao lado das opções; ao clicar em `Menu Editor` abre `#editor-pin-page` apenas com o código (`Entrar` / `Sair`) ou para **`Sair do Modo Editor`**, memorizando automaticamente o estado sem botões de guardar.
 - **Correção de Sobreposição + Painéis Explicativos à Direita (`game_ui.css`, `ui_shell.js`):** grelha proporcional `.pm-opt-desc-layout` sem colisão entre valores/barras e texto, com painel dedicado de descrição para cada opção em **Controlos**, **Áudio**, **Ecrã** (Jogador e Editor), **Gráficos**, **Jogo** e **Estatísticas**.
@@ -56,10 +57,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **16/12/2026 01:26** (branch `main`)_
+_Atualizado em: **16/12/2026 01:29** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 16/12 01:26 | `1b565e0` | Jogo + Código | feat(web): pré-visualizações visuais Antes/Depois nos menus Gráficos e Ecrã |
 | 16/12 01:22 | `7a20564` | Jogo + Código | feat(web): página dedicada do Menu Editor com deteção automática |
 | 16/12 01:18 | `94aab7d` | Jogo + Código | fix(web): corrigir sobreposição no Ecrã e painéis de explicação nos menus |
 | 16/12 01:14 | `8a59959` | Jogo + Código | feat(web): variantes de controlos para PC, Comando (Gamepad) e Telefone (Tátil) |
@@ -71,7 +73,6 @@ _Atualizado em: **16/12/2026 01:26** (branch `main`)_
 | 15/12 18:11 | `a603f27` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 18:11) — `web/versao-a/cutscenes.js, web/versao-a/game_a.js, web/versao-a/index.html (+2)` |
 | 15/12 18:01 | `af42ff6` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 18:01) — `web/versao-a/cutscenes.js, web/versao-a/interiors.js, web/versao-a/mission_runtime.js (+1)` |
 | 15/12 17:56 | `ef56fb3` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 17:56) — `web/shared/frases_feitas.js, web/shared/game_ui.css, web/shared/ui_shell.js` |
-| 15/12 17:51 | `4388066` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 17:51) — `web/shared/pink_street_masterplan.js` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

@@ -5,6 +5,17 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 7) — Correção do Buraco no 1.º Andar da Casa de Nero (N.º 14) & Teto da Tasca do Cais (`web/`)
+
+### 🎮 O que mudou dentro do jogo
+- **Casa de Nero (N.º 14) sem buraco no 1.º andar vista da rua:** corrigido o vazio retangular acima do rés-do-chão (`X = -358.2, Z = 53.7`) causado pelo streaming de interiores — a fachada exterior do 1.º Direito passa a manter-se totalmente selada quando o jogador está na rua e volta a ceder lugar ao apartamento real ao entrar pela porta.
+- **Tasca do Cais selada no exterior:** fechado também o teto exterior da esplanada/recorte da Tasca do Cais na vista exterior.
+
+### 💻 O que aconteceu no código
+- **`web/versao-a/interiors.js` & `web/versao-a/index.html`:** adicionados à `refs.exteriorShellGroup` o volume exterior do 1.º andar (`-30.0, 6.16, 14.04 + OZ` com `extLowerSideMat`) e o teto exterior da Tasca (`203.82, 4.30, 110.20`), e atualizado o cache-buster para `interiors.js?v=2`.
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 6) — Pré-Visualizações Visuais Antes / Depois nos Menus de Gráficos e Ecrã (`web/`)
 
 ### 🎮 O que mudou dentro do jogo
