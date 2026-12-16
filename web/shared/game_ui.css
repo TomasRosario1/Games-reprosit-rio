@@ -54,6 +54,13 @@
   user-select: none;
 }
 
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+}
+
 html, body {
   width: 100vw;
   height: 100vh;
@@ -100,23 +107,42 @@ html, body {
   height: min(80vh, calc(82vw * 3 / 4));
 }
 
-/* Apenas telemóveis reais (touch / Android) abrem em ecrã inteiro; no PC mantém sempre o retângulo 4:3 */
+/* Apenas telemóveis reais / modo tátil (Android & iPhone) abrem em ecrã inteiro adaptativo; no PC mantém sempre o retângulo 4:3 */
 @media (hover: none) and (pointer: coarse) {
   #viewport-4x3 {
-    width: 100vw;
-    height: 100vh;
-    aspect-ratio: auto;
-    border: none;
-    border-radius: 0;
+    width: 100vw !important;
+    width: 100dvw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
   }
 }
 
-body.touch-controls-enabled #viewport-4x3 {
-  width: 100vw;
+html.mobile-adaptive,
+html.mobile-adaptive body {
+  width: 100%;
   height: 100vh;
-  aspect-ratio: auto;
-  border: none;
-  border-radius: 0;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+html.mobile-adaptive #viewport-4x3,
+body.touch-controls-enabled #viewport-4x3 {
+  width: 100vw !important;
+  width: 100dvw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 
 #game-canvas {
@@ -3801,63 +3827,233 @@ kbd.keycap {
   border-color: rgba(242, 183, 5, 0.72);
 }
 
-/* Ajustes do HUD & Overlays no Modo Touch para nunca sobrepor controlos */
+/* ============================================================================
+   ADAPTIVE MOBILE HUD & MENUS (ANDROID + IPHONE — ZERO 4:3 FRAME ON PHONES)
+   Zero efeito no PC (desktop mantém sempre 4:3 e HUD originais)
+   ============================================================================ */
+html.mobile-adaptive .hud-radar-wrap,
 body.touch-controls-enabled .hud-radar-wrap {
-  top: 10px;
-  left: 10px;
+  top: calc(8px + var(--sat));
+  left: calc(10px + var(--sal));
   bottom: auto;
-  width: 92px;
-  height: 92px;
+  width: clamp(74px, 19vmin, 98px);
+  height: clamp(74px, 19vmin, 98px);
   border-width: 3px;
 }
 
+html.mobile-adaptive #radar-canvas,
 body.touch-controls-enabled #radar-canvas {
   width: 100%;
   height: 100%;
 }
 
+html.mobile-adaptive .tc-btn-pause,
+body.touch-controls-enabled .tc-btn-pause {
+  top: calc(8px + var(--sat));
+  left: calc(clamp(74px, 19vmin, 98px) + 18px + var(--sal));
+}
+
+html.mobile-adaptive .hud-topright,
+body.touch-controls-enabled .hud-topright {
+  top: calc(8px + var(--sat));
+  right: calc(10px + var(--sar));
+}
+
+html.mobile-adaptive .hud-coords,
 body.touch-controls-enabled .hud-coords {
-  top: 10px;
-  left: 162px;
-  max-width: calc(100vw - 325px);
+  top: calc(8px + var(--sat));
+  left: calc(clamp(74px, 19vmin, 98px) + 68px + var(--sal));
+  max-width: calc(100vw - 290px - var(--sal) - var(--sar));
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+html.mobile-adaptive #interaction-prompt,
 body.touch-controls-enabled #interaction-prompt {
-  top: 40px;
-  left: 162px;
-  max-width: calc(100vw - 325px);
+  top: calc(38px + var(--sat));
+  left: calc(clamp(74px, 19vmin, 98px) + 68px + var(--sal));
+  max-width: calc(100vw - 290px - var(--sal) - var(--sar));
 }
 
+html.mobile-adaptive #hud-autosave-badge,
+body.touch-controls-enabled #hud-autosave-badge {
+  top: calc(10px + var(--sat));
+  right: calc(144px + var(--sar));
+}
+
+html.mobile-adaptive #hud-speedo,
 body.touch-controls-enabled #hud-speedo {
-  bottom: 12px;
+  bottom: calc(10px + var(--sab));
   left: 50%;
   transform: translateX(-50%);
   min-width: 146px;
 }
 
+html.mobile-adaptive #hud-radio-banner,
+body.touch-controls-enabled #hud-radio-banner {
+  top: calc(44px + var(--sat));
+}
+
+body.touch-controls-enabled .tc-joy-zone,
+body.touch-controls-enabled .tc-steer-group {
+  left: calc(10px + var(--sal));
+  bottom: calc(10px + var(--sab));
+}
+
+body.touch-controls-enabled .tc-foot-actions,
+body.touch-controls-enabled .tc-pedals {
+  right: calc(12px + var(--sar));
+  bottom: calc(10px + var(--sab));
+}
+
+body.touch-controls-enabled .tc-drive-top-actions {
+  right: calc(12px + var(--sar));
+  bottom: calc(132px + var(--sab));
+}
+
+body.touch-controls-enabled .tc-rhythm-pads {
+  padding: 6px calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));
+}
+
+body.touch-controls-enabled .tc-cutscene-bar {
+  top: calc(10px + var(--sat));
+  right: calc(12px + var(--sar));
+}
+
 body.touch-controls-enabled #rhythm-hud-score-box {
-  top: 52px;
-  left: 12px;
+  top: calc(52px + var(--sat));
+  left: calc(12px + var(--sal));
   bottom: auto;
 }
 
 body.touch-controls-enabled #rhythm-hud-meter-box {
-  top: 52px;
-  right: 12px;
+  top: calc(52px + var(--sat));
+  right: calc(12px + var(--sar));
   bottom: auto;
 }
 
+body.touch-controls-enabled .cutscene-skip {
+  display: none;
+}
+
+@media (max-height: 430px) {
+  html.mobile-adaptive .hud-topright,
+  body.touch-controls-enabled .hud-topright {
+    transform: scale(0.88);
+    transform-origin: top right;
+  }
+}
+
+@media (max-height: 420px), (max-width: 700px) {
+  body.touch-controls-enabled .tc-joy-zone,
+  body.touch-controls-enabled .tc-foot-actions,
+  body.touch-controls-enabled .tc-steer-group,
+  body.touch-controls-enabled .tc-pedals {
+    transform: scale(calc(var(--tc-scale, 1) * 0.84));
+  }
+}
+
+/* Menus adaptativos no telefone (Pausa, Loja, Editor PIN & Ritmo 5 Pistas) */
+html.mobile-adaptive #pause-modal .pause-topbar,
+body.touch-controls-enabled #pause-modal .pause-topbar {
+  padding: calc(12px + var(--sat)) max(16px, var(--sar)) 10px max(16px, var(--sal));
+}
+
+html.mobile-adaptive #pause-modal .pause-body,
+body.touch-controls-enabled #pause-modal .pause-body {
+  padding: 12px max(16px, var(--sar)) calc(14px + var(--sab)) max(16px, var(--sal));
+  -webkit-overflow-scrolling: touch;
+}
+
+html.mobile-adaptive #pause-modal .pause-footer,
+body.touch-controls-enabled #pause-modal .pause-footer {
+  padding: 10px max(16px, var(--sar)) calc(12px + var(--sab)) max(16px, var(--sal));
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html.mobile-adaptive #pause-modal .pause-tab,
+body.touch-controls-enabled #pause-modal .pause-tab {
+  padding: 6px 2px;
+  font-size: clamp(14px, 2.6vmin, 21px);
+  flex-shrink: 0;
+}
+
+html.mobile-adaptive #pause-modal .pm-row,
+body.touch-controls-enabled #pause-modal .pm-row {
+  min-height: 36px;
+  grid-template-columns: minmax(120px, 180px) minmax(0, 1fr);
+  gap: 12px;
+}
+
+html.mobile-adaptive #pause-modal .pm-gfx-scroll,
+body.touch-controls-enabled #pause-modal .pm-gfx-scroll {
+  max-height: calc(100dvh - 140px - var(--sat) - var(--sab));
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 740px) {
+  html.mobile-adaptive #pause-modal .pm-opt-desc-layout,
+  html.mobile-adaptive #pause-modal .pm-gfx-layout,
+  body.touch-controls-enabled #pause-modal .pm-opt-desc-layout,
+  body.touch-controls-enabled #pause-modal .pm-gfx-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  html.mobile-adaptive #pause-modal .pm-playlist-list,
+  body.touch-controls-enabled #pause-modal .pm-playlist-list {
+    grid-template-columns: 1fr;
+  }
+  html.mobile-adaptive #pause-modal .pm-tp-grid,
+  body.touch-controls-enabled #pause-modal .pm-tp-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+html.mobile-adaptive #shop-modal,
+body.touch-controls-enabled #shop-modal {
+  padding: calc(10px + var(--sat)) calc(12px + var(--sar)) calc(10px + var(--sab)) calc(12px + var(--sal));
+}
+
+html.mobile-adaptive .shop-modal-card,
+body.touch-controls-enabled .shop-modal-card {
+  width: min(94vw, 500px);
+  max-height: calc(100dvh - 24px - var(--sat) - var(--sab));
+}
+
+html.mobile-adaptive .shop-items-list,
+body.touch-controls-enabled .shop-items-list {
+  -webkit-overflow-scrolling: touch;
+}
+
+html.mobile-adaptive .shop-item-row,
 body.touch-controls-enabled .shop-item-row {
   min-height: 46px;
   padding: 11px 14px;
   font-size: 15px;
 }
 
+html.mobile-adaptive .shop-close-btn,
 body.touch-controls-enabled .shop-close-btn {
   padding: 8px 12px;
   font-size: 12px;
 }
 
-body.touch-controls-enabled .cutscene-skip {
-  display: none;
+html.mobile-adaptive #editor-pin-page,
+body.touch-controls-enabled #editor-pin-page {
+  padding: calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal));
+}
+
+html.mobile-adaptive #rhythm-setup .rhythm-notebook-screen,
+body.touch-controls-enabled #rhythm-setup .rhythm-notebook-screen {
+  padding: calc(12px + var(--sat)) calc(14px + var(--sar)) calc(12px + var(--sab)) calc(14px + var(--sal));
+}
+
+html.mobile-adaptive #rhythm-setup .rhythm-paper-sheet,
+body.touch-controls-enabled #rhythm-setup .rhythm-paper-sheet {
+  width: 100%;
+  height: 100%;
+  padding: 14px 18px 20px clamp(44px, 9vw, 88px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }

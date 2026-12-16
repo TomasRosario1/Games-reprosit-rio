@@ -8,9 +8,25 @@
   <link rel="preload" as="font" href="../assets/fonts/futura_legendas.otf" type="font/otf" crossorigin>
   <link rel="preload" as="font" href="../assets/fonts/iknowaghost.ttf" type="font/ttf" crossorigin>
   <link rel="preload" as="font" href="../assets/fonts/white_grafitis.ttf" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="../shared/game_ui.css?v=61">
+  <link rel="stylesheet" href="../shared/game_ui.css?v=62">
 </head>
 <body>
+  <script>
+    (function () {
+      var qs = new URLSearchParams(window.location.search || "");
+      var ua = navigator.userAgent || "";
+      var isMobile = qs.get("touch") === "1"
+        || typeof window.AndroidApp !== "undefined"
+        || window.__ANDROID_APP__ === true
+        || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua)
+        || (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1)
+        || (window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches && (navigator.maxTouchPoints || 0) > 0);
+      if (isMobile) {
+        document.documentElement.classList.add("mobile-adaptive");
+        document.body.classList.add("mobile-adaptive");
+      }
+    })();
+  </script>
   <div id="viewport-4x3"></div>
   <script src="../shared/loading_screen.js?v=43"></script>
   <script src="../shared/sticker_loader.js?v=5"></script>
@@ -39,7 +55,7 @@
   <script src="../shared/ai_editor_core.js?v=23"></script>
   <script src="../shared/settings_preview.js?v=1"></script>
   <script src="../shared/ui_shell.js?v=74"></script>
-  <script src="../shared/touch_controls.js?v=2"></script>
+  <script src="../shared/touch_controls.js?v=3"></script>
 
   <!-- Módulos Versão A (Pink Street) -->
   <script src="./interiors.js?v=2"></script>

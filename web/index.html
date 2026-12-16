@@ -44,6 +44,10 @@
     }
 
     :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
       --menu-accent: #f2b705;
       --menu-bar-bg: #000000;
       --menu-bar-text: #8f959e;
@@ -84,9 +88,146 @@
     @media (hover: none) and (pointer: coarse) {
       #stage-4x3 {
         width: 100vw;
+        width: 100dvw;
         height: 100vh;
-        aspect-ratio: auto;
-        border: none;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        aspect-ratio: auto !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+    }
+
+    /* MODO ADAPTATIVO UNIVERSAL PARA TELEFONES (ANDROID & IPHONE, SEM MOLDURA 4:3) */
+    html.mobile-adaptive,
+    html.mobile-adaptive body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    html.mobile-adaptive #stage-4x3 {
+      width: 100vw;
+      width: 100dvw;
+      height: 100vh;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      aspect-ratio: auto !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+
+    html.mobile-adaptive .hero-art {
+      object-position: 15% 14%;
+    }
+
+    html.mobile-adaptive .corner-emblem {
+      top: calc(12px + var(--sat));
+      right: calc(14px + var(--sar));
+    }
+
+    html.mobile-adaptive .hero-logo-block {
+      left: auto;
+      right: calc(18px + var(--sar));
+      top: 50%;
+      width: clamp(165px, min(38vw, 52dvh), 380px);
+    }
+
+    html.mobile-adaptive .hero-logo-svg {
+      max-height: 64dvh;
+      width: auto;
+      max-width: 100%;
+    }
+
+    html.mobile-adaptive .hero-logo-album {
+      font-size: clamp(11px, 2.4vmin, 15px);
+      margin-top: 4px;
+    }
+
+    @media (orientation: portrait) {
+      html.mobile-adaptive .hero-logo-block {
+        left: 50%;
+        right: auto;
+        top: 44%;
+        transform: translate(-50%, -50%);
+        width: min(74vw, 340px);
+      }
+    }
+
+    html.mobile-adaptive .bottom-bar {
+      min-height: calc(52px + var(--sab));
+      height: auto;
+      padding: 8px calc(16px + var(--sar)) calc(8px + var(--sab)) calc(16px + var(--sal));
+    }
+
+    html.mobile-adaptive .bottom-nav {
+      width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      gap: clamp(14px, 3vw, 24px);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    html.mobile-adaptive .bottom-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    html.mobile-adaptive .nav-item {
+      padding: 6px 2px;
+      font-size: clamp(14px, 2.2vmin, 18px);
+      flex-shrink: 0;
+    }
+
+    html.mobile-adaptive #options-overlay,
+    html.mobile-adaptive #music-overlay,
+    html.mobile-adaptive #exit-overlay {
+      padding: calc(10px + var(--sat)) calc(12px + var(--sar)) calc(10px + var(--sab)) calc(12px + var(--sal));
+    }
+
+    html.mobile-adaptive .opt-box {
+      width: min(100%, 820px);
+      max-height: 100%;
+    }
+
+    html.mobile-adaptive .opt-body,
+    html.mobile-adaptive .mus-list,
+    html.mobile-adaptive .opt-filter-grid {
+      -webkit-overflow-scrolling: touch;
+    }
+
+    html.mobile-adaptive .opt-tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 8px 12px;
+    }
+
+    html.mobile-adaptive .opt-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    html.mobile-adaptive .opt-tab,
+    html.mobile-adaptive .me-btn,
+    html.mobile-adaptive .exit-btn {
+      min-height: 36px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 640px) {
+      html.mobile-adaptive .opt-presets,
+      html.mobile-adaptive .opt-checks,
+      html.mobile-adaptive .opt-grid-2,
+      html.mobile-adaptive .opt-controls-list {
+        grid-template-columns: 1fr;
+      }
+      html.mobile-adaptive .opt-header,
+      html.mobile-adaptive .opt-footer {
+        padding: 10px 12px;
       }
     }
 
@@ -872,6 +1013,30 @@
   </style>
 </head>
 <body>
+  <script>
+    (function () {
+      var qs = new URLSearchParams(window.location.search || "");
+      var ua = navigator.userAgent || "";
+      var isMobile = qs.get("touch") === "1"
+        || typeof window.AndroidApp !== "undefined"
+        || window.__ANDROID_APP__ === true
+        || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua)
+        || (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1)
+        || (window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches && (navigator.maxTouchPoints || 0) > 0);
+      if (isMobile) {
+        document.documentElement.classList.add("mobile-adaptive");
+        document.body.classList.add("mobile-adaptive");
+      }
+      if (qs.get("touch") === "1") {
+        document.addEventListener("DOMContentLoaded", function () {
+          var playLink = document.querySelector('a[data-nav="0"]');
+          if (playLink && playLink.href && playLink.href.indexOf("touch=1") === -1) {
+            playLink.href += (playLink.href.indexOf("?") >= 0 ? "&" : "?") + "touch=1";
+          }
+        });
+      }
+    })();
+  </script>
   <main id="stage-4x3">
     <!-- Fase 1: Abertura limpa com o nome da banda em grande escala (8s) -->
     <section id="band-intro" aria-label="Ódio Puro no Meu Peito">

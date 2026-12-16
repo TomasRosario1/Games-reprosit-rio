@@ -88,6 +88,7 @@ window.TouchControls = (() => {
     if (typeof window.AndroidApp !== "undefined" || window.__ANDROID_APP__ === true) return true;
     const ua = navigator.userAgent || "";
     if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return true;
+    if (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1) return true;
     if (window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches) {
       return (navigator.maxTouchPoints || 0) > 0;
     }
@@ -612,6 +613,7 @@ window.TouchControls = (() => {
     }
     if (nextActive) {
       activeMode = true;
+      document.documentElement.classList.add("mobile-adaptive");
       document.body.classList.add("touch-controls-enabled");
       if (!mounted) {
         buildDOM();
@@ -636,6 +638,7 @@ window.TouchControls = (() => {
       return false;
     }
     activeMode = true;
+    document.documentElement.classList.add("mobile-adaptive");
     document.body.classList.add("touch-controls-enabled");
     if (!mounted) {
       buildDOM();
