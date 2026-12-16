@@ -5,6 +5,21 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 3) — Variantes de Controlos para PC, Comando (Gamepad) e Telefone (Tátil) (`web/`)
+
+### 🎮 O que mudou dentro do jogo
+- **Separador `Controlos` redesenhado com 3 variantes dedicadas no menu de pausa (`ESC`):**
+  - **`PC (Teclado e Rato)`:** sensibilidade do rato, inverter eixo Y/X, escolha de **Esquema de Teclas** (`Clássico WASD` ou `Setas + Teclado Num.`) — com suporte real de `Enter` para interagir e `Ctrl Dir.`/`Numpad0` para agachar no esquema de setas — e mapa completo das teclas (mantendo `F10` oculto em Modo Jogador).
+  - **`Comando (Gamepad)`:** deteção ao vivo de comandos ligados por USB ou Bluetooth, ajuste de **Sensibilidade dos Analógicos**, **Zona Morta**, **Inverter Câmara (Y)**, **Esquema de Botões** (`Padrão`, `Alternativo` ou `Canhoto` que troca os analógicos), **Vibração** opcional em combate e mapa completo com terminologia neutra. Passa a ser possível jogar na Web com comando USB/Bluetooth (a pé, condução, rádio/buzina, pausa e modo de ritmo de 5 faixas).
+  - **`Telefone (Tátil)`:** seleção de **Modo Tátil** (`Automático`, `Sempre Ligado`, `Desligado`), **Sensibilidade da Câmara**, **Direção ao Volante** (`Deslizar`, `Setas`, `Invertido`), **Tamanho dos Botões** (`Compacto`, `Normal`, `Grande`) e **Opacidade dos Botões**, além do guia completo de gestos e multi-toque — com atualização imediata em tempo real mesmo ao testar no PC ou telemóvel.
+
+### 💻 O que aconteceu no código
+- **`web/shared/ui_shell.js` & `web/shared/game_ui.css`:** novo seletor `#ctrl-cat-list` (`pc` / `comando` / `telefone`), painel `#ctrl-pane-pc`, `#ctrl-pane-comando` e `#ctrl-pane-telefone` com barras planas, mapeamentos dinâmicos (`renderControlKeymaps`), navegação via `Tab` entre variantes, listeners `gamepadconnected`/`gamepaddisconnected`, persistência em `album_exp_settings_v1` e variáveis CSS `--tc-scale` / `--tc-opacity` nos blocos táteis.
+- **`web/shared/touch_controls.js`:** adição de `TouchControls.applyConfig(...)` e `applyVisualConfig()` para ligar/desligar dinamicamente o modo tátil, escalar a sensibilidade de câmara, ajustar tamanho/opacidade e alternar estilos de volante (`slide`, `buttons`, `inverted`).
+- **`web/versao-a/game_a.js` & `web/versao-a/index.html`:** função `pollGamepadInput(dt)` no loop `animate` (com deadzone suave, perfis `standard`/`alt`/`southpaw`, vibração opcional e zero impacto quando não há comando ligado), suporte ao `pcLayout: "arrows"`, ligação direta ao `TouchControls.applyConfig` em `onGraphicsChange`, e atualização dos cache-busters (`game_ui.css?v=57`, `ui_shell.js?v=68`, `touch_controls.js?v=2`, `game_a.js?v=89`).
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 2) — Modo Jogador vs Modo Editor (Código `1234`), Ecrã (Tamanho & Brilho) e Gráficos Avançados Completos (`web/`)
 
 ### 🎮 O que mudou dentro do jogo

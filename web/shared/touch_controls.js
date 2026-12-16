@@ -62,6 +62,24 @@ window.TouchControls = (() => {
   // Rastreio de botões hold (acelerador, travão, drift, saltar)
   const heldKeyMap = new Map();
 
+  // Preferências dinâmicas da variante Telefone (Tátil)
+  const touchCfg = {
+    mode: "auto",
+    sensitivity: 1.0,
+    scale: "normal",
+    opacity: 0.85,
+    steerStyle: "slide"
+  };
+
+  function applyVisualConfig() {
+    if (!rootEl) return;
+    const scaleNum = touchCfg.scale === "compact" ? 0.84 : (touchCfg.scale === "large" ? 1.18 : 1.0);
+    rootEl.style.setProperty("--tc-scale", String(scaleNum));
+    rootEl.style.setProperty("--tc-opacity", String(clamp(Number(touchCfg.opacity) || 0.85, 0.35, 1.0)));
+    rootEl.classList.remove("tc-scale-compact", "tc-scale-normal", "tc-scale-large");
+    rootEl.classList.add("tc-scale-" + (touchCfg.scale || "normal"));
+  }
+
   function isTouchDevice() {
     try {
       const qs = new URLSearchParams(window.location.search || "");
@@ -191,10 +209,17 @@ window.TouchControls = (() => {
     const rect = steerPadEl.getBoundingClientRect();
     const raw = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
     let steer = clamp(raw * 1.25, -1, 1);
-    if (Math.abs(steer) < 0.08) steer = 0;
+    if (touchCfg.steerStyle === "buttons") {
+      steer = raw < -0.18 ? -1 : (raw > 0.18 ? 1 : 0);
+    } else if (Math.abs(steer) < 0.08) {
+      steer = 0;
+    }
+    if (touchCfg.steerStyle === "inverted") {
+      steer = -steer;
+    }
     opts.keys._touchSteer = steer;
     if (steerThumbEl) {
-      steerThumbEl.style.left = `${(50 + steer * 38).toFixed(1)}%`;
+      steerThumbEl.style.left = `${(50 + clamp(raw, -1, 1) * 38).toFixed(1)}%`;
     }
     steerPadEl.classList.add("active");
     if (steerLeftIconEl) steerLeftIconEl.classList.toggle("active", steer < -0.12);
@@ -481,7 +506,8 @@ window.TouchControls = (() => {
           const dy = t.clientY - lookLastY;
           lookLastX = t.clientX;
           lookLastY = t.clientY;
-          opts?.applyLookDelta?.(dx * 0.0052, dy * 0.0040);
+          const sens = clamp(Number(touchCfg.sensitivity) || 1.0, 0.4, 2.0);
+          opts?.applyLookDelta?.(dx * 0.0052 * sens, dy * 0.0040 * sens);
           break;
         }
       }
@@ -565,9 +591,47 @@ window.TouchControls = (() => {
     });
   }
 
+  function resolveActiveState() {
+    if (touchCfg.mode === "on") return true;
+    if (touchCfg.mode === "off") return false;
+    return isTouchDevice();
+  }
+
+  function applyConfig(cfg = {}) {
+    if (!cfg || typeof cfg !== "object") return activeMode;
+    if (cfg.mode !== undefined) touchCfg.mode = ["auto", "on", "off"].includes(cfg.mode) ? cfg.mode : "auto";
+    if (cfg.sensitivity !== undefined) touchCfg.sensitivity = clamp(Number(cfg.sensitivity) || 1.0, 0.4, 2.0);
+    if (cfg.scale !== undefined) touchCfg.scale = ["compact", "normal", "large"].includes(cfg.scale) ? cfg.scale : "normal";
+    if (cfg.opacity !== undefined) touchCfg.opacity = clamp(Number(cfg.opacity) || 0.85, 0.35, 1.0);
+    if (cfg.steerStyle !== undefined) touchCfg.steerStyle = ["slide", "buttons", "inverted"].includes(cfg.steerStyle) ? cfg.steerStyle : "slide";
+
+    const nextActive = resolveActiveState();
+    if (!opts) {
+      activeMode = nextActive;
+      return activeMode;
+    }
+    if (nextActive) {
+      activeMode = true;
+      document.body.classList.add("touch-controls-enabled");
+      if (!mounted) {
+        buildDOM();
+        mounted = true;
+      }
+      applyVisualConfig();
+      sync();
+    } else {
+      releaseAll();
+      activeMode = false;
+      lastViewMode = "";
+      document.body.classList.remove("touch-controls-enabled");
+      if (rootEl) rootEl.classList.remove("visible");
+    }
+    return activeMode;
+  }
+
   function mount(config) {
     opts = config || {};
-    if (!isTouchDevice()) {
+    if (!resolveActiveState()) {
       activeMode = false;
       return false;
     }
@@ -577,6 +641,7 @@ window.TouchControls = (() => {
       buildDOM();
       mounted = true;
     }
+    applyVisualConfig();
     sync();
     return true;
   }
@@ -634,6 +699,7 @@ window.TouchControls = (() => {
   return {
     isTouchDevice,
     isTouchMode: () => activeMode,
+    applyConfig,
     mount,
     sync,
     releaseAll

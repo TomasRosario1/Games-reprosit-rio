@@ -52,7 +52,7 @@ window.UIShell = (() => {
   let eventHistory = [];
   let activePauseTab = "mapa";
   let activeStatCat = "geral";
-  let activeControlCat = "teclado";
+  let activeControlCat = "pc";
   let activeJogoPanel = "pin";
   let lastMapRenderTs = 0;
 
@@ -398,15 +398,19 @@ window.UIShell = (() => {
           <!-- TAB CONTROLOS -->
           <div class="tab-pane" id="tab-controlos">
             <div class="pm-split-menu">
-              <div class="pm-rows-list" id="ctrl-cat-list">
-                <div class="pm-row pm-nav-row selected" data-ctrl-cat="teclado"><span class="pm-lbl">Opções de Teclado / Rato</span></div>
-                <div class="pm-row pm-nav-row" data-ctrl-cat="teclas"><span class="pm-lbl">Mapa de Teclas</span></div>
-                <div class="pm-row pm-nav-row" data-ctrl-cat="comando"><span class="pm-lbl">Opções de Comando / Tátil</span></div>
+              <div class="pm-col-left">
+                <div class="pm-rows-list" id="ctrl-cat-list">
+                  <div class="pm-row pm-nav-row selected" data-ctrl-cat="pc"><span class="pm-lbl">PC (Teclado e Rato)</span></div>
+                  <div class="pm-row pm-nav-row" data-ctrl-cat="comando"><span class="pm-lbl">Comando (Gamepad)</span></div>
+                  <div class="pm-row pm-nav-row" data-ctrl-cat="telefone"><span class="pm-lbl">Telefone (Tátil)</span></div>
+                </div>
+                <div class="ctrl-cat-hint" id="ctrl-cat-hint">Configuração clássica para computador com rato livre e teclado.</div>
               </div>
               <div class="pm-col-right">
-                <div class="ctrl-subpane active" id="ctrl-pane-teclado">
+                <!-- VARIANTE 1: PC (TECLADO E RATO) -->
+                <div class="ctrl-subpane active" id="ctrl-pane-pc">
                   <div class="pm-rows-list">
-                    <div class="pm-row pm-opt-row selected" data-range-bar="ctrl-sens" data-step="0.1" data-desc="Ajusta a velocidade de rotação da câmara com o rato.">
+                    <div class="pm-row pm-opt-row selected" data-range-bar="ctrl-sens" data-step="0.1" data-desc="Ajusta a velocidade de rotação da câmara com o rato no PC.">
                       <span class="pm-lbl">Sensibilidade do Rato</span>
                       <div class="pm-val pm-bar-wrap">
                         <div class="pm-bar-track" data-bar-target="ctrl-sens"><div class="pm-bar-fill" id="bar-ctrl-sens" style="width:50%;"></div></div>
@@ -421,36 +425,118 @@ window.UIShell = (() => {
                       <span class="pm-lbl">Inverter Eixo Horizontal (X)</span>
                       <span class="pm-val" id="val-invertX">Desligado</span>
                     </div>
+                    <div class="pm-row pm-opt-row" data-cycle-key="pcLayout" data-desc="Alterna o esquema principal entre WASD e Setas Direcionais + Teclado Numérico.">
+                      <span class="pm-lbl">Esquema de Teclas</span>
+                      <span class="pm-val" id="val-pcLayout">Clássico (WASD)</span>
+                    </div>
+                  </div>
+                  <div class="ctrl-sub-divider">Esquema de Teclas — PC</div>
+                  <div class="pm-kv-grid pm-keymap-list" id="pc-keymap-list">
+                    <div class="pm-kv-row"><span class="pm-lbl">Mover / Conduzir</span><span class="pm-val">W A S D</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Correr / Sprint</span><span class="pm-val">Shift</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Saltar / Travão de Mão</span><span class="pm-val">Espaço</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Agachar / Furtivo</span><span class="pm-val">C</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Entrar / Sair do Veículo</span><span class="pm-val">F</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Interagir / Portas / Lojas</span><span class="pm-val">E</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Combate / Soco</span><span class="pm-val">Clique Esq.</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Câmara Livre</span><span class="pm-val">Rato</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Buzina / Rádio no Carro</span><span class="pm-val">H / R</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Pistas de Ritmo (5 Faixas)</span><span class="pm-val">F · G · H · J · K</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Menu de Pausa / Mapa</span><span class="pm-val">Esc ou P</span></div>
+                    <div class="pm-kv-row editor-only-row"><span class="pm-lbl">Editor 3D Ao Vivo</span><span class="pm-val">F10</span></div>
                   </div>
                 </div>
-                <div class="ctrl-subpane" id="ctrl-pane-teclas">
-                  <div class="pm-kv-grid">
-                    <div class="pm-kv-row"><span class="pm-lbl">W A S D</span><span class="pm-val">Correr / Conduzir</span></div>
-                    <div class="pm-kv-row"><span class="pm-lbl">Alt</span><span class="pm-val">Andar Calmo</span></div>
-                    <div class="pm-kv-row"><span class="pm-lbl">Shift / Shift ×2</span><span class="pm-val">Sprint / Corrida Rápida</span></div>
-                    <div class="pm-kv-row"><span class="pm-lbl">C</span><span class="pm-val">Agachar / Furtivo</span></div>
-                    <div class="pm-kv-row"><span class="pm-lbl">Espaço</span><span class="pm-val">Saltar / Travão de Mão</span></div>
-                    <div class="pm-kv-row"><span class="pm-lbl">Clique Esquerdo</span><span class="pm-val">Combo 4 Socos</span></div>
-                    <div class="pm-kv-row"><span class="pm-lbl">E</span><span class="pm-val">Interagir / Bares / Roulottes / Garagem</span></div>
-                    <div class="pm-kv-row"><span class="pm-lbl">F</span><span class="pm-val">Entrar / Sair de Veículo</span></div>
-                    <div class="pm-kv-row"><span class="pm-lbl">R</span><span class="pm-val">Rádio Nacional (no Veículo)</span></div>
-                    <div class="pm-kv-row"><span class="pm-lbl">H</span><span class="pm-val">Buzina (afasta peões)</span></div>
-                    <div class="pm-kv-row"><span class="pm-lbl">M</span><span class="pm-val">Abrir Áudio &amp; Playlist</span></div>
-                    <div class="pm-kv-row"><span class="pm-lbl">F G H J K</span><span class="pm-val">5 Pistas de Ritmo</span></div>
-                    <div class="pm-kv-row editor-only-row"><span class="pm-lbl">F10</span><span class="pm-val">Editor 3D Ao Vivo</span></div>
-                    <div class="pm-kv-row"><span class="pm-lbl">ESC</span><span class="pm-val">Menu / Voltar</span></div>
-                  </div>
-                </div>
+
+                <!-- VARIANTE 2: COMANDO (GAMEPAD) -->
                 <div class="ctrl-subpane" id="ctrl-pane-comando">
                   <div class="pm-rows-list">
-                    <div class="pm-row pm-opt-row selected" data-cycle-key="touchMode">
-                      <span class="pm-lbl">Controlos Táteis</span>
-                      <span class="pm-val" id="val-touchMode">Automático</span>
-                    </div>
-                    <div class="pm-row">
-                      <span class="pm-lbl">Estado de Comando</span>
+                    <div class="pm-row" data-desc="Mostra o comando ligado por USB ou Bluetooth ao navegador.">
+                      <span class="pm-lbl">Estado do Comando</span>
                       <span class="pm-val" id="ctrl-gamepad-status">Nenhum comando detetado</span>
                     </div>
+                    <div class="pm-row pm-opt-row selected" data-range-bar="ctrl-pad-sens" data-step="0.1" data-desc="Ajusta a velocidade de rotação da câmara com o analógico do comando.">
+                      <span class="pm-lbl">Sensibilidade dos Analógicos</span>
+                      <div class="pm-val pm-bar-wrap">
+                        <div class="pm-bar-track" data-bar-target="ctrl-pad-sens"><div class="pm-bar-fill" id="bar-ctrl-pad-sens" style="width:50%;"></div></div>
+                        <span class="pm-bar-num" id="ctrl-pad-sens-val">100%</span>
+                      </div>
+                    </div>
+                    <div class="pm-row pm-opt-row" data-range-bar="ctrl-pad-deadzone" data-step="0.05" data-desc="Ignora pequenas oscilações dos analógicos em repouso (desvio central).">
+                      <span class="pm-lbl">Zona Morta</span>
+                      <div class="pm-val pm-bar-wrap">
+                        <div class="pm-bar-track" data-bar-target="ctrl-pad-deadzone"><div class="pm-bar-fill" id="bar-ctrl-pad-deadzone" style="width:29%;"></div></div>
+                        <span class="pm-bar-num" id="ctrl-pad-deadzone-val">15%</span>
+                      </div>
+                    </div>
+                    <div class="pm-row pm-opt-row" data-toggle-key="padInvertY" data-desc="Inverte o eixo vertical do analógico da câmara no comando.">
+                      <span class="pm-lbl">Inverter Câmara (Y)</span>
+                      <span class="pm-val" id="val-padInvertY">Desligado</span>
+                    </div>
+                    <div class="pm-row pm-opt-row" data-cycle-key="padLayout" data-desc="Escolhe o mapeamento de botões: Padrão, Alternativo ou Canhoto (troca analógicos).">
+                      <span class="pm-lbl">Esquema de Botões</span>
+                      <span class="pm-val" id="val-padLayout">Padrão</span>
+                    </div>
+                    <div class="pm-row pm-opt-row" data-toggle-key="padVibration" data-desc="Ativa ou desativa resposta tátil em colisões e combate quando o comando suporta.">
+                      <span class="pm-lbl">Vibração</span>
+                      <span class="pm-val" id="val-padVibration">Ligado</span>
+                    </div>
+                  </div>
+                  <div class="ctrl-sub-divider">Esquema de Botões — Comando</div>
+                  <div class="pm-kv-grid pm-keymap-list" id="pad-keymap-list">
+                    <div class="pm-kv-row"><span class="pm-lbl">Mover / Direção</span><span class="pm-val">Analógico Esq.</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Rodar Câmara</span><span class="pm-val">Analógico Dir.</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Acelerar / Sprint</span><span class="pm-val">Gatilho Dir.</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Travar / Marcha-Atrás</span><span class="pm-val">Gatilho Esq.</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Saltar / Travão de Mão</span><span class="pm-val">Botão Inferior</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Agachar / Furtivo</span><span class="pm-val">Botão Direito</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Entrar / Sair do Veículo</span><span class="pm-val">Botão Superior</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Interagir / Portas</span><span class="pm-val">Botão Esquerdo</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Combate / Buzina</span><span class="pm-val">Ombro Dir.</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Mudar Rádio</span><span class="pm-val">Ombro Esq.</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Pistas de Ritmo</span><span class="pm-val">Ombro Esq. · Gat. Esq. · Bot. Inf. · Gat. Dir. · Ombro Dir.</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Menu de Pausa</span><span class="pm-val">Botão Pausa</span></div>
+                  </div>
+                </div>
+
+                <!-- VARIANTE 3: TELEFONE (TÁTIL) -->
+                <div class="ctrl-subpane" id="ctrl-pane-telefone">
+                  <div class="pm-rows-list">
+                    <div class="pm-row pm-opt-row selected" data-cycle-key="touchMode" data-desc="Controla se os botões táteis ficam ativos só em ecrã tátil (Automático) ou sempre visíveis.">
+                      <span class="pm-lbl">Modo Tátil</span>
+                      <span class="pm-val" id="val-touchMode">Automático</span>
+                    </div>
+                    <div class="pm-row pm-opt-row" data-range-bar="ctrl-touch-sens" data-step="0.1" data-desc="Ajusta a velocidade ao arrastar a câmara na metade direita do ecrã.">
+                      <span class="pm-lbl">Sensibilidade da Câmara</span>
+                      <div class="pm-val pm-bar-wrap">
+                        <div class="pm-bar-track" data-bar-target="ctrl-touch-sens"><div class="pm-bar-fill" id="bar-ctrl-touch-sens" style="width:50%;"></div></div>
+                        <span class="pm-bar-num" id="ctrl-touch-sens-val">100%</span>
+                      </div>
+                    </div>
+                    <div class="pm-row pm-opt-row" data-cycle-key="touchSteer" data-desc="Define o comportamento do volante tátil: Deslizar contínuo, Setas por zonas ou Invertido.">
+                      <span class="pm-lbl">Direção ao Volante</span>
+                      <span class="pm-val" id="val-touchSteer">Deslizar</span>
+                    </div>
+                    <div class="pm-row pm-opt-row" data-cycle-key="touchScale" data-desc="Ajusta o tamanho do joystick, volante e botões de ação no telemóvel.">
+                      <span class="pm-lbl">Tamanho dos Botões</span>
+                      <span class="pm-val" id="val-touchScale">Normal</span>
+                    </div>
+                    <div class="pm-row pm-opt-row" data-range-bar="ctrl-touch-opacity" data-step="0.05" data-desc="Controla a transparência dos botões táteis por cima da imagem do jogo.">
+                      <span class="pm-lbl">Opacidade dos Botões</span>
+                      <div class="pm-val pm-bar-wrap">
+                        <div class="pm-bar-track" data-bar-target="ctrl-touch-opacity"><div class="pm-bar-fill" id="bar-ctrl-touch-opacity" style="width:77%;"></div></div>
+                        <span class="pm-bar-num" id="ctrl-touch-opacity-val">85%</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ctrl-sub-divider">Esquema Tátil — Telefone</div>
+                  <div class="pm-kv-grid pm-keymap-list">
+                    <div class="pm-kv-row"><span class="pm-lbl">Mover / Correr</span><span class="pm-val">Joystick Esq. (arrastar até à borda p/ sprint)</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Rodar Câmara</span><span class="pm-val">Arrastar na metade direita</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Ações a Pé</span><span class="pm-val">Saltar · Agachar · Soco · Entrar · Interagir</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Condução</span><span class="pm-val">Volante esq. + Pedais Acelerar / Travar / Drift</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Rádio e Buzina</span><span class="pm-val">Botões dedicados na condução</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Pistas de Ritmo</span><span class="pm-val">5 colunas multi-toque (F · G · H · J · K)</span></div>
+                    <div class="pm-kv-row"><span class="pm-lbl">Cutscenes e Pausa</span><span class="pm-val">Botão Saltar Cena + Botão Pausa no topo</span></div>
                   </div>
                 </div>
               </div>
@@ -831,6 +917,10 @@ window.UIShell = (() => {
             <input id="aud-sfx" type="range" min="0" max="1" step="0.05" value="0.90">
             <input id="aud-music" type="range" min="0" max="1" step="0.05" value="0.85">
             <input id="ctrl-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0">
+            <input id="ctrl-pad-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0">
+            <input id="ctrl-pad-deadzone" type="range" min="0.05" max="0.40" step="0.05" value="0.15">
+            <input id="ctrl-touch-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0">
+            <input id="ctrl-touch-opacity" type="range" min="0.35" max="1.0" step="0.05" value="0.85">
             <input id="gfx-subs" type="checkbox" checked>
             <input id="gfx-shadows" type="checkbox">
             <input id="gfx-rain" type="checkbox">
@@ -1104,7 +1194,10 @@ window.UIShell = (() => {
       vol: 0.72, sfxVol: 0.90, musicVol: 0.85,
       subs: true, shadows: false, rain: false, showFps: false, showBarriers: true,
       showRadar: true, showHud: true, gpsRoute: true, crosshairMode: "complex",
-      mouseSens: 1.0, invertY: false, invertX: false, touchMode: "auto", audioOutput: "stereo"
+      mouseSens: 1.0, invertY: false, invertX: false, pcLayout: "classic",
+      padSens: 1.0, padDeadzone: 0.15, padInvertY: false, padLayout: "standard", padVibration: true,
+      touchMode: "auto", touchSens: 1.0, touchSteer: "slide", touchScale: "normal", touchOpacity: 0.85,
+      audioOutput: "stereo"
     };
     let savedGfx = { ...DEFAULT_GFX };
     try {
@@ -1152,8 +1245,14 @@ window.UIShell = (() => {
       crosshairMode: savedGfx.crosshairMode,
       invertY: savedGfx.invertY,
       invertX: savedGfx.invertX,
-      touchMode: savedGfx.touchMode,
-      audioOutput: savedGfx.audioOutput
+      pcLayout: savedGfx.pcLayout || "classic",
+      padInvertY: !!savedGfx.padInvertY,
+      padLayout: savedGfx.padLayout || "standard",
+      padVibration: savedGfx.padVibration !== false,
+      touchMode: savedGfx.touchMode || "auto",
+      touchSteer: savedGfx.touchSteer || "slide",
+      touchScale: savedGfx.touchScale || "normal",
+      audioOutput: savedGfx.audioOutput || "stereo"
     };
 
     const setElVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
@@ -1168,6 +1267,10 @@ window.UIShell = (() => {
     setElVal("aud-sfx", savedGfx.sfxVol);
     setElVal("aud-music", savedGfx.musicVol);
     setElVal("ctrl-sens", savedGfx.mouseSens);
+    setElVal("ctrl-pad-sens", savedGfx.padSens);
+    setElVal("ctrl-pad-deadzone", savedGfx.padDeadzone);
+    setElVal("ctrl-touch-sens", savedGfx.touchSens);
+    setElVal("ctrl-touch-opacity", savedGfx.touchOpacity);
     setElChk("gfx-subs", savedGfx.subs);
     setElChk("gfx-shadows", savedGfx.shadows || savedGfx.shadowQuality !== "off");
     setElChk("gfx-rain", savedGfx.rain);
@@ -1255,11 +1358,13 @@ window.UIShell = (() => {
         emitGraphics("custom");
       });
     });
-    ["gfx-npc-radius", "gfx-fov", "gfx-traffic", "disp-bright", "gfx-vol", "gfx-subs", "gfx-rain", "gfx-barriers", "gfx-fps", "aud-sfx", "aud-music", "ctrl-sens"].forEach(id => {
+    ["gfx-npc-radius", "gfx-fov", "gfx-traffic", "disp-bright", "gfx-vol", "gfx-subs", "gfx-rain", "gfx-barriers", "gfx-fps", "aud-sfx", "aud-music", "ctrl-sens", "ctrl-pad-sens", "ctrl-pad-deadzone", "ctrl-touch-sens", "ctrl-touch-opacity"].forEach(id => {
       document.getElementById(id)?.addEventListener("input", () => emitGraphics());
       document.getElementById(id)?.addEventListener("change", () => emitGraphics());
     });
     document.addEventListener("fullscreenchange", () => syncExtraOptionLabels());
+    window.addEventListener("gamepadconnected", () => updateGamepadStatus());
+    window.addEventListener("gamepaddisconnected", () => updateGamepadStatus());
 
     const setRangeFromPointer = (track, clientX) => {
       const targetId = track.dataset.barTarget;
@@ -1312,6 +1417,7 @@ window.UIShell = (() => {
 
     applyDisplayVisibility();
     applyEditorModeUI(true);
+    selectControlCategory(window.TouchControls?.isTouchDevice?.() ? "telefone" : "pc");
     emitGraphics(savedGfx.preset, false);
     syncExtraOptionLabels();
 
@@ -1409,14 +1515,72 @@ window.UIShell = (() => {
   }
 
   function selectControlCategory(cat) {
-    activeControlCat = cat || "teclado";
+    const valid = ["pc", "comando", "telefone"];
+    activeControlCat = valid.includes(cat) ? cat : "pc";
     document.querySelectorAll("#ctrl-cat-list [data-ctrl-cat]").forEach(r => {
       r.classList.toggle("selected", r.dataset.ctrlCat === activeControlCat);
     });
     document.querySelectorAll("#tab-controlos .ctrl-subpane").forEach(p => {
       p.classList.toggle("active", p.id === "ctrl-pane-" + activeControlCat);
     });
+    const hints = {
+      pc: "Configuração clássica para computador com rato livre e teclado.",
+      comando: "Mapeamento completo para comandos USB ou Bluetooth com zona morta e vibração.",
+      telefone: "Controlos táteis no ecrã para telemóvel ou tablet (a pé, condução e ritmo)."
+    };
+    const hintEl = document.getElementById("ctrl-cat-hint");
+    if (hintEl) hintEl.textContent = hints[activeControlCat] || hints.pc;
+    const activePane = document.getElementById("ctrl-pane-" + activeControlCat);
+    const firstOpt = activePane?.querySelector(".pm-opt-row");
+    if (firstOpt) setActiveOptRow(firstOpt);
     if (activeControlCat === "comando") updateGamepadStatus();
+  }
+
+  function renderControlKeymaps() {
+    const st = window._pauseExtraState || {};
+    const pcList = document.getElementById("pc-keymap-list");
+    if (pcList) {
+      const arrows = st.pcLayout === "arrows";
+      const rows = [
+        ["Mover / Conduzir", arrows ? "Setas ↑ ↓ ← →" : "W A S D"],
+        ["Correr / Sprint", arrows ? "Shift Dir. / Shift" : "Shift"],
+        ["Saltar / Travão de Mão", "Espaço"],
+        ["Agachar / Furtivo", arrows ? "Ctrl Dir. / C" : "C"],
+        ["Entrar / Sair do Veículo", "F"],
+        ["Interagir / Portas / Lojas", arrows ? "Enter / E" : "E"],
+        ["Combate / Soco", "Clique Esq."],
+        ["Câmara Livre", "Rato"],
+        ["Buzina / Rádio no Carro", "H / R"],
+        ["Pistas de Ritmo (5 Faixas)", "F · G · H · J · K"],
+        ["Menu de Pausa / Mapa", "Esc ou P"],
+        ["Editor 3D Ao Vivo", "F10", true]
+      ];
+      pcList.innerHTML = rows.map(([k, v, ed]) =>
+        `<div class="pm-kv-row${ed ? " editor-only-row" : ""}"><span class="pm-lbl">${k}</span><span class="pm-val">${v}</span></div>`
+      ).join("");
+    }
+    const padList = document.getElementById("pad-keymap-list");
+    if (padList) {
+      const southpaw = st.padLayout === "southpaw";
+      const alt = st.padLayout === "alt";
+      const rows = [
+        ["Mover / Direção", southpaw ? "Analógico Dir." : "Analógico Esq."],
+        ["Rodar Câmara", southpaw ? "Analógico Esq." : "Analógico Dir."],
+        ["Acelerar / Sprint", alt ? "Ombro Dir." : "Gatilho Dir."],
+        ["Travar / Marcha-Atrás", alt ? "Ombro Esq." : "Gatilho Esq."],
+        ["Saltar / Travão de Mão", alt ? "Botão Direito" : "Botão Inferior"],
+        ["Agachar / Furtivo", alt ? "Botão Inferior" : "Botão Direito"],
+        ["Entrar / Sair do Veículo", alt ? "Botão Esquerdo" : "Botão Superior"],
+        ["Interagir / Portas", alt ? "Botão Superior" : "Botão Esquerdo"],
+        ["Combate / Buzina", alt ? "Gatilho Dir." : "Ombro Dir."],
+        ["Mudar Rádio", alt ? "Gatilho Esq." : "Ombro Esq."],
+        ["Pistas de Ritmo", "Ombro Esq. · Gat. Esq. · Bot. Inf. · Gat. Dir. · Ombro Dir."],
+        ["Menu de Pausa", "Botão Pausa"]
+      ];
+      padList.innerHTML = rows.map(([k, v]) =>
+        `<div class="pm-kv-row"><span class="pm-lbl">${k}</span><span class="pm-val">${v}</span></div>`
+      ).join("");
+    }
   }
 
   function selectJogoPanel(panel) {
@@ -1440,9 +1604,9 @@ window.UIShell = (() => {
     if (!el) return;
     try {
       const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
-      el.textContent = pads.length ? `Ligado (${pads[0].id.slice(0, 32)})` : "Nenhum comando detetado";
+      el.textContent = pads.length ? `Ligado (${pads[0].id.slice(0, 32)})` : "Nenhum comando detetado — liga USB ou Bluetooth";
     } catch (_) {
-      el.textContent = "Nenhum comando detetado";
+      el.textContent = "Nenhum comando detetado — liga USB ou Bluetooth";
     }
   }
 
@@ -1477,10 +1641,21 @@ window.UIShell = (() => {
     setTxt("val-gpsRoute", st.gpsRoute === false ? "Desligado" : "Ligado");
     setTxt("val-invertY", st.invertY ? "Ligado" : "Desligado");
     setTxt("val-invertX", st.invertX ? "Ligado" : "Desligado");
+    const pcLayoutNames = { classic: "Clássico (WASD)", arrows: "Setas + Teclado Num." };
+    setTxt("val-pcLayout", pcLayoutNames[st.pcLayout || "classic"] || "Clássico (WASD)");
+    setTxt("val-padInvertY", st.padInvertY ? "Ligado" : "Desligado");
+    const padLayoutNames = { standard: "Padrão", alt: "Alternativo", southpaw: "Canhoto" };
+    setTxt("val-padLayout", padLayoutNames[st.padLayout || "standard"] || "Padrão");
+    setTxt("val-padVibration", st.padVibration !== false ? "Ligado" : "Desligado");
     const chNames = { complex: "Complexa", simple: "Simples", off: "Desligada" };
     setTxt("val-crosshairMode", chNames[st.crosshairMode] || "Complexa");
-    const touchNames = { auto: "Automático", on: "Ligado", off: "Desligado" };
-    setTxt("val-touchMode", touchNames[st.touchMode] || "Automático");
+    const touchNames = { auto: "Automático", on: "Sempre Ligado", off: "Desligado" };
+    setTxt("val-touchMode", touchNames[st.touchMode || "auto"] || "Automático");
+    const touchSteerNames = { slide: "Deslizar", buttons: "Setas", inverted: "Invertido" };
+    setTxt("val-touchSteer", touchSteerNames[st.touchSteer || "slide"] || "Deslizar");
+    const touchScaleNames = { compact: "Compacto", normal: "Normal", large: "Grande" };
+    setTxt("val-touchScale", touchScaleNames[st.touchScale || "normal"] || "Normal");
+    renderControlKeymaps();
     setTxt("val-audioOutput", st.audioOutput === "mono" ? "Mono" : "Estéreo");
     setTxt("val-save-editor", savedAsEditor ? "Ligado" : "Desligado");
 
@@ -1582,6 +1757,18 @@ window.UIShell = (() => {
       } else if (k === "touchMode") {
         st.touchMode = cycleArr(["auto", "on", "off"], st.touchMode || "auto");
         emitGraphics();
+      } else if (k === "pcLayout") {
+        st.pcLayout = cycleArr(["classic", "arrows"], st.pcLayout || "classic");
+        emitGraphics();
+      } else if (k === "padLayout") {
+        st.padLayout = cycleArr(["standard", "alt", "southpaw"], st.padLayout || "standard");
+        emitGraphics();
+      } else if (k === "touchSteer") {
+        st.touchSteer = cycleArr(["slide", "buttons", "inverted"], st.touchSteer || "slide");
+        emitGraphics();
+      } else if (k === "touchScale") {
+        st.touchScale = cycleArr(["compact", "normal", "large"], st.touchScale || "normal");
+        emitGraphics();
       } else if (k === "audioOutput") {
         st.audioOutput = st.audioOutput === "mono" ? "stereo" : "mono";
         emitGraphics();
@@ -1645,6 +1832,10 @@ window.UIShell = (() => {
     const sfxVol = parseFloat(document.getElementById("aud-sfx")?.value || 0.90);
     const musicVol = parseFloat(document.getElementById("aud-music")?.value || 0.85);
     const mouseSens = parseFloat(document.getElementById("ctrl-sens")?.value || 1.0);
+    const padSens = parseFloat(document.getElementById("ctrl-pad-sens")?.value || 1.0);
+    const padDeadzone = parseFloat(document.getElementById("ctrl-pad-deadzone")?.value || 0.15);
+    const touchSens = parseFloat(document.getElementById("ctrl-touch-sens")?.value || 1.0);
+    const touchOpacity = parseFloat(document.getElementById("ctrl-touch-opacity")?.value || 0.85);
     const subs = !!document.getElementById("gfx-subs")?.checked;
     const st = window._pauseExtraState || {};
     const shadowQuality = st.shadowQuality || (document.getElementById("gfx-shadows")?.checked ? "med" : "off");
@@ -1664,6 +1855,10 @@ window.UIShell = (() => {
     updateFlatBarVisual("aud-sfx", sfxVol, 0, 1, "aud-sfx-val", 100, "%", 0);
     updateFlatBarVisual("aud-music", musicVol, 0, 1, "aud-music-val", 100, "%", 0);
     updateFlatBarVisual("ctrl-sens", mouseSens, 0.4, 2.0, "ctrl-sens-val", 100, "%", 0);
+    updateFlatBarVisual("ctrl-pad-sens", padSens, 0.4, 2.0, "ctrl-pad-sens-val", 100, "%", 0);
+    updateFlatBarVisual("ctrl-pad-deadzone", padDeadzone, 0.05, 0.40, "ctrl-pad-deadzone-val", 100, "%", 0);
+    updateFlatBarVisual("ctrl-touch-sens", touchSens, 0.4, 2.0, "ctrl-touch-sens-val", 100, "%", 0);
+    updateFlatBarVisual("ctrl-touch-opacity", touchOpacity, 0.35, 1.0, "ctrl-touch-opacity-val", 100, "%", 0);
 
     const budgetMb = 1024;
     const shCost = shadowQuality === "high" ? 280 : (shadowQuality === "med" ? 160 : (shadowQuality === "low" ? 85 : 0));
@@ -1698,7 +1893,17 @@ window.UIShell = (() => {
           mouseSens,
           invertY: !!st.invertY,
           invertX: !!st.invertX,
+          pcLayout: st.pcLayout || "classic",
+          padSens,
+          padDeadzone,
+          padInvertY: !!st.padInvertY,
+          padLayout: st.padLayout || "standard",
+          padVibration: st.padVibration !== false,
           touchMode: st.touchMode || "auto",
+          touchSens,
+          touchSteer: st.touchSteer || "slide",
+          touchScale: st.touchScale || "normal",
+          touchOpacity,
           audioOutput: st.audioOutput || "stereo",
           perfV2: true
         }));
@@ -1723,6 +1928,11 @@ window.UIShell = (() => {
         screenSize: st.screenSize || "4x3", screenBrightness,
         vol, sfxVol, musicVol, subs, shadows, rain, showFps, showBarriers,
         mouseSens, invertY: !!st.invertY, invertX: !!st.invertX,
+        pcLayout: st.pcLayout || "classic",
+        padSens, padDeadzone, padInvertY: !!st.padInvertY,
+        padLayout: st.padLayout || "standard", padVibration: st.padVibration !== false,
+        touchMode: st.touchMode || "auto", touchSens,
+        touchSteer: st.touchSteer || "slide", touchScale: st.touchScale || "normal", touchOpacity,
         showRadar: st.showRadar !== false, showHud: st.showHud !== false,
         gpsRoute: st.gpsRoute !== false, crosshairMode: st.crosshairMode || "complex"
       });
@@ -1885,6 +2095,12 @@ window.UIShell = (() => {
           <span class="pm-hint"><kbd class="pm-key">RODA</kbd> ZOOM</span>
           <span class="pm-hint"><kbd class="pm-key">L</kbd> LEGENDA</span>
           <span class="pm-hint"><kbd class="pm-key">ESC</kbd> VOLTAR</span>`;
+      } else if (target === "controlos") {
+        hintsEl.innerHTML = `
+          <span class="pm-hint"><kbd class="pm-key">TAB</kbd> VARIANTE</span>
+          <span class="pm-hint"><kbd class="pm-key">↑</kbd><kbd class="pm-key">↓</kbd> MOVER</span>
+          <span class="pm-hint"><kbd class="pm-key">←</kbd><kbd class="pm-key">→</kbd> AJUSTAR</span>
+          <span class="pm-hint"><kbd class="pm-key">ESC</kbd> VOLTAR</span>`;
       } else {
         hintsEl.innerHTML = `
           <span class="pm-hint"><kbd class="pm-key">↑</kbd><kbd class="pm-key">↓</kbd> MOVER</span>
@@ -1904,8 +2120,9 @@ window.UIShell = (() => {
       renderStatsPanel();
     } else if (target === "briefing") {
       renderHistoryPanel();
-    } else if (target === "controlos" && activeControlCat === "comando") {
-      updateGamepadStatus();
+    } else if (target === "controlos") {
+      syncExtraOptionLabels();
+      if (activeControlCat === "comando") updateGamepadStatus();
     } else if (target === "graficos") {
       syncExtraOptionLabels();
     } else if (target === "mapa") {
@@ -1978,7 +2195,16 @@ window.UIShell = (() => {
       const pane = document.getElementById("tab-" + activePauseTab);
       if (!pane) return;
 
-      if (activePauseTab === "estatisticas" || activePauseTab === "jogo" || (activePauseTab === "controlos" && activeControlCat !== "teclado")) {
+      if (activePauseTab === "controlos" && e.code === "Tab") {
+        e.preventDefault();
+        const order = ["pc", "comando", "telefone"];
+        const nextCat = order[(order.indexOf(activeControlCat) + 1) % order.length];
+        window.AudioEngine?.playUiClick?.();
+        selectControlCategory(nextCat);
+        return;
+      }
+
+      if (activePauseTab === "estatisticas" || activePauseTab === "jogo") {
         const rows = Array.from(pane.querySelectorAll(".pm-rows-list .pm-row.pm-nav-row, .pm-rows-list .pm-row.pm-opt-row"))
           .filter(r => r.offsetParent !== null);
         if (!rows.length) return;
@@ -1991,7 +2217,6 @@ window.UIShell = (() => {
           rows[curIdx].classList.add("selected");
           window.AudioEngine?.playUiClick?.();
           if (rows[curIdx].dataset.statCat) selectStatsCategory(rows[curIdx].dataset.statCat);
-          if (rows[curIdx].dataset.ctrlCat) selectControlCategory(rows[curIdx].dataset.ctrlCat);
           if (rows[curIdx].dataset.jogoPanel) selectJogoPanel(rows[curIdx].dataset.jogoPanel);
         } else if (e.code === "Enter" || e.code === "Space") {
           e.preventDefault();

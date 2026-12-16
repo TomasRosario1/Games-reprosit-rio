@@ -2237,6 +2237,48 @@ kbd.keycap {
   display: block;
 }
 
+.ctrl-subpane {
+  max-height: 345px;
+  overflow-y: auto;
+  padding-right: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 162, 0, 0.45) #111318;
+}
+
+.ctrl-subpane::-webkit-scrollbar {
+  width: 5px;
+}
+
+.ctrl-subpane::-webkit-scrollbar-thumb {
+  background: rgba(255, 162, 0, 0.45);
+}
+
+.ctrl-cat-hint {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 12px;
+  line-height: 1.45;
+  color: #8a8d93;
+}
+
+.ctrl-sub-divider {
+  margin: 14px 0 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: #ffa200;
+}
+
+.pm-keymap-list .pm-kv-row {
+  grid-template-columns: 205px 1fr;
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
 /* Audio Playlist integrada no ecrã preto */
 .pm-audio-playlist-block {
   margin-top: 16px;
@@ -3189,6 +3231,7 @@ kbd.keycap {
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-weight: 400;
   color: #f8fafc;
+  opacity: var(--tc-opacity, 1);
   background: rgba(8, 11, 18, 0.72);
   border: 1.5px solid rgba(255, 255, 255, 0.28);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
@@ -3238,6 +3281,9 @@ kbd.keycap {
   display: flex;
   align-items: center;
   justify-content: center;
+  opacity: var(--tc-opacity, 1);
+  transform: scale(var(--tc-scale, 1));
+  transform-origin: bottom left;
 }
 
 .tc-joy-base {
@@ -3303,6 +3349,8 @@ kbd.keycap {
   width: 214px;
   height: 186px;
   pointer-events: none;
+  transform: scale(var(--tc-scale, 1));
+  transform-origin: bottom right;
 }
 
 .tc-btn-round {
@@ -3362,6 +3410,9 @@ kbd.keycap {
   width: 210px;
   height: 82px;
   pointer-events: none;
+  opacity: var(--tc-opacity, 1);
+  transform: scale(var(--tc-scale, 1));
+  transform-origin: bottom left;
 }
 
 .tc-steer-pad {
@@ -3440,6 +3491,8 @@ kbd.keycap {
   align-items: flex-end;
   gap: 10px;
   pointer-events: none;
+  transform: scale(var(--tc-scale, 1));
+  transform-origin: bottom right;
 }
 
 .tc-pedal {

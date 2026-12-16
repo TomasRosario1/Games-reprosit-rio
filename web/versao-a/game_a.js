@@ -110,6 +110,17 @@
     mouseSens: 1.0,
     invertY: false,
     invertX: false,
+    pcLayout: "classic",
+    padSens: 1.0,
+    padDeadzone: 0.15,
+    padInvertY: false,
+    padLayout: "standard",
+    padVibration: true,
+    touchMode: "auto",
+    touchSens: 1.0,
+    touchSteer: "slide",
+    touchScale: "normal",
+    touchOpacity: 0.85,
     currentFps: 60,
     baseFov: 60,
     fpsLimit: 0,
@@ -2297,6 +2308,24 @@
         if (cfg.mouseSens !== undefined) state.mouseSens = Number(cfg.mouseSens) || 1.0;
         if (cfg.invertY !== undefined) state.invertY = !!cfg.invertY;
         if (cfg.invertX !== undefined) state.invertX = !!cfg.invertX;
+        if (cfg.pcLayout !== undefined) state.pcLayout = cfg.pcLayout;
+        if (cfg.padSens !== undefined) state.padSens = Number(cfg.padSens) || 1.0;
+        if (cfg.padDeadzone !== undefined) state.padDeadzone = Math.max(0.05, Math.min(0.4, Number(cfg.padDeadzone) || 0.15));
+        if (cfg.padInvertY !== undefined) state.padInvertY = !!cfg.padInvertY;
+        if (cfg.padLayout !== undefined) state.padLayout = cfg.padLayout;
+        if (cfg.padVibration !== undefined) state.padVibration = cfg.padVibration !== false;
+        if (cfg.touchMode !== undefined) state.touchMode = cfg.touchMode;
+        if (cfg.touchSens !== undefined) state.touchSens = Number(cfg.touchSens) || 1.0;
+        if (cfg.touchSteer !== undefined) state.touchSteer = cfg.touchSteer;
+        if (cfg.touchScale !== undefined) state.touchScale = cfg.touchScale;
+        if (cfg.touchOpacity !== undefined) state.touchOpacity = Number(cfg.touchOpacity) || 0.85;
+        window.TouchControls?.applyConfig?.({
+          mode: state.touchMode,
+          sensitivity: state.touchSens,
+          scale: state.touchScale,
+          opacity: state.touchOpacity,
+          steerStyle: state.touchSteer
+        });
         if (cfg.fov !== undefined) state.baseFov = Math.max(50, Math.min(90, Number(cfg.fov) || 60));
         if (cfg.fpsLimit !== undefined) state.fpsLimit = Number(cfg.fpsLimit || 0);
         if (cfg.lightingQuality !== undefined) state.lightingQuality = cfg.lightingQuality;
@@ -2716,8 +2745,8 @@
       keys,
       applyLookDelta: (dx, dy) => {
         if (!state.started || UIShell.isPaused() || UIShell.isShopOpen?.() || state.cutscene || window.Rhythm5Lane.isActive()) return;
-        const sdx = Math.max(-0.28, Math.min(0.28, dx * (state.mouseSens || 1.0) * (state.invertX ? -1 : 1)));
-        const sdy = Math.max(-0.22, Math.min(0.22, dy * (state.mouseSens || 1.0) * (state.invertY ? -1 : 1)));
+        const sdx = Math.max(-0.28, Math.min(0.28, dx * (state.invertX ? -1 : 1)));
+        const sdy = Math.max(-0.22, Math.min(0.22, dy * (state.invertY ? -1 : 1)));
         if (state.drivingVehicle) {
           carCamYawOff = window.PlayerLocomotion.wrapAngle(carCamYawOff - sdx);
           carCamPitch = Math.max(-0.08, Math.min(0.85, carCamPitch + sdy));
@@ -2822,12 +2851,12 @@
       if (state.started && !UIShell.isPaused() && !UIShell.isShopOpen?.() && !state.cutscene && !window.Rhythm5Lane.isActive() && ["KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) {
         lockPointer();
       }
-      if (e.code === "KeyE") {
+      if (e.code === "KeyE" || (state.pcLayout === "arrows" && e.code === "Enter")) {
         if (window.AudioEngine?.ensureInit) window.AudioEngine.ensureInit();
         handleInteractE();
       }
       if (e.code === "KeyF") handleVehicleToggleF();
-      if (e.code === "KeyC" && !e.repeat && state.started && !state.drivingVehicle && !UIShell.isPaused()) {
+      if ((e.code === "KeyC" || (state.pcLayout === "arrows" && (e.code === "ControlRight" || e.code === "Numpad0"))) && !e.repeat && state.started && !state.drivingVehicle && !UIShell.isPaused()) {
         window.PlayerLocomotion.toggleCrouch(player.loco);
         const cr = !!(player.loco && player.loco.crouching);
         if (window.AudioEngine?.playToggle) window.AudioEngine.playToggle(cr);
@@ -2906,6 +2935,211 @@
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
+  const gpState = {
+    connected: false,
+    prevBtns: [],
+    activeAxes: false,
+    held: { Space: false, ShiftLeft: false, KeyW: false, KeyS: false }
+  };
+
+  function releaseGamepadHeld() {
+    for (const k of Object.keys(gpState.held)) {
+      if (gpState.held[k]) {
+        keys[k] = false;
+        gpState.held[k] = false;
+      }
+    }
+    if (gpState.activeAxes) {
+      keys._joyF = 0;
+      keys._joyR = 0;
+      keys._touchSteer = 0;
+      gpState.activeAxes = false;
+    }
+  }
+
+  function applyDeadzone(raw, dz) {
+    const abs = Math.abs(raw || 0);
+    if (abs <= dz) return 0;
+    const norm = (abs - dz) / Math.max(0.05, 1 - dz);
+    return (raw < 0 ? -1 : 1) * Math.min(1, norm);
+  }
+
+  function pollGamepadInput(dt) {
+    if (!navigator.getGamepads) return;
+    let pad = null;
+    try {
+      const pads = navigator.getGamepads();
+      for (let i = 0; i < pads.length; i++) {
+        if (pads[i] && pads[i].connected) { pad = pads[i]; break; }
+      }
+    } catch (_) { return; }
+
+    if (!pad) {
+      if (gpState.connected) {
+        releaseGamepadHeld();
+        gpState.prevBtns = [];
+        gpState.connected = false;
+      }
+      return;
+    }
+    gpState.connected = true;
+
+    const btnDown = (idx) => {
+      const b = pad.buttons && pad.buttons[idx];
+      return !!(b && (b.pressed || b.value > 0.45));
+    };
+    const justPressed = (idx) => btnDown(idx) && !gpState.prevBtns[idx];
+    const saveBtns = () => {
+      const len = pad.buttons ? pad.buttons.length : 0;
+      for (let i = 0; i < len; i++) gpState.prevBtns[i] = btnDown(i);
+    };
+
+    if (justPressed(9) && state.started) {
+      UIShell.setPause(!UIShell.isPaused());
+      saveBtns();
+      return;
+    }
+
+    const paused = UIShell.isPaused() || !!UIShell.isShopOpen?.();
+    if (!state.started || paused) {
+      releaseGamepadHeld();
+      saveBtns();
+      return;
+    }
+
+    if (state.cutscene) {
+      if (justPressed(0) || justPressed(1)) endCutscene();
+      releaseGamepadHeld();
+      saveBtns();
+      return;
+    }
+
+    if (window.Rhythm5Lane && window.Rhythm5Lane.isPlaying && window.Rhythm5Lane.isPlaying()) {
+      const laneBtns = [
+        [4, "KeyF"],
+        [6, "KeyG"],
+        [0, "KeyH"],
+        [7, "KeyJ"],
+        [5, "KeyK"]
+      ];
+      for (let i = 0; i < laneBtns.length; i++) {
+        if (justPressed(laneBtns[i][0])) window.Rhythm5Lane.handleKeyDown(laneBtns[i][1]);
+      }
+      releaseGamepadHeld();
+      saveBtns();
+      return;
+    }
+
+    const dz = Math.max(0.05, Math.min(0.4, Number(state.padDeadzone) || 0.15));
+    const southpaw = state.padLayout === "southpaw";
+    const alt = state.padLayout === "alt";
+    const lx = applyDeadzone(pad.axes[southpaw ? 2 : 0], dz);
+    const ly = applyDeadzone(pad.axes[southpaw ? 3 : 1], dz);
+    const rx = applyDeadzone(pad.axes[southpaw ? 0 : 2], dz);
+    const ry = applyDeadzone(pad.axes[southpaw ? 1 : 3], dz);
+
+    const camSens = (Number(state.padSens) || 1.0) * 2.4 * dt;
+    if (Math.abs(rx) > 0.01 || Math.abs(ry) > 0.01) {
+      const ySign = state.padInvertY ? -1 : 1;
+      if (state.drivingVehicle) {
+        carCamYawOff = window.PlayerLocomotion.wrapAngle(carCamYawOff - rx * camSens);
+        carCamPitch = Math.max(-0.08, Math.min(0.85, carCamPitch + ry * camSens * 0.72 * ySign));
+        carCamIdleTimer = 0;
+      } else {
+        camYaw = window.PlayerLocomotion.wrapAngle(camYaw - rx * camSens);
+        camPitch = Math.max(-0.18, Math.min(0.75, camPitch + ry * camSens * 0.72 * ySign));
+        camIdleTimer = 0;
+      }
+    }
+
+    const idxJump = alt ? 1 : 0;
+    const idxCrouch = alt ? 0 : 1;
+    const idxInteract = alt ? 3 : 2;
+    const idxVehicle = alt ? 2 : 3;
+    const idxRadio = alt ? 6 : 4;
+    const idxActionR = alt ? 7 : 5;
+    const idxBrake = alt ? 4 : 6;
+    const idxGas = alt ? 5 : 7;
+
+    const setPadKey = (keyName, on) => {
+      if (on) {
+        keys[keyName] = true;
+        gpState.held[keyName] = true;
+      } else if (gpState.held[keyName]) {
+        keys[keyName] = false;
+        gpState.held[keyName] = false;
+      }
+    };
+
+    if (justPressed(idxInteract)) {
+      window.AudioEngine?.ensureInit?.();
+      handleInteractE();
+    }
+    if (justPressed(idxVehicle)) {
+      window.AudioEngine?.ensureInit?.();
+      handleVehicleToggleF();
+    }
+
+    if (state.drivingVehicle) {
+      if (Math.abs(lx) > 0.01) {
+        keys._touchSteer = lx;
+        gpState.activeAxes = true;
+      } else if (gpState.activeAxes) {
+        keys._touchSteer = 0;
+        gpState.activeAxes = false;
+      }
+      keys._joyF = 0;
+      keys._joyR = 0;
+      setPadKey("KeyW", btnDown(idxGas));
+      setPadKey("KeyS", btnDown(idxBrake));
+      setPadKey("Space", btnDown(idxJump));
+      setPadKey("ShiftLeft", false);
+      if (justPressed(idxActionR)) {
+        window.AudioEngine?.ensureInit?.();
+        window.AudioEngine?.playHorn?.();
+        window.GameWorldNPCs?.triggerHornReaction?.(gameCtx, state.drivingVehicle.pos, state.drivingVehicle.yaw);
+      }
+      if (justPressed(idxRadio)) {
+        window.AudioEngine?.ensureInit?.();
+        const st = window.AudioEngine?.cycleCarRadio?.(onRadioStatus);
+        if (st) {
+          UIShell.showRadioBanner?.(st.name, st.sub);
+          UIShell.updateSpeedoRadio?.(st.name);
+        }
+      }
+    } else {
+      if (Math.abs(lx) > 0.01 || Math.abs(ly) > 0.01) {
+        keys._joyR = lx;
+        keys._joyF = -ly;
+        gpState.activeAxes = true;
+      } else if (gpState.activeAxes) {
+        keys._joyR = 0;
+        keys._joyF = 0;
+        gpState.activeAxes = false;
+      }
+      keys._touchSteer = 0;
+      setPadKey("KeyW", false);
+      setPadKey("KeyS", false);
+      setPadKey("Space", btnDown(idxJump));
+      setPadKey("ShiftLeft", btnDown(idxGas) || btnDown(10));
+      if (justPressed(idxCrouch)) {
+        window.PlayerLocomotion.toggleCrouch(player.loco);
+        const cr = !!(player.loco && player.loco.crouching);
+        window.AudioEngine?.playToggle?.(cr);
+        UIShell.showFeedback(cr ? "Modo Furtivo (Agachado)" : "De Pé", "info", false);
+      }
+      if (justPressed(idxActionR)) {
+        window.AudioEngine?.ensureInit?.();
+        triggerPunchCombo();
+        if (state.padVibration && pad.vibrationActuator?.playEffect) {
+          try { pad.vibrationActuator.playEffect("dual-rumble", { duration: 75, weakMagnitude: 0.25, strongMagnitude: 0.15 }); } catch (_) {}
+        }
+      }
+    }
+
+    saveBtns();
+  }
+
   let lastTs = performance.now(), fpsFrames = 0, fpsAcc = 0, lastSnapTs = 0, lastFrameRenderTs = 0;
   function animate(now = performance.now()) {
     requestAnimationFrame(animate);
@@ -2914,6 +3148,7 @@
     const dt = Math.min(0.05, (now - lastTs) / 1000);
     lastTs = now;
     const elapsed = now * 0.001;
+    pollGamepadInput(dt);
 
     fpsFrames++; fpsAcc += dt;
     if (fpsAcc >= 0.6) {
