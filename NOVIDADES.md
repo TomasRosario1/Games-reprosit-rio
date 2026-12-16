@@ -5,6 +5,19 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 13) — Diagnóstico de Emulador Android & Simulação em Modo Telemóvel no PC (`web/` & `android/`)
+
+### 🎮 O que muda na forma de testar no PC
+- **Simulação imediata em modo telemóvel no PC (sem instalar nada, 0 MB):**
+  - Reativado o servidor local em `http://127.0.0.1:8080/` ([web/servidor_local.ps1](web/servidor_local.ps1)) e documentada a abertura em modo smartphone através de **`http://127.0.0.1:8080/versao-a/?touch=1`** (força `web/shared/touch_controls.js` com joystick, câmara tátil, pedais e botões de ação) em conjunto com o **Simulador de Dispositivo do Browser (`F12` → `Ctrl + Shift + M`)** em orientação horizontal + recarga (`F5`).
+  - Também disponível dentro do jogo em **Pausa → Controlos → Telefone → Modo Tátil (*Automático / Sempre Ligado / Desligado*)**.
+
+### 💻 O que foi verificado no sistema
+- **Estado de emuladores & Android SDK:** confirmado em `%LOCALAPPDATA%\Android\Sdk` apenas o SDK mínimo (`build-tools`, `cmdline-tools`, `licenses`, `platform-tools`, `platforms`), sem módulo `emulator` nem `system-images`, e sem *BlueStacks*, *LDPlayer*, *Nox* ou *MEmu* instalados; o ficheiro `android/dist/AlbumExperimental-Android.apk` (`65,54 MB`) permanece gerado localmente.
+- **Espaço livre em disco (`C:\`):** verificados **`7,97 GB` (`8158,1 MB`) livres** num total de `475,4 GB` (sem outra partição), sendo necessário libertar algum espaço caso se opte por instalar um emulador Android completo com imagem de sistema x86_64.
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 12) — Acesso Direto à Mata Nordeste (Remoção dos 2 Prédios `hg_39` & `hg_43`) (`web/`)
 
 ### 🎮 O que mudou dentro do jogo

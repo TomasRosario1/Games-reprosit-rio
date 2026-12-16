@@ -50,6 +50,7 @@
 
 ### 💻 O que aconteceu no código e nas ferramentas
 - **Regra Permanente de Registo & Push no GitHub (`AGENTS.md`, `web/PROJECT_CONTEXT.md`, `NOVIDADES.md`):** todas as respostas (incluindo dúvidas, explicações e revisões) passam a atualizar automaticamente `NOVIDADES.md`, `README.md` (via `tools/atualizar_novidades.ps1`) e o ramo `main` no GitHub.
+- **Simulação em Modo Telemóvel no PC & Diagnóstico de Emulador Android ([touch_controls.js](web/shared/touch_controls.js), [servidor_local.ps1](web/servidor_local.ps1), `android/`):** teste imediato no browser como smartphone via `http://127.0.0.1:8080/versao-a/?touch=1` + Simulador de Dispositivo (`F12` → `Ctrl + Shift + M` em paisagem); verificado SDK mínimo em `%LOCALAPPDATA%\Android\Sdk` sem módulo `emulator`/`system-images` e `7,97 GB` livres em `C:\` (`AlbumExperimental-Android.apk` pronto com `65,54 MB`).
 - **Edição Unity 6 LTS + Fonte Única de Assets ([unity/](unity/README.md) + [unity/sincronizar_assets_web.bat](unity/sincronizar_assets_web.bat)):** Estrutura Unity completa (`Packages/manifest.json` com URP + `glTFast`, `ProjectSettings/` em Force Text, `.gitignore` blindado contra `Library/`/`Temp/`, scripts C# em `unity/Assets/Scripts/` e menu `Álbum Experimental` no Unity Editor para sincronizar assets de `web/` e gerar a cena Pink Street em 2 cliques) + regra permanente de atualização simultânea em [AGENTS.md](AGENTS.md).
 - **Motor Principal Exclusivo Pink Street ([web/versao-a/game_a.js](web/versao-a/game_a.js) + [web/versao-a/pink_street_details.js](web/versao-a/pink_street_details.js)):** Mapa centrado em `(0, 0)` a partir dos dados OSM reais da Pink Street ([web/assets/maps/pink_street_osm.json](web/assets/maps/pink_street_osm.json)), carregamento progressivo dos 20 `.glb` humanos com `SkeletonUtils.clone` e transições `fadeIn/fadeOut` nas 11 animações, patrulha diagonal por waypoints na curva da rua rosa, grelha espacial de colisões (`colliderGrid`) e setores fundidos com *distance culling*.
 - **Luzes com Difração Palpebral, Atmosfera Dinâmica & Personalidade dos 6 Grupos ([web/shared/](web/shared/)):** Novo módulo [light_glare.js](web/shared/light_glare.js) (halo circular que se dissolve do centro para as pontas + traços horizontais de difração nas pestanas quando a câmara olha para a luz), filtro dinâmico por local/hora em [filters_20.js](web/shared/filters_20.js), perfis e diálogos PT-PT dos 6 grupos urbanos em [npc_variants.js](web/shared/npc_variants.js) e [frases_feitas.js](web/shared/frases_feitas.js), e pausa pós-stencil ajustada para **3 segundos** em [loading_screen.js](web/shared/loading_screen.js).
@@ -62,10 +63,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **16/12/2026 15:06** (branch `main`)_
+_Atualizado em: **16/12/2026 15:37** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 16/12 15:06 | `0b46d86` | Código / Docs | Docs: atualizar tabela de ultimas alteracoes no README.md |
 | 16/12 02:28 | `05f8e4b` | Jogo + Código | Remove hg_39 and hg_43 at Patio Nordeste to open direct access and trail into the Northeast forest |
 | 16/12 01:55 | `2ff1a39` | Jogo + Código | Add Northeast forest edge and high rising wooded valley directly ahead of Patio Nordeste (3D terrain, instanced trees, floor height, map/radar) |
 | 16/12 01:49 | `e6992f7` | Jogo + Código | Keep HUD item slot strictly for monochrome held objects (no car icon), merge Cerveja/Fino, and add 17 B&W stencil bar/roulotte icons |
@@ -77,7 +79,6 @@ _Atualizado em: **16/12/2026 15:06** (branch `main`)_
 | 16/12 01:18 | `94aab7d` | Jogo + Código | fix(web): corrigir sobreposição no Ecrã e painéis de explicação nos menus |
 | 16/12 01:14 | `8a59959` | Jogo + Código | feat(web): variantes de controlos para PC, Comando (Gamepad) e Telefone (Tátil) |
 | 16/12 01:06 | `abd3208` | Jogo + Código | Separa Modo Jogador e Modo Editor (1234), adiciona tamanho e brilho em Ecra e Graficos avancados |
-| 16/12 00:52 | `2cff782` | Código / Docs | Docs: regra permanente de atualizacao GitHub (README + NOVIDADES) em todas as respostas |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).
