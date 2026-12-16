@@ -63,10 +63,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **16/12/2026 15:37** (branch `main`)_
+_Atualizado em: **16/12/2026 15:43** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 16/12 15:37 | `d9e2856` | Código / Docs | Docs: guia de simulacao em modo telemovel no PC e diagnostico de emulador Android |
 | 16/12 15:06 | `0b46d86` | Código / Docs | Docs: atualizar tabela de ultimas alteracoes no README.md |
 | 16/12 02:28 | `05f8e4b` | Jogo + Código | Remove hg_39 and hg_43 at Patio Nordeste to open direct access and trail into the Northeast forest |
 | 16/12 01:55 | `2ff1a39` | Jogo + Código | Add Northeast forest edge and high rising wooded valley directly ahead of Patio Nordeste (3D terrain, instanced trees, floor height, map/radar) |
@@ -78,7 +79,6 @@ _Atualizado em: **16/12/2026 15:37** (branch `main`)_
 | 16/12 01:22 | `7a20564` | Jogo + Código | feat(web): página dedicada do Menu Editor com deteção automática |
 | 16/12 01:18 | `94aab7d` | Jogo + Código | fix(web): corrigir sobreposição no Ecrã e painéis de explicação nos menus |
 | 16/12 01:14 | `8a59959` | Jogo + Código | feat(web): variantes de controlos para PC, Comando (Gamepad) e Telefone (Tátil) |
-| 16/12 01:06 | `abd3208` | Jogo + Código | Separa Modo Jogador e Modo Editor (1234), adiciona tamanho e brilho em Ecra e Graficos avancados |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

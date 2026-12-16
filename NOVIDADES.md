@@ -9,7 +9,7 @@
 
 ### 🎮 O que muda na forma de testar no PC
 - **Simulação imediata em modo telemóvel no PC (sem instalar nada, 0 MB):**
-  - Reativado o servidor local em `http://127.0.0.1:8080/` ([web/servidor_local.ps1](web/servidor_local.ps1)) e documentada a abertura em modo smartphone através de **`http://127.0.0.1:8080/versao-a/?touch=1`** (força `web/shared/touch_controls.js` com joystick, câmara tátil, pedais e botões de ação) em conjunto com o **Simulador de Dispositivo do Browser (`F12` → `Ctrl + Shift + M`)** em orientação horizontal + recarga (`F5`).
+  - Servidor local reativado e mantido ativo após reinício do sistema em `http://127.0.0.1:8080/` ([web/servidor_local.ps1](web/servidor_local.ps1)), com guia de abertura em modo smartphone através de **`http://127.0.0.1:8080/versao-a/?touch=1`** (força `web/shared/touch_controls.js` com joystick, câmara tátil, pedais e botões de ação) em conjunto com o **Simulador de Dispositivo do Browser (`F12` → `Ctrl + Shift + M`)** em orientação horizontal + recarga (`F5`).
   - Também disponível dentro do jogo em **Pausa → Controlos → Telefone → Modo Tátil (*Automático / Sempre Ligado / Desligado*)**.
 
 ### 💻 O que foi verificado no sistema
