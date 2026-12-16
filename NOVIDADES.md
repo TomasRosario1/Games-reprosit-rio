@@ -5,6 +5,23 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 6) — Pré-Visualizações Visuais Antes / Depois nos Menus de Gráficos e Ecrã (`web/`)
+
+### 🎮 O que mudou dentro do jogo
+- **Exemplos visuais interativos dentro do próprio jogo (`Gráficos` e `Ecrã`):**
+  - Ao passar o rato ou ajustar qualquer definição visual nos separadores **Gráficos** (16 opções) ou **Ecrã** (10 opções), o painel **Informação Visual** à direita mostra em tempo real um cenário da **Pink Street / Av. 24 de Julho / Rio Tejo**:
+    - **Campo de Visão (FOV `50°–105°`):** progressão visual imediata ao abrir/fechar o ângulo da rua (com moldura tracejada de referência `60° Padrão`) + **diagrama geométrico top-down** do cone angular e equivalência real a objetivas (`50mm → 18mm`).
+    - **Filtragem de Texturas (`1× / 4× / 8× / 16×`):** perspetiva rasa da calçada cor-de-rosa com marcadores `5m · 15m · 40m` comparando `1×` (borrado ao longe) vs `4× / 8× / 16×`.
+    - **Suavização (AA) & Escala de Resolução (`50%–150%`):** comparação dividida com lupa de zoom sobre arestas diagonais e janelas.
+    - **Reflexos & Água (`Baixa / Média / Alta`), Chuva Noturna & Limite de FPS (`30 / 60 / Ilimitado`):** pré-visualizações animadas em tempo real junto ao Rio Tejo / Ponte 25 de Abril, gotas na Pink Street e pistas de fluidez comparativa.
+    - **Sombras, Qualidade Geral, Iluminação & Halos, Distância de Visão (`80m–320m`), Neblina, Tráfego (`20%–100%`), Raio de NPCs (`20m–100m`), Tamanho/Brilho do Ecrã, Radar, Mira, HUD, GPS e FPS:** todos com comparação visual **Antes / Depois** e secção explicativa **Na Vida Real**.
+
+### 💻 O que aconteceu no código
+- **`web/shared/settings_preview.js` (`window.SettingsPreview`):** novo módulo Canvas 2D offline (`360×196`) para renderizar as 26 pré-visualizações temáticas de Lisboa sem impacto durante o gameplay (`startPreviewLoop`/`stopPreviewLoop` correm apenas no menu para opções animadas).
+- **`web/shared/ui_shell.js`, `web/shared/game_ui.css`, `web/versao-a/game_a.js` & `index.html`:** integração de `#gfx-preview-canvas`, `#ecra-preview-canvas`, blocos `Antes / Depois` e `Na Vida Real`, extensão do FOV até `105°` e atualização dos cache-busters (`settings_preview.js?v=1`, `game_ui.css?v=60`, `ui_shell.js?v=71`, `game_a.js?v=90`).
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 5) — Página Dedicada do Menu Editor & Deteção Automática de Estado (`web/`)
 
 ### 🎮 O que mudou dentro do jogo

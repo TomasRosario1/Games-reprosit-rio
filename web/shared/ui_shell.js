@@ -606,46 +606,46 @@ window.UIShell = (() => {
           <div class="tab-pane" id="tab-ecra">
             <div class="pm-opt-desc-layout pm-ecra-split">
               <div class="pm-rows-list" id="display-rows-list">
-                <div class="pm-row pm-opt-row selected" data-cycle-key="screenSize" data-desc="Ajusta a proporção e o tamanho da área de jogo no ecrã (4:3 Clássico, 16:9 Panorâmico, Ecrã Inteiro ou Compacto).">
+                <div class="pm-row pm-opt-row selected" data-cycle-key="screenSize" data-preview="screenSize" data-desc="Ajusta a proporção e o tamanho da área de jogo no ecrã (4:3 Clássico, 16:9 Panorâmico, Ecrã Inteiro ou Compacto).">
                   <span class="pm-lbl">Tamanho do Ecrã</span>
                   <span class="pm-val" id="val-screenSize">4:3 Clássico</span>
                 </div>
-                <div class="pm-row pm-opt-row" data-action="toggle-fullscreen" data-desc="Alterna o modo de ecrã inteiro do navegador para maior imersão.">
+                <div class="pm-row pm-opt-row" data-action="toggle-fullscreen" data-preview="fullscreen" data-desc="Alterna o modo de ecrã inteiro do navegador para maior imersão.">
                   <span class="pm-lbl">Ecrã Cheio</span>
                   <span class="pm-val" id="val-fullscreen">Desligado</span>
                 </div>
-                <div class="pm-row pm-opt-row" data-range-bar="disp-bright" data-step="0.05" data-desc="Controla a intensidade geral do brilho do ecrã sem alterar as cores.">
+                <div class="pm-row pm-opt-row" data-range-bar="disp-bright" data-step="0.05" data-preview="brightness" data-desc="Controla a intensidade geral do brilho do ecrã sem alterar as cores.">
                   <span class="pm-lbl">Brilho do Ecrã</span>
                   <div class="pm-val pm-bar-wrap">
                     <div class="pm-bar-track" data-bar-target="disp-bright"><div class="pm-bar-fill" id="bar-disp-bright" style="width:50%;"></div></div>
                     <span class="pm-bar-num" id="disp-bright-val">100%</span>
                   </div>
                 </div>
-                <div class="pm-row pm-opt-row" data-checkbox-target="gfx-subs" data-desc="Ativa ou desativa as legendas das personagens e cutscenes.">
+                <div class="pm-row pm-opt-row" data-checkbox-target="gfx-subs" data-preview="subs" data-desc="Ativa ou desativa as legendas das personagens e cutscenes.">
                   <span class="pm-lbl">Legendas</span>
                   <span class="pm-val" id="val-gfx-subs">Ligado</span>
                 </div>
-                <div class="pm-row pm-opt-row" data-toggle-key="showRadar" data-desc="Mostra ou oculta o minimapa circular durante o jogo.">
+                <div class="pm-row pm-opt-row" data-toggle-key="showRadar" data-preview="radar" data-desc="Mostra ou oculta o minimapa circular durante o jogo.">
                   <span class="pm-lbl">Radar</span>
                   <span class="pm-val" id="val-showRadar">Ligado</span>
                 </div>
-                <div class="pm-row pm-opt-row" data-toggle-key="showHud" data-desc="Mostra ou oculta os indicadores de vida, energia, dinheiro e coordenadas.">
+                <div class="pm-row pm-opt-row" data-toggle-key="showHud" data-preview="hud" data-desc="Mostra ou oculta os indicadores de vida, energia, dinheiro e coordenadas.">
                   <span class="pm-lbl">HUD</span>
                   <span class="pm-val" id="val-showHud">Ligado</span>
                 </div>
-                <div class="pm-row pm-opt-row" data-cycle-key="crosshairMode" data-desc="Estilo da mira no modo de combate corpo-a-corpo.">
+                <div class="pm-row pm-opt-row" data-cycle-key="crosshairMode" data-preview="crosshair" data-desc="Estilo da mira no modo de combate corpo-a-corpo.">
                   <span class="pm-lbl">Mira de Combate</span>
                   <span class="pm-val" id="val-crosshairMode">Complexa</span>
                 </div>
-                <div class="pm-row pm-opt-row" data-toggle-key="gpsRoute" data-desc="Mostra a rota GPS a amarelo no mapa e no radar até ao objetivo.">
+                <div class="pm-row pm-opt-row" data-toggle-key="gpsRoute" data-preview="gpsRoute" data-desc="Mostra a rota GPS a amarelo no mapa e no radar até ao objetivo.">
                   <span class="pm-lbl">Rota GPS</span>
                   <span class="pm-val" id="val-gpsRoute">Ligado</span>
                 </div>
-                <div class="pm-row pm-opt-row" data-checkbox-target="gfx-fps" data-desc="Exibe o contador de fotogramas por segundo (FPS) no topo direito.">
+                <div class="pm-row pm-opt-row" data-checkbox-target="gfx-fps" data-preview="showFps" data-desc="Exibe o contador de fotogramas por segundo (FPS) no topo direito.">
                   <span class="pm-lbl">Mostrar FPS</span>
                   <span class="pm-val" id="val-gfx-fps">Desligado</span>
                 </div>
-                <div class="pm-row pm-opt-row" data-action="reset-display" data-desc="Repõe o tamanho do ecrã, brilho e opções de interface para os valores de origem.">
+                <div class="pm-row pm-opt-row" data-action="reset-display" data-preview="resetDisplay" data-desc="Repõe o tamanho do ecrã, brilho e opções de interface para os valores de origem.">
                   <span class="pm-lbl">Padrão</span>
                   <span class="pm-val">Repor</span>
                 </div>
@@ -653,9 +653,14 @@ window.UIShell = (() => {
 
               <div class="pm-col-right">
                 <div id="ecra-player-desc" class="pm-desc-panel player-only-block">
-                  <div class="pm-desc-kicker">Informação</div>
+                  <div class="pm-preview-box"><canvas id="ecra-preview-canvas" class="pm-preview-canvas" width="360" height="196"></canvas></div>
+                  <div class="pm-desc-kicker">Informação Visual</div>
                   <div id="ecra-desc-title" class="pm-desc-title">Tamanho do Ecrã</div>
                   <div id="ecra-desc-text" class="pm-desc-text">Ajusta a proporção e o tamanho da área de jogo no ecrã (4:3 Clássico, 16:9 Panorâmico, Ecrã Inteiro ou Compacto).</div>
+                  <div class="pm-compare-block" id="ecra-compare-block">
+                    <div class="pm-compare-line"><span class="pm-compare-lbl">Antes / Depois</span><span id="ecra-compare-ba"></span></div>
+                    <div class="pm-compare-line"><span class="pm-compare-lbl">Na Vida Real</span><span id="ecra-compare-rl"></span></div>
+                  </div>
                 </div>
 
                 <div id="ecra-filters-panel" class="editor-only-block">
@@ -712,82 +717,82 @@ window.UIShell = (() => {
             <div class="pm-gfx-layout">
               <div class="pm-gfx-left">
                 <div class="pm-rows-list pm-gfx-scroll" id="gfx-rows-list">
-                  <div class="pm-row pm-opt-row selected" data-cycle-key="presetCycle" data-desc="Predefinição global de desempenho e fidelidade: Baixo (Telemóvel), Médio, Alto ou Ultra.">
+                  <div class="pm-row pm-opt-row selected" data-cycle-key="presetCycle" data-preview="preset" data-desc="Predefinição global de desempenho e fidelidade: Baixo (Telemóvel), Médio, Alto ou Ultra.">
                     <span class="pm-lbl">Qualidade Geral</span>
                     <span class="pm-val" id="val-gfx-preset">Médio</span>
                   </div>
-                  <div class="pm-row pm-opt-row" data-range-bar="gfx-res" data-step="0.1" data-desc="Altera a nitidez interna de renderização e o consumo de memória da placa gráfica.">
+                  <div class="pm-row pm-opt-row" data-range-bar="gfx-res" data-step="0.1" data-preview="res" data-desc="Altera a nitidez interna de renderização e o consumo de memória da placa gráfica.">
                     <span class="pm-lbl">Escala de Resolução</span>
                     <div class="pm-val pm-bar-wrap">
                       <div class="pm-bar-track" data-bar-target="gfx-res"><div class="pm-bar-fill" id="bar-gfx-res" style="width:40%;"></div></div>
                       <span class="pm-bar-num" id="gfx-res-val">90%</span>
                     </div>
                   </div>
-                  <div class="pm-row pm-opt-row" data-cycle-key="shadowQuality" data-desc="Controla a existência e a nitidez das sombras projetadas pela luz noturna e edifícios.">
+                  <div class="pm-row pm-opt-row" data-cycle-key="shadowQuality" data-preview="shadows" data-desc="Controla a existência e a nitidez das sombras projetadas pela luz noturna e edifícios.">
                     <span class="pm-lbl">Qualidade de Sombras</span>
                     <span class="pm-val" id="val-shadowQuality">Desligado</span>
                   </div>
-                  <div class="pm-row pm-opt-row" data-cycle-key="anisotropy" data-desc="Melhora a definição do asfalto, calçada e fachadas quando vistos em ângulos inclinados.">
+                  <div class="pm-row pm-opt-row" data-cycle-key="anisotropy" data-preview="anisotropy" data-desc="Melhora a definição do asfalto, calçada e fachadas quando vistos em ângulos inclinados.">
                     <span class="pm-lbl">Filtragem de Texturas</span>
                     <span class="pm-val" id="val-anisotropy">4×</span>
                   </div>
-                  <div class="pm-row pm-opt-row" data-cycle-key="aaMode" data-desc="Reduz o serrilhado nas arestas dos edifícios e veículos.">
+                  <div class="pm-row pm-opt-row" data-cycle-key="aaMode" data-preview="aa" data-desc="Reduz o serrilhado nas arestas dos edifícios e veículos.">
                     <span class="pm-lbl">Suavização (AA)</span>
                     <span class="pm-val" id="val-aaMode">Suave</span>
                   </div>
-                  <div class="pm-row pm-opt-row" data-cycle-key="waterReflect" data-desc="Ajusta o brilho especular no Rio Tejo e o reflexo húmido no pavimento da cidade.">
+                  <div class="pm-row pm-opt-row" data-cycle-key="waterReflect" data-preview="water" data-desc="Ajusta o brilho especular no Rio Tejo e o reflexo húmido no pavimento da cidade.">
                     <span class="pm-lbl">Reflexos &amp; Água</span>
                     <span class="pm-val" id="val-waterReflect">Média</span>
                   </div>
-                  <div class="pm-row pm-opt-row" data-cycle-key="lightingQuality" data-desc="Regula a intensidade da exposição noturna, iluminação ambiente e encandeamento dos candeeiros.">
+                  <div class="pm-row pm-opt-row" data-cycle-key="lightingQuality" data-preview="lighting" data-desc="Regula a intensidade da exposição noturna, iluminação ambiente e encandeamento dos candeeiros.">
                     <span class="pm-lbl">Iluminação &amp; Halos</span>
                     <span class="pm-val" id="val-lightingQuality">Média</span>
                   </div>
-                  <div class="pm-row pm-opt-row" data-range-bar="gfx-lod" data-step="10" data-desc="Define a distância máxima de visão dos edifícios, horizonte e alcance da neblina.">
+                  <div class="pm-row pm-opt-row" data-range-bar="gfx-lod" data-step="10" data-preview="lod" data-desc="Define a distância máxima de visão dos edifícios, horizonte e alcance da neblina.">
                     <span class="pm-lbl">Distância de Visão</span>
                     <div class="pm-val pm-bar-wrap">
                       <div class="pm-bar-track" data-bar-target="gfx-lod"><div class="pm-bar-fill" id="bar-gfx-lod" style="width:35%;"></div></div>
                       <span class="pm-bar-num" id="gfx-lod-val">165m</span>
                     </div>
                   </div>
-                  <div class="pm-row pm-opt-row" data-cycle-key="fogDensity" data-desc="Altera a densidade atmosférica da neblina noturna nas ruas de Lisboa.">
+                  <div class="pm-row pm-opt-row" data-cycle-key="fogDensity" data-preview="fog" data-desc="Altera a densidade atmosférica da neblina noturna nas ruas de Lisboa.">
                     <span class="pm-lbl">Densidade de Neblina</span>
                     <span class="pm-val" id="val-fogDensity">Normal</span>
                   </div>
-                  <div class="pm-row pm-opt-row" data-range-bar="gfx-fov" data-step="2" data-desc="Ajusta a abertura angular da câmara em terceira pessoa e ao volante (50° a 90°).">
+                  <div class="pm-row pm-opt-row" data-range-bar="gfx-fov" data-step="2" data-preview="fov" data-desc="Ajusta a abertura angular da câmara em terceira pessoa e ao volante (50° a 105°).">
                     <span class="pm-lbl">Campo de Visão (FOV)</span>
                     <div class="pm-val pm-bar-wrap">
-                      <div class="pm-bar-track" data-bar-target="gfx-fov"><div class="pm-bar-fill" id="bar-gfx-fov" style="width:25%;"></div></div>
+                      <div class="pm-bar-track" data-bar-target="gfx-fov"><div class="pm-bar-fill" id="bar-gfx-fov" style="width:18%;"></div></div>
                       <span class="pm-bar-num" id="gfx-fov-val">60°</span>
                     </div>
                   </div>
-                  <div class="pm-row pm-opt-row" data-range-bar="gfx-traffic" data-step="0.1" data-desc="Controla a quantidade de veículos autónomos em circulação na zona.">
+                  <div class="pm-row pm-opt-row" data-range-bar="gfx-traffic" data-step="0.1" data-preview="traffic" data-desc="Controla a quantidade de veículos autónomos em circulação na zona.">
                     <span class="pm-lbl">Densidade de Tráfego</span>
                     <div class="pm-val pm-bar-wrap">
                       <div class="pm-bar-track" data-bar-target="gfx-traffic"><div class="pm-bar-fill" id="bar-gfx-traffic" style="width:100%;"></div></div>
                       <span class="pm-bar-num" id="gfx-traffic-val">100%</span>
                     </div>
                   </div>
-                  <div class="pm-row pm-opt-row" data-range-bar="gfx-npc-radius" data-step="5" data-desc="Raio de atividade, frases feitas e simulação dos peões à volta da personagem.">
+                  <div class="pm-row pm-opt-row" data-range-bar="gfx-npc-radius" data-step="5" data-preview="npcRadius" data-desc="Raio de atividade, frases feitas e simulação dos peões à volta da personagem.">
                     <span class="pm-lbl">Raio de NPCs</span>
                     <div class="pm-val pm-bar-wrap">
                       <div class="pm-bar-track" data-bar-target="gfx-npc-radius"><div class="pm-bar-fill" id="bar-gfx-npc-radius" style="width:22%;"></div></div>
                       <span class="pm-bar-num" id="gfx-npc-radius-val">38m</span>
                     </div>
                   </div>
-                  <div class="pm-row pm-opt-row" data-checkbox-target="gfx-rain" data-desc="Ativa chuva noturna e brilho molhado no asfalto e na Pink Street.">
+                  <div class="pm-row pm-opt-row" data-checkbox-target="gfx-rain" data-preview="rain" data-desc="Ativa chuva noturna e brilho molhado no asfalto e na Pink Street.">
                     <span class="pm-lbl">Chuva Noturna</span>
                     <span class="pm-val" id="val-gfx-rain">Desligado</span>
                   </div>
-                  <div class="pm-row pm-opt-row" data-cycle-key="fpsLimit" data-desc="Limita a taxa máxima de fotogramas por segundo (30 FPS poupa bateria; Ilimitado usa a taxa do monitor).">
+                  <div class="pm-row pm-opt-row" data-cycle-key="fpsLimit" data-preview="fpsLimit" data-desc="Limita a taxa máxima de fotogramas por segundo (30 FPS poupa bateria; Ilimitado usa a taxa do monitor).">
                     <span class="pm-lbl">Limite de FPS</span>
                     <span class="pm-val" id="val-fpsLimit">Ilimitado</span>
                   </div>
-                  <div class="pm-row pm-opt-row editor-only-row" data-checkbox-target="gfx-barriers" data-desc="Mostra as linhas vermelhas de limite de colisão nos passeios e becos (Modo Editor).">
+                  <div class="pm-row pm-opt-row editor-only-row" data-checkbox-target="gfx-barriers" data-preview="barriers" data-desc="Mostra as linhas vermelhas de limite de colisão nos passeios e becos (Modo Editor).">
                     <span class="pm-lbl">Barreiras Visíveis</span>
                     <span class="pm-val" id="val-gfx-barriers">Ligado</span>
                   </div>
-                  <div class="pm-row pm-opt-row" data-action="gfx-auto" data-desc="Deteta automaticamente o dispositivo (telemóvel ou computador) e aplica as definições ideais.">
+                  <div class="pm-row pm-opt-row" data-action="gfx-auto" data-preview="auto" data-desc="Deteta automaticamente o dispositivo (telemóvel ou computador) e aplica as definições ideais.">
                     <span class="pm-lbl">Configuração Automática</span>
                     <span class="pm-val">Aplicar</span>
                   </div>
@@ -800,9 +805,14 @@ window.UIShell = (() => {
               </div>
 
               <div class="pm-desc-panel">
-                <div class="pm-desc-kicker">Informação</div>
+                <div class="pm-preview-box"><canvas id="gfx-preview-canvas" class="pm-preview-canvas" width="360" height="196"></canvas></div>
+                <div class="pm-desc-kicker">Informação Visual</div>
                 <div id="gfx-desc-title" class="pm-desc-title">Qualidade Geral</div>
                 <div id="gfx-desc-text" class="pm-desc-text">Predefinição global de desempenho e fidelidade: Baixo (Telemóvel), Médio, Alto ou Ultra.</div>
+                <div class="pm-compare-block" id="gfx-compare-block">
+                  <div class="pm-compare-line"><span class="pm-compare-lbl">Antes / Depois</span><span id="gfx-compare-ba"></span></div>
+                  <div class="pm-compare-line"><span class="pm-compare-lbl">Na Vida Real</span><span id="gfx-compare-rl"></span></div>
+                </div>
               </div>
             </div>
           </div>
@@ -923,7 +933,7 @@ window.UIShell = (() => {
             <input id="gfx-res" type="range" min="0.5" max="1.5" step="0.1" value="0.9">
             <input id="gfx-lod" type="range" min="80" max="320" step="10" value="165">
             <input id="gfx-npc-radius" type="range" min="20" max="100" step="5" value="38">
-            <input id="gfx-fov" type="range" min="50" max="90" step="2" value="60">
+            <input id="gfx-fov" type="range" min="50" max="105" step="1" value="60">
             <input id="gfx-traffic" type="range" min="0.2" max="1.0" step="0.1" value="1.0">
             <input id="disp-bright" type="range" min="0.6" max="1.4" step="0.05" value="1.0">
             <input id="gfx-vol" type="range" min="0" max="1" step="0.05" value="0.72">
@@ -1514,6 +1524,83 @@ window.UIShell = (() => {
     }
   }
 
+  let previewRafId = null;
+
+  function collectPreviewCfg() {
+    const st = window._pauseExtraState || {};
+    return {
+      preset: st.preset || "med",
+      res: parseFloat(document.getElementById("gfx-res")?.value || 0.9),
+      shadowQuality: st.shadowQuality || "off",
+      anisotropy: Number(st.anisotropy || 4),
+      aaMode: st.aaMode || "smooth",
+      waterReflect: st.waterReflect || "med",
+      lightingQuality: st.lightingQuality || "med",
+      lod: parseFloat(document.getElementById("gfx-lod")?.value || 165),
+      fogDensity: st.fogDensity || "normal",
+      fov: parseFloat(document.getElementById("gfx-fov")?.value || 60),
+      trafficDensity: parseFloat(document.getElementById("gfx-traffic")?.value || 1.0),
+      npcRadius: parseFloat(document.getElementById("gfx-npc-radius")?.value || 38),
+      rain: !!document.getElementById("gfx-rain")?.checked,
+      fpsLimit: Number(st.fpsLimit || 0),
+      showBarriers: !!document.getElementById("gfx-barriers")?.checked,
+      screenSize: st.screenSize || "4x3",
+      fullscreen: !!document.fullscreenElement,
+      screenBrightness: parseFloat(document.getElementById("disp-bright")?.value || 1.0),
+      subs: !!document.getElementById("gfx-subs")?.checked,
+      showRadar: st.showRadar !== false,
+      showHud: st.showHud !== false,
+      crosshairMode: st.crosshairMode || "complex",
+      gpsRoute: st.gpsRoute !== false,
+      showFps: !!document.getElementById("gfx-fps")?.checked
+    };
+  }
+
+  function stopPreviewLoop() {
+    if (previewRafId) {
+      cancelAnimationFrame(previewRafId);
+      previewRafId = null;
+    }
+  }
+
+  function refreshActivePreview(forceAnimatedTick = false) {
+    if (!window.SettingsPreview) return;
+    if (!pauseOpen || (activePauseTab !== "graficos" && activePauseTab !== "ecra")) {
+      stopPreviewLoop();
+      return;
+    }
+    const isGfx = activePauseTab === "graficos";
+    const pane = document.getElementById(isGfx ? "tab-graficos" : "tab-ecra");
+    const row = pane?.querySelector(".pm-opt-row.selected[data-preview]") || pane?.querySelector(".pm-opt-row[data-preview]");
+    const key = row?.dataset?.preview || (isGfx ? "preset" : "screenSize");
+    const cfg = collectPreviewCfg();
+    const canvas = document.getElementById(isGfx ? "gfx-preview-canvas" : "ecra-preview-canvas");
+    const info = window.SettingsPreview.render(canvas, key, cfg, performance.now() * 0.001);
+    const baEl = document.getElementById(isGfx ? "gfx-compare-ba" : "ecra-compare-ba");
+    const rlEl = document.getElementById(isGfx ? "gfx-compare-rl" : "ecra-compare-rl");
+    if (baEl && info) baEl.textContent = info.beforeAfter || "";
+    if (rlEl && info) rlEl.textContent = info.realLife || "";
+
+    if (window.SettingsPreview.isAnimated?.(key)) {
+      if (!previewRafId && !forceAnimatedTick) {
+        const tick = () => {
+          previewRafId = null;
+          if (!pauseOpen || (activePauseTab !== "graficos" && activePauseTab !== "ecra")) return;
+          const curPane = document.getElementById(activePauseTab === "graficos" ? "tab-graficos" : "tab-ecra");
+          const curRow = curPane?.querySelector(".pm-opt-row.selected[data-preview]");
+          const curKey = curRow?.dataset?.preview;
+          if (!window.SettingsPreview?.isAnimated?.(curKey)) return;
+          const curCanvas = document.getElementById(activePauseTab === "graficos" ? "gfx-preview-canvas" : "ecra-preview-canvas");
+          window.SettingsPreview.render(curCanvas, curKey, collectPreviewCfg(), performance.now() * 0.001);
+          previewRafId = requestAnimationFrame(tick);
+        };
+        previewRafId = requestAnimationFrame(tick);
+      }
+    } else {
+      stopPreviewLoop();
+    }
+  }
+
   function updateTabDescForRow(row) {
     if (!row || !row.dataset.desc) return;
     const rawLbl = row.querySelector(".pm-lbl")?.textContent?.trim() || "Informação";
@@ -1581,6 +1668,7 @@ window.UIShell = (() => {
     }
     row.classList.add("selected");
     updateTabDescForRow(row);
+    if (row.dataset.preview) refreshActivePreview();
   }
 
   function applyEditorModeUI(silent = true) {
@@ -1948,7 +2036,7 @@ window.UIShell = (() => {
     updateFlatBarVisual("gfx-res", res, 0.5, 1.5, "gfx-res-val", 100, "%", 0);
     updateFlatBarVisual("gfx-lod", lod, 80, 320, "gfx-lod-val", 1, "m", 0);
     updateFlatBarVisual("gfx-npc-radius", npcRadius, 20, 100, "gfx-npc-radius-val", 1, "m", 0);
-    updateFlatBarVisual("gfx-fov", fov, 50, 90, "gfx-fov-val", 1, "°", 0);
+    updateFlatBarVisual("gfx-fov", fov, 50, 105, "gfx-fov-val", 1, "°", 0);
     updateFlatBarVisual("gfx-traffic", trafficDensity, 0.2, 1.0, "gfx-traffic-val", 100, "%", 0);
     updateFlatBarVisual("disp-bright", screenBrightness, 0.6, 1.4, "disp-bright-val", 100, "%", 0);
     updateFlatBarVisual("gfx-vol", vol, 0, 1, "gfx-vol-val", 100, "%", 0);
@@ -2013,6 +2101,7 @@ window.UIShell = (() => {
 
     window._applyDisplayVisibility?.();
     syncExtraOptionLabels();
+    refreshActivePreview();
 
     if (window.AudioEngine) {
       window.AudioEngine.setVolume(vol);
@@ -2247,6 +2336,7 @@ window.UIShell = (() => {
       const selJogo = document.querySelector("#jogo-menu-list .pm-nav-row.selected");
       if (selJogo) updateJogoDesc(selJogo);
     }
+    refreshActivePreview();
   }
 
   function setPause(open, tabName = null, live = false) {
@@ -2280,6 +2370,7 @@ window.UIShell = (() => {
       if (document.pointerLockElement) document.exitPointerLock();
     } else {
       closeEditorGate();
+      stopPreviewLoop();
       if (onResumeCallback) onResumeCallback();
     }
   }

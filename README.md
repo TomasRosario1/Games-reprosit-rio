@@ -9,9 +9,10 @@
 <a id="ultimas-alteracoes"></a>
 ## 🆕 Últimas Alterações — O Que Mudou no Jogo e no Código
 
-> **Resumo da fase atual (16 de Dezembro de 2026):** **Página Dedicada do `Menu Editor` com Deteção Automática, Painéis de Explicação à Direita (sem sobreposição), Variantes de Controlos (`PC`, `Comando` e `Telefone`), `Ecrã` e `Gráficos` Avançados (`web/`) + Android `.apk` Offline (`android/`)!** Ao clicar em `Menu Editor` abre uma página própria pedindo apenas o código (`1234`) ou sair — sem botão de guardar, pois o jogo deteta e memoriza automaticamente se já abriste como Editor ou não.
+> **Resumo da fase atual (16 de Dezembro de 2026):** **Pré-Visualizações Visuais Antes / Depois (`Gráficos` & `Ecrã`, FOV até `105°`), Página Dedicada do `Menu Editor` com Deteção Automática, Variantes de Controlos (`PC`, `Comando` e `Telefone`) (`web/`) + Android `.apk` Offline (`android/`)!** Os menus de **Gráficos** e **Ecrã** mostram agora exemplos visuais interativos da Pink Street / Rio Tejo em tempo real (progressão de FOV com diagrama de ângulo e lentes reais, filtragem `1×–16×`, AA, sombras, reflexos na água, tráfego, brilho, radar e mira) com resumo **Antes / Depois** e **Na Vida Real**.
 
 ### 🎮 O que aconteceu dentro do jogo
+- **Pré-Visualizações Visuais Antes / Depois & Explicação Na Vida Real (`settings_preview.js`, `ui_shell.js`, `game_ui.css`, `game_a.js`):** todas as opções visuais de **Gráficos** (FOV `50°–105°` com cone geométrico, `1×–16×`, AA, sombras, água animada do Tejo, tráfego, neblina, chuva e FPS) e **Ecrã** mostram exemplos visuais ao vivo da Pink Street à direita, com blocos **Antes / Depois** e **Na Vida Real**.
 - **Página Dedicada do `Menu Editor` & Deteção Automática (`ui_shell.js`, `game_ui.css`, `mission_runtime.js`):** no separador `Jogo`, o formulário de PIN deixou de ficar visível ao lado das opções; ao clicar em `Menu Editor` abre `#editor-pin-page` apenas com o código (`Entrar` / `Sair`) ou para **`Sair do Modo Editor`**, memorizando automaticamente o estado sem botões de guardar.
 - **Correção de Sobreposição + Painéis Explicativos à Direita (`game_ui.css`, `ui_shell.js`):** grelha proporcional `.pm-opt-desc-layout` sem colisão entre valores/barras e texto, com painel dedicado de descrição para cada opção em **Controlos**, **Áudio**, **Ecrã** (Jogador e Editor), **Gráficos**, **Jogo** e **Estatísticas**.
 - **Variantes de Controlos para PC, Comando (Gamepad) e Telefone (Tátil) (`ui_shell.js`, `touch_controls.js`, `game_a.js`, `game_ui.css`):** separador `Controlos` dividido nas 3 plataformas com opções dedicadas — no **PC** (sensibilidade do rato, inverter Y/X, esquema *Clássico WASD* ou *Setas + Teclado Num.*), no **Comando** (deteção ao vivo, sensibilidade analógica, zona morta, inverter Y, esquemas *Padrão / Alternativo / Canhoto*, vibração e suporte completo em jogo/condução/ritmo na Web), e no **Telefone** (modo tátil *Automático / Sempre Ligado / Desligado*, sensibilidade de câmara, direção *Deslizar / Setas / Invertido*, tamanho e opacidade dos botões aplicados em tempo real).
@@ -55,10 +56,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **16/12/2026 01:22** (branch `main`)_
+_Atualizado em: **16/12/2026 01:26** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 16/12 01:22 | `7a20564` | Jogo + Código | feat(web): página dedicada do Menu Editor com deteção automática |
 | 16/12 01:18 | `94aab7d` | Jogo + Código | fix(web): corrigir sobreposição no Ecrã e painéis de explicação nos menus |
 | 16/12 01:14 | `8a59959` | Jogo + Código | feat(web): variantes de controlos para PC, Comando (Gamepad) e Telefone (Tátil) |
 | 16/12 01:06 | `abd3208` | Jogo + Código | Separa Modo Jogador e Modo Editor (1234), adiciona tamanho e brilho em Ecra e Graficos avancados |
@@ -70,7 +72,6 @@ _Atualizado em: **16/12/2026 01:22** (branch `main`)_
 | 15/12 18:01 | `af42ff6` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 18:01) — `web/versao-a/cutscenes.js, web/versao-a/interiors.js, web/versao-a/mission_runtime.js (+1)` |
 | 15/12 17:56 | `ef56fb3` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 17:56) — `web/shared/frases_feitas.js, web/shared/game_ui.css, web/shared/ui_shell.js` |
 | 15/12 17:51 | `4388066` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 17:51) — `web/shared/pink_street_masterplan.js` |
-| 15/12 17:46 | `71b24bf` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-15 17:46) — `web/shared/car_physics_fx.js, web/shared/npc_traffic_ai.js` |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

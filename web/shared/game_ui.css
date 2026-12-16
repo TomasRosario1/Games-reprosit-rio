@@ -2118,9 +2118,61 @@ kbd.keycap {
 }
 
 .pm-desc-panel {
-  padding: 2px 0 6px 24px;
+  padding: 2px 4px 6px 24px;
   border-left: 1px solid rgba(255, 255, 255, 0.14);
   min-width: 0;
+  max-height: 365px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 162, 0, 0.45) #111318;
+}
+
+.pm-desc-panel::-webkit-scrollbar {
+  width: 5px;
+}
+
+.pm-desc-panel::-webkit-scrollbar-thumb {
+  background: rgba(255, 162, 0, 0.45);
+}
+
+.pm-preview-box {
+  width: 100%;
+  margin-bottom: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  background: #040508;
+  overflow: hidden;
+}
+
+.pm-preview-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 360 / 196;
+}
+
+.pm-compare-block {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pm-compare-line {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #d4d7de;
+}
+
+.pm-compare-lbl {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: #ffa200;
+  margin-bottom: 1px;
 }
 
 .pm-desc-kicker {

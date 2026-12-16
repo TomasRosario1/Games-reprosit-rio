@@ -2326,7 +2326,7 @@
           opacity: state.touchOpacity,
           steerStyle: state.touchSteer
         });
-        if (cfg.fov !== undefined) state.baseFov = Math.max(50, Math.min(90, Number(cfg.fov) || 60));
+        if (cfg.fov !== undefined) state.baseFov = Math.max(50, Math.min(105, Number(cfg.fov) || 60));
         if (cfg.fpsLimit !== undefined) state.fpsLimit = Number(cfg.fpsLimit || 0);
         if (cfg.lightingQuality !== undefined) state.lightingQuality = cfg.lightingQuality;
         if (cfg.waterReflect !== undefined) state.waterReflect = cfg.waterReflect;
