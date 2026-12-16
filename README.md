@@ -64,10 +64,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **16/12/2026 17:43** (branch `main`)_
+_Atualizado em: **16/12/2026 18:51** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 16/12 17:44 | `9aa4181` | Código / Docs | Docs: instalar Android Emulator oficial e scripts de arranque/aceleracao |
 | 16/12 17:41 | `da0f146` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 17:41) — `android/instalar_e_abrir_emulador.ps1` |
 | 16/12 17:36 | `2b87544` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 17:36) — `android/abrir_emulador.bat, android/ativar_aceleracao_emulador.bat, android/instalar_e_abrir_emulador.ps1` |
 | 16/12 15:55 | `362b1a6` | Código / Docs | Docs: guia passo a passo para abrir o ficheiro APK no PC e no telemovel |
@@ -79,7 +80,6 @@ _Atualizado em: **16/12/2026 17:43** (branch `main`)_
 | 16/12 01:49 | `e6992f7` | Jogo + Código | Keep HUD item slot strictly for monochrome held objects (no car icon), merge Cerveja/Fino, and add 17 B&W stencil bar/roulotte icons |
 | 16/12 01:43 | `1863942` | Jogo + Código | Fix vehicle wheels, wheel arches, mechanical core clearance, and surface-probed blinkers across all car classes |
 | 16/12 01:34 | `51024e6` | Jogo + Código | feat(web): sombras reais nos objetos e postes bilaterais em todas as ruas |
-| 16/12 01:29 | `3ee8e7c` | Jogo + Código | fix(web): selar 1.º andar exterior da Casa de Nero e teto da Tasca do Cais |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

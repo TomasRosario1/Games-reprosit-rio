@@ -5,6 +5,15 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 16) — Guia Prático para Abrir o Jogo no PC (Emulador Android & Browser)
+
+### 🎮 Como abrir na prática (3 formas simples)
+- **No Android Emulator oficial:** abrir a pasta `android\` e dar duplo clique em [android/abrir_emulador.bat](android/abrir_emulador.bat), aguardando 1–2 minutos até o Android arrancar e abrir automaticamente o jogo (ou tocar depois no ícone **Álbum Experimental** dentro do emulador).
+- **No browser do PC:** abrir a pasta `web\` e dar duplo clique em [web/abrir_jogo.bat](web/abrir_jogo.bat) (deixar a janela preta aberta até mostrar `LISTENING_OK http://127.0.0.1:8080/`) e abrir `http://127.0.0.1:8080/versao-a/` (PC teclado/rato) ou `http://127.0.0.1:8080/versao-a/?touch=1` (controlos táteis).
+- **Online sem instalar nada:** aceder diretamente a `https://tomasrosario1.github.io/Games-reprosit-rio/`.
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 15) — Instalação do Android Emulator Oficial & Scripts de Arranque (`android/`)
 
 ### 🎮 O que muda para testar no PC
