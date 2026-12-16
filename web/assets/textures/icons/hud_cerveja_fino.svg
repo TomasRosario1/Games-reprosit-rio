@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect x="8" y="8" width="112" height="112" rx="22" fill="none" stroke="#000000" stroke-width="11"/>
+  <g transform="rotate(-12 64 68)">
+    <!-- Handle -->
+    <path d="M84 54 C101 54 103 88 81 88" fill="none" stroke="#e3e5e1" stroke-width="13" stroke-linecap="round"/>
+    <path d="M84 54 C101 54 103 88 81 88" fill="none" stroke="#000000" stroke-width="7.5" stroke-linecap="round"/>
+    <!-- Tapered draft glass / mug body -->
+    <path d="M36 44 L86 44 L80 100 C79 103 76 105 73 105 L49 105 C46 105 43 103 42 100 Z" fill="#e3e5e1" stroke="#000000" stroke-width="7" stroke-linejoin="round"/>
+    <!-- Vertical flutes / glass ribs -->
+    <line x1="51" y1="58" x2="53" y2="94" stroke="#000000" stroke-width="5.5" stroke-linecap="round"/>
+    <line x1="63" y1="58" x2="63" y2="94" stroke="#000000" stroke-width="5.5" stroke-linecap="round"/>
+    <line x1="74" y1="58" x2="72" y2="94" stroke="#000000" stroke-width="5.5" stroke-linecap="round"/>
+    <!-- Creamy foam head overhanging the rim -->
+    <path d="M33 44 C31 32 41 25 50 28 C55 21 68 21 73 28 C83 25 91 33 88 44 C84 51 77 48 72 48 C68 54 60 54 57 47 C51 50 44 48 41 53 C36 53 34 48 33 44 Z" fill="#e3e5e1" stroke="#000000" stroke-width="7" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -594,6 +594,8 @@ body.touch-controls-enabled #viewport-4x3 {
   align-items: center;
   justify-content: center;
   position: relative;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .hud-item-box.has-weapon-img {
@@ -636,6 +638,25 @@ body.touch-controls-enabled #viewport-4x3 {
 
 .hud-item-box.has-weapon-img .hud-item-label {
   display: none;
+}
+
+.hud-item-qty {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  background: #000000;
+  color: #e3e5e1;
+  border: 1.5px solid #e3e5e1;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 2px 4px;
+  display: none;
+  pointer-events: none;
+}
+
+.hud-item-qty.visible {
+  display: block;
 }
 
 .hud-zone-badge {
@@ -3343,6 +3364,21 @@ kbd.keycap {
 .shop-item-row:hover {
   background: rgba(242, 183, 5, 0.16);
   border-color: rgba(242, 183, 5, 0.55);
+}
+
+.shop-item-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.shop-item-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  object-fit: contain;
+  display: block;
 }
 
 .shop-item-price {

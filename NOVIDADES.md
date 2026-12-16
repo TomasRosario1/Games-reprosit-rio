@@ -5,6 +5,23 @@
 
 ---
 
+## 🗓️ 16 de Dezembro de 2026 (Parte 10) — Ranhura Exclusiva de Objetos no HUD, «Cerveja/Fino» & Ícones Preto-e-Branco de Bebidas (`web/`)
+
+### 🎮 O que mudou dentro do jogo
+- **Ranhura do HUD exclusiva para objetos equipados (sem carro/volante):**
+  - Removido o ícone `🚗` (*Volante / Carro*) da caixa do canto superior direito: os veículos não são objetos, pelo que ao entrar num carro a ranhura mantém o **Punho** normal (ou o objeto/bebida que tiveres selecionado na mão).
+- **Todas as bebidas do bar com ícones monocromáticos preto-e-branco + unificação `Cerveja/Fino`:**
+  - Unificadas as opções *Imperial* e *Fino* dos balcões e roulottes numa única entrada **`Cerveja/Fino`** (`€2`).
+  - Criados **17 ícones vetoriais SVG em estilo stencil preto-e-branco (`#000000` e `#e3e5e1`)** a condizer exatamente com o punho (`hud_punho.png`), cobrindo **todas as 9 bebidas do bar** (*Cerveja/Fino*, *Água com Gás*, *Ginjinha*, *Cidra*, *Shot de Bagaço*, *Vinho da Casa*, *Cerveja Preta*, *Gin Tónico*, *Whisky Novo*), além das **4 comidas de roulotte** (*Fartura*, *Bifana*, *Cachorro*, *Prego*) e **4 artigos de esquina**.
+  - **Usar & alternar objetos na mão:** ao comprar num bar ou roulotte, o artigo aparece diretamente na ranhura do HUD com contador de quantidade; podes usar/beber com **Clique Esquerdo** (a pé) ou **`[G]`**, e alternar entre o Punho e os objetos comprados com **`[Q]`** ou clicando na própria caixa.
+
+### 💻 O que aconteceu no código
+- **`web/assets/textures/icons/*.svg`:** adicionados 17 ícones SVG monocromáticos com moldura arredondada e traço pesado a condizer com `hud_punho.png`.
+- **`web/versao-a/mission_runtime.js`:** criada a entrada unificada `cerveja_fino` (`"Cerveja/Fino"`), associados os `icon` a `DRINK_CATALOG`, `FOOD_ROULOTTE_CATALOG` e `DEALER_CATALOG`, implementados `syncEquippedHUD`, `addItemToInventory`, `cycleEquippedItem`, `useEquippedItem` e persistência em `saveGame`/`loadSavedGame`.
+- **`web/shared/ui_shell.js`, `web/shared/game_ui.css`, `web/versao-a/game_a.js`, `world_npcs.js` & `index.html`:** removidos os desvios para `🚗` / `"Volante"` / `"Carro"` em `setPostureState` e `game_a.js`, adicionado `UIShell.setEquippedItem`, suporte a ícones e `.hud-item-qty` no HUD e no balcão `.shop-item-icon`, ligações `[Q]` / `[G]` / clique na caixa e *cache-busters* atualizados (`game_ui.css?v=61`, `ui_shell.js?v=73`, `mission_runtime.js?v=4`, `world_npcs.js?v=2`, `game_a.js?v=92`).
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 9) — Correção de Rodas, Cavas & Piscas em Toda a Frota Automóvel (`web/`)
 
 ### 🎮 O que mudou dentro do jogo

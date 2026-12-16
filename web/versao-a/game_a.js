@@ -104,6 +104,8 @@
     bustTimer: 0,
     elecuenteCompleted: false,
     substanceEffect: null,
+    inventory: [],
+    equippedItemId: "punho",
     rainEnabled: false,
     _fameChatterCooldown: 0,
     _saveLoaded: false,
@@ -1487,8 +1489,6 @@
       player.group.visible = true;
       document.getElementById("hud-speedo")?.classList.add("visible");
       document.getElementById("speedo-veh").textContent = nearest.name;
-      document.getElementById("hud-item-icon").textContent = "🚗";
-      document.getElementById("hud-item-label").textContent = "Carro";
     }
   }
 
@@ -1925,8 +1925,7 @@
           if (v.headMat) v.headMat.opacity = 0;
           if (v.tailMat) v.tailMat.opacity = 0;
           document.getElementById("hud-speedo")?.classList.remove("visible");
-          document.getElementById("hud-item-icon").innerHTML = '<img class="hud-weapon-img" src="../assets/textures/hud_punho.png" alt="Punho">';
-          document.getElementById("hud-item-label").textContent = "Punho";
+          window.GameMissionRuntime?.syncEquippedHUD?.(gameCtx);
           window.AudioEngine?.setCarRadioActive?.(false);
           UIShell.updateSpeedoRadio?.("");
           continue;
@@ -2316,6 +2315,7 @@
         state.started = true;
         spawnPlayer(p);
         tryRestoreSavedGame();
+        window.GameMissionRuntime?.syncEquippedHUD?.(gameCtx);
         UIShell.refreshBriefing(state.missionId <= 3 ? state.missionId : 0);
         requestGamePointerLock();
       },
@@ -2647,6 +2647,7 @@
         state.started = true;
         spawnPlayer(state.protagonist);
         tryRestoreSavedGame();
+        window.GameMissionRuntime?.syncEquippedHUD?.(gameCtx);
         UIShell.refreshBriefing(state.missionId <= 3 ? state.missionId : 0);
         if (autoTab) UIShell.setPause(true, autoTab, false);
       }
@@ -2890,6 +2891,12 @@
         handleInteractE();
       }
       if (e.code === "KeyF") handleVehicleToggleF();
+      if (e.code === "KeyQ" && !e.repeat && state.started && !state.cutscene && !window.Rhythm5Lane.isActive()) {
+        window.GameMissionRuntime?.cycleEquippedItem?.(gameCtx);
+      }
+      if (e.code === "KeyG" && !e.repeat && state.started && !state.cutscene && !window.Rhythm5Lane.isActive()) {
+        window.GameMissionRuntime?.useEquippedItem?.(gameCtx);
+      }
       if ((e.code === "KeyC" || (state.pcLayout === "arrows" && (e.code === "ControlRight" || e.code === "Numpad0"))) && !e.repeat && state.started && !state.drivingVehicle && !UIShell.isPaused()) {
         window.PlayerLocomotion.toggleCrouch(player.loco);
         const cr = !!(player.loco && player.loco.crouching);
@@ -2912,6 +2919,12 @@
     });
     window.addEventListener("keyup", (e) => { setKeyFlag(e, false); });
     document.getElementById("cutscene-skip-btn")?.addEventListener("click", endCutscene);
+    document.getElementById("hud-item-box")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (state.started && !UIShell.isPaused() && !UIShell.isShopOpen?.() && !state.cutscene && !window.Rhythm5Lane.isActive()) {
+        window.GameMissionRuntime?.cycleEquippedItem?.(gameCtx);
+      }
+    });
 
     canvas.addEventListener("mousedown", (e) => {
       if (UIShell.isLiveEditor()) { selectEditableByClick(e.clientX, e.clientY); return; }
@@ -2922,7 +2935,13 @@
           mouseDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
           return;
         }
-        if (!state.drivingVehicle) triggerPunchCombo();
+        if (!state.drivingVehicle) {
+          if (state.equippedItemId && state.equippedItemId !== "punho") {
+            window.GameMissionRuntime?.useEquippedItem?.(gameCtx);
+          } else {
+            triggerPunchCombo();
+          }
+        }
       } else if (e.button === 2) {
         lockPointer();
         mouseDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;

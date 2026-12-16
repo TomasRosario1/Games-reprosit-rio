@@ -144,9 +144,10 @@ window.UIShell = (() => {
 
         <div class="hud-topright">
           <div class="hud-sa-row">
-            <div id="hud-item-box" class="hud-item-box has-weapon-img" title="Arma Equipada: Punho">
+            <div id="hud-item-box" class="hud-item-box has-weapon-img" title="Objeto Equipado: Punho">
               <div id="hud-item-icon" class="hud-item-icon"><img class="hud-weapon-img" src="../assets/textures/hud_punho.png" alt="Punho"></div>
               <div id="hud-item-label" class="hud-item-label">Punho</div>
+              <div id="hud-item-qty" class="hud-item-qty"></div>
             </div>
             <div class="hud-stats-col">
               <div class="hud-fps-row">
@@ -2577,31 +2578,52 @@ window.UIShell = (() => {
     }, 1850);
   }
 
-  // Reflexo imediato de estado na caixa do item (Punho / Furtivo / Volante)
-  // Reflexo imediato de estado na caixa de arma/item (Punho PNG transparente / Volante)
-  const FIST_ICON_HTML = '<img class="hud-weapon-img" src="../assets/textures/hud_punho.png" alt="Punho">';
+  // Caixa exclusiva de objetos equipados na mão (Punho por defeito + bebidas/artigos monocromáticos)
+  const FIST_ICON_PATH = "../assets/textures/hud_punho.png";
+  let equippedItemState = { id: "punho", name: "Punho", icon: FIST_ICON_PATH, qty: 1 };
   let currentPosture = "";
+
+  function setEquippedItem(item) {
+    const it = item && typeof item === "object" ? item : {};
+    const id = it.id || "punho";
+    const name = it.name || "Punho";
+    const icon = it.icon || FIST_ICON_PATH;
+    const qty = Math.max(0, Math.round(it.qty !== undefined ? it.qty : 1));
+    equippedItemState = { id, name, icon, qty };
+
+    const boxEl = document.getElementById("hud-item-box");
+    const iconEl = document.getElementById("hud-item-icon");
+    const lblEl = document.getElementById("hud-item-label");
+    const qtyEl = document.getElementById("hud-item-qty");
+    if (boxEl) {
+      boxEl.classList.add("has-weapon-img");
+      boxEl.title = id === "punho"
+        ? (currentPosture === "crouch" ? "Furtivo · Punho" : "Objeto Equipado: Punho")
+        : `${name} (×${qty}) · Clique/[G] Usar · [Q] Trocar`;
+    }
+    if (iconEl) {
+      iconEl.innerHTML = `<img class="hud-weapon-img" src="${escapeHtml(icon)}" alt="${escapeHtml(name)}">`;
+    }
+    if (lblEl) lblEl.textContent = name;
+    if (qtyEl) {
+      const showQty = id !== "punho" && qty > 0;
+      qtyEl.textContent = showQty ? `×${qty}` : "";
+      qtyEl.classList.toggle("visible", showQty);
+    }
+  }
+
   function setPostureState(mode) {
     if (mode === currentPosture) return;
     currentPosture = mode;
     const boxEl = document.getElementById("hud-item-box");
     const iconEl = document.getElementById("hud-item-icon");
-    const lblEl = document.getElementById("hud-item-label");
-    if (!iconEl || !lblEl) return;
-    if (mode === "drive") {
-      if (boxEl) {
-        boxEl.classList.remove("has-weapon-img");
-        boxEl.title = "A Conduzir";
+    if (!boxEl || !iconEl) return;
+    boxEl.classList.add("has-weapon-img");
+    if (equippedItemState.id === "punho") {
+      if (!iconEl.querySelector("img.hud-weapon-img")) {
+        iconEl.innerHTML = `<img class="hud-weapon-img" src="${FIST_ICON_PATH}" alt="Punho">`;
       }
-      iconEl.textContent = "🚗";
-      lblEl.textContent = "Volante";
-    } else {
-      if (boxEl) {
-        boxEl.classList.add("has-weapon-img");
-        boxEl.title = mode === "crouch" ? "Furtivo · Punho" : "Arma Equipada: Punho";
-      }
-      iconEl.innerHTML = FIST_ICON_HTML;
-      lblEl.textContent = mode === "crouch" ? "Furtivo" : "Punho";
+      boxEl.title = mode === "crouch" ? "Furtivo · Punho" : "Objeto Equipado: Punho";
     }
   }
 
@@ -3573,13 +3595,14 @@ window.UIShell = (() => {
 
     if (titleEl) titleEl.textContent = title;
     updateShopMoney(money);
-    // Mostra rigorosamente SÓ o nome do artigo e o preço (€)
+    // Mostra o ícone monocromático, o nome do artigo e o preço (€)
     listEl.innerHTML = "";
     shopState.items.forEach(item => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "shop-item-row";
-      btn.innerHTML = `<span class="shop-item-name">${escapeHtml(item.name)}</span><span class="shop-item-price">€${Math.round(item.price || 0)}</span>`;
+      const iconHtml = item.icon ? `<img class="shop-item-icon" src="${escapeHtml(item.icon)}" alt="">` : "";
+      btn.innerHTML = `<span class="shop-item-left">${iconHtml}<span class="shop-item-name">${escapeHtml(item.name)}</span></span><span class="shop-item-price">€${Math.round(item.price || 0)}</span>`;
       btn.addEventListener("click", () => {
         if (shopState.onBuy) shopState.onBuy(item);
       });
@@ -3603,6 +3626,7 @@ window.UIShell = (() => {
     showNpcChatter,
     setPrompt,
     showFeedback,
+    setEquippedItem,
     setPostureState,
     setStaminaLow,
     setFightCrosshair,

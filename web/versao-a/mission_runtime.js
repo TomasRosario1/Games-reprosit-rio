@@ -7,37 +7,152 @@ window.GameMissionRuntime = (function () {
 
   const SAVE_KEY = "album_exp_save_v1";
 
-  // Preços e artigos para balcões (UI mostra apenas nome + preço)
+  // Preços e artigos para balcões (UI mostra nome, ícone monocromático e preço)
+  const PUNHO_ITEM = { id: "punho", name: "Punho", icon: "../assets/textures/hud_punho.png", qty: 1 };
+
   const DRINK_CATALOG = [
-    { id: "agua",       name: "Água com Gás",   price: 2, hp: 14, stam: 28 },
-    { id: "imperial",   name: "Imperial",       price: 2, hp: 10, stam: 16 },
-    { id: "fino",       name: "Fino",           price: 2, hp: 10, stam: 16 },
-    { id: "ginjinha",   name: "Ginjinha",       price: 3, hp: 16, stam: 20 },
-    { id: "cidra",      name: "Cidra",          price: 3, hp: 14, stam: 20 },
-    { id: "bagaco",     name: "Shot de Bagaço", price: 3, hp: 15, stam: 18 },
-    { id: "vinho",      name: "Vinho da Casa",  price: 4, hp: 22, stam: 22 },
-    { id: "preta",      name: "Cerveja Preta",  price: 4, hp: 20, stam: 25 },
-    { id: "gin_tonico", name: "Gin Tónico",     price: 7, hp: 30, stam: 34 },
-    { id: "whisky",     name: "Whisky Novo",    price: 8, hp: 36, stam: 40 }
+    { id: "agua",         name: "Água com Gás",   price: 2, hp: 14, stam: 28, icon: "../assets/textures/icons/hud_agua.svg" },
+    { id: "cerveja_fino", name: "Cerveja/Fino",   price: 2, hp: 12, stam: 18, icon: "../assets/textures/icons/hud_cerveja_fino.svg" },
+    { id: "ginjinha",     name: "Ginjinha",       price: 3, hp: 16, stam: 20, icon: "../assets/textures/icons/hud_ginjinha.svg" },
+    { id: "cidra",        name: "Cidra",          price: 3, hp: 14, stam: 20, icon: "../assets/textures/icons/hud_cidra.svg" },
+    { id: "bagaco",       name: "Shot de Bagaço", price: 3, hp: 15, stam: 18, icon: "../assets/textures/icons/hud_bagaco.svg" },
+    { id: "vinho",        name: "Vinho da Casa",  price: 4, hp: 22, stam: 22, icon: "../assets/textures/icons/hud_vinho.svg" },
+    { id: "preta",        name: "Cerveja Preta",  price: 4, hp: 20, stam: 25, icon: "../assets/textures/icons/hud_preta.svg" },
+    { id: "gin_tonico",   name: "Gin Tónico",     price: 7, hp: 30, stam: 34, icon: "../assets/textures/icons/hud_gin_tonico.svg" },
+    { id: "whisky",       name: "Whisky Novo",    price: 8, hp: 36, stam: 40, icon: "../assets/textures/icons/hud_whisky.svg" }
   ];
 
   const FOOD_ROULOTTE_CATALOG = [
-    { id: "fartura",   name: "Fartura",        price: 2, hp: 18, stam: 25 },
-    { id: "agua",      name: "Água com Gás",   price: 2, hp: 14, stam: 28 },
-    { id: "imperial",  name: "Imperial",       price: 2, hp: 10, stam: 16 },
-    { id: "ginjinha",  name: "Ginjinha",       price: 3, hp: 16, stam: 20 },
-    { id: "bifana",    name: "Bifana no Pão",  price: 4, hp: 36, stam: 35 },
-    { id: "cachorro",  name: "Cachorro",       price: 4, hp: 32, stam: 30 },
-    { id: "vinho",     name: "Vinho da Casa",  price: 4, hp: 22, stam: 22 },
-    { id: "prego",     name: "Prego no Pão",   price: 5, hp: 46, stam: 40 }
+    { id: "fartura",      name: "Fartura",        price: 2, hp: 18, stam: 25, icon: "../assets/textures/icons/hud_fartura.svg" },
+    { id: "agua",         name: "Água com Gás",   price: 2, hp: 14, stam: 28, icon: "../assets/textures/icons/hud_agua.svg" },
+    { id: "cerveja_fino", name: "Cerveja/Fino",   price: 2, hp: 12, stam: 18, icon: "../assets/textures/icons/hud_cerveja_fino.svg" },
+    { id: "ginjinha",     name: "Ginjinha",       price: 3, hp: 16, stam: 20, icon: "../assets/textures/icons/hud_ginjinha.svg" },
+    { id: "bifana",       name: "Bifana no Pão",  price: 4, hp: 36, stam: 35, icon: "../assets/textures/icons/hud_bifana.svg" },
+    { id: "cachorro",     name: "Cachorro",       price: 4, hp: 32, stam: 30, icon: "../assets/textures/icons/hud_cachorro.svg" },
+    { id: "vinho",        name: "Vinho da Casa",  price: 4, hp: 22, stam: 22, icon: "../assets/textures/icons/hud_vinho.svg" },
+    { id: "prego",        name: "Prego no Pão",   price: 5, hp: 46, stam: 40, icon: "../assets/textures/icons/hud_prego.svg" }
   ];
 
   const DEALER_CATALOG = [
-    { id: "erva",      name: "Erva",     price: 15, vibe: true, dur: 28, speedMult: 1.06, fovDelta: -2.0, hp: 5,  stam: 35 },
-    { id: "haxixe",    name: "Haxixe",   price: 20, vibe: true, dur: 32, speedMult: 1.04, fovDelta: -3.0, hp: 8,  stam: 40 },
-    { id: "pastilha",  name: "Pastilha", price: 25, vibe: true, dur: 35, speedMult: 1.16, fovDelta:  4.5, hp: 0,  stam: 85 },
-    { id: "po",        name: "Pó",       price: 45, vibe: true, dur: 30, speedMult: 1.24, fovDelta:  6.0, hp: 0,  stam: 100 }
+    { id: "erva",      name: "Erva",     price: 15, vibe: true, dur: 28, speedMult: 1.06, fovDelta: -2.0, hp: 5,  stam: 35,  icon: "../assets/textures/icons/hud_erva.svg" },
+    { id: "haxixe",    name: "Haxixe",   price: 20, vibe: true, dur: 32, speedMult: 1.04, fovDelta: -3.0, hp: 8,  stam: 40,  icon: "../assets/textures/icons/hud_haxixe.svg" },
+    { id: "pastilha",  name: "Pastilha", price: 25, vibe: true, dur: 35, speedMult: 1.16, fovDelta:  4.5, hp: 0,  stam: 85,  icon: "../assets/textures/icons/hud_pastilha.svg" },
+    { id: "po",        name: "Pó",       price: 45, vibe: true, dur: 30, speedMult: 1.24, fovDelta:  6.0, hp: 0,  stam: 100, icon: "../assets/textures/icons/hud_po.svg" }
   ];
+
+  function normalizeItemId(id) {
+    if (id === "imperial" || id === "fino") return "cerveja_fino";
+    return id;
+  }
+
+  function findCatalogItem(id) {
+    const nid = normalizeItemId(id);
+    return DRINK_CATALOG.find(x => x.id === nid)
+      || FOOD_ROULOTTE_CATALOG.find(x => x.id === nid)
+      || DEALER_CATALOG.find(x => x.id === nid)
+      || null;
+  }
+
+  function ensureInventoryState(ctx) {
+    const st = ctx?.state;
+    if (!st) return;
+    if (!Array.isArray(st.inventory)) st.inventory = [];
+    if (!st.equippedItemId) st.equippedItemId = "punho";
+  }
+
+  function syncEquippedHUD(ctx) {
+    ensureInventoryState(ctx);
+    const st = ctx?.state;
+    if (!st) return;
+    const inv = st.inventory;
+    let cur = null;
+    if (st.equippedItemId && st.equippedItemId !== "punho") {
+      cur = inv.find(x => x && x.id === st.equippedItemId && x.qty > 0) || null;
+      if (!cur) st.equippedItemId = "punho";
+    }
+    const payload = cur
+      ? { id: cur.id, name: cur.name, icon: cur.icon, qty: cur.qty }
+      : { ...PUNHO_ITEM };
+    window.UIShell?.setEquippedItem?.(payload);
+  }
+
+  function addItemToInventory(ctx, item) {
+    ensureInventoryState(ctx);
+    const st = ctx.state;
+    const cid = normalizeItemId(item.id);
+    const cat = findCatalogItem(cid) || item;
+    let entry = st.inventory.find(x => x && x.id === cid);
+    if (entry) {
+      entry.qty = (entry.qty || 0) + 1;
+      entry.name = cat.name;
+      entry.icon = cat.icon;
+      entry.hp = cat.hp || 0;
+      entry.stam = cat.stam || 0;
+    } else {
+      entry = {
+        id: cid,
+        name: cat.name,
+        icon: cat.icon,
+        hp: cat.hp || 0,
+        stam: cat.stam || 0,
+        qty: 1
+      };
+      st.inventory.push(entry);
+    }
+    st.equippedItemId = cid;
+    syncEquippedHUD(ctx);
+    return entry;
+  }
+
+  function cycleEquippedItem(ctx) {
+    ensureInventoryState(ctx);
+    const st = ctx.state;
+    const activeInv = st.inventory.filter(x => x && x.qty > 0);
+    if (activeInv.length === 0) {
+      st.equippedItemId = "punho";
+      syncEquippedHUD(ctx);
+      return PUNHO_ITEM;
+    }
+    const slots = [PUNHO_ITEM, ...activeInv];
+    const curIdx = Math.max(0, slots.findIndex(s => s.id === st.equippedItemId));
+    const next = slots[(curIdx + 1) % slots.length];
+    st.equippedItemId = next.id;
+    syncEquippedHUD(ctx);
+    window.AudioEngine?.playToggle?.(true);
+    window.UIShell?.showFeedback?.(
+      `Na mão: ${next.name}${next.id !== "punho" ? " (×" + next.qty + ")" : ""}`,
+      "info",
+      false
+    );
+    return next;
+  }
+
+  function useEquippedItem(ctx) {
+    ensureInventoryState(ctx);
+    const st = ctx.state;
+    if (!st.equippedItemId || st.equippedItemId === "punho") return false;
+    const idx = st.inventory.findIndex(x => x && x.id === st.equippedItemId && x.qty > 0);
+    if (idx < 0) {
+      st.equippedItemId = "punho";
+      syncEquippedHUD(ctx);
+      return false;
+    }
+    const item = st.inventory[idx];
+    const hpGain = item.hp || 12;
+    const stamGain = item.stam || 16;
+    st.health = Math.min(100, (st.health || 0) + hpGain);
+    st.stamina = Math.min(100, (st.stamina || 0) + stamGain);
+    item.qty -= 1;
+    if (item.qty <= 0) {
+      st.inventory.splice(idx, 1);
+      st.equippedItemId = "punho";
+    }
+    syncEquippedHUD(ctx);
+    window.AudioEngine?.playToggle?.(true);
+    window.UIShell?.showFeedback?.(`${item.name} consumido · +${hpGain} Vida`, "ok", false);
+    saveGame(ctx, "item");
+    return true;
+  }
 
   function getActiveMission(ctx) {
     return window.MissionsData.MISSIONS.find(m => m.id === ctx.state.missionId) || null;
@@ -72,6 +187,10 @@ window.GameMissionRuntime = (function () {
           z: Number(player.pos.z.toFixed(2))
         },
         playerYaw: Number((player.yaw || 0).toFixed(3)),
+        inventory: Array.isArray(state.inventory)
+          ? state.inventory.filter(x => x && x.qty > 0).map(x => ({ id: x.id, qty: x.qty }))
+          : [],
+        equippedItemId: state.equippedItemId || "punho",
         editorMode: !!window.UIShell?.isSavedAsEditor?.(),
         savedAt: Date.now()
       };
@@ -126,6 +245,27 @@ window.GameMissionRuntime = (function () {
           window.UIShell.setEditorMode(true, { silent: true, skipSaveCallback: true });
         }
       }
+      state.inventory = [];
+      if (Array.isArray(data.inventory)) {
+        data.inventory.forEach(saved => {
+          if (!saved || !saved.id || !(saved.qty > 0)) return;
+          const nid = normalizeItemId(saved.id);
+          const cat = findCatalogItem(nid);
+          if (!cat) return;
+          const ex = state.inventory.find(x => x.id === nid);
+          if (ex) { ex.qty += Math.max(1, Math.round(saved.qty)); return; }
+          state.inventory.push({
+            id: cat.id,
+            name: cat.name,
+            icon: cat.icon,
+            hp: cat.hp || 0,
+            stam: cat.stam || 0,
+            qty: Math.max(1, Math.round(saved.qty))
+          });
+        });
+      }
+      state.equippedItemId = normalizeItemId(data.equippedItemId || "punho");
+      syncEquippedHUD(ctx);
       window.UIShell?.refreshBriefing?.(state.missionId <= 3 ? state.missionId : 0);
       return true;
     } catch (_) {
@@ -219,7 +359,7 @@ window.GameMissionRuntime = (function () {
   function openShopForTarget(ctx, target) {
     const { state, vehicles, player } = ctx;
     if (!target || !window.UIShell?.openShop) return;
-    const uiItems = target.catalog.map(item => ({ id: item.id, name: item.name, price: item.price }));
+    const uiItems = target.catalog.map(item => ({ id: item.id, name: item.name, price: item.price, icon: item.icon }));
     window.UIShell.openShop({
       title: target.title,
       money: state.money,
@@ -233,9 +373,9 @@ window.GameMissionRuntime = (function () {
         }
         state.money -= full.price;
         window.UIShell.updateShopMoney(state.money);
-        if (full.hp) state.health = Math.min(100, state.health + full.hp);
-        if (full.stam) state.stamina = Math.min(100, state.stamina + full.stam);
         if (full.vibe) {
+          if (full.hp) state.health = Math.min(100, state.health + full.hp);
+          if (full.stam) state.stamina = Math.min(100, state.stamina + full.stam);
           state.substanceEffect = {
             id: full.id,
             name: full.name,
@@ -251,9 +391,13 @@ window.GameMissionRuntime = (function () {
               break;
             }
           }
+          window.AudioEngine?.playCashRegister?.();
+          window.UIShell.showFeedback(`${full.name} · -€${full.price}`, "ok", false);
+        } else {
+          addItemToInventory(ctx, full);
+          window.AudioEngine?.playCashRegister?.();
+          window.UIShell.showFeedback(`${full.name} na mão (-€${full.price}) · Clique/[G] usar · [Q] trocar`, "ok", false);
         }
-        window.AudioEngine?.playCashRegister?.();
-        window.UIShell.showFeedback(`${full.name} · -€${full.price}`, "ok", false);
         saveGame(ctx, "shop");
       }
     });
@@ -667,6 +811,10 @@ window.GameMissionRuntime = (function () {
     completeCurrentMission,
     handleInteractE,
     updatePrompts,
-    updateEnvironmentAndTriggers
+    updateEnvironmentAndTriggers,
+    syncEquippedHUD,
+    cycleEquippedItem,
+    useEquippedItem,
+    addItemToInventory
   };
 })();

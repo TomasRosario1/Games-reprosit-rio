@@ -289,10 +289,7 @@ window.GameWorldNPCs = (function () {
       state.drivingVehicle = null;
       state.vehicleMount = null;
       document.getElementById("hud-speedo")?.classList.remove("visible");
-      const iconEl = document.getElementById("hud-item-icon");
-      if (iconEl) iconEl.innerHTML = '<img class="hud-weapon-img" src="../assets/textures/hud_punho.png" alt="Punho">';
-      const lblEl = document.getElementById("hud-item-label");
-      if (lblEl) lblEl.textContent = "Punho";
+      window.GameMissionRuntime?.syncEquippedHUD?.(ctx);
       window.AudioEngine?.setCarRadioActive?.(false);
       window.UIShell?.updateSpeedoRadio?.("");
     }
@@ -345,10 +342,7 @@ window.GameWorldNPCs = (function () {
       state.drivingVehicle = null;
       state.vehicleMount = null;
       document.getElementById("hud-speedo")?.classList.remove("visible");
-      const iconEl = document.getElementById("hud-item-icon");
-      if (iconEl) iconEl.innerHTML = '<img class="hud-weapon-img" src="../assets/textures/hud_punho.png" alt="Punho">';
-      const lblEl = document.getElementById("hud-item-label");
-      if (lblEl) lblEl.textContent = "Punho";
+      window.GameMissionRuntime?.syncEquippedHUD?.(ctx);
       window.AudioEngine?.setCarRadioActive?.(false);
       window.UIShell?.updateSpeedoRadio?.("");
     }

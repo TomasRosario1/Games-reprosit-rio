@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect x="8" y="8" width="112" height="112" rx="22" fill="none" stroke="#000000" stroke-width="11"/>
+  <g transform="rotate(-8 64 66)">
+    <!-- Stout pint glass with solid #000000 dark beer body -->
+    <path d="M39 42 L89 42 L82 101 C81 104 78 106 74 106 L54 106 C50 106 47 104 46 101 Z" fill="#000000" stroke="#000000" stroke-width="7" stroke-linejoin="round"/>
+    <!-- Bold white glass highlight stripe inside black stout -->
+    <path d="M48 54 L52 94" stroke="#e3e5e1" stroke-width="6" stroke-linecap="round"/>
+    <!-- Thick creamy white foam collar -->
+    <path d="M36 42 C35 30 45 24 53 27 C58 21 70 21 75 27 C84 24 93 32 91 42 C87 48 79 46 74 47 C69 51 60 51 56 46 C49 48 41 48 36 42 Z" fill="#e3e5e1" stroke="#000000" stroke-width="7" stroke-linejoin="round"/>
+  </g>
+</svg>
