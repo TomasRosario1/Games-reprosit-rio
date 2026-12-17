@@ -64,10 +64,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **16/12/2026 20:32** (branch `main`)_
+_Atualizado em: **17/12/2026 17:52** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 16/12 20:33 | `2f3b393` | Código / Docs | Docs: auditoria detalhada de MB por cena, VRAM, tempos e tabela antes/depois |
 | 16/12 20:26 | `35326a7` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 20:26) — `NOVIDADES.md, README.md` |
 | 16/12 20:21 | `e62d242` | Jogo + Código | Feat(mobile): adicionar capa panoramica menu_hero_lisboa_wide.jpg para telefones sem cortar a cabeca |
 | 16/12 20:16 | `ddac687` | Jogo / Visual | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 20:16) — `web/assets/textures/menu_hero_lisboa_wide.jpg` |
@@ -79,7 +80,6 @@ _Atualizado em: **16/12/2026 20:32** (branch `main`)_
 | 16/12 17:44 | `9aa4181` | Código / Docs | Docs: instalar Android Emulator oficial e scripts de arranque/aceleracao |
 | 16/12 17:41 | `da0f146` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 17:41) — `android/instalar_e_abrir_emulador.ps1` |
 | 16/12 17:36 | `2b87544` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 17:36) — `android/abrir_emulador.bat, android/ativar_aceleracao_emulador.bat, android/instalar_e_abrir_emulador.ps1` |
-| 16/12 15:55 | `362b1a6` | Código / Docs | Docs: guia passo a passo para abrir o ficheiro APK no PC e no telemovel |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

@@ -5,6 +5,16 @@
 
 ---
 
+## 🗓️ 17 de Dezembro de 2026 (Parte 1) — Plano Completo de Otimização de FPS e Carregamento para Telemóvel por Departamento
+
+### 💻 Gargalos reais identificados no código e nos modelos `.glb`
+- **Carros & Tráfego (`web/assets/vehicles/`, `car_physics_fx.js`, `game_a.js`):** `monza_sle_84.glb` (`1,16 MB`) tem **`36.562` triângulos** (`10` malhas, `9` materiais — 15× mais pesado que `car_blender.glb` com `2.344` tris); `car_blender.glb` (`2,17 MB`) tem **`36` malhas separadas** e **`28` imagens embutidas**; `car_physics_fx.js` usa `64` malhas, `21` `MeshStandardMaterial` e `9` `castShadow = true`. Soluções: decimar Monza (`~3.000–4.500` tris), fundir/atlas no táxi (`2–3` malhas, `1–2` texturas), *blob shadow* plana no telemóvel e *culling* de frota ativa.
+- **Personagens & NPCs (`web/assets/characters/`, `world_npcs.js`, `game_a.js`):** os 20 `person_00..19.glb` (`14,23 MB`) duplicam todos os **`11` clips de animação** dentro de cada ficheiro (`personagem_m_andar.glb` tem `2.106` tris em só `240 KB`), e `createHumanInstance()` clona o material por cada NPC + ativa `castShadow = true`. Soluções: extrair animações partilhadas (`~14,96 MB → ~5 MB`), partilhar `20` materiais por `modelId`, LOD de `mixer.update` e *culling* a `> 65m`.
+- **Postes, Difração & Props (`destructible_props.js`, `light_glare.js`):** `createModularLampPost()` cria **`7` `THREE.Mesh` + `castShadow = true` + `2` `THREE.Sprite`** por cada poste intacto, e `light_glare.js` deixa `opacity = 0` sem desligar `visible = false` acima de `85m`. Soluções: desenhar postes intactos em `InstancedMesh` (e instanciar o poste destrutível só ao bater) + desligar `.visible = false` quando fora de alcance.
+- **Cidade, Interiores, Renderizador & Áudio:** converter mobiliário repetitivo de `pink_street_masterplan.js` (`133` malhas, `75` `MeshStandardMaterial`, `27` `castShadow`), reduzir PBR `1024×1024` dos interiores para `512×512` (`63,98 MB → ~16 MB` VRAM), desligar CSS `canvas.style.filter` no telemóvel (`filters_20.js`), limitar `UIShell.drawRadar` a 15–20 Hz, pré-calcular batidas JSON em `rhythm_5lane.js` (`-60–85 MB` pico RAM), excluir CSVs LiDAR do APK (`-6,14 MB`) e recomprimir músicas (`-15 a -19 MB`).
+
+---
+
 ## 🗓️ 16 de Dezembro de 2026 (Parte 22) — Auditoria Completa de MB por Cena (Disco, VRAM, RAM), Tempos no Telemóvel e Tabela Antes/Depois
 
 ### 💻 Medições exatas por zona, cena e minijogo
