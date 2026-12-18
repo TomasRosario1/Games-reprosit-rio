@@ -5,6 +5,30 @@
 
 ---
 
+## 🗓️ 18 de Dezembro de 2026 — Expansão Completa de História (M1–M5), Side Quest «Casa do Mendigo», Máscara de Porco, Rádio 107.9 FM & Cartazes QR (`web/` & `android/`)
+
+### 🎮 O que mudou no jogo
+- **Side Quest em 3 Fases («Casa do Mendigo»):**
+  - **Ajuda Inicial & Festa VIP na Pensão Amor:** ao ajudar o mendigo na Pink Street (`?` ciano no radar), recebes uma **Pulseira VIP** que ativa luzes de festa, dançarinos extra e **bebidas a €0** ao balcão da **Pensão Amor**.
+  - **Vigia de Carro na Av. Ribeira das Naus:** segues o rasto do mendigo dentro de um carro (`[F]`) perto do N.º 31 até o apanhares a deixar cair o papel com o código **`4105`** à entrada da casa escondida.
+  - **Casa do Mendigo (`N.º 31` · Teclado Numérico + Parede de Investigação):** destrancas a porta com o código **`4105`** num teclado tátil/teclado para entrar num interior semi-vazio e desarrumado (mesas tombadas, cadeiras viradas, comida fora do sítio, rádio portátil e recompensa final `+€250`) com uma **Parede de Investigação** completa contra a banda **«Ódio Puro no Meu Peito»** ligando os **4 representantes (`Nero Dancho`, `Tiago «Riffs» Silva`, `Duarte «Grave» Mendes`, `Kiko «Bombo» Ferreira`) + 1 (`Yuri NR5`)** à **Máscara de Porco da Label**.
+- **Missões Principais Expandidas (M1 → M5):**
+  - **M2 · Estreia na Elecuente (com o Grupo):** toda a banda (`4 + 1 Yuri NR5`) sobe ao palco durante o espetáculo.
+  - **M4 · O Dinheiro da Label (`€500` · `L` → `B`):** confronta o Executivo da Label na Travessa de São Paulo para recuperar o saco de dinheiro roubado da bilheteira, com **clarão de relâmpago revelando em flash a Máscara de Porco 3D**.
+  - **M5 · Final na Mata · Começo do Videoclip (`€750` · `V` → `F`):** reencontro com a banda completa à entrada da **Mata Nordeste**, subida até à clareira iluminada para gravar o videoclip e revelação final do **Executivo com máscara de porco** à espreita entre as árvores durante o relâmpago de encerramento.
+- **Easter Eggs (Rádio Pirata + 8 Cartazes QR do Instagram):**
+  - **107.9 FM · Rádio Pirata:** nova estação offline no rádio dos carros (`[R]`) e no rádio portátil da Casa do Mendigo a tocar diretamente as faixas da banda.
+  - **8 Cartazes com QR Code Real Escaneável:** espalhados por pontos-chave da Pink Street ao Cais e Mata Nordeste com QR Code offline em alta definição para o Instagram do artista (`ARTIST_INSTAGRAM` em `web/shared/missions_data.js`, editável em 1 linha).
+
+### 💻 O que aconteceu no código
+- **`web/shared/missions_data.js`:** adicionados `BAND_MEMBERS`, `ARTIST_INSTAGRAM`, `BEGGAR_SIDE_QUEST` (`code: "4105"`, posições, 3 cutscenes), M4 (*O Dinheiro da Label*) e M5 (*Final na Mata · Começo do Videoclip*).
+- **`web/versao-a/story_expansion.js` (novo módulo):** gerador QR Code *ISO/IEC 18004* offline puro-JS (ECC-L Reed-Solomon GF(256) + máscaras BCH), 8 mupis de cartaz QR com `polygonOffset` anti-z-fighting, máscara de porco 3D, NPCs de história autónomos (`storyEntities`), festa VIP Pensão Amor e máquina de estados de vigia/código/parede.
+- **`web/versao-a/interiors.js`, `cutscenes.js`, `mission_runtime.js`, `world_npcs.js`, `game_a.js`, `index.html`:** construído interior isolado `beggar_house` a `Y = 60.0` (sem conflito de colisão com a rua), portal N.º 31 condicionado ao desbloqueio, relâmpagos em cutscenes (`pigFlash`), drinks €0 com pulseira na Pensão Amor, elevação da Mata Nordeste para NPCs e áudio outdoor acima de `Y = 3`.
+- **`web/shared/ui_shell.js`, `game_ui.css`, `audio_engine.js`:** adicionados `#keypad-modal`, `#qr-poster-modal`, `#stakeout-hud`, `#lightning-flash-overlay`, marcador `?` ciano no radar/mapa, 7.ª estação `107.9 FM`, `playThunderFlash()` e `playKeypadBeep()`.
+- **`android/dist/AlbumExperimental-Android.apk`:** recompilado localmente com sucesso (`65,87 MB`).
+
+---
+
 ## 🗓️ 17 de Dezembro de 2026 (Parte 1) — Plano Completo de Otimização de FPS e Carregamento para Telemóvel por Departamento
 
 ### 💻 Gargalos reais identificados no código e nos modelos `.glb`

@@ -1083,9 +1083,9 @@ window.GameInteriors = (function () {
       {
         id: "beggar_house",
         label: "Casa do Mendigo (N.º 31)",
-        ext: { x: 155.41, y: 0.25, z: 118.2 },
+        ext: { x: 155.41, y: 0.25, z: 118.2, doorYaw: Math.PI },
         enterDest: { x: 155.41, y: 60.16, z: 115.6, yaw: Math.PI },
-        int: { x: 155.41, y: 60.22, z: 116.1 },
+        int: { x: 155.41, y: 60.22, z: 116.1, doorYaw: 0 },
         exitDest: { x: 155.41, y: 0.14, z: 118.9, yaw: 0.0 }
       }
     ];
@@ -1226,9 +1226,11 @@ window.GameInteriors = (function () {
           player.group.position.copy(player.pos);
           player.group.rotation.y = player.yaw;
         }
-        state.elevatorFloor = (tr.dest.y > 2) ? 1 : 0;
-        state.elevatorY = state.elevatorFloor ? 4.2 : 0;
-        if (refs.elevatorCabin) refs.elevatorCabin.position.y = state.elevatorY;
+        if (tr.targetLoc === "hero_house" || tr.prevLoc === "hero_house") {
+          state.elevatorFloor = (tr.dest.y > 2) ? 1 : 0;
+          state.elevatorY = state.elevatorFloor ? 4.2 : 0;
+          if (refs.elevatorCabin) refs.elevatorCabin.position.y = state.elevatorY;
+        }
         window.UIShell.showFeedback(tr.entering ? `A entrar em ${tr.portal.label}` : "Saíste para a rua", "info", false);
         ctx.onLocationChanged?.(tr.targetLoc, tr.prevLoc, tr.entering);
       }

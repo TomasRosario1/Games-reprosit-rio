@@ -103,6 +103,10 @@
     wantedDecayTimer: 0,
     bustTimer: 0,
     elecuenteCompleted: false,
+    sideBeggarPhase: "idle",
+    hasVipBracelet: false,
+    foundQrIds: [],
+    radioEasterFound: false,
     substanceEffect: null,
     inventory: [],
     equippedItemId: "punho",
@@ -507,6 +511,7 @@
     get hemiLight() { return hemiLight; },
     get moonLight() { return moonLight; },
     get masterplanGetSidewalkY() { return masterplanGetSidewalkY; },
+    get masterplanGetForestY() { return masterplanGetForestY; },
     makeBox,
     addCollider,
     makePBR,
@@ -521,6 +526,7 @@
     getCarGroundY,
     updateDynamicLightPool,
     setActiveLocation,
+    startDoorTransition,
     startCutscene,
     completeCurrentMission,
     findNearestDrivableVehicle,
@@ -684,7 +690,7 @@
       exteriorRoot = mp.root || null;
       exteriorShellGroup = new THREE.Group();
       scene.add(exteriorShellGroup);
-      ["hero_house", "musicbox", "pensao", "elecuente", "tasca"].forEach(id => {
+      ["hero_house", "musicbox", "pensao", "elecuente", "tasca", "beggar_house"].forEach(id => {
         const grp = new THREE.Group();
         scene.add(grp);
         locationGroups[id] = grp;
@@ -993,6 +999,7 @@
       for (const k in missionNpcs) upgradeEntityHumanModel(missionNpcs[k], "idle");
       for (const n of npcs) upgradeEntityHumanModel(n, n.mode === "walk" ? "walk" : (n.mode === "talk" ? "talk" : "idle"));
       for (const d of clubDancers) upgradeEntityHumanModel(d, "dance");
+      for (const se of (window.GameStoryExpansion?.getStoryEntities?.() || [])) upgradeEntityHumanModel(se, se.mode || "idle");
     }
   }
 
@@ -1072,6 +1079,7 @@
 
     spawnPlayer(state.protagonist);
     spawnWorldNPCs();
+    window.GameStoryExpansion?.initWorld?.(gameCtx);
     populateVehicles();
     setActiveLocation("hero_house");
     UIShell.setLoading(null);
@@ -1555,6 +1563,7 @@
   }
 
   function getFloorHeightAt(x, z, currentY) {
+    if (activeLocation === "beggar_house") return 60.16;
     // Interiores elevados da Casa de Nero (1.º Direito + Patamar + Elevador + Escada em Caracol)
     const lx = x - HOME_OX;
     const lz = z - HOME_OZ;
@@ -1658,6 +1667,7 @@
   function clampCameraBounds(pos, refFloorY, inApt) {
     if (pos.y < refFloorY + 0.35) pos.y = refFloorY + 0.35;
     if (inApt && pos.y > 7.55) pos.y = 7.55;
+    if (activeLocation === "beggar_house" && pos.y > 63.4) pos.y = 63.4;
     return pos;
   }
 
@@ -2852,6 +2862,7 @@
           if (st) {
             UIShell.showRadioBanner?.(st.name, st.sub);
             UIShell.updateSpeedoRadio?.(st.name);
+            if (st.isBandEasterEgg) window.GameStoryExpansion?.onBandRadioTuned?.(gameCtx, st);
           }
         }
       },
@@ -2878,7 +2889,12 @@
       setKeyFlag(e, true);
       if (window.Rhythm5Lane.isActive()) { if (window.Rhythm5Lane.handleKeyDown(e.code)) e.preventDefault(); return; }
       if (state.cutscene && (e.code === "Enter" || e.code === "Space")) { e.preventDefault(); endCutscene(); return; }
-      if (e.code === "Escape" && UIShell.isShopOpen?.()) { UIShell.closeShop(); return; }
+      if (e.code === "Escape" && UIShell.isOverlayModalOpen?.()) {
+        UIShell.closeShop?.();
+        UIShell.closeKeypad?.();
+        UIShell.closeQrPoster?.();
+        return;
+      }
       if (e.code === "Escape" && state.started) { UIShell.setPause(!UIShell.isPaused()); return; }
       if (e.code === "F10" && state.started) {
         e.preventDefault();
@@ -2890,8 +2906,8 @@
         return;
       }
       if (e.code === "KeyM" && state.started && !UIShell.isPaused()) { UIShell.setPause(true, "musicas", false); return; }
-      if (UIShell.isPaused() || UIShell.isShopOpen?.()) return;
-      if (state.started && !UIShell.isPaused() && !UIShell.isShopOpen?.() && !state.cutscene && !window.Rhythm5Lane.isActive() && ["KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) {
+      if (UIShell.isPaused() || UIShell.isOverlayModalOpen?.()) return;
+      if (state.started && !UIShell.isPaused() && !UIShell.isOverlayModalOpen?.() && !state.cutscene && !window.Rhythm5Lane.isActive() && ["KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) {
         lockPointer();
       }
       if (e.code === "KeyE" || (state.pcLayout === "arrows" && e.code === "Enter")) {
@@ -2922,6 +2938,7 @@
         if (st) {
           UIShell.showRadioBanner?.(st.name, st.sub);
           UIShell.updateSpeedoRadio?.(st.name);
+          if (st.isBandEasterEgg) window.GameStoryExpansion?.onBandRadioTuned?.(gameCtx, st);
         }
       }
     });
@@ -2929,14 +2946,14 @@
     document.getElementById("cutscene-skip-btn")?.addEventListener("click", endCutscene);
     document.getElementById("hud-item-box")?.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (state.started && !UIShell.isPaused() && !UIShell.isShopOpen?.() && !state.cutscene && !window.Rhythm5Lane.isActive()) {
+      if (state.started && !UIShell.isPaused() && !UIShell.isOverlayModalOpen?.() && !state.cutscene && !window.Rhythm5Lane.isActive()) {
         window.GameMissionRuntime?.cycleEquippedItem?.(gameCtx);
       }
     });
 
     canvas.addEventListener("mousedown", (e) => {
       if (UIShell.isLiveEditor()) { selectEditableByClick(e.clientX, e.clientY); return; }
-      if (!state.started || UIShell.isPaused() || UIShell.isShopOpen?.() || state.cutscene || window.Rhythm5Lane.isActive()) return;
+      if (!state.started || UIShell.isPaused() || UIShell.isOverlayModalOpen?.() || state.cutscene || window.Rhythm5Lane.isActive()) return;
       if (e.button === 0) {
         if (document.pointerLockElement !== canvas) {
           lockPointer();
@@ -3061,7 +3078,7 @@
       return;
     }
 
-    const paused = UIShell.isPaused() || !!UIShell.isShopOpen?.();
+    const paused = UIShell.isPaused() || !!UIShell.isOverlayModalOpen?.();
     if (!state.started || paused) {
       releaseGamepadHeld();
       saveBtns();
@@ -3227,7 +3244,7 @@
       return;
     }
 
-    const shopOpen = !!UIShell.isShopOpen?.();
+    const shopOpen = !!UIShell.isOverlayModalOpen?.();
     const hideCursor = state.started && !UIShell.isPaused() && !shopOpen && !state.cutscene && !window.Rhythm5Lane.isActive() && !window.TouchControls?.isTouchMode?.();
     if (renderer && renderer.domElement) {
       renderer.domElement.classList.toggle("gameplay-cursor-hidden", hideCursor);
@@ -3281,6 +3298,7 @@
         updateNPCs(dt, elapsed);
       }
       updateEnvironmentAndTriggers(dt, elapsed);
+      window.GameStoryExpansion?.update?.(gameCtx, dt, elapsed);
       updatePrompts();
 
       if (moonLight && moonLight.castShadow) {
@@ -3316,7 +3334,8 @@
         const cpGar = worldToGar(cp.x, cp.z);
         const cpPa = worldToPa(cp.x, cp.z);
         let locName = "Pink Street · Lisboa";
-        if (cp.x < -376.4 && cp.z > 39 && cp.z < 75 && cp.y > 2.8) locName = "1.º Direito (Casa de Nero)";
+        if (activeLocation === "beggar_house") locName = "Casa do Mendigo · N.º 31";
+        else if (cp.x < -376.4 && cp.z > 39 && cp.z < 75 && cp.y > 2.8) locName = "1.º Direito (Casa de Nero)";
         else if (cp.x < -374.0 && cp.z > 38 && cp.z < 75) locName = "Casa de Nero (R/C)";
         else if (cp.x > -28.5 && cp.x < -9.5 && cp.z > -21.8 && cp.z < -5.6) locName = "Bar Music Box (R/C)";
         else if (Math.abs(cpPa.x) < 8.8 && Math.abs(cpPa.z) < 6.8) locName = "Pensão Amor (Bar)";
@@ -3370,7 +3389,8 @@
       }
       // O minimapa acompanha SEMPRE a orientação do corpo do personagem/veículo (NÃO a câmara!)
       const bodyYaw = state.drivingVehicle ? state.drivingVehicle.yaw : player.yaw;
-      UIShell.drawRadar(player.pos, bodyYaw, getRadarTarget(), vehicles.filter(v => !v._trafficCulled).map(v => ({ x: v.pos.x, z: v.pos.z })));
+      const sideTarget = window.GameStoryExpansion?.getSideRadarTarget?.(gameCtx) || null;
+      UIShell.drawRadar(player.pos, bodyYaw, getRadarTarget(), vehicles.filter(v => !v._trafficCulled).map(v => ({ x: v.pos.x, z: v.pos.z })), [], sideTarget);
     }
     window.TouchControls?.sync?.();
 

@@ -784,7 +784,7 @@ window.AudioEngine = (() => {
   function updateSpatial(playerPos, drivingSpeed, carTelemetry = null, activeLoc = "exterior", rainOn = false) {
     if (!initialized || !ctx) return;
     const now = ctx.currentTime;
-    const groundLevel = playerPos.y < 3.0;
+    const groundLevel = activeLoc === "exterior";
 
     // Interiores oficiais atuais (estação 11/12/2026)
     const dxMB = Math.max(0, -28.0 - playerPos.x, playerPos.x - (-10.0));
@@ -798,10 +798,10 @@ window.AudioEngine = (() => {
     const dzEL = Math.max(0, -14.5 - elLz, elLz - 14.5);
     const edgeEL = groundLevel ? Math.hypot(dxEL, dzEL) : 999;
 
-    const inHeroApt = activeLoc === "hero_house" || playerPos.y > 3.0;
+    const inHeroApt = activeLoc === "hero_house" || activeLoc === "beggar_house";
     const inBarVenue = activeLoc === "musicbox" || activeLoc === "pensao" || activeLoc === "tasca";
     const inClubVenue = activeLoc === "musicbox" || activeLoc === "elecuente";
-    const anyInterior = activeLoc !== "exterior" || !groundLevel;
+    const anyInterior = activeLoc !== "exterior";
 
     clubBoost = 0;
     if (musicSource === "rhythm") {

@@ -280,7 +280,7 @@ window.GameStoryExpansion = (() => {
     g.fillStyle = "#ffffff";
     g.fillRect(boxX, boxY, boxSize, boxSize);
 
-    const quiet = 3;
+    const quiet = 4;
     const cell = boxSize / (n + quiet * 2);
     g.fillStyle = "#000000";
     for (let r = 0; r < n; r++) {
@@ -322,6 +322,7 @@ window.GameStoryExpansion = (() => {
     initialized: false,
     posterTex: null,
     posters: [],
+    storyEntities: [],
     beggarNpc: null,
     noteMesh: null,
     houseDoorArrow: null,
@@ -455,11 +456,11 @@ window.GameStoryExpansion = (() => {
       syncState(ctx);
       return;
     }
-    const { THREE, scene, locationGroups, getNPCGroundY, elToWorld, paToWorld, npcs, clubDancers } = ctx;
+    const { THREE, scene, refs, locationGroups, getNPCGroundY, elToWorld, paToWorld } = ctx;
     if (!THREE || !scene) return;
     rt.initialized = true;
 
-    const extParent = locationGroups.exterior || scene;
+    const extParent = refs?.exteriorShellGroup || scene;
     const insta = getInstData();
     const sq = getSideQuestData();
 
@@ -532,7 +533,7 @@ window.GameStoryExpansion = (() => {
         fallbackColor: 0x5c5346,
         parent: extParent
       });
-      npcs.push(bEnt);
+      rt.storyEntities.push(bEnt);
       rt.beggarNpc = bEnt;
 
       // Papel dobrado caído no passeio com código
@@ -617,7 +618,7 @@ window.GameStoryExpansion = (() => {
           parent: vipG
         });
         dEnt.locId = "pensao";
-        clubDancers.push(dEnt);
+        rt.storyEntities.push(dEnt);
         rt.vipDancers.push(dEnt);
       });
 
@@ -647,15 +648,28 @@ window.GameStoryExpansion = (() => {
           fallbackColor: 0x6d28d9,
           parent: locationGroups.elecuente
         });
-        clubDancers.push(ent);
+        rt.storyEntities.push(ent);
         rt.elecuenteBand.push(ent);
       });
     }
 
-    // 5. Cena M4 — Executivo da Label + Guarda-costas + Saco de Dinheiro + Máscara de Porco (oculta até relâmpago)
+    // 5. Cena M4 — Tiago (início M4) + Executivo da Label + Guarda-costas + Saco de Dinheiro + Máscara de Porco (oculta até relâmpago)
     const m4 = window.MissionsData?.MISSIONS?.find(m => m.id === 4);
     if (m4) {
       const m4g = new THREE.Group();
+      const sgy = getNPCGroundY ? getNPCGroundY(m4.startPos.x, m4.startPos.z) : 0.14;
+      const tiagoStart = makeStoryNpc(ctx, {
+        x: m4.startPos.x,
+        y: sgy,
+        z: m4.startPos.z,
+        yaw: -0.9,
+        modelId: 3,
+        anim: "talk",
+        fallbackColor: 0xc7332e,
+        parent: m4g
+      });
+      rt.storyEntities.push(tiagoStart);
+
       const gy = getNPCGroundY ? getNPCGroundY(m4.targetPos.x, m4.targetPos.z) : 0.14;
       const execEnt = makeStoryNpc(ctx, {
         x: m4.targetPos.x,
@@ -667,7 +681,7 @@ window.GameStoryExpansion = (() => {
         fallbackColor: 0x111827,
         parent: m4g
       });
-      npcs.push(execEnt);
+      rt.storyEntities.push(execEnt);
       rt.m4ExecNpc = execEnt;
 
       const pigM4 = createPigMaskMesh(THREE);
@@ -696,7 +710,7 @@ window.GameStoryExpansion = (() => {
           fallbackColor: 0x1f2937,
           parent: m4g
         });
-        npcs.push(gEnt);
+        rt.storyEntities.push(gEnt);
       });
 
       m4g.visible = false;
@@ -726,7 +740,7 @@ window.GameStoryExpansion = (() => {
           fallbackColor: 0x3b82f6,
           parent: m5g
         });
-        npcs.push(bEnt);
+        rt.storyEntities.push(bEnt);
       });
 
       // Set de gravação na clareira da Mata (letra F)
@@ -748,7 +762,7 @@ window.GameStoryExpansion = (() => {
           fallbackColor: 0xef4444,
           parent: m5g
         });
-        npcs.push(cEnt);
+        rt.storyEntities.push(cEnt);
       });
 
       // Câmara de cinema em tripé + dois holofotes de rodagem
@@ -783,7 +797,7 @@ window.GameStoryExpansion = (() => {
         fallbackColor: 0x090a0f,
         parent: m5g
       });
-      npcs.push(stalker);
+      rt.storyEntities.push(stalker);
 
       const pigM5 = createPigMaskMesh(THREE);
       pigM5.position.set(0, 1.59, 0.03);
@@ -843,6 +857,12 @@ window.GameStoryExpansion = (() => {
     // Grupos M4 / M5 no exterior
     if (rt.m4Group) rt.m4Group.visible = (state.missionId === 4);
     if (rt.m5Group) rt.m5Group.visible = (state.missionId >= 5);
+
+    // Sincronizar visibilidade do portal exterior da Casa do Mendigo (N.º 31)
+    const bhPortal = ctx.doorPortals?.find(d => d.id === "beggar_house");
+    if (bhPortal && bhPortal.extCone) {
+      bhPortal.extCone.visible = (refs?.activeLocation === "exterior") && (phase === "unlocked_house" || phase === "done");
+    }
   }
 
   function triggerPigLightning(ctx, durationMs = 450) {
@@ -945,7 +965,7 @@ window.GameStoryExpansion = (() => {
           "Pulseira VIP Desbloqueada!",
           "Festa na Pensão Amor ativada (bebidas €0). Segue o ? ciano e vigia o mendigo num carro!"
         );
-        ctx.startCutscene?.(sq.cutsceneHelp, () => {
+        ctx.startCutscene?.(sq.cutsceneHelp, sq.initialPos, () => {
           ctx.saveGame?.();
         });
         return true;
@@ -979,7 +999,11 @@ window.GameStoryExpansion = (() => {
               "Entraste na Casa do Mendigo. Examina a parede de investigação lá dentro!"
             );
             ctx.saveGame?.();
-            ctx.startDoorTransition?.({ x: 155.41, y: 60.16, z: 115.6, yaw: Math.PI }, "beggar_house", 0.25);
+            const bhPortal = ctx.doorPortals?.find(d => d.id === "beggar_house");
+            if (bhPortal) {
+              if (bhPortal.extCone) bhPortal.extCone.visible = true;
+              ctx.startDoorTransition?.(bhPortal, true);
+            }
           }
         });
         return true;
@@ -1012,7 +1036,7 @@ window.GameStoryExpansion = (() => {
     // Interior: Casa do Mendigo -> Parede de Investigação & Rádio Portátil
     if (loc === "beggar_house" && sq) {
       if (Math.hypot(px - sq.wallInspectPos.x, pz - sq.wallInspectPos.z) < 3.4) {
-        ctx.startCutscene?.(sq.cutsceneWall, () => {
+        ctx.startCutscene?.(sq.cutsceneWall, sq.wallInspectPos, () => {
           if (state.sideBeggarPhase !== "done") {
             state.sideBeggarPhase = "done";
             state.money = (state.money || 0) + (sq.rewardHouse || 250);
@@ -1028,13 +1052,13 @@ window.GameStoryExpansion = (() => {
       }
       if (Math.hypot(px - 152.2, pz - 110.2) < 2.6) {
         const ae = window.AudioEngine;
-        if (ae && ae.RADIO_STATIONS) {
-          const idx = ae.RADIO_STATIONS.findIndex(s => s.isBandEasterEgg);
+        if (ae && ae.getCarRadioStations) {
+          const stations = ae.getCarRadioStations() || [];
+          const idx = stations.findIndex(s => s.isBandEasterEgg);
           if (idx >= 0) {
-            state.radioStationIdx = idx;
-            state.radioEnabled = true;
-            ae.setRadioStation?.(idx);
-            onBandRadioTuned(ctx, ae.RADIO_STATIONS[idx]);
+            const st = ae.setCarRadioStation?.(idx);
+            window.UIShell?.showRadioBanner?.(st?.name, st?.currentBandTrack || st?.sub);
+            onBandRadioTuned(ctx, st);
           }
         }
         return true;
@@ -1074,7 +1098,7 @@ window.GameStoryExpansion = (() => {
           window.UIShell?.setStakeoutProgress?.(null);
           state.sideBeggarPhase = "note_dropped";
           syncState(ctx);
-          ctx.startCutscene?.(sq.cutsceneStakeout, () => {
+          ctx.startCutscene?.(sq.cutsceneStakeout, sq.restPos, () => {
             ctx.saveGame?.();
           });
         }
@@ -1108,6 +1132,24 @@ window.GameStoryExpansion = (() => {
     } else if (rt.vipLights.length > 0 && rt.vipLights[0].visible) {
       rt.vipLights.forEach(pl => { pl.visible = false; });
     }
+
+    // 5. Animação autónoma dos NPCs/Banda/VIP desta expansão (sem poluir ctx.npcs/ctx.clubDancers)
+    const isParentChainVisible = (obj) => {
+      for (let cur = obj; cur; cur = cur.parent) {
+        if (!cur.visible) return false;
+      }
+      return true;
+    };
+    for (let i = 0; i < rt.storyEntities.length; i++) {
+      const ent = rt.storyEntities[i];
+      if (!ent || !ent.group || !isParentChainVisible(ent.group)) continue;
+      if (ent.mixer) ent.mixer.update(dt);
+      if (ent.mode === "dance" && ent.model) {
+        const beatPh = elapsed * 6.8 + (ent.phase || 0);
+        ent.model.rotation.z = Math.sin(beatPh * 0.5) * 0.04;
+        ent.model.position.y = Math.abs(Math.sin(beatPh)) * 0.015;
+      }
+    }
   }
 
   return {
@@ -1119,6 +1161,7 @@ window.GameStoryExpansion = (() => {
     getSideRadarTarget,
     triggerPigLightning,
     onBandRadioTuned,
+    getStoryEntities: () => rt.storyEntities,
     makeQrCanvas,
     QR_POSTER_SPOTS
   };

@@ -6,7 +6,7 @@ window.GameWorldNPCs = (function () {
   "use strict";
 
   function getNPCGroundY(ctx, x, z) {
-    const { HOME_OX, HOME_OZ, masterplanGetSidewalkY, worldToEl, worldToGar } = ctx;
+    const { HOME_OX, HOME_OZ, masterplanGetSidewalkY, masterplanGetForestY, worldToEl, worldToGar } = ctx;
     if (x > (-38.2 + HOME_OX) && x < (-21.8 + HOME_OX) && z > (HOME_OZ - 5) && z < (HOME_OZ + 26)) return 0.16;
     if (x >= -27.9 && x <= -10.1 && z >= -20.6 && z <= -5.0) return 0.20;
     if (worldToEl) {
@@ -20,6 +20,10 @@ window.GameWorldNPCs = (function () {
     if (masterplanGetSidewalkY) {
       const swy = masterplanGetSidewalkY(x, z);
       if (swy > 0) return swy;
+    }
+    if (masterplanGetForestY) {
+      const fy = masterplanGetForestY(x, z);
+      if (fy > 0.06) return fy + 0.06;
     }
     if (z >= 130.0) return 0.03;
     return 0.05;
