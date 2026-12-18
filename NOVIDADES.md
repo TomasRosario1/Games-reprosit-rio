@@ -5,6 +5,30 @@
 
 ---
 
+## 🗓️ 18 de Dezembro de 2026 (Parte 2) — Nova Estrutura M1–M3, Elocuente em 2 Pisos VIP, Instagrams Reais c/ QR Patrocinado, YuriNR5 & Perseguição em Tempo Real à Mata (`web/` & `android/`)
+
+### 🎮 O que mudou no jogo
+- **Formação Real de «Ódio Puro no Meu Peito» & Instagrams Reais nos Cartazes QR:**
+  - **4 Representantes + 1 YuriNR5:** `Nero Dancho` (`@nerodancho`, principal), `Santana` (`@santanaslimane`), `Delyk Desosa` (`@delykdesosa`), `DJ Samuka` e `YuriNR5` (*Covilhã / «Notas de 100» / «São Paulo» / «Pele & Osso»*).
+  - **10 Cartazes QR Escaneáveis com Destaque Patrocinado:** **6 cartazes** em moldura dourada patrocinada para o grupo (`https://www.instagram.com/odiopuronomeupeito/`), **2** para `Nero Dancho` (`@nerodancho`), **1** para `Delyk Desosa` (`@delykdesosa`) e **1** para `Santana` (`@santanaslimane`).
+- **Nova História Principal em 3 Missões (M1 → M2 → M3):**
+  - **M1 · Primeira Noite · Music Box (`€200` · `A → T → M`):** conhecido à porta de casa manda falar com o **Manager** na **Tasca do Cais** (bar só de copos) e depois estreia ao vivo no **novo palco do Bar «Music Box»** com o minijogo de 5 pistas bloqueado em **Modo Fácil**.
+  - **M2 · Festa VIP · «Elocuente» em 2 Pisos (`€350` · `? Obrigatório → T → E`):** exige primeiro fazer a ajuda inicial da Side Quest do **Mendigo** para ganhar a **Pulseira VIP**. Volta-se ao Manager na Tasca do Cais, passa-se pelo **Segurança do «Elocuente»** (que inicialmente não reconhece o grupo antes de deixar entrar), sobe-se ao **novo 2.º Piso VIP do «Elocuente»** (escadas luminosas, cordão VIP, luzes, 8 dançarinos extra, banda completa em palco e bar VIP a €0) e vê-se de relance o **Homem de Cabeça de Porco** num relâmpago momentos antes de tocar!
+  - **M3 · A Fuga do Porco · Rumo à Mata (`€750` · `H → T → F`):** todo o grupo junta-se à porta de casa, vão todos juntos de carro até à Tasca do Cais (bar completamente vazio por dentro), apanham o **Manager de Cabeça de Porco** a correr com o dinheiro para um carro preto, perseguem-no em **tempo real pela estrada até à Mata Nordeste** e termina numa cutscene do grupo a correr mata adentro, cortando para o ecrã do **Videoclip (em produção)**.
+- **Side Quest «Casa do Mendigo» (Criativo YuriNR5) & Side Quest da Garagem:**
+  - Parede de investigação atualizada com **Santana, Nero Dancho, Delyk Desosa, DJ Samuka e YuriNR5**, mais **notas de `100€ NR5` espalhadas**, capa/vinil **`PELE & OSSO · G-$TAR`** e placa **`SÃO PAULO · COVILHÃ ✈ LISBOA · NR5`** examináveis dentro do quarto.
+  - Antiga missão da **Garagem do Videoclip** preservada como Side Quest opcional (`+€400`), mantendo também a reparação automóvel por `€`.
+- **Correção de Nome:** **«Elecuente»** renomeado para **«Elocuente»** em todos os letreiros, menus, diálogos e HUD.
+
+### 💻 O que aconteceu no código
+- **`web/shared/missions_data.js` & `web/versao-a/mission_runtime.js`:** reescritos `BAND_MEMBERS`, `ARTIST_INSTAGRAMS`, `GARAGE_SIDE_QUEST`, M1..M3 com estados `wait_beggar`, `talk_manager`, `talk_bouncer`, `drive_to_manager` e `chase_to_forest`.
+- **`web/versao-a/interiors.js`, `game_a.js` & `world_npcs.js`:** adicionado palco ao vivo no `Music Box`, **2.º andar completo** com escadaria néon no `Elocuente` + bloqueio de cordão VIP em `getFloorHeightAt`, interior de `beggar_house` enriquecido com objetos *YuriNR5*, e esvaziamento automático da `tasca` na M3.
+- **`web/shared/rhythm_5lane.js`:** suporte a `mode: "musicbox"` e `lockedDifficulty: "facil"` para a M1.
+- **`web/versao-a/story_expansion.js`, `ui_shell.js` & `game_ui.css`:** gerador QR ponderado por conta, passageiros do grupo no carro na M3, carro de fuga real do Manager com Cabeça de Porco nos `CHASE_WAYPOINTS` até à Mata, e overlay `#videoclip-cut-overlay`.
+- **`android/dist/AlbumExperimental-Android.apk`:** recompilado localmente.
+
+---
+
 ## 🗓️ 18 de Dezembro de 2026 — Expansão Completa de História (M1–M5), Side Quest «Casa do Mendigo», Máscara de Porco, Rádio 107.9 FM & Cartazes QR (`web/` & `android/`)
 
 ### 🎮 O que mudou no jogo

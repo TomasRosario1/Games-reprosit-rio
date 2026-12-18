@@ -9,12 +9,13 @@
 <a id="ultimas-alteracoes"></a>
 ## 🆕 Últimas Alterações — O Que Mudou no Jogo e no Código
 
-> **Resumo da fase atual (18 de Dezembro de 2026):** **Expansão Completa de História (M1–M5), Side Quest em 3 Fases («Casa do Mendigo» c/ Teclado `4105`, Festa VIP Pensão Amor €0 & Parede de Investigação 4 + 1 Yuri NR5), Relâmpagos com Máscara de Porco 3D (M4 & M5), Rádio Pirata `107.9 FM` e 8 Cartazes QR Escaneáveis (`web/` & `android/`).** A narrativa passa a ir da estreia no Music Box e Elecuente (com os 4 membros + Yuri NR5) até ao confronto com a Label (M4) e gravação do videoclip na Mata Nordeste (M5), acompanhada da investigação secreta ao mendigo na Av. Ribeira das Naus N.º 31.
+> **Resumo da fase atual (18 de Dezembro de 2026 · Parte 2):** **Reestruturação Completa da História (M1–M3), «Elocuente» em 2 Pisos VIP, Formação Real (`Santana, Nero Dancho, Delyk Desosa, DJ Samuka + YuriNR5`), Instagrams Reais c/ QR Patrocinado, Perseguição em Tempo Real à Mata c/ Corte Videoclip & Side Quest da Garagem (`web/` & `android/`).**
 
 ### 🎮 O que aconteceu dentro do jogo
-- **Side Quest em 3 Fases — «Casa do Mendigo» (`story_expansion.js`, `interiors.js`, `ui_shell.js`):** ajudar o mendigo na Pink Street desbloqueia a **Pulseira VIP da Pensão Amor** (luzes coloridas, 4 dançarinos extra e bebidas grátis €0); segui-lo de carro (`?` ciano no radar) perto da **Av. Ribeira das Naus N.º 31** revela a casa escondida e o papel caído com o código **`4105`**; introduzir o código no teclado abre a **Casa do Mendigo** (interior desarrumado com mesas/cadeiras caídas, comida fora do sítio e rádio portátil) onde a **Parede de Investigação** liga todos os **4 representantes (`Nero Dancho`, `Tiago «Riffs» Silva`, `Duarte «Grave» Mendes`, `Kiko «Bombo» Ferreira`) + 1 (`Yuri NR5`)** à **Máscara de Porco da Label**.
-- **Main Quest M4 & M5 + Máscara de Porco em Relâmpago (`missions_data.js`, `cutscenes.js`, `mission_runtime.js`):** **M2** junta toda a banda no palco da Elecuente; **M4 (*O Dinheiro da Label*)** confronta o Executivo na Travessa de São Paulo com clarão de relâmpago a revelar a **Máscara de Porco 3D**; **M5 (*Final na Mata · Começo do Videoclip*)** junta o grupo inteiro na **Mata Nordeste** para gravar o videoclip sob o olhar da figura mascarada escondida nas árvores.
-- **Easter Eggs — Rádio `107.9 FM` & Cartazes QR (`audio_engine.js`, `story_expansion.js`, `missions_data.js`):** nova estação `107.9 FM · Rádio Pirata` toca as faixas da banda offline no carro (`[R]`) e no rádio da Casa do Mendigo; **8 mupis de cartaz** espalhados por Lisboa exibem QR Codes reais gerados offline para o Instagram do artista (`ARTIST_INSTAGRAM`, editável em 1 linha).
+- **Instagrams Reais nos Cartazes QR (10 pontos):** **6× `@odiopuronomeupeito`** (patrocinado/dourado), **2× `@nerodancho`**, **1× `@delykdesosa`** e **1× `@santanaslimane`**.
+- **História Principal (M1 → M2 → M3):** **M1** vai falar com o Manager na **Tasca do Cais** e estreia no **palco novo do «Music Box»** em **Modo Fácil** (`5` pistas); **M2** exige a Pulseira VIP do **Mendigo (?)**, volta ao Manager e passa pelo Segurança para tocar na festa a sério no **2.º Piso VIP do «Elocuente»** após um clarão revelar a **Cabeça de Porco**; **M3** leva o grupo todo de carro desde casa até à Tasca do Cais vazia, seguindo em **perseguição automóvel em tempo real** ao Manager com Cabeça de Porco até à **Mata Nordeste** com corrida final e **corte para o Videoclip**.
+- **Casa do Mendigo (`4 + 1 YuriNR5` & Relíquias) + Side Quest da Garagem:** parede de investigação atualizada com **Santana, Nero Dancho, Delyk Desosa, DJ Samuka e YuriNR5**, notas de `100€ NR5`, vinil *«Pele & Osso» / G-$TAR* e placa *«São Paulo · Covilhã»*; missão da Garagem preservada como Side Quest (`+€400`) mantendo a reparação automóvel.
+- **Side Quest em 3 Fases — «Casa do Mendigo» (`story_expansion.js`, `interiors.js`, `ui_shell.js`):** ajudar o mendigo na Pink Street desbloqueia a **Pulseira VIP do 2.º Piso do «Elocuente»** (luzes coloridas, 8 dançarinos extra e bebidas grátis €0); segui-lo de carro (`?` ciano no radar) perto da **Av. Ribeira das Naus N.º 31** revela a casa escondida e o código **`4105`**.
 - **Acesso Direto à Mata Nordeste (`pink_street_masterplan.js`, `game_a.js`):** removidos os prédios `hg_39` (*NE-2*) e `hg_43` (*NE-3*) em frente a `X = 241.0, Z = -120.3`, abrindo o acesso direto da estrada para o trilho de entrada da mata e alargando os limites exploráveis (`X ≤ 510, Z ≥ -360`) com identificação de zona **`Mata & Vale Nordeste`**.
 - **Mata & Vale Alto Arborizado a Nordeste (`pink_street_masterplan.js`, `game_a.js`, `ui_shell.js`):** logo atrás das casas do Pátio Nordeste nasce uma encosta em vale (`0 m` → `~122 m`) revestida por centenas de árvores em 3 arquétipos (folhosas `arbaro_tree_broad_leaved.png` em cartões cruzados 3D, pinheiros cónicos e sobreiros), arbustos, rochas e trilho de terra batida, caminhável/conduzível na encosta baixa (`getForestTerrainY`) e visível no radar e mapa de pausa.
 - **Ranhura Exclusiva de Objetos, «Cerveja/Fino» & 17 Ícones Preto-e-Branco (`ui_shell.js`, `mission_runtime.js`, `game_a.js`, `icons/*.svg`):** removido o ícone `🚗`/*Volante* da ranhura do HUD (os carros deixam de aparecer nesse espaço, mantendo o punho ou o objeto equipado); unificado *Imperial*+*Fino* em **`Cerveja/Fino`**; criados 17 ícones monocromáticos preto-e-branco (`#000000`/`#e3e5e1`) idênticos ao `hud_punho.png` para todas as bebidas do bar, comida de roulotte e esquinas, com consumo (`[G]`/Clique) e alternância (`[Q]`/Clique na ranhura).
@@ -67,10 +68,12 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **18/12/2026 16:59** (branch `main`)_
+_Atualizado em: **18/12/2026 20:05** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 18/12 20:01 | `d48358d` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-18 20:01) — `web/shared/missions_data.js, web/shared/rhythm_5lane.js, web/versao-a/interiors.js (+2)` |
+| 18/12 16:59 | `ad30915` | Jogo + Código | Feat(story): expandir historia M1-M5, Side Quest Casa do Mendigo, Mascara de Porco, Radio 107.9 FM e Cartazes QR |
 | 18/12 16:56 | `845edde` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-18 16:56) — `web/shared/game_ui.css, web/shared/ui_shell.js, web/versao-a/cutscenes.js (+3)` |
 | 18/12 16:51 | `b878897` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-18 16:51) — `web/shared/audio_engine.js, web/shared/missions_data.js` |
 | 17/12 17:52 | `aee5e97` | Código / Docs | Docs: plano completo de otimizacao de FPS e carregamento para telemovel por departamento |
@@ -81,8 +84,6 @@ _Atualizado em: **18/12/2026 16:59** (branch `main`)_
 | 16/12 20:13 | `deeed16` | Código / Docs | Feat(mobile): adaptar HUD e todos os menus a ecrans Android e iPhone sem moldura 4:3 |
 | 16/12 20:11 | `d0d68bc` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 20:11) — `web/index.html, web/shared/game_ui.css, web/shared/touch_controls.js (+1)` |
 | 16/12 20:01 | `9fbcc7d` | Código / Docs | Fix(android): corrigir MIME types no WebViewAssetLoader para renderizar HTML/JS/CSS |
-| 16/12 19:55 | `aac1595` | Código / Docs | Docs: instalacao manual do jogo no emulador aberto |
-| 16/12 18:51 | `3f43cf7` | Código / Docs | Docs: guia pratico para abrir o jogo no PC |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

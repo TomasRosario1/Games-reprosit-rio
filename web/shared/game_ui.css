@@ -1114,7 +1114,7 @@ kbd.keycap {
 }
 
 /* ============================================================================
-   MODO MUSICAL DE RITMO 5 PISTAS (ELECUENTE & PIANO)
+   MODO MUSICAL DE RITMO 5 PISTAS (ELOCUENTE & PIANO)
    ============================================================================ */
 #rhythm-overlay {
   position: absolute;
@@ -4246,4 +4246,59 @@ body.touch-controls-enabled .keypad-card,
 body.touch-controls-enabled .qr-poster-card {
   max-height: calc(100dvh - 28px - var(--sat) - var(--sab));
   overflow-y: auto;
+}
+
+#videoclip-cut-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 75;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(16, 18, 28, 0.96), #020308);
+  padding: 20px;
+}
+#videoclip-cut-overlay.visible {
+  display: flex;
+}
+.videoclip-cut-card {
+  width: min(94%, 520px);
+  background: #0b0d14;
+  border: 1px solid rgba(242, 183, 5, 0.6);
+  border-top: 4px solid #f2b705;
+  border-radius: 6px;
+  padding: 22px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.92);
+}
+.videoclip-badge {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #f2b705;
+}
+.videoclip-cut-card h2 {
+  font-size: clamp(20px, 3vw, 28px);
+  font-weight: 700;
+  color: #ffffff;
+}
+.videoclip-cut-card p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.82);
+}
+.videoclip-stage-box {
+  background: #040508;
+  border: 1px dashed rgba(239, 68, 68, 0.55);
+  border-radius: 4px;
+  padding: 28px 14px;
+}
+.videoclip-rec {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f87171;
+  letter-spacing: 0.6px;
 }

@@ -8,7 +8,7 @@
          - 20 Moradias de 2 a 5 andares (vermelho)
          - 17 Casas com garagem por baixo (verde escuro)
          - 1 Apenas garagem (verde claro — Garagem do Videoclip no Pátio NE)
-         - 4 Bares e Discotecas (Music Box R/C, Pensão Amor 3F, Elecuente, Tasca Cais)
+         - 4 Bares e Discotecas (Music Box R/C, Pensão Amor 3F, Elocuente, Tasca Cais)
          - 2 Parques de estacionamento (Parque Oeste + Parque Sul 30×10)
          - 9 Barracas de bebida e comida no Grande Passadiço junto ao Rio Tejo
      • Estradas principais para carros (28m), Pink Street pedonal e passagens amarelas
@@ -111,7 +111,7 @@ window.PinkStreetMasterplan = (function () {
     // --- 4 BARES E DISCOTECAS (Laranja — alinhados pelas fachadas das ruas e 0m sobreposição!) ---
     { id: "bar_musicbox",  type: "bar", floors: 1, slanted: true, label: "Bar Music Box (R/C)",     color: 0xb8401e, street: "RUA NOVA DO CARVALHO", doorEdge: 2, doorNums: [24], doorTs: [0.478], poly: [[28.79, -41.50], [-111.40, -41.50], [-62.89, -5.10], [28.79, -5.10]] },
     { id: "bar_pensao",    type: "bar", floors: 3, slanted: true, label: "Pensão Amor (3 Andares)", color: 0x9c2848, street: "RUA NOVA DO CARVALHO", doorEdge: 0, doorNums: [], doorTs: [], poly: [[-17.77, 48.70], [-73.00, 7.40], [-131.16, 7.40], [-131.16, 48.70]] },
-    { id: "bar_elecuente", type: "bar", floors: 2, slanted: true, label: "Discoteca Elecuente",     color: 0x6d28a8, street: "RUA NOVA DO CARVALHO", doorEdge: 2, doorNums: [58], doorTs: [0.5453], poly: [[275.44, 22.08], [201.91, -87.96], [162.10, -61.36], [235.63, 48.68]] },
+    { id: "bar_elecuente", type: "bar", floors: 2, slanted: true, label: "Discoteca Elocuente",     color: 0x6d28a8, street: "RUA NOVA DO CARVALHO", doorEdge: 2, doorNums: [58], doorTs: [0.5453], poly: [[275.44, 22.08], [201.91, -87.96], [162.10, -61.36], [235.63, 48.68]] },
     { id: "bar_tasca",     type: "bar", floors: 1, label: "Tasca do Cais (R/C)",                    color: 0x0f766e, street: "RUA BERNARDINO COSTA", doorEdge: 3, doorNums: [], doorTs: [], poly: [[194.82, 159.20], [247.45, 159.20], [247.45, 61.20], [194.82, 61.20]] },
 
     // --- 1 APENAS GARAGEM (Verde claro — SEM porta de prédio / SEM número, entrada automóvel pelo Pátio NE!) ---

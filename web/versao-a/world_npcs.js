@@ -44,7 +44,7 @@ window.GameWorldNPCs = (function () {
       { key: "m1_start",      locId: "exterior", name: "Amigo da Esquina",     modelId: 4, x: -371.5,          z: 44.0,            yaw: Math.PI * 0.5 },
       { key: "m1_gerente",    locId: "musicbox", name: "Gerente do Music Box", modelId: 1, x: -19.0,           z: -14.7,           yaw: 0 },
       { key: "m2_promotor",   locId: "exterior", name: "Contacto da Noite",    modelId: 5, x: 78.0,            z: -1.35,           yaw: -Math.PI * 0.5 },
-      { key: "m2_porteiro",   locId: "exterior", name: "Porteiro Elecuente",   modelId: 2, x: elPorteiro.x,    z: elPorteiro.z,    yaw: -Math.PI * 0.5 + SLANT_YAW },
+      { key: "m2_porteiro",   locId: "exterior", name: "Porteiro Elocuente",   modelId: 2, x: elPorteiro.x,    z: elPorteiro.z,    yaw: -Math.PI * 0.5 + SLANT_YAW },
       { key: "m3_realizador", locId: "exterior", name: "Realizador Videoclip", modelId: 9, x: garRealizador.x, z: garRealizador.z, yaw: Math.PI * 0.5 + SLANT_YAW }
     ];
     mSpecs.forEach(sp => {
@@ -162,9 +162,9 @@ window.GameWorldNPCs = (function () {
 
     addStreetNPC({ name: "Barman · Music Box",     locId: "musicbox",  role: "staff", modelId: 0,  x: -19.0,        z: -18.6,        y: 0.20, yaw: 0,                         mode: "idle" });
     addStreetNPC({ name: "Barman · Pensão Amor",   locId: "pensao",    role: "staff", modelId: 2,  x: paBarmanPt.x, z: paBarmanPt.z, y: 0.18, yaw: PA_YAW,                    mode: "idle" });
-    addStreetNPC({ name: "Barman · Elecuente",     locId: "elecuente", role: "staff", modelId: 5,  x: elBarmanPt.x, z: elBarmanPt.z, y: 0.22, yaw: SLANT_YAW,                 mode: "idle" });
+    addStreetNPC({ name: "Barman · Elocuente",     locId: "elecuente", role: "staff", modelId: 5,  x: elBarmanPt.x, z: elBarmanPt.z, y: 0.22, yaw: SLANT_YAW,                 mode: "idle" });
     addStreetNPC({ name: "Taberneiro · Tasca",     locId: "tasca",     role: "staff", modelId: 4,  x: 211.0,        z: 110.2,        y: 0.16, yaw: -Math.PI * 0.5,            mode: "idle" });
-    addStreetNPC({ name: "Segurança · Elecuente",  locId: "exterior",  role: "guard", modelId: 2,  x: elSeg.x,      z: elSeg.z,               yaw: -Math.PI * 0.5 + SLANT_YAW, mode: "idle" });
+    addStreetNPC({ name: "Segurança · Elocuente",  locId: "exterior",  role: "guard", modelId: 2,  x: elSeg.x,      z: elSeg.z,               yaw: -Math.PI * 0.5 + SLANT_YAW, mode: "idle" });
     addStreetNPC({ name: "Taberneiro · Tasca Cais",locId: "exterior",  role: "staff", modelId: 7,  x: 193.9,        z: 112.0,                 yaw: -Math.PI * 0.5,            mode: "idle" });
 
     // Clientes dentro do Music Box (3)
@@ -240,7 +240,7 @@ window.GameWorldNPCs = (function () {
       });
     });
 
-    // 7. 12 Dançarinos dinâmicos dentro da Discoteca «Elecuente»
+    // 7. 12 Dançarinos dinâmicos dentro da Discoteca «Elocuente» (R/C)
     const elDoorSpawn = elToWorld(-26.5, 0);
     for (let d = 0; d < 12; d++) {
       const g = new THREE.Group();
@@ -627,7 +627,7 @@ window.GameWorldNPCs = (function () {
     for (let ni = 0; ni < npcs.length; ni++) {
       const npc = npcs[ni];
       const nLoc = npc.locId || "exterior";
-      if (nLoc !== refs.activeLocation) {
+      if (nLoc !== refs.activeLocation || (nLoc === "tasca" && state.missionId === 3)) {
         if (npc.group) npc.group.visible = false;
         continue;
       }
@@ -744,7 +744,7 @@ window.GameWorldNPCs = (function () {
         if (npc.setAnim) npc.setAnim("idle", 1.0);
       }
 
-      // Reconhecimento espontâneo nas ruas após concerto na Elecuente
+      // Reconhecimento espontâneo nas ruas após concerto no Elocuente
       if (state.elecuenteCompleted && !state.cutscene && !window.UIShell.isPaused() && (state._fameChatterCooldown || 0) <= 0) {
         if (nLoc === "exterior" && npc.role === "ped" && dist < 8.5 && dist > 2.0 && Math.random() < 0.008) {
           state._fameChatterCooldown = 16.0;
@@ -752,7 +752,7 @@ window.GameWorldNPCs = (function () {
           npc.group.rotation.y = Math.atan2(player.pos.x - npc.pos.x, player.pos.z - npc.pos.z);
           const fLine = window.FrasesFeitas?.randomByGroup
             ? window.FrasesFeitas.randomByGroup(npc.groupId, "fame")
-            : "Grande concerto na Elecuente, Nero!";
+            : "Grande concerto no Elocuente, Nero!";
           if (fLine) window.UIShell?.showNpcChatter?.(npc.name, fLine);
         }
       }

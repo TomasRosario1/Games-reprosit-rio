@@ -14,9 +14,9 @@
          queda de peças, cabeça 100% dentro da cabine e atropelamento realista!
    - Todos os espaços e missões da história integrados na Pink Street:
        • Prédio da Pink Street (1.º Direito T7 c/ Piano, Elevador & Escada Caracol)
-       • Bar «Music Box» + Esplanada (Missão 1)
-       • Discoteca «Elecuente» com público dinâmico (Missão 2)
-       • Garagem do Videoclip com portão automático (Missão 3)
+       • Bar «Music Box» + Esplanada + Palco (Missão 1)
+       • Discoteca «Elocuente» 2 Pisos VIP com público dinâmico (Missão 2)
+       • Garagem do Videoclip com portão automático (Side Quest + Reparações)
        • Pensão Amor + Tasca do Cais (interiores visitáveis) + bares reais OSM
    ============================================================================ */
 (() => {
@@ -55,7 +55,7 @@
   // Deslocamento exato (X, Z) dos 4 edifícios heróis (estradas 8.80m+2×1.85m pial = 12.50m = 5 carros; pedonais & Pink Street = 7.50m = 3 carros!)
   const HOME_OX = -350.62;
   const HOME_OZ = 50.0;
-  const SLANT_YAW = 0.589049; // +33.75° exato do PDF (Discoteca Elecuente & Garagem do Pátio NE)
+  const SLANT_YAW = 0.589049; // +33.75° exato do PDF (Discoteca Elocuente & Garagem do Pátio NE)
   const SLANT_COS = 0.831470;
   const SLANT_SIN = 0.555570;
   const EL_CX = 222.11, EL_CZ = -14.65;
@@ -104,6 +104,7 @@
     bustTimer: 0,
     elecuenteCompleted: false,
     sideBeggarPhase: "idle",
+    sideGaragePhase: "idle",
     hasVipBracelet: false,
     foundQrIds: [],
     radioEasterFound: false,
@@ -679,7 +680,7 @@
     if (window.SurfaceLayers) window.SurfaceLayers.reset();
 
     // 2. Construção 1-para-1 do Novo Mapa Principal 3D (53 estruturas exatas da planta 2D!)
-    //    Os 4 edifícios heróis visitáveis (Casa de Nero, Music Box R/C, Elecuente e Garagem)
+    //    Os edifícios heróis visitáveis (Casa de Nero, Music Box R/C, Elocuente e Garagem)
     //    têm interiores mobiliados reais construídos logo abaixo sem caixas sólidas a tapar portas!
     if (window.PinkStreetMasterplan) {
       const mp = window.PinkStreetMasterplan.buildMasterplan3D(THREE, scene, {
@@ -813,9 +814,9 @@
     createSignifierRing(-23.6 + HOME_OX, 4.245, 10.4 + HOME_OZ, 0xf2b705, 0.72, "hero_house"); // Piano (1.º Direito)
     createSignifierRing(-25.0 + HOME_OX, 4.225, HOME_OZ,        0xf2b705, 0.78, "hero_house"); // Elevador (1.º Andar)
     createSignifierRing(-25.8 + HOME_OX, 0.205, HOME_OZ,        0xf2b705, 0.78, "hero_house"); // Elevador (Átrio R/C)
-    createSignifierRing(-19.0,           0.225, -14.7,          0xf2b705, 0.92, "musicbox");   // Gerente Music Box (M1)
-    const djRingW = elToWorld(1.0, 0);
-    createSignifierRing(djRingW.x,       0.70,  djRingW.z,      0xec4899, 0.95, "elecuente");  // Palco DJ (Elecuente)
+    createSignifierRing(-12.8,           0.555, -12.2,          0xf2b705, 0.92, "musicbox");   // Palco Music Box (M1)
+    const djRingW = elToWorld(1.2, -1.0);
+    createSignifierRing(djRingW.x,       5.12,  djRingW.z,      0xec4899, 0.95, "elecuente");  // Palco VIP 2.º Piso (Elocuente)
   }
 
   // ---------- CARREGAMENTO DOS 20 MODELOS HUMANOS REAIS (person_00..19.glb) + FROTA 3D ----------
@@ -1581,11 +1582,19 @@
     }
     // Átrio R/C da Casa de Nero
     if (lx >= -33.8 && lx <= -22.0 && Math.abs(lz) <= 4.2 && currentY < 2.2) return 0.18;
-    // Discoteca Elecuente (rodada 33.75° — Palco DJ & Pista)
+    // Discoteca Elocuente (2 Pisos VIP — R/C 0.22 + Escada Luminosa + 2.º Piso 4.65 + Palco VIP 5.10)
     const el = worldToEl(x, z);
-    if (el.x >= -1.6 && el.x <= 4.0 && Math.abs(el.z) <= 6.8) return 0.65;
+    if (el.x >= -16.2 && el.x <= -3.6 && el.z >= 9.6 && el.z <= 13.4 && (state.hasVipBracelet || currentY > 2.2)) {
+      const st = Math.max(0, Math.min(1, (el.x - (-16.0)) / 12.0));
+      return 0.22 + st * 4.43;
+    }
+    if (currentY >= 3.0 && activeLocation === "elecuente") {
+      if (el.x >= -1.6 && el.x <= 4.0 && el.z >= -7.8 && el.z <= 5.8) return 5.10;
+      if (el.x >= -23.8 && el.x <= 3.9 && Math.abs(el.z) <= 13.8) return 4.65;
+    }
     if (el.x >= -23.8 && el.x <= 3.9 && Math.abs(el.z) <= 13.8) return 0.22;
-    // Bar Music Box (R/C) e Garagem do Videoclip (entrada pelo Pátio NE)
+    // Bar Music Box (R/C + Palco M1) e Garagem do Videoclip (Pátio NE)
+    if (x >= -14.5 && x <= -10.8 && z >= -15.3 && z <= -9.1) return 0.54;
     if (x >= -27.9 && x <= -10.1 && z >= -21.5 && z <= -5.8) return 0.20;
     const gr = worldToGar(x, z);
     if (gr.x >= 6.0 && gr.x <= 32.3 && gr.z >= -22.0 && gr.z <= -0.7) return 0.16;
@@ -1668,6 +1677,10 @@
     if (pos.y < refFloorY + 0.35) pos.y = refFloorY + 0.35;
     if (inApt && pos.y > 7.55) pos.y = 7.55;
     if (activeLocation === "beggar_house" && pos.y > 63.4) pos.y = 63.4;
+    if (activeLocation === "elecuente") {
+      if (player.pos.y < 3.0 && pos.y > 4.25) pos.y = 4.25;
+      else if (player.pos.y >= 3.0 && pos.y > 8.95) pos.y = 8.95;
+    }
     return pos;
   }
 
@@ -1713,6 +1726,15 @@
     player.vel.y -= 17.5 * dt;
     player.pos.y += player.vel.y * dt;
     resolveCollisions(player.pos, 0.42);
+    if (activeLocation === "elecuente" && !state.hasVipBracelet) {
+      const elR = worldToEl(player.pos.x, player.pos.z);
+      if (elR.x > -16.1 && elR.z > 9.4) {
+        const back = elToWorld(-16.4, elR.z);
+        player.pos.x = back.x;
+        player.pos.z = back.z;
+        UIShell.showFeedback("🔒 2.º Piso VIP exclusivo — ajuda primeiro o Mendigo (?) na Pink Street!", "warn", false);
+      }
+    }
     const fy = getFloorHeightAt(player.pos.x, player.pos.z, player.pos.y);
     if (player.pos.y <= fy) { player.pos.y = fy; player.vel.y = 0; player.grounded = true; }
 
@@ -2719,7 +2741,7 @@
     [
       { t: "CASA DE NERO",      s: "1.º DIREITO · LISBOA",   x: -376.37,    y: 3.55, z: 46.0,       ry: Math.PI / 2 },
       { t: "PINK STREET",       s: "BAR MUSIC BOX (R/C)",    x: -13.0,      y: 3.30, z: -5.45,      ry: 0 },
-      { t: "ELECUENTE CLUB",    s: "EXTREMO ESTE PINK ST.",  x: elPlaque.x, y: 3.45, z: elPlaque.z, ry: -Math.PI / 2 + SLANT_YAW }
+      { t: "ELOCUENTE CLUB",    s: "EXTREMO ESTE PINK ST.",  x: elPlaque.x, y: 3.45, z: elPlaque.z, ry: -Math.PI / 2 + SLANT_YAW }
     ].forEach(p => makeTextPlane(1.85, 0.76, drawStreetPlaque(p.t, p.s), { x: p.x, y: p.y, z: p.z, ry: p.ry, cw: 512, ch: 210, emissive: 0x262622, emissiveMap: true, emissiveIntensity: 0.28 }));
 
     const postMat = new THREE.MeshStandardMaterial({ color: 0x22262e, metalness: 0.7, roughness: 0.35 });
@@ -3257,11 +3279,11 @@
         updateCutscene(dt);
       } else if (window.Rhythm5Lane && window.Rhythm5Lane.isPlaying && window.Rhythm5Lane.isPlaying()) {
         // Camada 1 — StageCamera independente da jogabilidade (alterna 4 planos suaves: pan, orbit, zoom, close-up!)
-        const isClub = window.Rhythm5Lane.getMode && window.Rhythm5Lane.getMode() === "elecuente";
-        const anchor = isClub
-          ? elToWorld(1.0, 0)
-          : { x: -23.2 + HOME_OX, z: 10.4 + HOME_OZ };
-        const baseY = isClub ? 0.8 : 4.2;
+        const rMode = window.Rhythm5Lane.getMode ? window.Rhythm5Lane.getMode() : "piano";
+        const anchor = rMode === "elecuente"
+          ? elToWorld(1.2, -1.0)
+          : (rMode === "musicbox" ? { x: -12.8, z: -12.2 } : { x: -23.2 + HOME_OX, z: 10.4 + HOME_OZ });
+        const baseY = rMode === "elecuente" ? 5.10 : (rMode === "musicbox" ? 0.54 : 4.2);
         const shotIdx = Math.floor(elapsed / 7.5) % 4;
         const u = (elapsed % 7.5) / 7.5;
         let cx = anchor.x, cy = baseY + 1.9, cz = anchor.z;
@@ -3340,7 +3362,7 @@
         else if (cp.x > -28.5 && cp.x < -9.5 && cp.z > -21.8 && cp.z < -5.6) locName = "Bar Music Box (R/C)";
         else if (Math.abs(cpPa.x) < 8.8 && Math.abs(cpPa.z) < 6.8) locName = "Pensão Amor (Bar)";
         else if (cp.x > 194.8 && cp.x < 212.8 && cp.z > 100.2 && cp.z < 120.2) locName = "Tasca do Cais (Bar)";
-        else if (cpEl.x > -24.5 && cpEl.x < 4.5 && Math.abs(cpEl.z) < 14.5) locName = "Discoteca Elecuente";
+        else if (cpEl.x > -24.5 && cpEl.x < 4.5 && Math.abs(cpEl.z) < 14.5) locName = cp.y >= 3.8 ? "Discoteca Elocuente (2.º Piso VIP)" : "Discoteca Elocuente";
         else if (cpGar.x > 6.0 && cpGar.x < 32.5 && cpGar.z > -22.2 && cpGar.z < -0.5) locName = "Garagem Videoclip";
         else if (cp.x >= 40.8 && cp.x <= 126.0 && cp.z >= 96.8 && cp.z <= 125.5) locName = "Parque Sul (30×10)";
         else if (cp.x >= -430 && cp.x <= -335 && cp.z >= -42.8 && cp.z <= -13) locName = "Parque Oeste";

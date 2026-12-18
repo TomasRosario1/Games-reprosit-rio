@@ -10,14 +10,14 @@ window.FrasesFeitas = (() => {
       "Pá, isto na Pink Street hoje está mesmo super cheio, que confusão.",
       "Epá, atenção ao meu casaco! Isto custou os olhos da cara.",
       "Vamos mas é beber um gin ali à Pensão Amor antes que feche.",
-      "A sério que vai haver concerto na Elecuente? Tenho de avisar o pessoal de Cascais.",
+      "A sério que vai haver concerto no Elocuente? Tenho de avisar o pessoal de Cascais.",
       "Desculpa lá, mas com licença — o meu táxi está à espera no Cais.",
       "Isto hoje está com uma vibe giríssima, só falta um bom som ao vivo."
     ],
     alternativo: [
       "Esse som experimental está brutal, finalmente algo fora da caixa em Lisboa.",
       "Curto bué o ambiente aqui debaixo dos guarda-chuvas à noite.",
-      "A Elecuente quando mete grave forte sente-se até na calçada.",
+      "O Elocuente quando mete grave forte sente-se até na calçada.",
       "Quem não arrisca não petisca — adoro projetos independentes assim.",
       "Se o álbum sair em vinil, guarda logo uma cópia para mim.",
       "A luz dos néons no pavimento rosa dá mesmo um filme de culto."
@@ -41,7 +41,7 @@ window.FrasesFeitas = (() => {
     normal: [
       "Olha-me este, hoje vai partir a loiça toda aqui na Pink Street!",
       "Devagar se vai ao longe, não precisas de correr pela calçada.",
-      "Não há fumo sem fogo, algo grande se passa na Elecuente hoje.",
+      "Não há fumo sem fogo, algo grande se passa no Elocuente hoje.",
       "Custou os olhos da cara este café na esplanada do Cais.",
       "Vamos mas é deitar a mão à obra antes que a noite acabe.",
       "Quem não tem cão caça com gato, é assim mesmo em Lisboa."
@@ -89,36 +89,36 @@ window.FrasesFeitas = (() => {
     ]
   };
 
-  // Reconhecimento nas ruas depois do concerto na Elecuente
+  // Reconhecimento nas ruas depois do concerto no Elocuente
   const GROUP_FAME = {
     beto: [
-      "Espera... não és tu o gajo do concerto da Elecuente?",
+      "Espera... não és tu o gajo do concerto do Elocuente?",
       "Eh pá, toda a gente no Chiado anda a falar de ti esta noite!",
-      "Grande som na Elecuente, Nero — respeito!"
+      "Grande som no Elocuente, Nero — respeito!"
     ],
     alternativo: [
-      "Nero! Aquele set na Elecuente virou a Pink Street do avesso!",
+      "Nero! Aquele set no Elocuente virou a Pink Street do avesso!",
       "Respect máximo, pá! O álbum inteiro está a bater forte!",
-      "Grande concerto ontem na Elecuente, continuas puro!"
+      "Grande concerto ontem no Elocuente, continuas puro!"
     ],
     chunga: [
-      "Olha o Nero da Elecuente! Agora a rua toda conhece o teu nome!",
-      "Ei chefe, mandaste o som abaixo na Elecuente!",
+      "Olha o Nero do Elocuente! Agora a rua toda conhece o teu nome!",
+      "Ei chefe, mandaste o som abaixo no Elocuente!",
       "Com esse nome na rua já ninguém se mete contigo à toa."
     ],
     emo: [
-      "A tua música da Elecuente ficou-me na cabeça a noite toda...",
+      "A tua música do Elocuente ficou-me na cabeça a noite toda...",
       "Nero... finalmente alguém canta o que esta cidade sente.",
-      "Tu arrebentaste mesmo o palco da Elecuente."
+      "Tu arrebentaste mesmo o palco do Elocuente."
     ],
     normal: [
-      "Olá Nero! Vi o teu concerto na Elecuente — muitos parabéns!",
+      "Olá Nero! Vi o teu concerto no Elocuente — muitos parabéns!",
       "Toda a Cais do Sodré está a falar de «Ódio Puro no Meu Peito»!",
-      "Grande concerto na Elecuente, boa sorte com o videoclip!"
+      "Grande concerto no Elocuente, boa sorte com o videoclip!"
     ],
     indie: [
-      "A mistura de piano ao vivo na Elecuente foi histórica, Nero!",
-      "Foste épico na Elecuente! Já és uma lenda da Pink Street!",
+      "A mistura de piano ao vivo no Elocuente foi histórica, Nero!",
+      "Foste épico no Elocuente! Já és uma lenda da Pink Street!",
       "Nero! O pessoal das bandas ainda está a comentar a tua atuação!"
     ]
   };

@@ -42,7 +42,7 @@ window.StickerLoader = (() => {
       desc: "Completa cada atuação até ao fim para desbloqueares a faixa seguinte do álbum experimental."
     },
     {
-      title: "PALCO DJ · DISCOTECA ELECUENTE",
+      title: "PALCO VIP · DISCOTECA ELOCUENTE",
       desc: "Mantém combos altos para encher a pista de dança; se falhares demasiadas notas o público afasta-se."
     },
     {
@@ -735,7 +735,7 @@ window.StickerLoader = (() => {
     currentMode = opts.mode || "piano";
     currentStatus = opts.status || (currentMode === "piano"
       ? "A carregar música no Piano..."
-      : "A carregar atuação DJ na Elecuente...");
+      : (currentMode === "musicbox" ? "A carregar estreia no Music Box..." : "A carregar atuação VIP no Elocuente..."));
     currentSubtitle = opts.subtitle || "«Ódio Puro no Meu Peito» · Pink Street, Lisboa";
     loopForever = opts.loopForever !== false;
 
@@ -752,8 +752,8 @@ window.StickerLoader = (() => {
     tipTimer = setInterval(advanceInfoSlide, INFO_ROTATE_MS);
 
     if (modeBadgeEl) {
-      modeBadgeEl.textContent = currentMode === "elecuente" ? "DJ · ELECUENTE" : "PIANO";
-      modeBadgeEl.classList.toggle("dj", currentMode === "elecuente");
+      modeBadgeEl.textContent = currentMode === "elecuente" ? "VIP · ELOCUENTE" : (currentMode === "musicbox" ? "MUSIC BOX" : "PIANO");
+      modeBadgeEl.classList.toggle("dj", currentMode === "elecuente" || currentMode === "musicbox");
     }
     if (statusEl) statusEl.textContent = currentStatus;
     if (subEl) subEl.textContent = currentSubtitle;

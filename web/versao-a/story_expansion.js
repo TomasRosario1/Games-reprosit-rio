@@ -310,6 +310,7 @@ window.GameStoryExpansion = (() => {
     chaseCar: null,
     chasePigDriver: null,
     chasePigMask: null,
+    barEscapePig: null,
     chaseWpIdx: 0,
     chaseCompleted: false,
     stakeoutTimer: 0,
@@ -740,6 +741,18 @@ window.GameStoryExpansion = (() => {
     rt.chaseCar = chaseBuilt.car;
     rt.chasePigDriver = chaseBuilt.driver;
     rt.chasePigMask = chaseBuilt.pig;
+
+    // Manager de Cabeça de Porco a sair a correr da Tasca na cutscene M3
+    const escPig = makeStoryNpc(ctx, {
+      x: 193.0, y: 0.14, z: 110.2, yaw: -Math.PI * 0.5,
+      modelId: 4, anim: "run", animSpeed: 1.4, fallbackColor: 0x090a0f, parent: extParent
+    });
+    const escMask = createPigMaskMesh(THREE);
+    escMask.visible = true;
+    escMask.position.set(0, 1.59, 0.03);
+    escPig.group.add(escMask);
+    escPig.group.visible = false;
+    rt.barEscapePig = escPig;
 
     // Grupo a correr para dentro da Mata Nordeste na cutscene final M3
     [1, 3, 7, 8, 13].forEach((mid, idx) => {
@@ -1184,12 +1197,19 @@ window.GameStoryExpansion = (() => {
           }
           rt.chaseCompleted = false;
           rt.chaseWpIdx = 0;
+          if (ctx.locationGroups?.tasca) ctx.locationGroups.tasca.visible = true;
+          if (rt.barEscapePig) {
+            rt.barEscapePig.group.position.set(194.2, 0.14, 110.2);
+            rt.barEscapePig.group.visible = true;
+          }
           if (rt.chaseCar) {
             rt.chaseCar.position.set(190.72, 0.06, 112.0);
             rt.chaseCar.rotation.y = Math.PI;
             rt.chaseCar.visible = true;
           }
           ctx.startCutscene?.(m3.cutsceneBarEmpty, m3.managerBarPos, () => {
+            if (ctx.locationGroups?.tasca) ctx.locationGroups.tasca.visible = (ctx.refs?.activeLocation === "tasca");
+            if (rt.barEscapePig) rt.barEscapePig.group.visible = false;
             state.missionPhase = "chase_to_forest";
             syncState(ctx);
             window.UIShell?.refreshBriefing?.(3);
@@ -1236,6 +1256,11 @@ window.GameStoryExpansion = (() => {
     }
 
     if (!hudBusy) window.UIShell?.setStakeoutProgress?.(null);
+
+    if (state.cutscene && state.missionId === 3 && rt.barEscapePig?.group?.visible) {
+      rt.barEscapePig.group.position.x -= 1.8 * dt;
+      if (rt.barEscapePig.mixer) rt.barEscapePig.mixer.update(dt);
+    }
 
     // Animação dos corredores na cutscene final M3 rumo à Mata
     if (state.cutscene && state.cutscene.shots && state.missionId === 3 && rt.m3ForestRunners[0]?.group?.visible) {

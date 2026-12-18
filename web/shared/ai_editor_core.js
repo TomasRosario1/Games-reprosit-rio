@@ -165,7 +165,7 @@ window.EditorAICore = (() => {
     if (low.includes("teleporta") || low.includes("vai para") || low.includes("leva")) {
       if (low.includes("casa") || low.includes("piano") || low.includes("direito")) { adapter.teleport("casa"); return "Teleportado para o 1.º Direito (Sala / Piano · Pink Street)."; }
       if (low.includes("music") || low.includes("box")) { adapter.teleport("musicbox"); return "Teleportado para a entrada do Bar Music Box na Pink Street."; }
-      if (low.includes("elecuente") || low.includes("disco")) { adapter.teleport("elecuente"); return "Teleportado para a Discoteca Elecuente."; }
+      if (low.includes("elocuente") || low.includes("elecuente") || low.includes("disco")) { adapter.teleport("elecuente"); return "Teleportado para a Discoteca Elocuente."; }
       if (low.includes("garagem") || low.includes("video")) { adapter.teleport("garagem"); return "Teleportado para a Garagem do Videoclip."; }
       if (low.includes("pensao") || low.includes("amor")) { adapter.teleport("pensao"); return "Teleportado para a Pensão Amor na Pink Street."; }
       if (low.includes("tasca") || low.includes("fado")) { adapter.teleport("tasca"); return "Teleportado para a Tasca do Cais."; }
@@ -227,7 +227,7 @@ window.EditorAICore = (() => {
       }
     }
 
-    return "Comando recebido. Experimenta clicar num objeto 3D à tua frente e pedir: «pinta de rosa», «aumenta», «cria um táxi», «cria holofote», «filtro retro» ou «vai para Elecuente».";
+    return "Comando recebido. Experimenta clicar num objeto 3D à tua frente e pedir: «pinta de rosa», «aumenta», «cria um táxi», «cria holofote», «filtro retro» ou «vai para Elocuente».";
   }
 
   async function askAI() {

@@ -129,7 +129,7 @@ window.UIShell = (() => {
         </div>
         <div class="story-panels ${isSingle ? "single-story" : ""}">${panelsHTML}</div>
         <div class="start-footer">
-          <span><strong>Pink Street · Lisboa</strong> · 1.º Direito · Bar «Music Box» · Pensão Amor · Discoteca «Elecuente» · Garagem</span>
+          <span><strong>Pink Street · Lisboa</strong> · 1.º Direito · Bar «Music Box» · Pensão Amor · Discoteca «Elocuente» · Tasca do Cais · Garagem</span>
           <span><strong>ESC</strong> Pausa · <strong>F10</strong> Editor · <strong>E</strong> Interagir · <strong>F</strong> Entrar/Sair Veículo</span>
         </div>
       </div>
@@ -203,7 +203,7 @@ window.UIShell = (() => {
       <!-- TRANSIÇÃO DE PORTA (CÂMARA DE CIMA + FADE DE INTERIOR) -->
       <div id="door-transition-curtain" aria-hidden="true"></div>
 
-      <!-- MODO MUSICAL 5 PISTAS (ELECUENTE & PIANO) -->
+      <!-- MODO MUSICAL 5 PISTAS (ELOCUENTE, MUSIC BOX & PIANO) -->
       <div id="rhythm-overlay">
         <div id="rhythm-setup">
           <!-- ECRÃ 1: FOLHA DE CADERNO USADA EM 3D (APENAS OS NOMES DAS MÚSICAS) -->
@@ -849,7 +849,7 @@ window.UIShell = (() => {
                     <button class="ui-btn" data-tp="pink_street" style="border-color:#ec4899; color:#f9a8d4;">Pink Street</button>
                     <button class="ui-btn" data-tp="musicbox">Bar Music Box</button>
                     <button class="ui-btn" data-tp="pensao">Pensão Amor</button>
-                    <button class="ui-btn" data-tp="elecuente">Discoteca Elecuente</button>
+                    <button class="ui-btn" data-tp="elecuente">Discoteca Elocuente (2.º Piso VIP)</button>
                     <button class="ui-btn" data-tp="tasca">Tasca do Cais</button>
                     <button class="ui-btn" data-tp="parque" style="border-color:#3b82f6; color:#93c5fd;">Parque Estacionamento</button>
                     <button class="ui-btn" data-tp="garagem">Garagem Videoclip</button>
@@ -1048,6 +1048,18 @@ window.UIShell = (() => {
       </div>
 
       <div id="lightning-flash-overlay" aria-hidden="true"></div>
+
+      <div id="videoclip-cut-overlay" role="dialog" aria-modal="true" aria-label="Corte para o Videoclip">
+        <div class="videoclip-cut-card">
+          <div class="videoclip-badge">🎬 CORTE PARA O VIDEOCLIP · EM PRODUÇÃO</div>
+          <h2>«ÓDIO PURO NO MEU PEITO»</h2>
+          <p>O grupo entra pela Mata Nordeste atrás do Manager (Cabeça de Porco) e as câmaras começam a gravar o arranque oficial do videoclip.</p>
+          <div class="videoclip-stage-box">
+            <span class="videoclip-rec">● REC · CENA FINAL / INÍCIO DO VIDEOCLIP (FICHEIRO DE VÍDEO A INTEGRAR)</span>
+          </div>
+          <button id="videoclip-continue-btn" class="ui-btn primary" type="button">Continuar em Modo Livre [ENTER]</button>
+        </div>
+      </div>
 
       <div id="loading-badge">A carregar modelos 3D reais (.glb) e Pink Street...</div>
       <div id="webgl-error-panel" role="alert">
@@ -2263,7 +2275,7 @@ window.UIShell = (() => {
         ["Destino GPS Manual", wpDist],
         ["Veículos no Mapa", String(gameSnapshot.vehicleCount || 0)],
         ["Peões Ativos", String(gameSnapshot.npcCount || 0)],
-        ["Locais Abertos", "Casa Nero, Music Box, Pensão Amor, Elecuente, Tasca, Garagem"]
+        ["Locais Abertos", "Casa Nero, Music Box, Pensão Amor, Elocuente (2 Pisos), Tasca, Garagem, Casa do Mendigo"]
       ],
       desempenho: [
         ["FPS Atual", `${Math.round(gameSnapshot.fps || 60)} FPS`],
@@ -2520,12 +2532,12 @@ window.UIShell = (() => {
     if (!m) {
       if (t) t.textContent = "Modo Livre · Pink Street, Lisboa";
       if (s) s.textContent = editorMode
-        ? "Concluíste todas as 5 missões de «Ódio Puro no Meu Peito» na Pink Street e Mata Nordeste! Explora a cidade, segue o ponto ? da Side Quest «Casa do Mendigo», procura os cartazes QR e sintoniza 107.9 FM ou edita o cenário com o Mini-Blender + IA (F10)."
-        : "Concluíste todas as 5 missões de «Ódio Puro no Meu Peito» na Pink Street e Mata Nordeste! Podes explorar os bares (Festa VIP na Pensão Amor com pulseira), concluir a Side Quest do Mendigo (?) e descobrir os cartazes QR e 107.9 FM.";
+        ? "Concluíste todas as 3 missões principais de «Ódio Puro no Meu Peito» (Music Box, Elocuente 2.º Piso VIP e Perseguição na Mata)! Explora Lisboa, termina as Side Quests (? Mendigo e G Garagem), apanha os 10 cartazes QR ou edita o cenário (F10)."
+        : "Concluíste todas as 3 missões principais de «Ódio Puro no Meu Peito» (Music Box, Elocuente 2.º Piso VIP e Perseguição na Mata)! Explora os bares, conclui a Side Quest da Garagem e descobre os 10 cartazes QR e 107.9 FM.";
       if (ul) ul.innerHTML = "";
       if (tip) tip.textContent = editorMode
         ? "Dica: Usa F10 para testar o Mini-Blender + IA em Vista 3D Ao Vivo."
-        : "Dica: Procura o marcador ciano (?) para a «Casa do Mendigo» e os 8 cartazes QR!";
+        : "Dica: Procura os marcadores ciano (? Mendigo · G Garagem) e os 10 cartazes QR!";
       return;
     }
     if (t) t.textContent = `Missão ${m.id} · ${m.title}`;
@@ -2579,7 +2591,7 @@ window.UIShell = (() => {
     if (low.includes("piano")) return "🎹";
     if (low.includes("elevador")) return "🛗";
     if (low.includes("candeeiro") || low.includes("luz")) return "💡";
-    if (low.includes("palco") || low.includes("elecuente") || low.includes("dj")) return "🎤";
+    if (low.includes("palco") || low.includes("elecuente") || low.includes("elocuente") || low.includes("dj")) return "🎤";
     if (low.includes("reparar") || low.includes("garagem")) return "🔧";
     if (low.includes("bar") || low.includes("roulotte") || low.includes("balcão") || low.includes("bebida")) return "🍺";
     if (low.includes("esquina") || low.includes("comprar")) return "💸";
@@ -3860,9 +3872,40 @@ window.UIShell = (() => {
     const lnkEl = document.getElementById("qr-poster-link");
     if (imgEl && dataUrl) imgEl.src = dataUrl;
     if (spEl) spEl.textContent = spotName || "Cartaz de Rua";
-    if (cntEl) cntEl.textContent = `Cartazes QR: ${foundCount || 1}/${totalCount || 8}`;
+    if (cntEl) cntEl.textContent = `Cartazes QR: ${foundCount || 1}/${totalCount || 10}`;
     if (hEl) hEl.textContent = handle || "@odiopuronomeupeito";
     if (lnkEl && url) lnkEl.href = url;
+    modal.classList.add("visible");
+  }
+
+  const videoclipState = { open: false, onContinue: null, listenerBound: false };
+
+  function closeVideoclipCut() {
+    videoclipState.open = false;
+    document.getElementById("videoclip-cut-overlay")?.classList.remove("visible");
+    const cb = videoclipState.onContinue;
+    videoclipState.onContinue = null;
+    if (cb) cb();
+  }
+
+  function openVideoclipCut(onContinue = null) {
+    const modal = document.getElementById("videoclip-cut-overlay");
+    if (!modal) { if (onContinue) onContinue(); return; }
+    if (!videoclipState.listenerBound) {
+      videoclipState.listenerBound = true;
+      document.getElementById("videoclip-continue-btn")?.addEventListener("click", closeVideoclipCut);
+      window.addEventListener("keydown", (e) => {
+        if (!videoclipState.open) return;
+        if (e.code === "Enter" || e.code === "Space" || e.code === "Escape") {
+          e.preventDefault(); e.stopImmediatePropagation(); closeVideoclipCut();
+        }
+      }, true);
+    }
+    if (document.pointerLockElement) {
+      try { document.exitPointerLock?.(); } catch (_) {}
+    }
+    videoclipState.open = true;
+    videoclipState.onContinue = onContinue;
     modal.classList.add("visible");
   }
 
@@ -3902,12 +3945,14 @@ window.UIShell = (() => {
     openShop,
     closeShop,
     isShopOpen: () => shopState.open,
-    isOverlayModalOpen: () => !!(shopState.open || keypadState.open || qrState.open),
+    isOverlayModalOpen: () => !!(shopState.open || keypadState.open || qrState.open || videoclipState.open),
     updateShopMoney,
     openKeypad,
     closeKeypad,
     openQrPoster,
     closeQrPoster,
+    openVideoclipCut,
+    closeVideoclipCut,
     setStakeoutProgress,
     triggerLightningFlash
   };
