@@ -1007,6 +1007,48 @@ window.UIShell = (() => {
         </div>
       </div>
 
+      <div id="keypad-modal" role="dialog" aria-modal="true" aria-label="Código da Porta">
+        <div class="keypad-card" id="keypad-card">
+          <div class="keypad-head">
+            <span id="keypad-title">Porta N.º 31</span>
+            <button id="keypad-close-btn" class="shop-close-btn" type="button">Fechar [ESC]</button>
+          </div>
+          <div id="keypad-hint" class="keypad-hint">Código do papel: ----</div>
+          <div id="keypad-display" class="keypad-display">_ _ _ _</div>
+          <div id="keypad-status" class="keypad-status"></div>
+          <div class="keypad-grid" id="keypad-grid">
+            <button type="button" data-kp="1">1</button><button type="button" data-kp="2">2</button><button type="button" data-kp="3">3</button>
+            <button type="button" data-kp="4">4</button><button type="button" data-kp="5">5</button><button type="button" data-kp="6">6</button>
+            <button type="button" data-kp="7">7</button><button type="button" data-kp="8">8</button><button type="button" data-kp="9">9</button>
+            <button type="button" data-kp="clr" class="kp-fn">C</button><button type="button" data-kp="0">0</button><button type="button" data-kp="ok" class="kp-ok">OK</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="qr-poster-modal" role="dialog" aria-modal="true" aria-label="Cartaz QR Instagram">
+        <div class="qr-poster-card">
+          <div class="qr-poster-head">
+            <div>
+              <div id="qr-poster-spot" class="qr-poster-spot">Cartaz na Rua</div>
+              <div id="qr-poster-count" class="qr-poster-count">Cartazes: 1/8</div>
+            </div>
+            <button id="qr-close-btn" class="shop-close-btn" type="button">Fechar [ESC]</button>
+          </div>
+          <img id="qr-poster-img" class="qr-poster-img" alt="QR Code Instagram Ódio Puro no Meu Peito" />
+          <div class="qr-poster-foot">
+            <span id="qr-poster-handle">@odiopuronomeupeito</span>
+            <a id="qr-poster-link" class="ui-btn primary" href="#" target="_blank" rel="noopener">Abrir Instagram</a>
+          </div>
+        </div>
+      </div>
+
+      <div id="stakeout-hud" aria-live="polite">
+        <div id="stakeout-label" class="stakeout-label">A vigiar o Mendigo de carro...</div>
+        <div class="stakeout-track"><div id="stakeout-fill" class="stakeout-fill"></div></div>
+      </div>
+
+      <div id="lightning-flash-overlay" aria-hidden="true"></div>
+
       <div id="loading-badge">A carregar modelos 3D reais (.glb) e Pink Street...</div>
       <div id="webgl-error-panel" role="alert">
         <div class="webgl-error-card">
@@ -2478,12 +2520,12 @@ window.UIShell = (() => {
     if (!m) {
       if (t) t.textContent = "Modo Livre · Pink Street, Lisboa";
       if (s) s.textContent = editorMode
-        ? "Concluíste todas as 3 missões de «Ódio Puro no Meu Peito» na Pink Street! Podes explorar a Rua Nova do Carvalho e os bares, conduzir pela Av. 24 de Julho e Rua do Alecrim, treinar no piano do 1.º Direito, atuar na Elecuente ou editar o cenário com o Mini-Blender + IA (F10)."
-        : "Concluíste todas as 3 missões de «Ódio Puro no Meu Peito» na Pink Street! Podes explorar a Rua Nova do Carvalho e os bares, conduzir pela Av. 24 de Julho e Rua do Alecrim, treinar no piano do 1.º Direito e atuar na Elecuente.";
+        ? "Concluíste todas as 5 missões de «Ódio Puro no Meu Peito» na Pink Street e Mata Nordeste! Explora a cidade, segue o ponto ? da Side Quest «Casa do Mendigo», procura os cartazes QR e sintoniza 107.9 FM ou edita o cenário com o Mini-Blender + IA (F10)."
+        : "Concluíste todas as 5 missões de «Ódio Puro no Meu Peito» na Pink Street e Mata Nordeste! Podes explorar os bares (Festa VIP na Pensão Amor com pulseira), concluir a Side Quest do Mendigo (?) e descobrir os cartazes QR e 107.9 FM.";
       if (ul) ul.innerHTML = "";
       if (tip) tip.textContent = editorMode
         ? "Dica: Usa F10 para testar o Mini-Blender + IA em Vista 3D Ao Vivo."
-        : "Dica: Explora os bares, as roulottes do Passadiço e treina no piano.";
+        : "Dica: Procura o marcador ciano (?) para a «Casa do Mendigo» e os 8 cartazes QR!";
       return;
     }
     if (t) t.textContent = `Missão ${m.id} · ${m.title}`;
@@ -3131,6 +3173,22 @@ window.UIShell = (() => {
       }
     }
 
+    if (lastRadarSnap.sideTarget) {
+      const sp = toScreen(lastRadarSnap.sideTarget.x, lastRadarSnap.sideTarget.z);
+      const sLetter = lastRadarSnap.sideTarget.letter || "?";
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+      ctx.font = "700 18px Helvetica, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 5;
+      ctx.strokeText(sLetter, 0, 0);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText(sLetter, 0, 0);
+      ctx.restore();
+    }
+
     if (lastRadarSnap.targetPos) {
       const tp = toScreen(lastRadarSnap.targetPos.x, lastRadarSnap.targetPos.z);
       const mLetter = lastRadarSnap.targetPos.letter || "M";
@@ -3209,11 +3267,12 @@ window.UIShell = (() => {
 
   // Radar circular acompanha SEMPRE a orientação do CORPO da personagem (bodyYaw), não a câmara!
   // Desenha diretamente a planta vetorial exata do PDF (880.4m × 644.0m) com estética clássica!
-  function drawRadar(playerPos, bodyYaw, targetPos, vehicles = [], npcs = []) {
+  function drawRadar(playerPos, bodyYaw, targetPos, vehicles = [], npcs = [], sideTarget = null) {
     lastRadarSnap = {
       playerPos: { x: playerPos.x, y: playerPos.y || 0, z: playerPos.z },
       bodyYaw: bodyYaw || 0,
       targetPos: targetPos || null,
+      sideTarget: sideTarget || null,
       vehicles: vehicles || []
     };
     if (pauseOpen && activePauseTab === "mapa") {
@@ -3398,6 +3457,30 @@ window.UIShell = (() => {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      ctx.restore();
+    }
+
+    if (sideTarget) {
+      let sx = (sideTarget.x - playerPos.x) * scale;
+      let sy = (sideTarget.z - playerPos.z) * scale;
+      const sd = Math.hypot(sx, sy);
+      if (sd > 60) {
+        sx = (sx / sd) * 60;
+        sy = (sy / sd) * 60;
+      }
+      const sLetter = sideTarget.letter || "?";
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(-rot);
+      ctx.lineJoin = "round";
+      ctx.font = "700 16px Helvetica, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 4.6;
+      ctx.strokeText(sLetter, 0, 1);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText(sLetter, 0, 1);
       ctx.restore();
     }
 
@@ -3613,6 +3696,176 @@ window.UIShell = (() => {
     modal.classList.add("visible");
   }
 
+  function showMissionToast(title, detail) {
+    const msg = detail ? `${title}: ${detail}` : String(title || "");
+    pushEventHistory(title || "História", detail || title);
+    showFeedback(msg, "ok", true);
+  }
+
+  let lightningTimer = null;
+  function triggerLightningFlash(durationMs = 450) {
+    const el = document.getElementById("lightning-flash-overlay");
+    if (!el) return;
+    el.classList.remove("active");
+    void el.offsetWidth;
+    el.classList.add("active");
+    if (lightningTimer) clearTimeout(lightningTimer);
+    lightningTimer = setTimeout(() => el.classList.remove("active"), Math.max(220, durationMs));
+  }
+
+  function setStakeoutProgress(pct, label = "A vigiar o Mendigo de carro...") {
+    const box = document.getElementById("stakeout-hud");
+    const lbl = document.getElementById("stakeout-label");
+    const fill = document.getElementById("stakeout-fill");
+    if (!box) return;
+    if (pct === null || pct === undefined) {
+      box.classList.remove("visible");
+      return;
+    }
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    if (lbl) lbl.textContent = `${label} · ${clamped}%`;
+    if (fill) fill.style.width = `${clamped}%`;
+    box.classList.add("visible");
+  }
+
+  const keypadState = { open: false, expected: "4105", entered: "", onSuccess: null, listenerBound: false };
+
+  function updateKeypadDisplay() {
+    const disp = document.getElementById("keypad-display");
+    if (!disp) return;
+    const pad = keypadState.entered.padEnd(4, "_").split("").join(" ");
+    disp.textContent = pad;
+  }
+
+  function closeKeypad() {
+    keypadState.open = false;
+    keypadState.entered = "";
+    keypadState.onSuccess = null;
+    document.getElementById("keypad-modal")?.classList.remove("visible");
+  }
+
+  function submitKeypadKey(k) {
+    if (!keypadState.open) return;
+    const status = document.getElementById("keypad-status");
+    const card = document.getElementById("keypad-card");
+    if (k === "clr") {
+      keypadState.entered = "";
+      if (status) status.textContent = "";
+      updateKeypadDisplay();
+      window.AudioEngine?.playKeypadBeep?.("key");
+      return;
+    }
+    if (k === "ok") {
+      if (keypadState.entered === keypadState.expected) {
+        const cb = keypadState.onSuccess;
+        closeKeypad();
+        if (cb) cb();
+      } else {
+        if (status) status.textContent = "Código incorreto — verifica o papel do mendigo.";
+        if (card) {
+          card.classList.remove("shake");
+          void card.offsetWidth;
+          card.classList.add("shake");
+        }
+        keypadState.entered = "";
+        updateKeypadDisplay();
+        window.AudioEngine?.playKeypadBeep?.("err");
+      }
+      return;
+    }
+    if (/^\d$/.test(k) && keypadState.entered.length < 4) {
+      keypadState.entered += k;
+      if (status) status.textContent = "";
+      updateKeypadDisplay();
+      window.AudioEngine?.playKeypadBeep?.("key");
+      if (keypadState.entered.length === 4 && keypadState.entered === keypadState.expected) {
+        setTimeout(() => { if (keypadState.open) submitKeypadKey("ok"); }, 180);
+      }
+    }
+  }
+
+  function openKeypad({ title = "Porta N.º 31", hint = "", expected = "4105", onSuccess = null } = {}) {
+    const modal = document.getElementById("keypad-modal");
+    if (!modal) return;
+    if (!keypadState.listenerBound) {
+      keypadState.listenerBound = true;
+      document.getElementById("keypad-close-btn")?.addEventListener("click", closeKeypad);
+      modal.addEventListener("click", (e) => { if (e.target === modal) closeKeypad(); });
+      document.getElementById("keypad-grid")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-kp]");
+        if (btn) submitKeypadKey(btn.getAttribute("data-kp"));
+      });
+      window.addEventListener("keydown", (e) => {
+        if (!keypadState.open) return;
+        if (e.code === "Escape" || e.code === "KeyE") {
+          e.preventDefault(); e.stopImmediatePropagation(); closeKeypad(); return;
+        }
+        if (e.code === "Backspace") {
+          e.preventDefault(); e.stopImmediatePropagation(); submitKeypadKey("clr"); return;
+        }
+        if (e.code === "Enter" || e.code === "NumpadEnter") {
+          e.preventDefault(); e.stopImmediatePropagation(); submitKeypadKey("ok"); return;
+        }
+        if (/^[0-9]$/.test(e.key)) {
+          e.preventDefault(); e.stopImmediatePropagation(); submitKeypadKey(e.key);
+        }
+      }, true);
+    }
+    if (document.pointerLockElement) {
+      try { document.exitPointerLock?.(); } catch (_) {}
+    }
+    keypadState.open = true;
+    keypadState.expected = String(expected || "4105");
+    keypadState.entered = "";
+    keypadState.onSuccess = onSuccess;
+    const tEl = document.getElementById("keypad-title");
+    const hEl = document.getElementById("keypad-hint");
+    const stEl = document.getElementById("keypad-status");
+    if (tEl) tEl.textContent = title;
+    if (hEl) hEl.textContent = hint;
+    if (stEl) stEl.textContent = "";
+    updateKeypadDisplay();
+    modal.classList.add("visible");
+  }
+
+  const qrState = { open: false, listenerBound: false };
+
+  function closeQrPoster() {
+    qrState.open = false;
+    document.getElementById("qr-poster-modal")?.classList.remove("visible");
+  }
+
+  function openQrPoster({ dataUrl, handle, url, spotName, foundCount, totalCount } = {}) {
+    const modal = document.getElementById("qr-poster-modal");
+    if (!modal) return;
+    if (!qrState.listenerBound) {
+      qrState.listenerBound = true;
+      document.getElementById("qr-close-btn")?.addEventListener("click", closeQrPoster);
+      modal.addEventListener("click", (e) => { if (e.target === modal) closeQrPoster(); });
+      window.addEventListener("keydown", (e) => {
+        if (!qrState.open) return;
+        if (e.code === "Escape" || e.code === "KeyE" || e.code === "Space" || e.code === "Enter") {
+          e.preventDefault(); e.stopImmediatePropagation(); closeQrPoster();
+        }
+      }, true);
+    }
+    if (document.pointerLockElement) {
+      try { document.exitPointerLock?.(); } catch (_) {}
+    }
+    qrState.open = true;
+    const imgEl = document.getElementById("qr-poster-img");
+    const spEl = document.getElementById("qr-poster-spot");
+    const cntEl = document.getElementById("qr-poster-count");
+    const hEl = document.getElementById("qr-poster-handle");
+    const lnkEl = document.getElementById("qr-poster-link");
+    if (imgEl && dataUrl) imgEl.src = dataUrl;
+    if (spEl) spEl.textContent = spotName || "Cartaz de Rua";
+    if (cntEl) cntEl.textContent = `Cartazes QR: ${foundCount || 1}/${totalCount || 8}`;
+    if (hEl) hEl.textContent = handle || "@odiopuronomeupeito";
+    if (lnkEl && url) lnkEl.href = url;
+    modal.classList.add("visible");
+  }
+
   return {
     mount,
     setPause,
@@ -3625,6 +3878,7 @@ window.UIShell = (() => {
     refreshBriefing,
     showMissionTitleCorner,
     showMissionPassed,
+    showMissionToast,
     showNpcChatter,
     setPrompt,
     showFeedback,
@@ -3648,6 +3902,13 @@ window.UIShell = (() => {
     openShop,
     closeShop,
     isShopOpen: () => shopState.open,
-    updateShopMoney
+    isOverlayModalOpen: () => !!(shopState.open || keypadState.open || qrState.open),
+    updateShopMoney,
+    openKeypad,
+    closeKeypad,
+    openQrPoster,
+    closeQrPoster,
+    setStakeoutProgress,
+    triggerLightningFlash
   };
 })();

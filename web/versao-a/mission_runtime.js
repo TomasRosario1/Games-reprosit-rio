@@ -179,6 +179,10 @@ window.GameMissionRuntime = (function () {
         missionId: state.missionId || 1,
         missionPhase: state.missionPhase || "wait_start",
         elecuenteCompleted: !!state.elecuenteCompleted,
+        sideBeggarPhase: state.sideBeggarPhase || "idle",
+        hasVipBracelet: !!state.hasVipBracelet,
+        foundQrIds: Array.isArray(state.foundQrIds) ? state.foundQrIds.slice() : [],
+        radioEasterFound: !!state.radioEasterFound,
         activeLocation: refs.activeLocation || "exterior",
         elevatorFloor: state.elevatorFloor || 0,
         playerPos: {
@@ -212,9 +216,13 @@ window.GameMissionRuntime = (function () {
       if (Number.isFinite(data.money)) state.money = Math.max(0, Math.round(data.money));
       if (Number.isFinite(data.health)) state.health = Math.max(20, Math.min(100, data.health));
       if (Number.isFinite(data.stamina)) state.stamina = Math.max(10, Math.min(100, data.stamina));
-      if (Number.isFinite(data.missionId)) state.missionId = Math.max(1, Math.min(4, data.missionId));
+      if (Number.isFinite(data.missionId)) state.missionId = Math.max(1, Math.min(6, data.missionId));
       if (typeof data.missionPhase === "string") state.missionPhase = data.missionPhase;
       if (typeof data.elecuenteCompleted === "boolean") state.elecuenteCompleted = data.elecuenteCompleted;
+      state.sideBeggarPhase = typeof data.sideBeggarPhase === "string" ? data.sideBeggarPhase : "idle";
+      state.hasVipBracelet = !!data.hasVipBracelet;
+      state.foundQrIds = Array.isArray(data.foundQrIds) ? data.foundQrIds.slice() : [];
+      state.radioEasterFound = !!data.radioEasterFound;
 
       if (data.playerPos && Number.isFinite(data.playerPos.x) && Number.isFinite(data.playerPos.z)) {
         const py = Number.isFinite(data.playerPos.y) ? data.playerPos.y : 0.14;
@@ -226,7 +234,7 @@ window.GameMissionRuntime = (function () {
         }
         refs.camYaw = window.PlayerLocomotion.wrapAngle(player.yaw + Math.PI);
         refs.camPitch = 0.16;
-        state.elevatorFloor = py > 2.2 ? 1 : 0;
+        state.elevatorFloor = (data.activeLocation === "hero_house" && py > 2.2) ? 1 : 0;
         state.elevatorY = state.elevatorFloor ? 4.2 : 0;
         if (refs.elevatorCabin) refs.elevatorCabin.position.y = state.elevatorY;
         if (player.group) {
@@ -266,7 +274,8 @@ window.GameMissionRuntime = (function () {
       }
       state.equippedItemId = normalizeItemId(data.equippedItemId || "punho");
       syncEquippedHUD(ctx);
-      window.UIShell?.refreshBriefing?.(state.missionId <= 3 ? state.missionId : 0);
+      window.GameStoryExpansion?.syncState?.(ctx);
+      window.UIShell?.refreshBriefing?.(state.missionId <= 5 ? state.missionId : 0);
       return true;
     } catch (_) {
       return false;
@@ -281,8 +290,9 @@ window.GameMissionRuntime = (function () {
     if (m.id === 2) state.elecuenteCompleted = true;
     window.UIShell.showMissionPassed(m.reward);
     state.missionId++;
-    state.missionPhase = state.missionId <= 3 ? "wait_start" : "done_all";
-    window.UIShell.refreshBriefing(state.missionId <= 3 ? state.missionId : 0);
+    state.missionPhase = state.missionId <= 5 ? "wait_start" : "done_all";
+    window.GameStoryExpansion?.syncState?.(ctx);
+    window.UIShell.refreshBriefing(state.missionId <= 5 ? state.missionId : 0);
     saveGame(ctx, "mission");
   }
 
@@ -301,11 +311,14 @@ window.GameMissionRuntime = (function () {
           if (m1 && Math.hypot(p.x - m1.targetPos.x, p.z - m1.targetPos.z) < 2.5) return null;
         }
         if (Math.hypot(p.x - b.x, p.z - b.z) < (b.radius || 2.9)) {
+          const isVipPensao = refs.activeLocation === "pensao" && !!state.hasVipBracelet;
           return {
             kind: "bar",
-            title: b.title || "Balcão",
-            prompt: `[E] Comprar Bebidas (${b.label || "Balcão"})`,
-            catalog: DRINK_CATALOG
+            title: isVipPensao ? "Bar VIP · Pensão Amor (Pulseira €0)" : (b.title || "Balcão"),
+            prompt: isVipPensao
+              ? "[E] Festa VIP Pensão Amor (Bebidas Grátis c/ Pulseira)"
+              : `[E] Comprar Bebidas (${b.label || "Balcão"})`,
+            catalog: isVipPensao ? DRINK_CATALOG.map(d => ({ ...d, price: 0 })) : DRINK_CATALOG
           };
         }
       }
@@ -491,7 +504,7 @@ window.GameMissionRuntime = (function () {
       return;
     }
 
-    // 5. Missões ativas
+    // 5. Missões ativas (M1..M5)
     const m = getActiveMission(ctx);
     if (m) {
       if (state.missionPhase === "wait_start" && Math.hypot(p.x - m.startPos.x, p.z - m.startPos.z) < 3.6) {
@@ -503,10 +516,15 @@ window.GameMissionRuntime = (function () {
         });
         return;
       }
-      if (m.id === 1 && state.missionPhase === "goto_target" && Math.hypot(p.x - m.targetPos.x, p.z - m.targetPos.z) < 4.2) {
+      if ((m.id === 1 || m.id === 4 || m.id === 5) && state.missionPhase === "goto_target" && Math.hypot(p.x - m.targetPos.x, p.z - m.targetPos.z) < 4.5) {
         ctx.startCutscene(m.cutsceneEnd, m.targetPos, () => completeCurrentMission(ctx));
         return;
       }
+    }
+
+    // 5b. Expansão de História (Side Quest Casa do Mendigo, Cartazes QR, Parede & Rádio Portátil)
+    if (window.GameStoryExpansion?.handleInteractE?.(ctx)) {
+      return;
     }
 
     // 6. Reparação de veículo na Garagem (a pé ao lado do carro)
@@ -587,8 +605,14 @@ window.GameMissionRuntime = (function () {
       window.UIShell.setPrompt(`[E] Falar com ${m.startNpcName} — Iniciar Missão ${m.id}`);
       return;
     }
-    if (m && m.id === 1 && state.missionPhase === "goto_target" && Math.hypot(p.x - m.targetPos.x, p.z - m.targetPos.z) < 4.2) {
-      window.UIShell.setPrompt("[E] Falar com o Gerente do Bar «Music Box» — Concluir Missão 1");
+    if (m && (m.id === 1 || m.id === 4 || m.id === 5) && state.missionPhase === "goto_target" && Math.hypot(p.x - m.targetPos.x, p.z - m.targetPos.z) < 4.5) {
+      window.UIShell.setPrompt(`[E] ${m.targetLabel} — Concluir Missão ${m.id}`);
+      return;
+    }
+
+    const storyPrompt = window.GameStoryExpansion?.getPrompt?.(ctx);
+    if (storyPrompt) {
+      window.UIShell.setPrompt(storyPrompt);
       return;
     }
 
@@ -662,8 +686,9 @@ window.GameMissionRuntime = (function () {
       if (inApt) zEl.textContent = "1.º Direito · Rua do Alecrim, N.º 14";
       else if (inMB || refs.activeLocation === "musicbox") zEl.textContent = "Bar «Music Box» (R/C) · Rua Nova do Carvalho, N.º 24";
       else if (inEL || refs.activeLocation === "elecuente") zEl.textContent = "Discoteca «Elecuente» · Rua Nova do Carvalho, N.º 58";
-      else if (refs.activeLocation === "pensao") zEl.textContent = "Pensão Amor · Rua do Alecrim, N.º 19";
+      else if (refs.activeLocation === "pensao") zEl.textContent = state.hasVipBracelet ? "Pensão Amor (Festa VIP Pulseira) · Rua do Alecrim, N.º 19" : "Pensão Amor · Rua do Alecrim, N.º 19";
       else if (refs.activeLocation === "tasca") zEl.textContent = "Tasca do Cais · Cais do Sodré";
+      else if (refs.activeLocation === "beggar_house") zEl.textContent = "Casa do Mendigo · Av. Ribeira das Naus, N.º 31";
       else if (inG) zEl.textContent = "Garagem do Videoclip · Pátio Nordeste";
       else if (inPA) zEl.textContent = "Pensão Amor · Beco das Apostas";
       else if (inTC) zEl.textContent = "Tasca do Cais · Esplanada do Tejo";
@@ -736,7 +761,10 @@ window.GameMissionRuntime = (function () {
     }
 
     if (goldTargetMarker && goldNpcArrow) {
-      const targetVisibleHere = m && state.missionPhase === "goto_target" && m.id === 1 && refs.activeLocation === "musicbox";
+      const targetVisibleHere = m && state.missionPhase === "goto_target" && (
+        (m.id === 1 && refs.activeLocation === "musicbox") ||
+        ((m.id === 4 || m.id === 5) && refs.activeLocation === "exterior")
+      );
       if (targetVisibleHere) {
         const ty = ctx.getNPCGroundY(m.targetPos.x, m.targetPos.z);
         goldTargetMarker.visible = true;

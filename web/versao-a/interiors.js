@@ -781,6 +781,8 @@ window.GameInteriors = (function () {
       { id: "tasca",     locId: "tasca",     title: "Balcão · Tasca do Cais",   label: "Balcão Tasca",      x: 208.1,   y: 0.16, z: 110.2,  radius: 3.1 }
     ];
 
+    buildBeggarHouse(ctx);
+
     Object.keys(locationGroups).forEach(locId => {
       locationGroups[locId].traverse(ch => {
         if (ch.isPointLight && ch !== refs.bedroomLampLight) locationLights[locId].push(ch);
@@ -796,6 +798,205 @@ window.GameInteriors = (function () {
     }
     refs.defaultAddTarget = null;
     buildDoorPortals(ctx);
+  }
+
+  function buildBeggarHouse(ctx) {
+    const { THREE, refs, PBR_BASE, makeBox, addCollider, makePBR, locationGroups } = ctx;
+    if (!locationGroups.beggar_house) return;
+    refs.defaultAddTarget = locationGroups.beggar_house;
+
+    const BHX = 155.41, BHY = 60.0, BHZ = 112.0;
+    const wallMat = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 3, 2, { color: 0x6b645c, roughness: 0.92 });
+    const floorMat = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 3, 3, { color: 0x4f3928, roughness: 0.85 });
+    const darkWood = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.78 });
+    const doorDarkMat = new THREE.MeshStandardMaterial({ color: 0x241712, roughness: 0.65 });
+
+    // Chão (superfície 60.16), teto e 4 paredes isoladas a Y=60 (zero conflito com a rua em Y=0!)
+    makeBox(12.0, 0.16, 10.0, floorMat, BHX, BHY + 0.08, BHZ, false);
+    makeBox(12.4, 0.24, 10.4, wallMat, BHX, BHY + 3.92, BHZ, false, null, true);
+    makeBox(12.0, 3.85, 0.34, wallMat, BHX, BHY + 2.02, BHZ - 4.9, true, null, true);
+    makeBox(12.0, 3.85, 0.34, wallMat, BHX, BHY + 2.02, BHZ + 4.9, true, null, true);
+    makeBox(0.34, 3.85, 10.0, wallMat, BHX - 5.9, BHY + 2.02, BHZ, true, null, true);
+    makeBox(0.34, 3.85, 10.0, wallMat, BHX + 5.9, BHY + 2.02, BHZ, true, null, true);
+    makeBox(1.4, 2.7, 0.12, doorDarkMat, BHX, BHY + 1.45, BHZ + 4.72, false);
+
+    // Lâmpada nua pendente no teto
+    const bulbLight = new THREE.PointLight(0xffcf87, 1.9, 15, 1.6);
+    bulbLight.position.set(BHX, BHY + 3.35, BHZ + 0.4);
+    locationGroups.beggar_house.add(bulbLight);
+    const bulbMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffe4a8 })
+    );
+    bulbMesh.position.copy(bulbLight.position);
+    locationGroups.beggar_house.add(bulbMesh);
+
+    // Casa semi-vazia e desarrumada: mesa torta, cadeiras caídas, comida fora do sítio e rádio portátil
+    const intactTable = new THREE.Group();
+    intactTable.position.set(152.2, BHY + 0.16, 110.2);
+    const tTop = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.08, 0.95), darkWood);
+    tTop.position.y = 0.76;
+    intactTable.add(tTop);
+    [[-0.6, -0.35], [0.6, -0.35], [-0.6, 0.35], [0.6, 0.35]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.76, 0.08), darkWood);
+      leg.position.set(lx, 0.38, lz);
+      intactTable.add(leg);
+    });
+    // Rádio portátil em cima da mesa a apanhar 107.9 FM
+    const radioBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.38, 0.22, 0.16),
+      new THREE.MeshStandardMaterial({ color: 0x1e222a, roughness: 0.5 })
+    );
+    radioBox.position.set(0, 0.91, 0);
+    intactTable.add(radioBox);
+    const radioDial = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.24, 0.07),
+      new THREE.MeshBasicMaterial({ color: 0xf2b705 })
+    );
+    radioDial.position.set(0, 0.93, 0.085);
+    intactTable.add(radioDial);
+    locationGroups.beggar_house.add(intactTable);
+    addCollider(151.35, 153.05, 109.6, 110.8, BHY, BHY + 1.4);
+
+    // Mesa caída / inclinada no centro-oeste + cadeiras viradas
+    const tippedTable = new THREE.Group();
+    tippedTable.position.set(158.2, BHY + 0.52, 112.4);
+    tippedTable.rotation.set(0.22, -0.55, 0.78);
+    tippedTable.add(tTop.clone());
+    locationGroups.beggar_house.add(tippedTable);
+
+    const makeFallenChair = (cx, cz, rx, ry, rz) => {
+      const cg = new THREE.Group();
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.46), darkWood);
+      seat.position.y = 0.45;
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.06), darkWood);
+      back.position.set(0, 0.72, -0.2);
+      const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.06), darkWood);
+      l1.position.set(-0.18, 0.22, 0.18);
+      const l2 = l1.clone(); l2.position.set(0.18, 0.22, 0.18);
+      const l3 = l1.clone(); l3.position.set(-0.18, 0.22, -0.18);
+      const l4 = l1.clone(); l4.position.set(0.18, 0.22, -0.18);
+      cg.add(seat, back, l1, l2, l3, l4);
+      cg.position.set(cx, BHY + 0.36, cz);
+      cg.rotation.set(rx, ry, rz);
+      locationGroups.beggar_house.add(cg);
+    };
+    makeFallenChair(153.8, 112.8, 1.38, 0.4, 0.3);
+    makeFallenChair(157.0, 110.1, -1.25, -0.8, 0.5);
+    makeFallenChair(159.4, 113.8, 0.1, 0.7, 1.42);
+
+    // Caixas de comida / garrafas / pratos fora do sítio espalhados pelo chão e mesa
+    const foodProps = [
+      { x: 152.3, y: BHY + 0.98, z: 110.35, w: 0.38, h: 0.07, d: 0.38, c: 0xd97706 }, // pizza aberta na mesa
+      { x: 154.5, y: BHY + 0.20, z: 113.5,  w: 0.36, h: 0.07, d: 0.36, c: 0xe5e7eb }, // embalagem chão
+      { x: 156.6, y: BHY + 0.26, z: 111.7,  w: 0.10, h: 0.26, d: 0.10, c: 0x15803d }, // garrafa tombada
+      { x: 157.6, y: BHY + 0.21, z: 113.4,  w: 0.22, h: 0.14, d: 0.16, c: 0xb91c1c }, // saco takeaway
+      { x: 153.1, y: BHY + 0.24, z: 114.2,  w: 0.12, h: 0.22, d: 0.12, c: 0x9ca3af }  // lata
+    ];
+    foodProps.forEach((fp, idx) => {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(fp.w, fp.h, fp.d),
+        new THREE.MeshStandardMaterial({ color: fp.c, roughness: 0.7 })
+      );
+      m.position.set(fp.x, fp.y, fp.z);
+      m.rotation.set(idx === 2 ? 1.4 : 0.0, idx * 0.8, 0);
+      locationGroups.beggar_house.add(m);
+    });
+
+    // PAREDE DE INVESTIGAÇÃO (4 Representantes + 1 «Yuri NR5» + Máscara de Porco + linhas vermelhas)
+    const invCv = document.createElement("canvas");
+    invCv.width = 1024;
+    invCv.height = 512;
+    const g = invCv.getContext("2d");
+
+    g.fillStyle = "#1f1812";
+    g.fillRect(0, 0, 1024, 512);
+    g.fillStyle = "#8a623c";
+    g.fillRect(18, 18, 988, 476);
+    g.strokeStyle = "#3b2716";
+    g.lineWidth = 10;
+    g.strokeRect(18, 18, 988, 476);
+
+    g.fillStyle = "#140c09";
+    g.fillRect(120, 26, 784, 54);
+    g.fillStyle = "#ef4444";
+    g.font = "bold 26px Helvetica, Arial, sans-serif";
+    g.textAlign = "center";
+    g.fillText("DESTRUIR «ÓDIO PURO NO MEU PEITO» · PLANO DA LABEL", 512, 62);
+
+    const cards = [
+      { x: 110, y: 150, name: "1. NERO DANCHO",        sub: "Voz · Casa 1º Dto",   col: "#f3f4f6" },
+      { x: 295, y: 340, name: "2. TIAGO «RIFFS»",      sub: "Guitarra · Cortar",   col: "#f3f4f6" },
+      { x: 512, y: 165, name: "3. DUARTE «GRAVE»",     sub: "Baixo · Isolar",      col: "#f3f4f6" },
+      { x: 700, y: 350, name: "4. KIKO «BOMBO»",       sub: "Bateria · Sabotar",   col: "#f3f4f6" },
+      { x: 875, y: 175, name: "+1 «YURI NR5»",         sub: "Peça-chave à parte!", col: "#fef08a" }
+    ];
+
+    // Fios vermelhos de investigação ligando todos os 4 + 1 + Máscara de Porco central
+    g.strokeStyle = "#dc2626";
+    g.lineWidth = 4;
+    g.beginPath();
+    cards.forEach((c, idx) => {
+      if (idx === 0) g.moveTo(c.x, c.y);
+      else g.lineTo(c.x, c.y);
+    });
+    g.lineTo(512, 345);
+    g.lineTo(cards[0].x, cards[0].y);
+    g.stroke();
+
+    // Cartões pregados na parede
+    cards.forEach((c, idx) => {
+      g.save();
+      g.translate(c.x, c.y);
+      g.rotate((idx % 2 === 0 ? -1 : 1) * 0.05);
+      g.fillStyle = c.col;
+      g.fillRect(-92, -56, 184, 112);
+      g.strokeStyle = "#111827";
+      g.lineWidth = 3;
+      g.strokeRect(-92, -56, 184, 112);
+      g.fillStyle = "#dc2626";
+      g.beginPath(); g.arc(0, -44, 7, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#111827";
+      g.font = "bold 17px Helvetica, Arial, sans-serif";
+      g.fillText(c.name, 0, 2);
+      g.fillStyle = "#991b1b";
+      g.font = "bold 14px Helvetica, Arial, sans-serif";
+      g.fillText(c.sub, 0, 32);
+      g.restore();
+    });
+
+    // Esboço central da Máscara de Porco + Mata Nordeste
+    g.save();
+    g.translate(512, 355);
+    g.fillStyle = "#f9a8d4";
+    g.strokeStyle = "#111827";
+    g.lineWidth = 4;
+    g.beginPath(); g.arc(0, 0, 48, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(0, 10, 22, 14, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = "#111827";
+    g.beginPath(); g.arc(-8, 10, 4, 0, Math.PI * 2); g.arc(8, 10, 4, 0, Math.PI * 2); g.fill();
+    g.font = "bold 15px Helvetica, Arial, sans-serif";
+    g.fillStyle = "#fef2f2";
+    g.fillText("EXEC. PORCO · MATA NE", 0, 68);
+    g.restore();
+
+    const invTex = new THREE.CanvasTexture(invCv);
+    invTex.encoding = THREE.sRGBEncoding;
+    const invBoard = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.6, 2.75),
+      new THREE.MeshStandardMaterial({
+        map: invTex,
+        emissive: new THREE.Color(0x2a1812),
+        emissiveMap: invTex,
+        emissiveIntensity: 0.35,
+        roughness: 0.85,
+        polygonOffset: true,
+        polygonOffsetFactor: -2
+      })
+    );
+    // >= 0.04m afastado da parede Norte (z = 107.1 + 0.17 = 107.27 -> 107.34) para zero z-fighting!
+    invBoard.position.set(BHX, BHY + 2.05, BHZ - 4.66);
+    locationGroups.beggar_house.add(invBoard);
   }
 
   function buildDoorPortals(ctx) {
@@ -878,6 +1079,14 @@ window.GameInteriors = (function () {
         enterDest: { x: 198.2, y: 0.16, z: 110.2, yaw: Math.PI * 0.5 },
         int: { x: 196.2, y: 0.16, z: 110.2, doorYaw: -Math.PI * 0.5 },
         exitDest: { x: 191.2, y: 0.14, z: 110.2, yaw: -Math.PI * 0.5 }
+      },
+      {
+        id: "beggar_house",
+        label: "Casa do Mendigo (N.º 31)",
+        ext: { x: 155.41, y: 0.25, z: 118.2 },
+        enterDest: { x: 155.41, y: 60.16, z: 115.6, yaw: Math.PI },
+        int: { x: 155.41, y: 60.22, z: 116.1 },
+        exitDest: { x: 155.41, y: 0.14, z: 118.9, yaw: 0.0 }
       }
     ];
 
@@ -929,7 +1138,11 @@ window.GameInteriors = (function () {
     }
 
     doorPortals.forEach(p => {
-      if (p.extCone) p.extCone.visible = isExt;
+      if (p.extCone) {
+        p.extCone.visible = p.id === "beggar_house"
+          ? isExt && (state.sideBeggarPhase === "unlocked_house" || state.sideBeggarPhase === "done")
+          : isExt;
+      }
       if (p.intCone) p.intCone.visible = (p.id === active);
     });
 

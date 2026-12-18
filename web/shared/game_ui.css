@@ -4057,3 +4057,193 @@ body.touch-controls-enabled #rhythm-setup .rhythm-paper-sheet {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
+
+
+/* ===== EXPANSÃO DE HISTÓRIA: TECLADO N.º 31, CARTAZ QR, VIGIA E RELÂMPAGO ===== */
+#keypad-modal,
+#qr-poster-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 64;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 6, 12, 0.80);
+  backdrop-filter: blur(4px);
+  padding: 16px;
+}
+#keypad-modal.visible,
+#qr-poster-modal.visible {
+  display: flex;
+}
+.keypad-card,
+.qr-poster-card {
+  width: min(92%, 340px);
+  background: #10131c;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-top: 3px solid #38bdf8;
+  border-radius: 6px;
+  padding: 14px 16px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.86);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.qr-poster-card {
+  width: min(94%, 370px);
+  border-color: rgba(242, 183, 5, 0.52);
+  border-top-color: #f2b705;
+}
+.keypad-head,
+.qr-poster-head,
+.qr-poster-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#keypad-title,
+.qr-poster-spot {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.qr-poster-count {
+  font-size: 11px;
+  color: #f2b705;
+  margin-top: 2px;
+}
+.keypad-hint {
+  font-size: 12px;
+  color: #93c5fd;
+  text-align: center;
+}
+.keypad-display {
+  background: #060911;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 10px 8px;
+  text-align: center;
+  font-size: 24px;
+  letter-spacing: 6px;
+  font-weight: 700;
+  color: #f2b705;
+  border-radius: 4px;
+}
+.keypad-status {
+  min-height: 16px;
+  font-size: 12px;
+  color: #f87171;
+  text-align: center;
+}
+.keypad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.keypad-grid button {
+  min-height: 46px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  color: #f8fafc;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.keypad-grid button:hover,
+.keypad-grid button:active {
+  background: rgba(56, 189, 248, 0.25);
+  border-color: #38bdf8;
+}
+.keypad-grid button.kp-ok {
+  background: rgba(242, 183, 5, 0.25);
+  border-color: #f2b705;
+  color: #fde68a;
+}
+.keypad-grid button.kp-fn {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.45);
+}
+@keyframes kpShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  50% { transform: translateX(8px); }
+  75% { transform: translateX(-5px); }
+}
+.keypad-card.shake {
+  animation: kpShake 0.28s ease;
+}
+.qr-poster-img {
+  width: 100%;
+  max-height: 54vh;
+  object-fit: contain;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+#qr-poster-handle {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f2b705;
+}
+#stakeout-hud {
+  position: absolute;
+  left: 50%;
+  top: max(54px, calc(12px + var(--sat)));
+  transform: translateX(-50%);
+  z-index: 48;
+  width: min(86vw, 320px);
+  padding: 8px 12px;
+  background: rgba(8, 11, 18, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.65);
+  border-radius: 4px;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+#stakeout-hud.visible {
+  display: flex;
+}
+.stakeout-label {
+  font-size: 12px;
+  color: #e0f2fe;
+  text-align: center;
+}
+.stakeout-track {
+  width: 100%;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.stakeout-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #0284c7, #38bdf8);
+  transition: width 0.08s linear;
+}
+#lightning-flash-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.94), rgba(186, 230, 253, 0.72) 55%, rgba(15, 23, 42, 0.4));
+}
+@keyframes pigStormFlash {
+  0% { opacity: 0; }
+  10% { opacity: 0.95; }
+  26% { opacity: 0.12; }
+  42% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+#lightning-flash-overlay.active {
+  animation: pigStormFlash 0.48s ease-out forwards;
+}
+html.mobile-adaptive .keypad-card,
+html.mobile-adaptive .qr-poster-card,
+body.touch-controls-enabled .keypad-card,
+body.touch-controls-enabled .qr-poster-card {
+  max-height: calc(100dvh - 28px - var(--sat) - var(--sab));
+  overflow-y: auto;
+}

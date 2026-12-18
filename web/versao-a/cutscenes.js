@@ -34,6 +34,9 @@ window.GameCutscenes = (function () {
     }
     const sub = document.getElementById("cutscene-subtitle");
     if (sub) sub.textContent = `${shot.speaker}: ${shot.text}`;
+    if (shot.pigFlash) {
+      window.GameStoryExpansion?.triggerPigLightning?.(ctx, shot.pigFlashMs || 450);
+    }
     if (window.AudioEngine) {
       window.AudioEngine.playVoiceBlip?.(shot.speaker === "Nero Dancho" ? 210 : 175);
       window.AudioEngine.playCutsceneVoiceStatic?.();
