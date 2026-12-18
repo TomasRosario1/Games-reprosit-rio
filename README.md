@@ -68,10 +68,11 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **18/12/2026 20:05** (branch `main`)_
+_Atualizado em: **18/12/2026 20:10** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
+| 18/12 20:05 | `5fe45c1` | Jogo + Código | Feat(story): M1-M3, Elocuente 2 pisos VIP, QR patrocinado, YuriNR5 e perseguição à Mata |
 | 18/12 20:01 | `d48358d` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-18 20:01) — `web/shared/missions_data.js, web/shared/rhythm_5lane.js, web/versao-a/interiors.js (+2)` |
 | 18/12 16:59 | `ad30915` | Jogo + Código | Feat(story): expandir historia M1-M5, Side Quest Casa do Mendigo, Mascara de Porco, Radio 107.9 FM e Cartazes QR |
 | 18/12 16:56 | `845edde` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-18 16:56) — `web/shared/game_ui.css, web/shared/ui_shell.js, web/versao-a/cutscenes.js (+3)` |
@@ -83,7 +84,6 @@ _Atualizado em: **18/12/2026 20:05** (branch `main`)_
 | 16/12 20:16 | `ddac687` | Jogo / Visual | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 20:16) — `web/assets/textures/menu_hero_lisboa_wide.jpg` |
 | 16/12 20:13 | `deeed16` | Código / Docs | Feat(mobile): adaptar HUD e todos os menus a ecrans Android e iPhone sem moldura 4:3 |
 | 16/12 20:11 | `d0d68bc` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 20:11) — `web/index.html, web/shared/game_ui.css, web/shared/touch_controls.js (+1)` |
-| 16/12 20:01 | `9fbcc7d` | Código / Docs | Fix(android): corrigir MIME types no WebViewAssetLoader para renderizar HTML/JS/CSS |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

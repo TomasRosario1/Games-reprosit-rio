@@ -5,6 +5,17 @@
 
 ---
 
+## 🗓️ 18 de Dezembro de 2026 (Parte 3) — Estimativa Real de Duração do Jogo (História Principal vs 100%)
+
+### 📋 Análise técnica de tempo de jogo (`web/`)
+- **Só História Principal (M1 → Mendigo VIP → M2 → M3 até ao Corte do Videoclip):**
+  - *Ritmo rápido:* **~10 a 14 minutos** (M1 *Music Box* em Modo Fácil `60–90 s`, passo obrigatório do Mendigo `~1 min`, M2 *Elocuente 2.º Piso VIP* `~3–4,5 min` com concerto `60–150 s`, e M3 com perseguição automóvel `~421 m` até à Mata Nordeste).
+  - *1.ª vez a jogar com calma:* **~15 a 22 minutos** *(+ duração do videoclip real quando o vídeo final for inserido).*
+- **História + Side Quests + Easter Eggs:** **~25 a 35 minutos** (investigação completa à Casa do Mendigo c/ código `4105` e relíquias *YuriNR5*, Side Quest da Garagem, 10 cartazes QR e Rádio `107.9 FM`).
+- **100% Completo (álbum todo desbloqueado):** **~45 a 60 minutos** (todas as faixas nas 3 dificuldades no Piano / Elocuente).
+
+---
+
 ## 🗓️ 18 de Dezembro de 2026 (Parte 2) — Nova Estrutura M1–M3, Elocuente em 2 Pisos VIP, Instagrams Reais c/ QR Patrocinado, YuriNR5 & Perseguição em Tempo Real à Mata (`web/` & `android/`)
 
 ### 🎮 O que mudou no jogo
