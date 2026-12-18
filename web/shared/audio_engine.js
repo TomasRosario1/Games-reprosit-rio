@@ -19,8 +19,10 @@ window.AudioEngine = (() => {
     { id: "rfm",       name: "RFM",                  sub: "Em direto · Lisboa", urls: ["https://20863.live.streamtheworld.com/RFM_SC.mp3", "https://playerservices.streamtheworld.com/api/livestream-redirect/RFM_SC.mp3"] },
     { id: "antena3",   name: "Antena 3 (RTP)",       sub: "Alternativa · RTP",  urls: ["https://radiocast.rtp.pt/antena380a.mp3"] },
     { id: "m80",       name: "M80 Rádio",            sub: "Clássicos · Lisboa", urls: ["https://stream-icy.bauermedia.pt/m80.aac", "https://stream-icy.bauermedia.pt/m80.mp3"] },
-    { id: "fado",      name: "Antena 1 Fado (RTP)",  sub: "Fado de Lisboa · RTP", urls: ["https://radiocast.rtp.pt/antena1fado80a.mp3"] }
+    { id: "fado",        name: "Antena 1 Fado (RTP)",       sub: "Fado de Lisboa · RTP",                  urls: ["https://radiocast.rtp.pt/antena1fado80a.mp3"] },
+    { id: "band_pirate", name: "107.9 FM · Rádio Pirata",  sub: "Ódio Puro no Meu Peito · Sinal Oculto", isBandEasterEgg: true, urls: [] }
   ];
+  let bandRadioIdx = 0;
 
   let radioStationIdx = 0;
   try {
@@ -229,6 +231,14 @@ window.AudioEngine = (() => {
       } else {
         playRadioStatic();
         if (radioStatusCb) radioStatusCb("Sem sinal de rádio (offline)", st);
+      }
+    });
+    radioEl.addEventListener("ended", () => {
+      if (!radioInCar) return;
+      const st = RADIO_STATIONS[radioStationIdx];
+      if (st && st.isBandEasterEgg) {
+        bandRadioIdx++;
+        startSelectedRadioStream(radioStatusCb);
       }
     });
     syncRadioVolume();
@@ -657,12 +667,33 @@ window.AudioEngine = (() => {
     if (onStatus) radioStatusCb = onStatus;
     const st = RADIO_STATIONS[radioStationIdx] || RADIO_STATIONS[0];
     if (!radioEl) return st;
-    if (radioStationIdx <= 0 || !st.urls || st.urls.length === 0) {
+    if (radioStationIdx <= 0) {
       radioEl.pause();
       try { radioEl.removeAttribute("src"); radioEl.load(); } catch (_) {}
       return st;
     }
     if (musicSource === "rhythm") return st;
+    if (st.isBandEasterEgg) {
+      const albumTracks = playlist.filter(t => t && t.url && t.source !== "MP3 Local");
+      const fallbackTracks = [
+        { title: "Federais na Porta", url: "../musicas/01_federais_na_porta.mp3" },
+        { title: "Lounge 2", url: "../musicas/02_lounge2.m4a" },
+        { title: "Sem Graça", url: "../musicas/03_sem_graca.m4a" }
+      ];
+      const pool = albumTracks.length > 0 ? albumTracks : fallbackTracks;
+      const pick = pool[bandRadioIdx % pool.length];
+      radioFallbackAttempt = 0;
+      syncRadioVolume();
+      radioEl.src = pick.url;
+      radioEl.play().catch(() => {});
+      if (radioStatusCb) radioStatusCb(`🔊 ${pick.title} · Ódio Puro`, st);
+      return { ...st, currentBandTrack: pick.title };
+    }
+    if (!st.urls || st.urls.length === 0) {
+      radioEl.pause();
+      try { radioEl.removeAttribute("src"); radioEl.load(); } catch (_) {}
+      return st;
+    }
     radioFallbackAttempt = 0;
     syncRadioVolume();
     radioEl.src = st.urls[0];
@@ -1021,6 +1052,72 @@ window.AudioEngine = (() => {
     });
   }
 
+  function playThunderFlash() {
+    ensureInit();
+    if (!initialized || !ctx || !sfxGain || !noiseBufShared) return;
+    const now = ctx.currentTime;
+    // Estalo seco inicial de relâmpago + trovão grave
+    const crack = ctx.createBufferSource();
+    crack.buffer = noiseBufShared;
+    const hp = ctx.createBiquadFilter();
+    hp.type = "bandpass"; hp.frequency.value = 1350; hp.Q.value = 0.8;
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.45, now);
+    cg.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    crack.connect(hp); hp.connect(cg); cg.connect(sfxGain);
+    crack.start(now, 0, 0.30);
+
+    const rumble = ctx.createBufferSource();
+    rumble.buffer = noiseBufShared;
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.setValueAtTime(220, now + 0.05);
+    lp.frequency.exponentialRampToValueAtTime(62, now + 1.35);
+    const rg = ctx.createGain();
+    rg.gain.setValueAtTime(0.001, now);
+    rg.gain.linearRampToValueAtTime(0.36, now + 0.14);
+    rg.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+    rumble.connect(lp); lp.connect(rg); rg.connect(sfxGain);
+    rumble.start(now, 0, 1.5);
+  }
+
+  function playKeypadBeep(mode = "tap") {
+    ensureInit();
+    if (!initialized || !ctx || !sfxGain) return;
+    const now = ctx.currentTime;
+    if (mode === "ok") {
+      [587.33, 880].forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, now + i * 0.09);
+        g.gain.linearRampToValueAtTime(0.16, now + i * 0.09 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.18);
+        osc.connect(g); g.connect(sfxGain);
+        osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.20);
+      });
+    } else if (mode === "err") {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.linearRampToValueAtTime(135, now + 0.24);
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+      osc.connect(g); g.connect(sfxGain);
+      osc.start(now); osc.stop(now + 0.28);
+    } else {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 920;
+      g.gain.setValueAtTime(0.11, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+      osc.connect(g); g.connect(sfxGain);
+      osc.start(now); osc.stop(now + 0.065);
+    }
+  }
+
   function setVolume(v) {
     masterVol = Math.max(0, Math.min(1, Number(v)));
     if (masterGain && ctx) masterGain.gain.setTargetAtTime(masterVol, ctx.currentTime, 0.05);
@@ -1093,6 +1190,8 @@ window.AudioEngine = (() => {
     playCashRegister,
     playUiClick,
     playToggle,
-    playMissionPassed
+    playMissionPassed,
+    playThunderFlash,
+    playKeypadBeep
   };
 })();
