@@ -1,6 +1,6 @@
 // ============================================================================
 // INTERIORS.JS — Construção 3D e Streaming por Local (Casa de Nero, Bares,
-// Discoteca Elecuente, Garagem do Videoclip) + Portais de Porta
+// Music Box c/ Palco, Discoteca Elocuente 2 Pisos VIP, Casa do Mendigo, Garagem)
 // ============================================================================
 window.GameInteriors = (function () {
   "use strict";
@@ -492,7 +492,16 @@ window.GameInteriors = (function () {
     makeBox(4.8, 1.15, 0.40, ext1, -19.0, 3.66, -5.1, false, null, true);
     makeBox(4.7, 3.05, 0.12, doorDarkMat, -19.0, 1.55, -5.1, false);
     makeBox(8.8, 1.15, 1.10, woodW, -19.0, 0.58, -17.1, true, "Balcão Music Box");
+    // Novo Palco do Music Box (estreia M1 em Modo Fácil) junto à parede Este
+    const mbStageMat = new THREE.MeshStandardMaterial({ color: 0x261714, roughness: 0.55 });
+    const mbStageTrim = new THREE.MeshStandardMaterial({ color: 0x111218, emissive: 0xff8c42, emissiveIntensity: 0.55 });
+    makeBox(3.4, 0.34, 5.8, mbStageMat, -12.6, 0.37, -12.2, false, "Palco Music Box");
+    makeBox(3.5, 0.06, 5.9, mbStageTrim, -12.6, 0.52, -12.2, false);
+    makeBox(0.75, 0.92, 1.85, new THREE.MeshStandardMaterial({ color: 0x141016, emissive: 0xf59e0b, emissiveIntensity: 0.45 }), -13.6, 0.98, -12.2, true, "Mesa Som Music Box");
+    createRedObjectArrow(-12.8, 2.55, -12.2, "musicbox");
     const mbL = new THREE.PointLight(0xffa652, 2.1, 16, 1.8); mbL.position.set(-19.0, 3.6, -12.8); locationGroups.musicbox.add(mbL);
+    const mbStageL1 = new THREE.PointLight(0xff7733, 2.0, 12, 1.6); mbStageL1.position.set(-13.0, 3.3, -10.5); locationGroups.musicbox.add(mbStageL1);
+    const mbStageL2 = new THREE.PointLight(0xec4899, 1.8, 12, 1.6); mbStageL2.position.set(-13.0, 3.3, -13.9); locationGroups.musicbox.add(mbStageL2);
 
     refs.defaultAddTarget = refs.exteriorShellGroup;
     makeBox(18.2, 0.36, 15.8, roofTile, -19.0, 4.42, -12.85, false, "Telhado Music Box (R/C)", false);
@@ -521,7 +530,7 @@ window.GameInteriors = (function () {
       registerEditable(g, `Mesa Esplanada Music Box ${i + 1}`, "esplanada", "#8f1d22");
     });
 
-    // 2. DISCOTECA «ELECUENTE»
+    // 2. DISCOTECA «ELOCUENTE» (2 ANDARES — FESTA A SÉRIO NO 2.º PISO VIP)
     const darkClub = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 3, 2, { color: 0x1e1928, roughness: 0.85 });
     const ext2 = makePBR(TEX_BASE + "facade_2.png", TEX_BASE + "facade_2_normal.png", 3, 2, { color: 0x6d36a8, emissiveMap: TEX_BASE + "facade_2_emission.png", emissiveIntensity: 0.45 });
     const elGroup = new THREE.Group();
@@ -529,15 +538,15 @@ window.GameInteriors = (function () {
     elGroup.rotation.y = SLANT_YAW;
     refs.exteriorShellGroup.add(elGroup);
 
-    addRotBox(elGroup, elToWorld, 47.88, 7.2, 58.18, ext2,  0.00, 3.60, -43.09, true, "Ala Norte Elecuente", true);
-    addRotBox(elGroup, elToWorld, 47.88, 7.2, 46.18, ext2,  0.00, 3.60,  37.09, true, "Ala Sul Elecuente", true);
-    addRotBox(elGroup, elToWorld, 19.94, 7.2, 28.00, ext2, 13.97, 3.60,   0.00, true, "Ala Traseira Elecuente", true);
-    addRotBox(elGroup, elToWorld, 27.94, 2.1, 28.00, ext2, -9.97, 6.15,   0.00, false, "Discoteca Elecuente (2.º Piso)");
-    addRotBox(elGroup, elToWorld, 0.42, 5.0, 11.2, ext2, -23.74, 2.52, -8.4, true, null, true);
-    addRotBox(elGroup, elToWorld, 0.42, 5.0, 11.2, ext2, -23.74, 2.52,  8.4, true, null, true);
-    addRotBox(elGroup, elToWorld, 0.42, 1.4,  5.6, ext2, -23.74, 4.32,  0.0, false, null, true);
+    addRotBox(elGroup, elToWorld, 47.88, 9.6, 58.18, ext2,  0.00, 4.80, -43.09, true, "Ala Norte Elocuente", true);
+    addRotBox(elGroup, elToWorld, 47.88, 9.6, 46.18, ext2,  0.00, 4.80,  37.09, true, "Ala Sul Elocuente", true);
+    addRotBox(elGroup, elToWorld, 19.94, 9.6, 28.00, ext2, 13.97, 4.80,   0.00, true, "Ala Traseira Elocuente", true);
+    addRotBox(elGroup, elToWorld, 27.94, 2.4, 28.00, ext2, -9.97, 8.40,   0.00, false, "Discoteca Elocuente (2.º Piso)");
+    addRotBox(elGroup, elToWorld, 0.42, 9.2, 11.2, ext2, -23.74, 4.62, -8.4, true, null, true);
+    addRotBox(elGroup, elToWorld, 0.42, 9.2, 11.2, ext2, -23.74, 4.62,  8.4, true, null, true);
+    addRotBox(elGroup, elToWorld, 0.42, 5.6,  5.6, ext2, -23.74, 6.42,  0.0, false, null, true);
     addRotBox(elGroup, elToWorld, 0.14, 3.6,  5.5, doorDarkMat, -23.74, 1.82, 0.0, false);
-    const elSign = makeNeonSign("ELECUENTE · CLUB", "#12091c", "#e879f9", 7.2, 1.4);
+    const elSign = makeNeonSign("ELOCUENTE · CLUB", "#12091c", "#e879f9", 7.2, 1.4);
     elSign.position.set(-24.08, 4.35, 0); elSign.rotation.y = -Math.PI / 2; elGroup.add(elSign);
     const elEntPt = elToWorld(-26.0, 0);
     const entL = new THREE.PointLight(0xc850ff, 2.5, 24, 1.8); entL.position.set(elEntPt.x, 3.8, elEntPt.z); refs.exteriorShellGroup.add(entL);
@@ -547,17 +556,17 @@ window.GameInteriors = (function () {
     elIntGroup.rotation.y = SLANT_YAW;
     locationGroups.elecuente.add(elIntGroup);
     addRotBox(elIntGroup, elToWorld, 27.8, 0.18, 27.8, new THREE.MeshStandardMaterial({ color: 0x16141f, roughness: 0.4 }), -9.97, 0.11, 0, false);
-    addRotBox(elIntGroup, elToWorld, 28.0, 0.28, 28.0, darkClub, -9.97, 5.10, 0, false, null, true);
-    addRotBox(elIntGroup, elToWorld, 28.0, 5.0, 0.40, darkClub, -9.97, 2.52, -13.9, false, null, true);
-    addRotBox(elIntGroup, elToWorld, 28.0, 5.0, 0.40, darkClub, -9.97, 2.52,  13.9, false, null, true);
-    addRotBox(elIntGroup, elToWorld, 0.40, 5.0, 28.0, darkClub,   3.95, 2.52,   0.0, false, null, true);
-    addRotBox(elIntGroup, elToWorld, 0.42, 5.0, 11.2, ext2, -23.74, 2.52, -8.4, false, null, true);
-    addRotBox(elIntGroup, elToWorld, 0.42, 5.0, 11.2, ext2, -23.74, 2.52,  8.4, false, null, true);
-    addRotBox(elIntGroup, elToWorld, 0.42, 1.4,  5.6, ext2, -23.74, 4.32,  0.0, false, null, true);
+    addRotBox(elIntGroup, elToWorld, 28.0, 0.28, 28.0, darkClub, -9.97, 9.35, 0, false, null, true);
+    addRotBox(elIntGroup, elToWorld, 28.0, 9.2, 0.40, darkClub, -9.97, 4.62, -13.9, false, null, true);
+    addRotBox(elIntGroup, elToWorld, 28.0, 9.2, 0.40, darkClub, -9.97, 4.62,  13.9, false, null, true);
+    addRotBox(elIntGroup, elToWorld, 0.40, 9.2, 28.0, darkClub,   3.95, 4.62,   0.0, false, null, true);
+    addRotBox(elIntGroup, elToWorld, 0.42, 9.2, 11.2, ext2, -23.74, 4.62, -8.4, false, null, true);
+    addRotBox(elIntGroup, elToWorld, 0.42, 9.2, 11.2, ext2, -23.74, 4.62,  8.4, false, null, true);
+    addRotBox(elIntGroup, elToWorld, 0.42, 5.6,  5.6, ext2, -23.74, 6.42,  0.0, false, null, true);
     addRotBox(elIntGroup, elToWorld, 0.14, 3.6,  5.5, doorDarkMat, -23.74, 1.82, 0.0, false);
 
-    // Balcão de bebidas no canto Norte da Discoteca Elecuente
-    addRotBox(elIntGroup, elToWorld, 5.2, 1.12, 0.92, new THREE.MeshStandardMaterial({ color: 0x1e142e, roughness: 0.4 }), -12.0, 0.72, -12.2, true, "Balcão Elecuente");
+    // Balcão R/C (1.º andar — entrada calma antes da festa VIP lá em cima)
+    addRotBox(elIntGroup, elToWorld, 5.2, 1.12, 0.92, new THREE.MeshStandardMaterial({ color: 0x1e142e, roughness: 0.4 }), -12.0, 0.72, -12.2, true, "Balcão R/C Elocuente");
     addRotBox(elIntGroup, elToWorld, 5.3, 0.06, 1.00, new THREE.MeshStandardMaterial({ color: 0x100c18, emissive: 0xc850ff, emissiveIntensity: 0.55 }), -12.0, 1.30, -12.2, false);
 
     const chkCv = document.createElement("canvas");
@@ -572,23 +581,54 @@ window.GameInteriors = (function () {
     const chkTex = new THREE.CanvasTexture(chkCv);
     chkTex.encoding = THREE.sRGBEncoding;
     const danceFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(14.0, 18.0),
+      new THREE.PlaneGeometry(14.0, 16.0),
       new THREE.MeshStandardMaterial({ map: chkTex, roughness: 0.34, metalness: 0.22 })
     );
     danceFloor.rotation.x = -Math.PI / 2;
-    danceFloor.position.set(-11.5, 0.225, 0);
+    danceFloor.position.set(-11.5, 0.225, -1.0);
     elIntGroup.add(danceFloor);
 
-    addRotBox(elIntGroup, elToWorld, 5.2, 0.44, 13.0, new THREE.MeshStandardMaterial({ color: 0x1a1626, roughness: 0.5 }), 1.2, 0.43, 0, false, "Palco DJ Elecuente");
-    addRotBox(elIntGroup, elToWorld, 1.0, 1.1, 3.4, new THREE.MeshStandardMaterial({ color: 0x0d0e14, emissive: 0xec4899, emissiveIntensity: 0.65 }), -0.2, 1.21, 0, true, "Mesa DJ Elecuente");
-    const djWorld = elToWorld(1.0, 0);
-    createRedObjectArrow(djWorld.x, 2.6, djWorld.z, "elecuente");
+    // 2.º PISO VIP + ESCADA LUMINOSA SUL (Z = 11.4, X = -16.0 -> -4.0)
+    const vipFloorMat = new THREE.MeshStandardMaterial({ color: 0x1a1026, roughness: 0.38, metalness: 0.18 });
+    const vipRailMat = new THREE.MeshStandardMaterial({ color: 0x221633, emissive: 0xec4899, emissiveIntensity: 0.32, roughness: 0.45 });
+    // Laje principal do 2.º Piso (superfície 4.65) + patamar de saída das escadas
+    addRotBox(elIntGroup, elToWorld, 27.6, 0.24, 23.0, vipFloorMat, -9.90, 4.53, -2.4, false, "2.º Piso VIP Elocuente", true);
+    addRotBox(elIntGroup, elToWorld,  7.9, 0.24,  4.8, vipFloorMat, -0.05, 4.53, 11.5, false, "Patamar VIP Elocuente", true);
+    // Guarda de segurança junto ao vão das escadas (só colide acima de Y=4.5 para não bloquear R/C!)
+    addRotBox(elIntGroup, elToWorld, 19.6, 1.05, 0.22, vipRailMat, -13.9, 5.18, 9.05, true, null, true);
+
+    // 16 Degraus iluminados a néon rosa/violeta a subir do R/C (0.22) ao 2.º Piso (4.65)
+    const stepMat = new THREE.MeshStandardMaterial({ color: 0x1f142d, emissive: 0x9333ea, emissiveIntensity: 0.36, roughness: 0.4 });
+    for (let si = 0; si < 16; si++) {
+      const sx = -15.62 + si * 0.75;
+      const sy = 0.22 + (si + 0.5) * (4.43 / 16);
+      addRotBox(elIntGroup, elToWorld, 0.80, 0.30, 3.0, stepMat, sx, sy - 0.14, 11.4, false);
+    }
+    const stairBanner = makeNeonSign("▲ 2.º PISO VIP · FESTA", "#160724", "#f472b6", 4.8, 0.85);
+    stairBanner.position.set(-15.5, 3.1, 11.4); stairBanner.rotation.y = -Math.PI / 2; elIntGroup.add(stairBanner);
+
+    // Pista, Balcão VIP e Palco DJ no 2.º Piso VIP (superfície 4.65 / palco 5.10)
+    const vipDanceFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(13.0, 14.5),
+      new THREE.MeshStandardMaterial({ map: chkTex, emissive: 0x2e1065, emissiveIntensity: 0.35, roughness: 0.28, metalness: 0.30 })
+    );
+    vipDanceFloor.rotation.x = -Math.PI / 2;
+    vipDanceFloor.position.set(-11.5, 4.665, -1.5);
+    elIntGroup.add(vipDanceFloor);
+
+    addRotBox(elIntGroup, elToWorld, 5.4, 1.12, 0.92, new THREE.MeshStandardMaterial({ color: 0x241038, roughness: 0.35 }), -12.0, 5.21, -12.2, true, "Balcão VIP 2.º Piso Elocuente");
+    addRotBox(elIntGroup, elToWorld, 5.5, 0.06, 1.00, new THREE.MeshStandardMaterial({ color: 0x100c18, emissive: 0x38bdf8, emissiveIntensity: 0.72 }), -12.0, 5.79, -12.2, false);
+
+    addRotBox(elIntGroup, elToWorld, 5.2, 0.44, 13.0, new THREE.MeshStandardMaterial({ color: 0x1a1626, roughness: 0.5 }), 1.2, 4.88, -1.0, false, "Palco VIP Elocuente");
+    addRotBox(elIntGroup, elToWorld, 1.0, 1.1, 3.4, new THREE.MeshStandardMaterial({ color: 0x0d0e14, emissive: 0xec4899, emissiveIntensity: 0.78 }), -0.2, 5.65, -1.0, true, "Mesa DJ VIP Elocuente");
+    const djWorld = elToWorld(1.2, -1.0);
+    createRedObjectArrow(djWorld.x, 7.1, djWorld.z, "elecuente");
 
     [0xc850ff, 0xec4899, 0x38bdf8].forEach((col, i) => {
       const lx = -16.0 + i * 5.0;
       const wp = elToWorld(lx, (i - 1) * 5.5);
       const pl = new THREE.PointLight(col, 2.3, 22, 1.8);
-      pl.position.set(wp.x, 4.6, wp.z);
+      pl.position.set(wp.x, 4.2, wp.z);
       pl.userData.elLocalX = lx;
       locationGroups.elecuente.add(pl);
       clubSpotlights.push(pl);
@@ -771,14 +811,16 @@ window.GameInteriors = (function () {
     const paInL2 = new THREE.PointLight(0xff6b9d, 1.9, 18, 1.6);
     paInL2.position.set(paIn2.x, 3.5, paIn2.z); locationGroups.pensao.add(paInL2);
 
-    // Registar pontos exatos de compra nos balcões dos 4 espaços noturnos
+    // Registar pontos exatos de compra nos balcões (Elocuente R/C vs 2.º Piso VIP)
     const paBar = paToWorld(0, -3.1);
     const elBar = elToWorld(-12.0, -10.7);
+    const elBarVip = elToWorld(-12.0, -10.7);
     refs.barCounters = [
-      { id: "musicbox",  locId: "musicbox",  title: "Balcão · Music Box",       label: "Balcão Music Box",  x: -19.0,   y: 0.20, z: -15.8,  radius: 2.9 },
-      { id: "pensao",    locId: "pensao",    title: "Balcão · Pensão Amor",     label: "Balcão Pensão Amor", x: paBar.x, y: 0.18, z: paBar.z, radius: 2.9 },
-      { id: "elecuente", locId: "elecuente", title: "Bar · Discoteca Elecuente", label: "Bar Elecuente",     x: elBar.x, y: 0.22, z: elBar.z, radius: 3.1 },
-      { id: "tasca",     locId: "tasca",     title: "Balcão · Tasca do Cais",   label: "Balcão Tasca",      x: 208.1,   y: 0.16, z: 110.2,  radius: 3.1 }
+      { id: "musicbox",      locId: "musicbox",  title: "Balcão · Music Box",             label: "Balcão Music Box",       x: -19.0,      y: 0.20, z: -15.8,      minY: -1,  maxY: 3.4, radius: 2.9 },
+      { id: "pensao",        locId: "pensao",    title: "Balcão · Pensão Amor",           label: "Balcão Pensão Amor",     x: paBar.x,    y: 0.18, z: paBar.z,    minY: -1,  maxY: 3.4, radius: 2.9 },
+      { id: "elecuente",     locId: "elecuente", title: "Bar R/C · Discoteca Elocuente",  label: "Bar R/C Elocuente",      x: elBar.x,    y: 0.22, z: elBar.z,    minY: -1,  maxY: 3.2, radius: 3.1 },
+      { id: "elocuente_vip", locId: "elecuente", title: "Bar VIP · 2.º Piso Elocuente",   label: "Bar VIP Elocuente",      x: elBarVip.x, y: 4.65, z: elBarVip.z, minY: 3.5, maxY: 7.5, radius: 3.2 },
+      { id: "tasca",         locId: "tasca",     title: "Balcão · Tasca do Cais",         label: "Balcão Tasca",           x: 208.1,      y: 0.16, z: 110.2,      minY: -1,  maxY: 3.4, radius: 3.1 }
     ];
 
     buildBeggarHouse(ctx);
@@ -903,7 +945,7 @@ window.GameInteriors = (function () {
       locationGroups.beggar_house.add(m);
     });
 
-    // PAREDE DE INVESTIGAÇÃO (4 Representantes + 1 «Yuri NR5» + Máscara de Porco + linhas vermelhas)
+    // PAREDE DE INVESTIGAÇÃO (Representantes reais: Santana, Nero Dancho, Delyk Desosa, DJ Samuka + YuriNR5)
     const invCv = document.createElement("canvas");
     invCv.width = 1024;
     invCv.height = 512;
@@ -918,21 +960,21 @@ window.GameInteriors = (function () {
     g.strokeRect(18, 18, 988, 476);
 
     g.fillStyle = "#140c09";
-    g.fillRect(120, 26, 784, 54);
+    g.fillRect(96, 26, 832, 54);
     g.fillStyle = "#ef4444";
-    g.font = "bold 26px Helvetica, Arial, sans-serif";
+    g.font = "bold 25px Helvetica, Arial, sans-serif";
     g.textAlign = "center";
-    g.fillText("DESTRUIR «ÓDIO PURO NO MEU PEITO» · PLANO DA LABEL", 512, 62);
+    g.fillText("DESTRUIR «ÓDIO PURO NO MEU PEITO» · PLANO DO PORCO", 512, 62);
 
     const cards = [
-      { x: 110, y: 150, name: "1. NERO DANCHO",        sub: "Voz · Casa 1º Dto",   col: "#f3f4f6" },
-      { x: 295, y: 340, name: "2. TIAGO «RIFFS»",      sub: "Guitarra · Cortar",   col: "#f3f4f6" },
-      { x: 512, y: 165, name: "3. DUARTE «GRAVE»",     sub: "Baixo · Isolar",      col: "#f3f4f6" },
-      { x: 700, y: 350, name: "4. KIKO «BOMBO»",       sub: "Bateria · Sabotar",   col: "#f3f4f6" },
-      { x: 875, y: 175, name: "+1 «YURI NR5»",         sub: "Peça-chave à parte!", col: "#fef08a" }
+      { x: 114, y: 152, name: "1. NERO DANCHO",  sub: "Principal · @nerodancho",   col: "#f3f4f6" },
+      { x: 298, y: 344, name: "2. SANTANA",      sub: "MC · @santanaslimane",      col: "#f3f4f6" },
+      { x: 512, y: 162, name: "3. DELYK DESOSA", sub: "Flow · @delykdesosa",       col: "#f3f4f6" },
+      { x: 702, y: 348, name: "4. DJ SAMUKA",    sub: "Pratos · Cortes & Beats",   col: "#f3f4f6" },
+      { x: 878, y: 175, name: "+1 «YURINR5»",    sub: "Covilhã · Pele & Osso",     col: "#fef08a" }
     ];
 
-    // Fios vermelhos de investigação ligando todos os 4 + 1 + Máscara de Porco central
+    // Fios vermelhos de investigação ligando todos os 5 nomes à Máscara de Porco central
     g.strokeStyle = "#dc2626";
     g.lineWidth = 4;
     g.beginPath();
@@ -950,22 +992,22 @@ window.GameInteriors = (function () {
       g.translate(c.x, c.y);
       g.rotate((idx % 2 === 0 ? -1 : 1) * 0.05);
       g.fillStyle = c.col;
-      g.fillRect(-92, -56, 184, 112);
+      g.fillRect(-94, -56, 188, 112);
       g.strokeStyle = "#111827";
       g.lineWidth = 3;
-      g.strokeRect(-92, -56, 184, 112);
+      g.strokeRect(-94, -56, 188, 112);
       g.fillStyle = "#dc2626";
       g.beginPath(); g.arc(0, -44, 7, 0, Math.PI * 2); g.fill();
       g.fillStyle = "#111827";
       g.font = "bold 17px Helvetica, Arial, sans-serif";
       g.fillText(c.name, 0, 2);
       g.fillStyle = "#991b1b";
-      g.font = "bold 14px Helvetica, Arial, sans-serif";
+      g.font = "bold 13px Helvetica, Arial, sans-serif";
       g.fillText(c.sub, 0, 32);
       g.restore();
     });
 
-    // Esboço central da Máscara de Porco + Mata Nordeste
+    // Esboço central da Máscara de Porco + Nota "Notas de 100 / São Paulo -> Mata NE"
     g.save();
     g.translate(512, 355);
     g.fillStyle = "#f9a8d4";
@@ -975,9 +1017,9 @@ window.GameInteriors = (function () {
     g.beginPath(); g.ellipse(0, 10, 22, 14, 0, 0, Math.PI * 2); g.fill(); g.stroke();
     g.fillStyle = "#111827";
     g.beginPath(); g.arc(-8, 10, 4, 0, Math.PI * 2); g.arc(8, 10, 4, 0, Math.PI * 2); g.fill();
-    g.font = "bold 15px Helvetica, Arial, sans-serif";
+    g.font = "bold 14px Helvetica, Arial, sans-serif";
     g.fillStyle = "#fef2f2";
-    g.fillText("EXEC. PORCO · MATA NE", 0, 68);
+    g.fillText("MANAGER PORCO · MATA NE", 0, 68);
     g.restore();
 
     const invTex = new THREE.CanvasTexture(invCv);
@@ -997,6 +1039,78 @@ window.GameInteriors = (function () {
     // >= 0.04m afastado da parede Norte (z = 107.1 + 0.17 = 107.27 -> 107.34) para zero z-fighting!
     invBoard.position.set(BHX, BHY + 2.05, BHZ - 4.66);
     locationGroups.beggar_house.add(invBoard);
+
+    // OBJETOS CRIATIVOS YURINR5 DENTRO DO QUARTO («Notas de 100», «Pele & Osso», placa «SÃO PAULO / COVILHÃ»)
+    // 1. Notas de 100 espalhadas pela mesa e chão
+    const billCv = document.createElement("canvas");
+    billCv.width = 128; billCv.height = 64;
+    const bg = billCv.getContext("2d");
+    bg.fillStyle = "#166534"; bg.fillRect(0, 0, 128, 64);
+    bg.strokeStyle = "#86efac"; bg.lineWidth = 4; bg.strokeRect(4, 4, 120, 56);
+    bg.fillStyle = "#ecfdf5"; bg.font = "bold 20px Helvetica, Arial, sans-serif";
+    bg.textAlign = "center"; bg.textBaseline = "middle";
+    bg.fillText("100€ NR5", 64, 32);
+    const billTex = new THREE.CanvasTexture(billCv);
+    billTex.encoding = THREE.sRGBEncoding;
+    const billMat = new THREE.MeshStandardMaterial({
+      map: billTex, side: THREE.DoubleSide, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2
+    });
+    [
+      { x: 152.0, y: BHY + 0.97, z: 109.95, ry: 0.35 },
+      { x: 152.5, y: BHY + 0.97, z: 110.15, ry: -0.6 },
+      { x: 158.1, y: BHY + 0.21, z: 109.2,  ry: 0.9 },
+      { x: 158.6, y: BHY + 0.21, z: 108.9,  ry: -0.4 },
+      { x: 156.9, y: BHY + 0.21, z: 109.6,  ry: 1.2 }
+    ].forEach(bp => {
+      const bm = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.14), billMat);
+      bm.rotation.set(-Math.PI * 0.5, 0, bp.ry);
+      bm.position.set(bp.x, bp.y, bp.z);
+      locationGroups.beggar_house.add(bm);
+    });
+
+    // 2. Capa de Vinil «PELE & OSSO · G-$TAR» encostada no canto NE (158.6, 107.6)
+    const poCv = document.createElement("canvas");
+    poCv.width = 256; poCv.height = 256;
+    const pg = poCv.getContext("2d");
+    pg.fillStyle = "#111015"; pg.fillRect(0, 0, 256, 256);
+    pg.strokeStyle = "#f2b705"; pg.lineWidth = 8; pg.strokeRect(8, 8, 240, 240);
+    pg.fillStyle = "#f8fafc"; pg.font = "bold 30px Helvetica, Arial, sans-serif"; pg.textAlign = "center";
+    pg.fillText("PELE & OSSO", 128, 72);
+    pg.fillStyle = "#f2b705"; pg.font = "bold 24px Helvetica, Arial, sans-serif";
+    pg.fillText("★ YURI NR5 ★", 128, 128);
+    pg.fillStyle = "#ef4444"; pg.font = "bold 20px Helvetica, Arial, sans-serif";
+    pg.fillText("G-$TAR · DIZ-ME", 128, 184);
+    const poTex = new THREE.CanvasTexture(poCv);
+    poTex.encoding = THREE.sRGBEncoding;
+    const poSleeve = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.95, 0.05),
+      new THREE.MeshStandardMaterial({ map: poTex, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 })
+    );
+    poSleeve.position.set(158.6, BHY + 0.64, BHZ - 4.45);
+    poSleeve.rotation.set(-0.18, -0.25, 0);
+    locationGroups.beggar_house.add(poSleeve);
+
+    // 3. Placa Urbana «SÃO PAULO · COVILHÃ NR5» pregada na parede Oeste
+    const spCv = document.createElement("canvas");
+    spCv.width = 512; spCv.height = 256;
+    const sg = spCv.getContext("2d");
+    sg.fillStyle = "#0f172a"; sg.fillRect(0, 0, 512, 256);
+    sg.strokeStyle = "#f8fafc"; sg.lineWidth = 10; sg.strokeRect(10, 10, 492, 236);
+    sg.fillStyle = "#f8fafc"; sg.font = "bold 46px Helvetica, Arial, sans-serif"; sg.textAlign = "center";
+    sg.fillText("SÃO PAULO", 256, 86);
+    sg.fillStyle = "#f2b705"; sg.font = "bold 28px Helvetica, Arial, sans-serif";
+    sg.fillText("COVILHÃ ✈ LISBOA · NR5", 256, 148);
+    sg.fillStyle = "#ef4444"; sg.font = "bold 24px Helvetica, Arial, sans-serif";
+    sg.fillText("NOTAS DE 100 · MUNDO TODO", 256, 206);
+    const spTex = new THREE.CanvasTexture(spCv);
+    spTex.encoding = THREE.sRGBEncoding;
+    const spSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.4, 1.2),
+      new THREE.MeshStandardMaterial({ map: spTex, roughness: 0.72, polygonOffset: true, polygonOffsetFactor: -2 })
+    );
+    spSign.position.set(BHX - 5.66, BHY + 2.05, BHZ - 0.5);
+    spSign.rotation.y = Math.PI * 0.5;
+    locationGroups.beggar_house.add(spSign);
   }
 
   function buildDoorPortals(ctx) {
@@ -1066,7 +1180,7 @@ window.GameInteriors = (function () {
       },
       {
         id: "elecuente",
-        label: "Discoteca Elecuente",
+        label: "Discoteca Elocuente (2.º Piso VIP)",
         ext: { x: elExt.x, y: 0.14, z: elExt.z, doorYaw: Math.PI * 0.5 + SLANT_YAW },
         enterDest: { x: elEnt.x, y: 0.22, z: elEnt.z, yaw: Math.PI * 0.5 + SLANT_YAW },
         int: { x: elInt.x, y: 0.22, z: elInt.z, doorYaw: -Math.PI * 0.5 + SLANT_YAW },

@@ -1,5 +1,5 @@
 /* ============================================================================
-   MOTOR MUSICAL DE 5 PISTAS (CONCERTO NA ELECUENTE + TREINO NO PIANO)
+   MOTOR MUSICAL DE 5 PISTAS (CONCERTO NO ELOCUENTE, MUSIC BOX & PIANO)
    - 3 Dificuldades oficiais: Fácil · Médio · Extrime
    - Velocidade de queda 100% LINEAR e CONSTANTE (nunca muda ao clicar nas teclas!)
    - Sincronização real com o relógio do áudio + deteção de batidas/melodia da faixa
@@ -65,9 +65,10 @@ window.Rhythm5Lane = (() => {
   let active = false;
   let playing = false;
   let loadingChart = false;
-  let mode = "piano"; // "piano" | "elecuente"
+  let mode = "piano"; // "piano" | "musicbox" | "elecuente"
   let setupStep = "tracks"; // "tracks" | "diff"
   let difficulty = "medio";
+  let lockedDifficulty = null;
   let selectedTrackIdx = 0;
 
   let notes = [];
@@ -443,7 +444,7 @@ window.Rhythm5Lane = (() => {
   }
 
   function setDifficulty(diffKey) {
-    const key = DIFFS[diffKey] ? diffKey : "medio";
+    const key = lockedDifficulty || (DIFFS[diffKey] ? diffKey : "medio");
     difficulty = key;
     const hiddenDiff = document.getElementById("rhythm-diff-select");
     if (hiddenDiff) hiddenDiff.value = key;
@@ -451,11 +452,15 @@ window.Rhythm5Lane = (() => {
       const on = b.dataset.diff === key;
       b.classList.toggle("active", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.disabled = !!(lockedDifficulty && !on);
+      b.style.opacity = (lockedDifficulty && !on) ? "0.32" : "";
+      b.style.pointerEvents = (lockedDifficulty && !on) ? "none" : "";
     });
   }
 
   function open(opts = {}) {
     mode = opts.mode || "piano";
+    lockedDifficulty = (opts.lockedDifficulty && DIFFS[opts.lockedDifficulty]) ? opts.lockedDifficulty : null;
     onCrowdChange = opts.onCrowdChange || null;
     onFinishCallback = opts.onFinish || null;
     active = true;
@@ -472,10 +477,14 @@ window.Rhythm5Lane = (() => {
     const setup = document.getElementById("rhythm-setup");
     const stage = document.getElementById("rhythm-play-stage");
     const title = document.getElementById("rhythm-mode-title");
-    if (title) title.textContent = "Setlist";
+    if (title) {
+      title.textContent = mode === "musicbox"
+        ? "Setlist · Music Box (Modo Fácil)"
+        : (mode === "elecuente" ? "Setlist · Elocuente 2.º Piso VIP" : "Setlist");
+    }
 
     refreshTrackSelector();
-    setDifficulty(difficulty || "medio");
+    setDifficulty(lockedDifficulty || difficulty || "medio");
     goToTrackStep();
 
     const startBtn = document.getElementById("rhythm-start-btn");
@@ -710,7 +719,7 @@ window.Rhythm5Lane = (() => {
     const trackEl = document.getElementById("rhythm-track-select");
     const startBtn = document.getElementById("rhythm-start-btn");
 
-    difficulty = (diffEl && DIFFS[diffEl.value]) ? diffEl.value : "medio";
+    difficulty = lockedDifficulty || ((diffEl && DIFFS[diffEl.value]) ? diffEl.value : "medio");
     selectedTrackIdx = trackEl ? Number(trackEl.value) : 0;
 
     if (window.AudioEngine && window.AudioEngine.isTrackUnlocked && !window.AudioEngine.isTrackUnlocked(selectedTrackIdx)) {
@@ -737,7 +746,9 @@ window.Rhythm5Lane = (() => {
       window.StickerLoader.show({
         mode,
         reset: true,
-        status: mode === "piano" ? "A carregar música no Piano..." : "A carregar atuação DJ na Elecuente...",
+        status: mode === "piano"
+          ? "A carregar música no Piano..."
+          : (mode === "musicbox" ? "A carregar estreia no Music Box (Modo Fácil)..." : "A carregar festa VIP no Elocuente..."),
         subtitle: trackMeta.title || "«Ódio Puro no Meu Peito»"
       });
       stickerReady = true;
@@ -970,8 +981,8 @@ window.Rhythm5Lane = (() => {
     if (cbEl) cbEl.textContent = `COMBO x${combo}`;
     if (ndEl) ndEl.style.left = `${Math.max(4, Math.min(96, performanceMeter))}%`;
     if (mdEl) mdEl.textContent = mode === "elecuente"
-      ? `ELECUENTE · ${cfg.name.toUpperCase()} · PÚBLICO ${crowdCount}/22`
-      : `PIANO · ${cfg.name.toUpperCase()}`;
+      ? `ELOCUENTE · ${cfg.name.toUpperCase()} · PÚBLICO ${crowdCount}/22`
+      : (mode === "musicbox" ? `MUSIC BOX · ${cfg.name.toUpperCase()}` : `PIANO · ${cfg.name.toUpperCase()}`);
     if (tmEl) tmEl.textContent = `${fmtTime(now)} / ${fmtTime(songDuration)}`;
 
     const audioEnded = (!needsAudioLoop && window.AudioEngine?.isMusicEnded) ? window.AudioEngine.isMusicEnded() : false;

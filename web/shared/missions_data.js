@@ -1,14 +1,17 @@
 /* ============================================================================
-   PROTAGONISTA, 3 MISSÕES, 6 CUTSCENES & RADAR POIs — MAPA FINAL (ESTRADAS 12,5m c/ PIAL · PEDONAIS & PINK 7,5m)
-   Coordenadas 100% calibradas aos blocos selados (0 invasões, 0 obstáculos nas estradas, 0 becos sem saída):
-     • Casa de Nero (1.º Direito · Bloco Azul-Roxo Oeste): (-375.4, 4.2, 56.4)
-     • Bar «Music Box» (R/C · Laranja 1 a Norte da Pink Street): (-19.0, 0, -12.9)
-     • Pensão Amor (3F · Laranja 2 na Diagonal): (-80.0, 0, +28.0)
-     • Discoteca «Elecuente» (Laranja 3 inclinada 33.75° · Extremo Este Pink Street): (+222.1, 0, -14.7)
-     • Tasca do Cais (R/C · Laranja 4 · Esquina SE junto ao Passadiço): (+221.1, 0, +112.0)
-     • Garagem do Videoclip (Verde-Claro inclinada 33.75° · Pátio NE): (+141.8, 0, -155.9)
-     • Parque de Estacionamento Sul (30×10 = 300 carros): (+78.7, 0, +103.5)
-     • Parque de Estacionamento Oeste (encostado a Norte da Casa de Nero): (-385.0, 0, -34.0)
+   PROTAGONISTA, BANDA (4 + 1 YURINR5), INSTAGRAMS REAIS, 3 MISSÕES & SIDE QUESTS
+   - Instagrams reais:
+     • Grupo (Principal Patrocinado): https://www.instagram.com/odiopuronomeupeito/
+     • Nero Dancho (Principal):      https://www.instagram.com/nerodancho/
+     • Delyk Desosa:                 https://www.instagram.com/delykdesosa/
+     • Santana:                      https://www.instagram.com/santanaslimane/
+   - Coordenadas-chave:
+     • Casa de Nero (Porta R/C): (-371.5, 0.14, 44.0..48.0)
+     • Tasca do Cais (Bar do Manager): Ext (-371->191.0, 110.2) · Int Balcão (205.5, 0.16, 110.2)
+     • Bar «Music Box» (Palco R/C): (-12.8, 0.54, -12.2)
+     • Discoteca «Elocuente» (Entrada · 2.º Piso VIP): (+202.2, 0.14, -6.5) -> Palco VIP (+222.5, 5.10, -16.1)
+     • Garagem do Videoclip (Side Quest 2 & Reparações): (+153.8, 0.14, -170.3) -> (+141.8, 0.16, -155.9)
+     • Mata Nordeste (Final Perseguição M3 / Videoclip): (+298.0, 0.5, -160.0)
    ============================================================================ */
 window.MissionsData = (() => {
   const PROTAGONISTS = [
@@ -18,27 +21,60 @@ window.MissionsData = (() => {
       role: "Voz & Letras · «Ódio Puro no Meu Peito»",
       accent: "#C7332E",
       modelIndex: 1,
-      desc: "Acorda no 1.º Direito da sua casa na zona Oeste com o bloco cheio de rimas. A Pink Street, os bares, a Elecuente e o Passadiço do Tejo chamam pela estreia da banda."
+      instagram: "https://www.instagram.com/nerodancho/",
+      handle: "@nerodancho",
+      desc: "O rosto principal de «Ódio Puro no Meu Peito». Acorda no 1.º Direito na Pink Street pronto para levar o álbum aos palcos, mas alguém de máscara de porco anda a mexer os cordelinhos na sombra."
     }
   ];
 
-  // 4 Representantes + 1 «Yuri NR5» (podes alterar os nomes provisórios aqui em 1 linha!)
+  // Representantes oficiais de «Ódio Puro no Meu Peito»: Santana, Nero Dancho, Delyk Desosa, DJ Samuka + YuriNR5
   const BAND_MEMBERS = [
-    { id: "nero",   name: "Nero Dancho",          role: "Voz & Letras",  modelId: 1,  isYuri: false },
-    { id: "tiago",  name: "Tiago «Riffs» Silva",  role: "Guitarra",      modelId: 3,  isYuri: false },
-    { id: "duarte", name: "Duarte «Grave» Mendes",role: "Baixo",         modelId: 7,  isYuri: false },
-    { id: "kiko",   name: "Kiko «Bombo» Ferreira",role: "Bateria",       modelId: 8,  isYuri: false },
-    { id: "yuri",   name: "Yuri NR5",             role: "Produção (+1)", modelId: 13, isYuri: true  }
+    { id: "nero",    name: "Nero Dancho",  role: "Principal · Voz & Letras", modelId: 1,  handle: "@nerodancho",         url: "https://www.instagram.com/nerodancho/" },
+    { id: "santana", name: "Santana",      role: "MC & Linhas Pesadas",      modelId: 3,  handle: "@santanaslimane",     url: "https://www.instagram.com/santanaslimane/" },
+    { id: "delyk",   name: "Delyk Desosa", role: "Flow & Rimador",           modelId: 7,  handle: "@delykdesosa",        url: "https://www.instagram.com/delykdesosa/" },
+    { id: "samuka",  name: "DJ Samuka",    role: "Mesa, Cortes & Beats",     modelId: 8,  handle: "@odiopuronomeupeito", url: "https://www.instagram.com/odiopuronomeupeito/" },
+    { id: "yuri",    name: "YuriNR5",      role: "Convidado / Alvo NR5 (+1)",modelId: 13, handle: "YuriNR5 (Covilhã · NR5)", url: "https://www.instagram.com/odiopuronomeupeito/", isYuri: true }
   ];
 
-  // Instagram real do artista/banda para o QR Code dos cartazes espalhados pelo mapa (edita aqui!)
-  const ARTIST_INSTAGRAM = {
-    handle: "@odiopuronomeupeito",
-    url: "https://www.instagram.com/odiopuronomeupeito/",
-    caption: "ÓDIO PURO NO MEU PEITO · OFICIAL"
+  // Contas Instagram reais para os Cartazes QR espalhados pelo mapa (@odiopuronomeupeito patrocinado!)
+  const ARTIST_INSTAGRAMS = {
+    group: {
+      id: "group",
+      handle: "@odiopuronomeupeito",
+      url: "https://www.instagram.com/odiopuronomeupeito/",
+      caption: "ÓDIO PURO NO MEU PEITO · GRUPO OFICIAL",
+      badge: "PATROCINADO · COLETIVO OFICIAL",
+      sponsored: true
+    },
+    nero: {
+      id: "nero",
+      handle: "@nerodancho",
+      url: "https://www.instagram.com/nerodancho/",
+      caption: "NERO DANCHO · ARTISTA PRINCIPAL",
+      badge: "MEMBRO PRINCIPAL",
+      sponsored: false
+    },
+    delyk: {
+      id: "delyk",
+      handle: "@delykdesosa",
+      url: "https://www.instagram.com/delykdesosa/",
+      caption: "DELYK DESOSA · ÓDIO PURO",
+      badge: "REPRESENTANTE",
+      sponsored: false
+    },
+    santana: {
+      id: "santana",
+      handle: "@santanaslimane",
+      url: "https://www.instagram.com/santanaslimane/",
+      caption: "SANTANA · ÓDIO PURO",
+      badge: "REPRESENTANTE",
+      sponsored: false
+    }
   };
 
-  // Side Quest em 3 Fases: Ajudar o Mendigo -> Pulseira VIP (Pensão Amor) -> Vigiar de Carro -> Código -> Casa do Mendigo
+  const ARTIST_INSTAGRAM = ARTIST_INSTAGRAMS.group;
+
+  // Side Quest 1 (Obrigatório ajudar primeiro para desbloquear M2 · Pulseira VIP do 2.º Piso do «Elocuente»)
   const BEGGAR_SIDE_QUEST = {
     code: "4105",
     rewardHouse: 250,
@@ -50,6 +86,7 @@ window.MissionsData = (() => {
     notePos: { x: 149.2, y: 0.16, z: 118.6 },
     doorPos: { x: 155.41, y: 0.14, z: 117.50 },
     wallInspectPos: { x: 155.41, y: 60.16, z: 108.4 },
+    yuriInspectPos: { x: 158.4, y: 60.16, z: 109.2 },
     cutsceneHelp: {
       id: "sq_beggar_help",
       shots: [
@@ -57,7 +94,7 @@ window.MissionsData = (() => {
           style: "ref3_face_two",
           dur: 3.8,
           speaker: "Mendigo da Rua",
-          text: "Obrigado pela ajuda, miúdo... Quase ninguém pára aqui nesta rua fria. Toma esta pulseira VIP.",
+          text: "Obrigado pela ajuda, Nero... Quase ninguém pára aqui nesta rua fria. Toma esta Pulseira VIP.",
           camOffset: { x: 2.2, y: 1.45, z: 2.1 },
           lookOffset: { x: 0, y: 1.45, z: 0 }
         },
@@ -65,7 +102,7 @@ window.MissionsData = (() => {
           style: "ref5_fg_depth",
           dur: 4.2,
           speaker: "Mendigo da Rua",
-          text: "Com isto entras na festa a sério da Pensão Amor — luzes a sério, pista cheia e bebidas por conta da casa. Mas cuidado com a Label...",
+          text: "A festa a sério não é cá em baixo — é no 2.º andar da Discoteca «Elocuente», com a pista VIP aberta e bebidas à conta!",
           camOffset: { x: -2.0, y: 1.55, z: 2.2 },
           lookOffset: { x: 0, y: 1.45, z: 0 }
         },
@@ -73,7 +110,7 @@ window.MissionsData = (() => {
           style: "ref4_high_wide",
           dur: 3.8,
           speaker: "Nero Dancho",
-          text: "Ele foi-se embora depressa demais... Porque é que um sem-abrigo tinha uma pulseira destas? Vou segui-lo de carro até à Av. Ribeira das Naus.",
+          text: "Já dá para voltar ao Manager e desbloquear o «Elocuente»! Mas porque é que um mendigo tinha uma pulseira VIP? Vou segui-lo de carro pela Av. Ribeira das Naus.",
           camOffset: { x: 0.0, y: 3.2, z: 5.5 },
           lookOffset: { x: 0, y: 1.2, z: 0 }
         }
@@ -86,7 +123,7 @@ window.MissionsData = (() => {
           style: "ref4_high_wide",
           dur: 4.2,
           speaker: "Vigia no Carro · Av. Ribeira das Naus",
-          text: "Olha para ele ali no passeio do N.º 31... Não dorme na rua coisa nenhuma. Tem uma casa escondida mesmo ali!",
+          text: "Olha para ele ali no passeio do N.º 31... Tem casa própria escondida atrás da avenida!",
           camPos: { x: 147.0, y: 2.8, z: 127.0 },
           lookPos: { x: 153.2, y: 1.35, z: 118.2 }
         },
@@ -94,7 +131,7 @@ window.MissionsData = (() => {
           style: "ref5_fg_depth",
           dur: 4.0,
           speaker: "Vigia no Carro",
-          text: "Deixou cair um papel dobrado junto ao passeio antes de entrar pela porta N.º 31! Tenho de sair do carro e apanhar esse papel.",
+          text: "Deixou cair um papel dobrado antes de entrar pela porta N.º 31! Vou sair do carro e apanhar o papel.",
           camPos: { x: 146.2, y: 1.65, z: 121.6 },
           lookPos: { x: 151.8, y: 0.65, z: 118.0 }
         }
@@ -107,15 +144,15 @@ window.MissionsData = (() => {
           style: "ref5_fg_depth",
           dur: 4.4,
           speaker: "Casa do Mendigo · Parede de Investigação",
-          text: "Isto não é a casa de um mendigo... A parede está coberta de recortes, linhas vermelhas e planos para destruir «Ódio Puro no Meu Peito»!",
+          text: "Este gajo andava a espiar o coletivo inteiro! A parede tem planos para destruir «Ódio Puro no Meu Peito» peça por peça.",
           camPos: { x: 155.41, y: 61.95, z: 111.2 },
           lookPos: { x: 155.41, y: 62.05, z: 107.35 }
         },
         {
           style: "ref3_face_two",
-          dur: 4.4,
+          dur: 4.6,
           speaker: "Nero Dancho",
-          text: "Estão cá os nossos 4 nomes todos — Nero, Tiago, Duarte, Kiko — e o «Yuri NR5» riscado à parte... E aquele rabisco de máscara de porco é o mesmo da Label!",
+          text: "Estão cá os nomes todos: Nero Dancho, Santana, Delyk Desosa, DJ Samuka... e o «YuriNR5» da Covilhã cheio de recortes de «Notas de 100», «São Paulo» e «Pele & Osso»! Mas quem é a máscara de porco?",
           camPos: { x: 153.6, y: 61.85, z: 110.2 },
           lookPos: { x: 155.41, y: 62.05, z: 107.35 }
         }
@@ -123,90 +160,113 @@ window.MissionsData = (() => {
     }
   };
 
+  // Side Quest 2 (Preservada): Garagem do Videoclip (+€400) e Ponto de Reparação de Carros
+  const GARAGE_SIDE_QUEST = {
+    id: "sq_garage",
+    title: "Carro para o Videoclip (Garagem NE)",
+    reward: 400,
+    startPos: { x: 153.79, y: 0.14, z: -170.29 },
+    targetPos: { x: 141.79, y: 0.16, z: -155.85 },
+    cutsceneStart: {
+      id: "sq_gar_start",
+      shots: [
+        {
+          style: "ref3_face_two",
+          dur: 3.8,
+          speaker: "Realizador da Garagem",
+          text: "Nero! Os holofotes aqui na Garagem do Pátio Nordeste estão ligados — se trouxeres um carro cá para dentro fazemos umas tomadas extra para o videoclip.",
+          camOffset: { x: -2.2, y: 1.48, z: 2.0 },
+          lookOffset: { x: 0, y: 1.5, z: 0 }
+        },
+        {
+          style: "ref4_high_wide",
+          dur: 3.8,
+          speaker: "Destino · Garagem do Videoclip",
+          text: "Pega em qualquer carro da rua ou do Parque Sul (Tecla F) e estaciona-o debaixo dos holofotes brancos aqui dentro (€400 + reparação livre).",
+          camPos: { x: 162.0, y: 4.4, z: -175.0 },
+          lookPos: { x: 141.79, y: 1.8, z: -155.85 }
+        }
+      ]
+    },
+    cutsceneEnd: {
+      id: "sq_gar_end",
+      shots: [
+        {
+          style: "ref2_ots_car",
+          dur: 4.0,
+          speaker: "Realizador da Garagem",
+          text: "Perfeito! Essas tomadas do carro na garagem vão entrar diretas no corte do videoclip oficial!",
+          camPos: { x: 149.7, y: 1.5, z: -161.1 },
+          lookPos: { x: 141.79, y: 1.1, z: -155.85 }
+        }
+      ]
+    }
+  };
+
+  // ---------------- 3 MISSÕES PRINCIPAIS OFICIAIS (M1 · M2 · M3) ----------------
   const MISSIONS = [
     {
       id: 1,
       code: "M1",
       startLetter: "A",
+      managerLetter: "T",
       targetLetter: "M",
-      title: "Noite no Music Box",
-      reward: 150,
+      title: "Primeira Noite · Music Box",
+      reward: 200,
       startPos: { x: -371.5, y: 0.14, z: 44.0 },
       startNpcName: "Amigo da Esquina",
-      targetPos: { x: -19.0, y: 0.20, z: -14.7 },
-      targetLabel: "Gerente do Bar «Music Box»",
+      managerPos: { x: 205.5, y: 0.16, z: 110.2 },
+      managerNpcName: "Manager da Noite",
+      targetPos: { x: -12.8, y: 0.54, z: -12.2 },
+      targetLabel: "Palco do Bar «Music Box» (Modo Fácil)",
       briefing: {
-        resumo: "Desce do 1.º Direito (pela escada em caracol ou elevador central), fala com o teu contacto mesmo à porta de casa e segue até à Pink Street para entrares no Bar «Music Box» (R/C) e confirmares a noite do álbum com o Gerente.",
+        resumo: "Um conhecido à tua porta avisa-te que o Manager está na Tasca do Cais (bar só de copos) a organizar a festa. Vai falar com ele e segue até ao palco novo do «Music Box» para tocar a primeira música em Modo Fácil.",
         passos: [
-          "1. Segue a letra A no radar até ao passeio à porta do teu prédio e fala com o Amigo da Esquina (Tecla E).",
-          "2. Pega no teu Monza SL/E 84 estacionado à porta (Tecla F) ou segue pelas estradas principais até à Pink Street e ao Bar «Music Box» (letra M no radar).",
-          "3. Entra no bar pela entrada na Pink Street, aproxima-te do Gerente assinalado a dourado ao balcão e carrega em E para concluir a missão."
+          "1. Fala com o teu Conhecido à porta de casa (letra A no radar · Tecla E).",
+          "2. Vai à Tasca do Cais junto ao Passadiço (letra T no radar), entra pelo portal amarelo e fala com o Manager.",
+          "3. Entra no Bar «Music Box» na Pink Street (letra M no radar), sobe ao palco novo e completa a atuação nas 5 pistas (Modo Fácil)."
         ],
-        dica: "Podes treinar no piano vertical da tua sala (1.º Direito) antes de descer para a rua."
+        dica: "Depois desta estreia, procura o Mendigo (?) na Pink Street — a Side Quest dele é obrigatória para entrar na festa VIP do «Elocuente»!"
       },
       cutsceneStart: {
-        id: "cs1",
+        id: "m1_cs1",
         shots: [
           {
             style: "ref1_low_sky",
             dur: 3.8,
             speaker: "Amigo da Esquina",
-            text: "Finalmente desceste do 1.º Direito! A Pink Street está ao rubro esta noite e o pessoal pergunta todo pelo álbum.",
+            text: "Nero! O pessoal já está todo a ferver pela noite. O Manager anda na Tasca do Cais a beber um copo enquanto fecha o cartaz.",
             camOffset: { x: 2.3, y: 0.72, z: 2.6 },
             lookOffset: { x: 0, y: 1.55, z: 0 }
           },
           {
-            style: "ref3_face_two",
-            dur: 3.6,
-            speaker: "Nero Dancho",
-            text: "Estive a acertar os últimos acordes no piano. Onde é que temos de aparecer primeiro aqui na zona?",
-            camOffset: { x: 2.6, y: 1.48, z: -1.4 },
-            lookOffset: { x: 0.0, y: 1.5, z: 0.0 }
-          },
-          {
             style: "ref4_high_wide",
-            dur: 4.2,
-            speaker: "Destino · Bar «Music Box» (Pink Street)",
-            text: "Vai até à Pink Street — o Bar «Music Box» fica logo a norte do pavimento rosa, debaixo dos guarda-chuvas coloridos (letra M no radar).",
-            camPos: { x: -11.5, y: 4.4, z: 3.5 },
-            lookPos: { x: -19.0, y: 2.4, z: -5.1 }
-          },
-          {
-            style: "ref5_fg_depth",
-            dur: 3.8,
-            speaker: "Destino · Falar com o Gerente",
-            text: "Entra no Music Box e fala com o Gerente ao balcão (marcado a dourado) para fechar a noite do álbum.",
-            camPos: { x: -14.8, y: 2.2, z: -8.3 },
-            lookPos: { x: -19.0, y: 1.45, z: -15.0 }
+            dur: 4.0,
+            speaker: "Destino · Tasca do Cais (Letra T)",
+            text: "Passa pela Tasca do Cais junto ao rio (letra T no radar) e fala com o Manager para ele confirmar onde vamos atuar hoje.",
+            camPos: { x: 184.0, y: 4.5, z: 116.5 },
+            lookPos: { x: 195.0, y: 2.0, z: 110.2 }
           }
         ]
       },
-      cutsceneEnd: {
-        id: "cs2",
+      cutsceneManager: {
+        id: "m1_cs2",
         shots: [
           {
-            style: "ref4_high_wide",
-            dur: 4.2,
-            speaker: "Gerente do Music Box",
-            text: "Entra, entra! A esplanada na Pink Street está cheia e o som lá fora já está a chamar malta da rua inteira.",
-            camPos: { x: -13.5, y: 3.1, z: -7.5 },
-            lookPos: { x: -19.0, y: 1.3, z: -15.5 }
-          },
-          {
             style: "ref3_face_two",
-            dur: 4.4,
-            speaker: "Nero Dancho",
-            text: "Trazemos o som novo de «Ódio Puro no Meu Peito». Se correr bem aqui, seguimos logo pela Pink Street até à Elecuente.",
-            camPos: { x: -16.8, y: 1.52, z: -12.7 },
-            lookPos: { x: -19.2, y: 1.55, z: -15.7 }
+            dur: 4.0,
+            speaker: "Manager da Noite",
+            text: "Boas, Nero! Montei um palco novo no Bar «Music Box» ali na Pink Street. Vai lá aquecer o público esta noite — deixei o som regulado em Modo Fácil!",
+            camPos: { x: 201.5, y: 1.65, z: 112.4 },
+            lookPos: { x: 205.5, y: 1.45, z: 110.2 }
           },
           {
-            style: "ref5_fg_depth",
-            dur: 4.0,
-            speaker: "Gerente do Music Box",
-            text: "Fechado! Toma €150 de adiantamento pela divulgação. Vai falar com o Contacto da Noite (letra C no radar) ali mesmo a meio da Pink Street.",
-            camPos: { x: -21.8, y: 1.42, z: -13.5 },
-            lookPos: { x: -18.8, y: 1.45, z: -15.7 }
+            style: "ref4_high_wide",
+            dur: 3.8,
+            speaker: "Destino · Palco «Music Box» (Letra M)",
+            text: "Segue para a Pink Street, entra no «Music Box» e sobe ao palco novo à direita do balcão para tocar a 1.ª faixa de «Ódio Puro no Meu Peito».",
+            camPos: { x: -12.0, y: 4.2, z: 2.5 },
+            lookPos: { x: -19.0, y: 2.0, z: -5.1 }
           }
         ]
       }
@@ -214,79 +274,90 @@ window.MissionsData = (() => {
     {
       id: 2,
       code: "M2",
-      startLetter: "C",
+      startLetter: "T",
+      bouncerLetter: "E",
       targetLetter: "E",
-      title: "Estreia na Elecuente (com o Grupo)",
-      reward: 250,
-      startPos: { x: 78.0, y: 0.05, z: -1.35 },
-      startNpcName: "Contacto da Noite",
-      clubDoorPos: { x: 200.5, y: 0, z: -0.2 },
-      targetPos: { x: 222.94, y: 0.65, z: -15.21 },
-      targetLabel: "Palco da Discoteca «Elecuente» (Grupo Completo)",
+      title: "Festa VIP · Elocuente (2.º Piso)",
+      reward: 350,
+      requiresVipBracelet: true,
+      startPos: { x: 205.5, y: 0.16, z: 110.2 },
+      startNpcName: "Manager da Noite (Tasca)",
+      bouncerPos: { x: 202.2, y: 0.14, z: -6.5 },
+      bouncerNpcName: "Segurança do «Elocuente»",
+      // Palco do 2.º Piso VIP dentro do Elocuente (elToWorld(1.2, -1.0) a Y = 5.10)
+      targetPos: { x: 222.55, y: 5.10, z: -16.15 },
+      targetLabel: "Palco VIP · 2.º Piso do «Elocuente»",
       briefing: {
-        resumo: "O Contacto da Noite abriu a pista da Discoteca «Elecuente» no extremo Este da Pink Street. A tua banda inteira (Tiago, Duarte, Kiko e Yuri NR5) já está no palco à tua espera para o concerto em 5 pistas.",
+        resumo: "Para desbloquear o concerto no «Elocuente», precisas primeiro da Pulseira VIP do Mendigo (marca ? ciano). Com a pulseira no pulso, volta ao Manager na Tasca do Cais, passa pelo Segurança à porta do «Elocuente» e sobe ao 2.º andar para a festa a sério!",
         passos: [
-          "1. Segue a letra C no radar até ao Contacto da Noite na Pink Street (Tecla E).",
-          "2. Continua pela Pink Street até à Discoteca «Elecuente» no extremo Este (letra E no radar).",
-          "3. Sobe ao palco com o resto do grupo, carrega em E e completa a atuação nas 5 pistas (D, F, G, J, K)."
+          "1. (Obrigatório) Encontra o Mendigo na Pink Street (? ciano) e ajuda-o para receberes a Pulseira VIP.",
+          "2. Vai falar outra vez com o Manager dentro da Tasca do Cais (letra T no radar · Tecla E).",
+          "3. Segue até à entrada do «Elocuente» (letra E), fala com o Segurança à porta, sobe ao 2.º Piso VIP e toca no palco com atenção aos relâmpagos!"
         ],
-        dica: "O grupo está todo em palco contigo — quanto maior o combo, mais pessoas entram pela porta física da Elecuente!"
+        dica: "No 1.º piso do Elocuente tens a entrada; a festa VIP a sério (com bebidas €0) é lá em cima pelas escadas luminosas!"
       },
       cutsceneStart: {
-        id: "cs3",
+        id: "m2_cs1",
         shots: [
           {
             style: "ref5_fg_depth",
             dur: 3.8,
-            speaker: "Contacto da Noite",
-            text: "A Elecuente abriu a pista toda no fundo da Pink Street! O Tiago, o Duarte, o Kiko e o Yuri NR5 já subiram para afinar o som.",
-            camOffset: { x: -2.2, y: 1.35, z: 2.1 },
-            lookOffset: { x: 0, y: 1.5, z: 0 }
-          },
-          {
-            style: "ref1_low_sky",
-            dur: 3.6,
-            speaker: "Nero Dancho",
-            text: "Perfeito. Vou ter com a banda ao palco e pôr a Pink Street inteira a tremer ao som de «Ódio Puro no Meu Peito».",
-            camOffset: { x: 2.1, y: 0.78, z: -2.2 },
-            lookOffset: { x: 0, y: 1.6, z: 0 }
+            speaker: "Manager da Noite",
+            text: "Arranjaste a Pulseira VIP?! Excelente! Reservei-vos o 2.º andar da Discoteca «Elocuente» no extremo Este da Pink Street.",
+            camPos: { x: 201.8, y: 1.65, z: 112.2 },
+            lookPos: { x: 205.5, y: 1.45, z: 110.2 }
           },
           {
             style: "ref4_high_wide",
-            dur: 4.2,
-            speaker: "Destino · Discoteca «Elecuente» (Extremo Este)",
-            text: "Segue em frente pela Pink Street até à entrada néon púrpura da Elecuente (letra E no radar) para subir ao palco.",
-            camPos: { x: 186.6, y: 5.0, z: 9.1 },
+            dur: 4.0,
+            speaker: "Destino · Entrada do «Elocuente» (Letra E)",
+            text: "Passa pelo Segurança à porta do «Elocuente» primeiro — ele não conhece caras novas, mas com a pulseira e o meu nome na lista deixa-vos subir!",
+            camPos: { x: 194.5, y: 4.2, z: 9.8 },
+            lookPos: { x: 204.1, y: 2.0, z: -2.7 }
+          }
+        ]
+      },
+      cutsceneBouncer: {
+        id: "m2_cs2",
+        shots: [
+          {
+            style: "ref3_face_two",
+            dur: 3.6,
+            speaker: "Segurança do «Elocuente»",
+            text: "Alto aí — quem és tu? Nunca te vi aqui na Pink Street. Sem nome na porta não entra ninguém para o 2.º piso!",
+            camPos: { x: 198.4, y: 1.75, z: -4.2 },
+            lookPos: { x: 202.2, y: 1.55, z: -6.5 }
+          },
+          {
+            style: "ref3_face_two",
+            dur: 4.0,
+            speaker: "Nero Dancho",
+            text: "Sou o Nero Dancho, de «Ódio Puro no Meu Peito» — fala com o Manager e olha para esta Pulseira VIP. O Santana, o Delyk e o DJ Samuka já estão lá em cima.",
+            camPos: { x: 200.2, y: 1.62, z: -9.8 },
+            lookPos: { x: 202.2, y: 1.50, z: -6.5 }
+          },
+          {
+            style: "ref5_fg_depth",
+            dur: 3.6,
+            speaker: "Segurança do «Elocuente»",
+            text: "Certo, está confirmado... Podem entrar e subir as escadas lá dentro até ao 2.º Piso VIP!",
+            camPos: { x: 197.5, y: 2.2, z: -2.8 },
             lookPos: { x: 204.1, y: 2.6, z: -2.7 }
           }
         ]
       },
-      cutsceneTour: {
-        id: "cs4",
+      cutscenePigFlash: {
+        id: "m2_cs3_pig",
         shots: [
           {
-            style: "ref4_high_wide",
-            dur: 4.0,
-            speaker: "Reconhecimento · Elecuente",
-            text: "Entrada néon púrpura da Elecuente no extremo da Pink Street — o porteiro já tem o vosso nome na lista.",
-            camPos: { x: 195.1, y: 4.2, z: 10.1 },
-            lookPos: { x: 204.1, y: 2.0, z: -2.7 }
-          },
-          {
-            style: "ref4_high_wide",
-            dur: 4.2,
-            speaker: "Reconhecimento · Pista Principal",
-            text: "Pista em xadrez com holofotes reativos ao grave. O público entra e sai consoante a energia do teu concerto.",
-            camPos: { x: 213.2, y: 3.8, z: 3.6 },
-            lookPos: { x: 214.6, y: 1.3, z: -9.7 }
-          },
-          {
-            style: "ref5_fg_depth",
-            dur: 4.0,
-            speaker: "Reconhecimento · Palco DJ",
-            text: "Sobe ao palco ao fundo e carrega em E junto à mesa de mistura para começar o espetáculo em 5 pistas.",
-            camPos: { x: 210.9, y: 1.9, z: -18.3 },
-            lookPos: { x: 223.4, y: 1.4, z: -15.6 }
+            style: "ref1_low_sky",
+            dur: 3.2,
+            pigFlash: true,
+            pigFlashMs: 420,
+            speaker: "Nero Dancho (2.º Piso · «Elocuente»)",
+            text: "Espera... No clarão daquela luz no canto do 2.º piso... aquele gajo tinha uma CABEÇA DE PORCO?! Agora já não está lá... Vamos tocar!",
+            camPos: { x: 215.5, y: 6.2, z: -15.5 },
+            lookPos: { x: 201.5, y: 6.1, z: -10.5 }
           }
         ]
       }
@@ -294,225 +365,117 @@ window.MissionsData = (() => {
     {
       id: 3,
       code: "M3",
-      startLetter: "R",
-      targetLetter: "G",
-      title: "Carro para o Videoclip",
-      reward: 400,
-      startPos: { x: 153.79, y: 0.14, z: -170.29 },
-      startNpcName: "Realizador do Videoclip",
-      targetPos: { x: 141.79, y: 0.16, z: -155.85 },
-      targetLabel: "Garagem do Videoclip (Holofotes)",
+      startLetter: "H",
+      managerLetter: "T",
+      targetLetter: "F",
+      title: "A Fuga do Porco · Rumo à Mata",
+      reward: 750,
+      startPos: { x: -371.5, y: 0.14, z: 48.0 },
+      startNpcName: "Grupo «Ódio Puro» (Casa de Nero)",
+      managerBarPos: { x: 191.0, y: 0.14, z: 110.2 },
+      forestPos: { x: 298.0, y: 0.5, z: -160.0 },
+      targetPos: { x: 298.0, y: 0.5, z: -160.0 },
+      targetLabel: "Mata Nordeste · Fim da Perseguição",
       briefing: {
-        resumo: "Falta a peça final da noite: gravar o videoclip oficial na Garagem de estúdio virada para o Pátio Nordeste. Fala com o Realizador, arranja um carro na rua ou no Parque Sul (30×10) e estaciona-o debaixo dos holofotes brancos lá dentro.",
+        resumo: "Missão Final: Junta-te com o Santana, o Delyk Desosa, o DJ Samuka e o YuriNR5 à porta de casa, vão todos de carro até ao bar do Manager (Tasca do Cais), apanhem-no em flagrante com a máscara de porco e persigam o carro dele até à Mata Nordeste!",
         passos: [
-          "1. Segue a letra R no radar até ao Pátio Nordeste (entrada da Garagem) e fala com o Realizador (Tecla E).",
-          "2. Entra num carro estacionado ou a circular pelas estradas (Tecla F — Monza clássico, Táxi de Lisboa ou Polícia).",
-          "3. Conduz pela Rua Norte até ao Pátio Nordeste e encosta à Garagem (letra G / chave inglesa no radar) — o portão abre sozinho — e estaciona sob os holofotes."
+          "1. Reúne-te com o grupo à porta da tua casa na Rua do Alecrim (letra H no radar · Tecla E).",
+          "2. Entra num carro com o grupo todo (Tecla F) e conduz até à Tasca do Cais (letra T no radar).",
+          "3. Após o assalto do Manager (Cabeça de Porco), persegue o carro preto dele em tempo real até à Mata Nordeste (letra F)!"
         ],
-        dica: "Usa Espaço para travão de mão e derrapagem ao entrar na Garagem do Videoclip!"
+        dica: "Não percas o carro preto de vista nas curvas do Anel Este rumo à Mata Nordeste!"
       },
       cutsceneStart: {
-        id: "cs5",
+        id: "m3_cs1",
         shots: [
           {
             style: "ref3_face_two",
             dur: 3.8,
-            speaker: "Realizador do Videoclip",
-            text: "Os holofotes estão prontos, a câmara está montada... mas o carro que alugámos avariou ali no Parque Sul!",
-            camOffset: { x: -2.2, y: 1.48, z: 2.0 },
+            speaker: "Santana & Delyk Desosa",
+            text: "Nero! O Manager sumiu com a guita toda dos concertos do Music Box e do Elocuente! Vamos todos juntos até à Tasca do Cais ver se ele ainda lá está.",
+            camOffset: { x: 2.3, y: 1.48, z: 2.1 },
             lookOffset: { x: 0, y: 1.5, z: 0 }
           },
           {
             style: "ref4_high_wide",
             dur: 3.8,
-            speaker: "Destino · Arranjar um Carro (Parque Sul / Ruas)",
-            text: "Apanha um carro estacionado à frente das casas ou no Parque Sul junto à Av. Ribeira das Naus (Tecla F).",
-            camPos: { x: 94.0, y: 8.5, z: 125.0 },
-            lookPos: { x: 78.65, y: 1.2, z: 103.5 }
-          },
+            speaker: "Nero Dancho",
+            text: "Entrem todos no carro! Vamos diretos ao bar dele na Tasca do Cais (letra T no radar).",
+            camPos: { x: -364.0, y: 3.4, z: 54.0 },
+            lookPos: { x: -371.5, y: 1.2, z: 48.0 }
+          }
+        ]
+      },
+      cutsceneBarEmpty: {
+        id: "m3_cs2_empty",
+        shots: [
           {
             style: "ref4_high_wide",
-            dur: 4.2,
-            speaker: "Destino · Garagem do Videoclip (Pátio NE)",
-            text: "Traz o carro de volta aqui para dentro pelo pátio — o portão metálico abre sozinho e estacionas na marca dourada (letra G no radar)!",
-            camPos: { x: 162.0, y: 4.4, z: -175.0 },
-            lookPos: { x: 141.79, y: 1.8, z: -155.85 }
-          }
-        ]
-      },
-      cutsceneEnd: {
-        id: "cs6",
-        shots: [
-          {
-            style: "ref2_ots_car",
-            dur: 4.2,
-            speaker: "Realizador do Videoclip",
-            text: "Corta! Lindo! Esse carro debaixo dos holofotes brancos na garagem escura parece saído de um filme de culto!",
-            camPos: { x: 149.7, y: 1.5, z: -161.1 },
-            lookPos: { x: 141.79, y: 1.1, z: -155.85 }
-          },
-          {
-            style: "ref5_fg_depth",
-            dur: 4.4,
-            speaker: "Nero Dancho",
-            text: "Álbum apresentado no Music Box, pista da Elecuente cheia e videoclip fechado na garagem. Agora falta cobrar o que nos roubaram.",
-            camPos: { x: 135.0, y: 1.8, z: -153.3 },
-            lookPos: { x: 141.79, y: 1.2, z: -155.85 }
-          }
-        ]
-      }
-    },
-    {
-      id: 4,
-      code: "M4",
-      startLetter: "L",
-      targetLetter: "B",
-      title: "O Dinheiro da Label",
-      reward: 500,
-      startPos: { x: 52.0, y: 0.14, z: 59.0 },
-      startNpcName: "Tiago «Riffs» Silva (Banda)",
-      targetPos: { x: -151.15, y: 0.14, z: -96.0 },
-      targetLabel: "Executivo da Label (Dinheiro Roubado)",
-      briefing: {
-        resumo: "A Label que prometeu distribuir o álbum desapareceu com o dinheiro todo do concerto da Elecuente! Encontra o Tiago na Rua da Boavista (letra L) e vai recuperar o saco da banda na Travessa de São Paulo (letra B).",
-        passos: [
-          "1. Segue a letra L no radar até à Rua da Boavista para falar com o Tiago da banda (Tecla E).",
-          "2. Segue para a Travessa de São Paulo (zona Noroeste · letra B no radar) onde o Executivo da Label está escondido.",
-          "3. Aproxima-te do Executivo e do saco de dinheiro (marcado a dourado) e carrega em E para o confrontar."
-        ],
-        dica: "Fica atento ao relâmpago durante o confronto — há qualquer coisa bizarra por trás da cara daquele gajo da Label..."
-      },
-      cutsceneStart: {
-        id: "cs7",
-        shots: [
-          {
-            style: "ref3_face_two",
-            dur: 3.8,
-            speaker: "Tiago «Riffs» Silva",
-            text: "Nero! O executivo da Label limpou a bilheteira inteira da Elecuente e desapareceu antes de pagar à banda!",
-            camOffset: { x: 2.2, y: 1.45, z: 2.2 },
-            lookOffset: { x: 0, y: 1.5, z: 0 }
-          },
-          {
-            style: "ref4_high_wide",
-            dur: 4.2,
-            speaker: "Destino · Travessa de São Paulo (Letra B)",
-            text: "Viram o tipo com o saco do dinheiro escondido lá em cima, na Travessa de São Paulo (Noroeste). Vamos lá buscar o que é nosso!",
-            camPos: { x: -136.0, y: 6.0, z: -80.0 },
-            lookPos: { x: -151.15, y: 1.3, z: -96.0 }
-          }
-        ]
-      },
-      cutsceneEnd: {
-        id: "cs8",
-        shots: [
-          {
-            style: "ref5_fg_depth",
-            dur: 3.8,
-            speaker: "Nero Dancho",
-            text: "Larga o saco, agora! Esse dinheiro é do suor da banda e de cada concerto na Pink Street!",
-            camPos: { x: -146.5, y: 1.55, z: -91.5 },
-            lookPos: { x: -151.15, y: 1.45, z: -96.0 }
+            dur: 3.6,
+            speaker: "Tasca do Cais (Interior)",
+            text: "Não está cá ninguém dentro do bar! Nem clientes, nem empregados... Onde é que ele se meteu?!",
+            camPos: { x: 196.2, y: 2.4, z: 110.2 },
+            lookPos: { x: 208.5, y: 1.4, z: 110.2 }
           },
           {
             style: "ref1_low_sky",
-            dur: 3.6,
-            pigFlash: true,
-            pigFlashMs: 420,
-            speaker: "Executivo da Label (?)",
-            text: "Fica com o saco... mas vocês não fazem ideia de quem está por trás desta cidade. Isto ainda agora começou!",
-            camPos: { x: -149.2, y: 1.32, z: -93.6 },
-            lookPos: { x: -151.15, y: 1.62, z: -96.0 }
-          },
-          {
-            style: "ref3_face_two",
             dur: 3.8,
-            speaker: "Nero Dancho",
-            text: "Espera... no clarão do relâmpago eu vi uma máscara de porco?! Tenho de avisar o resto do grupo junto à Mata Nordeste!",
-            camPos: { x: -154.5, y: 1.65, z: -93.8 },
-            lookPos: { x: -151.15, y: 1.35, z: -96.0 }
+            pigFlash: true,
+            pigFlashMs: 520,
+            speaker: "Nero Dancho · Relâmpago!",
+            text: "OLHA ALI A CORRER! É o Manager com a CABEÇA DE PORCO e o saco do dinheiro! Está a entrar num carro preto — atrás dele, pessoal!",
+            camPos: { x: 185.5, y: 2.2, z: 116.5 },
+            lookPos: { x: 191.2, y: 1.4, z: 110.2 }
           }
         ]
-      }
-    },
-    {
-      id: 5,
-      code: "M5",
-      startLetter: "V",
-      targetLetter: "F",
-      title: "Final na Mata · Começo do Videoclip",
-      reward: 750,
-      startPos: { x: 253.96, y: 0.14, z: -136.63 },
-      startNpcName: "Grupo «Ódio Puro» (Mata NE)",
-      targetPos: { x: 302.19, y: 0.5, z: -161.64 },
-      targetLabel: "Clareira da Mata Nordeste (Videoclip)",
-      briefing: {
-        resumo: "Missão Final: Reúne-te com o grupo inteiro junto à entrada da Mata Nordeste (letra V) e sobe o trilho até à clareira iluminada (letra F) para gravar o começo oficial do videoclip — sob o olhar escondido da Label.",
-        passos: [
-          "1. Segue a letra V no radar até à entrada da Mata Nordeste (cruzamento do Pátio NE) e fala com o grupo (Tecla E).",
-          "2. Sobe pelo trilho largo da mata (a pé ou de carro) até à clareira dos holofotes (letra F no radar).",
-          "3. Aproxima-te da marca dourada junto às câmaras na clareira e carrega em E para rodar a cena final."
-        ],
-        dica: "Olha bem para o meio das árvores no relâmpago do fecho final!"
       },
-      cutsceneStart: {
-        id: "cs9",
+      cutsceneForestRun: {
+        id: "m3_cs3_forest",
+        forestRun: true,
         shots: [
           {
-            style: "ref3_face_two",
+            style: "ref4_high_wide",
             dur: 4.0,
-            speaker: "Yuri NR5 & Banda",
-            text: "Trouxeste o dinheiro de volta! O Tiago, o Duarte, o Kiko e o equipamento de filmagem já estão prontos ali em cima na clareira da mata.",
-            camOffset: { x: -2.4, y: 1.45, z: 2.4 },
-            lookOffset: { x: 0, y: 1.5, z: 0 }
-          },
-          {
-            style: "ref4_high_wide",
-            dur: 4.2,
-            speaker: "Destino · Clareira da Mata Nordeste (Letra F)",
-            text: "Sobe pelo trilho até à clareira iluminada (letra F no radar) para fecharmos a noite com a gravação do videoclip!",
-            camPos: { x: 268.0, y: 7.5, z: -135.0 },
-            lookPos: { x: 302.19, y: 2.5, z: -161.64 }
-          }
-        ]
-      },
-      cutsceneEnd: {
-        id: "cs10",
-        shots: [
-          {
-            style: "ref4_high_wide",
-            dur: 4.4,
-            speaker: "Grupo «Ódio Puro no Meu Peito»",
-            text: "Luzes ligadas na encosta sobre Lisboa! O álbum está vivo, a banda está junta e o videoclip arranca mesmo aqui!",
-            camPos: { x: 292.0, y: 4.2, z: -152.0 },
-            lookPos: { x: 304.0, y: 2.0, z: -163.0 }
+            speaker: "Mata Nordeste · Entrada do Trilho",
+            text: "Ele abandonou o carro e fugiu mata adentro com o saco do dinheiro! Vai tudo atrás dele!",
+            camPos: { x: 280.0, y: 4.2, z: -149.0 },
+            lookPos: { x: 300.0, y: 2.0, z: -162.0 }
           },
           {
             style: "ref5_fg_depth",
             dur: 4.2,
             pigFlash: true,
-            pigFlashMs: 520,
-            speaker: "Entre as Árvores · Label (?)",
-            text: "Um relâmpago rasga o céu sobre a mata... Entre os troncos, a figura da Label com a máscara de porco observa em silêncio — fim do capítulo!",
-            camPos: { x: 303.5, y: 3.1, z: -161.0 },
-            lookPos: { x: 318.0, y: 3.6, z: -176.0 }
+            pigFlashMs: 460,
+            speaker: "Grupo «Ódio Puro no Meu Peito»",
+            text: "Nero, Santana, Delyk Desosa e DJ Samuka lançam-se a correr entre as árvores... [CORTE PARA O VIDEOCLIP]",
+            camPos: { x: 292.5, y: 2.6, z: -156.5 },
+            lookPos: { x: 312.0, y: 3.2, z: -171.0 }
           }
         ]
       }
     }
   ];
 
-  // Locais no Radar — Mapa Road-First (estradas 11 m · pedonais 6,6 m + piais)
+  // Locais no Radar — Mapa Road-First (Elocuente com 2.º Piso VIP)
   const RADAR_POIS = [
     { icon: "house",   name: "Casa de Nero (1.º Direito)",          x: -402.0, z: 56.0,   color: "#2ed573" },
     { icon: "parking", name: "Parque de Estacionamento Oeste",      x: -390.0, z: -27.8,  color: "#3b82f6" },
-    { icon: "bar",     name: "Bar Music Box (R/C)",                 x: -19.0,  z: -13.9,  color: "#ff7f50" },
-    { icon: "bar",     name: "Pensão Amor (3F · VIP c/ Pulseira)",   x: -80.0,  z: 33.0,   color: "#ec4899" },
-    { icon: "club",    name: "Discoteca Elecuente",                 x: 231.9,  z: -13.3,  color: "#c850ff" },
-    { icon: "tasca",   name: "Tasca do Cais (R/C)",                 x: 234.6,  z: 118.0,  color: "#f59e0b" },
+    { icon: "bar",     name: "Bar Music Box (R/C · Palco)",         x: -19.0,  z: -13.9,  color: "#ff7f50" },
+    { icon: "bar",     name: "Pensão Amor (Bar)",                   x: -80.0,  z: 33.0,   color: "#ec4899" },
+    { icon: "club",    name: "Discoteca Elocuente (2.º Piso VIP)",  x: 231.9,  z: -13.3,  color: "#c850ff" },
+    { icon: "tasca",   name: "Tasca do Cais (Manager)",             x: 234.6,  z: 118.0,  color: "#f59e0b" },
     { icon: "parking", name: "Parque Sul (30×10 · 300 Carros)",     x: 83.4,   z: 111.2,  color: "#3b82f6" },
-    { icon: "garage",  name: "Garagem do Videoclip",                x: 149.6,  z: -154.8, color: "#f2b705" }
+    { icon: "garage",  name: "Garagem do Videoclip (SQ / Rep.)",    x: 149.6,  z: -154.8, color: "#f2b705" }
   ];
 
-  return { PROTAGONISTS, BAND_MEMBERS, ARTIST_INSTAGRAM, BEGGAR_SIDE_QUEST, MISSIONS, RADAR_POIS };
+  return {
+    PROTAGONISTS,
+    BAND_MEMBERS,
+    ARTIST_INSTAGRAM,
+    ARTIST_INSTAGRAMS,
+    BEGGAR_SIDE_QUEST,
+    GARAGE_SIDE_QUEST,
+    MISSIONS,
+    RADAR_POIS
+  };
 })();
