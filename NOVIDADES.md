@@ -23,6 +23,9 @@
   - Fusão automática de malhas estáticas por material + remoção de `normalMap` pesado dentro de todos os interiores (queda drástica de draw calls mantendo o visual).
   - Minimapa em modo **planta interior** dedicada (Casa de Nero `1.º Direito`/`R/C`, Music Box, Tasca, Casa do Mendigo, etc.) limitado a **~16 Hz** (em vez de 60 Hz).
   - Loops exteriores (`osmBuildingMeshes`, `osmSectorGroups`, água, portão da garagem, `story_expansion` e NPCs da rua) saltados quando estás dentro de casa.
+- **Humanos 3D Coerentes (`web/shared/custom_texture_chars.js`, `web/versao-a/world_npcs.js`, `web/versao-a/game_a.js`):**
+  - Removidos todos os bonecos em `BoxGeometry` e substituídos exclusivamente pelos **modelos humanos 3D esculpidos (`person_00..19.glb`)**, mantendo os 11 arquétipos × 3 variantes de cor (4 zonas anatómicas: rosto, camisa, calças e sapatos) no mesmo estilo visual realista/GTA SA.
+  - Corrigido o contador de FPS em `game_a.js` para medir `rawDt` real (em vez de ficar preso em `20 FPS`).
 
 ---
 

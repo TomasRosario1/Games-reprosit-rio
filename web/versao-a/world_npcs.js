@@ -76,9 +76,10 @@ window.GameWorldNPCs = (function () {
       g.position.set(startX, yBase, startZ);
       if (cfg.yaw !== undefined) g.rotation.y = cfg.yaw;
       scene.add(g);
-      const inst = isCustom
-        ? window.CustomTextureChars.createCustomInstance(THREE, cfg.customCharIdx, cfg.customVariantIdx || 0)
-        : createHumanInstance(cfg.modelId);
+      const inst = createHumanInstance(isCustom ? cArch.baseModelId : cfg.modelId, isCustom ? cArch.height : null);
+      if (isCustom && window.CustomTextureChars.applyVariantToHuman) {
+        window.CustomTextureChars.applyVariantToHuman(THREE, inst, cfg.customCharIdx, cfg.customVariantIdx || 0);
+      }
       const startAnim = cfg.mode === "walk" ? "walk" : (cfg.mode === "talk" ? "talk" : "idle");
       const speed = (cfg.speed || (1.35 + ((cfg.modelId || 0) % 4) * 0.14)) * (grp.speedMult || 1.0);
       inst.setAnim(startAnim, cfg.mode === "walk" ? speed / 1.52 : 1.0);
@@ -90,7 +91,9 @@ window.GameWorldNPCs = (function () {
         groupId: grp.id,
         groupLabel: grp.label,
         behavior: grp,
-        modelId: cfg.modelId,
+        modelId: isCustom ? cArch.baseModelId : cfg.modelId,
+        customCharIdx: isCustom ? cfg.customCharIdx : undefined,
+        customVariantIdx: isCustom ? (cfg.customVariantIdx || 0) : undefined,
         mode: cfg.mode || "walk",
         group: g,
         model: inst.root,

@@ -1023,6 +1023,9 @@
     ent.actions = inst.actions;
     ent.setAnim = inst.setAnim;
     ent.isExact = true;
+    if (ent.customCharIdx !== undefined && window.CustomTextureChars?.applyVariantToHuman) {
+      window.CustomTextureChars.applyVariantToHuman(THREE, inst, ent.customCharIdx, ent.customVariantIdx || 0);
+    }
     ent.group.add(inst.root);
     if (!ent.inCar) ent.setAnim(defaultAnim, ent.animSpeed || 1.0);
   }
@@ -3300,12 +3303,13 @@
     requestAnimationFrame(animate);
     if (state.fpsLimit > 0 && (now - lastFrameRenderTs) < (1000 / state.fpsLimit) - 1.5) return;
     lastFrameRenderTs = now;
-    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    const rawDt = Math.max(0.0001, (now - lastTs) / 1000);
+    const dt = Math.min(0.05, rawDt);
     lastTs = now;
     const elapsed = now * 0.001;
     pollGamepadInput(dt);
 
-    fpsFrames++; fpsAcc += dt;
+    fpsFrames++; fpsAcc += rawDt;
     if (fpsAcc >= 0.6) {
       state.currentFps = Math.round(fpsFrames / fpsAcc);
       const el = document.getElementById("hud-fps");
