@@ -3357,8 +3357,7 @@
         const cpPa = worldToPa(cp.x, cp.z);
         let locName = "Pink Street · Lisboa";
         if (activeLocation === "beggar_house") locName = "Casa do Mendigo · N.º 31";
-        else if (cp.x < -376.4 && cp.z > 39 && cp.z < 75 && cp.y > 2.8) locName = "1.º Direito (Casa de Nero)";
-        else if (cp.x < -374.0 && cp.z > 38 && cp.z < 75) locName = "Casa de Nero (R/C)";
+        else if (activeLocation === "hero_house") locName = cp.y > 2.8 ? "1.º Direito (Casa de Nero)" : "Casa de Nero (R/C)";
         else if (cp.x > -28.5 && cp.x < -9.5 && cp.z > -21.8 && cp.z < -5.6) locName = "Bar Music Box (R/C)";
         else if (Math.abs(cpPa.x) < 8.8 && Math.abs(cpPa.z) < 6.8) locName = "Pensão Amor (Bar)";
         else if (cp.x > 194.8 && cp.x < 212.8 && cp.z > 100.2 && cp.z < 120.2) locName = "Tasca do Cais (Bar)";

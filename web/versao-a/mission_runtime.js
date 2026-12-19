@@ -650,7 +650,7 @@ window.GameMissionRuntime = (function () {
   }
 
   function updatePrompts(ctx) {
-    const { state, player, HOME_OX, HOME_OZ, elToWorld, npcs } = ctx;
+    const { state, player, refs, HOME_OX, HOME_OZ, elToWorld, npcs } = ctx;
     if (!state.started || state.cutscene || window.Rhythm5Lane.isActive() || window.UIShell.isPaused() || window.UIShell.isShopOpen?.()) {
       window.UIShell.setPrompt("");
       return;

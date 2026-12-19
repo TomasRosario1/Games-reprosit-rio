@@ -5,6 +5,18 @@
 
 ---
 
+## 🗓️ 19 de Dezembro de 2026 (Parte 2) — Correção Crítica: Ecrã Congelado, Minimapa Vazio & Coordenadas 0,0,0
+
+### 🐞 Bug corrigido (`web/versao-a/mission_runtime.js`)
+- `updatePrompts(ctx)` usava `refs.activeLocation` sem o extrair do `ctx` → `ReferenceError: refs is not defined` em **cada fotograma** (introduzido no commit automático `d48358d`).
+- Sintomas que desaparecem: ecrã castanho/congelado ao iniciar, vista "fora de casa" parada, coordenadas presas em `X 0 · Y 0 · Z 0`, minimapa vazio, porta de saída para a rua a falhar, `0` veículos/peões nas estatísticas.
+- Verificado ao vivo: `0` erros de consola, `0` pedidos falhados, `14` veículos e `110` peões ativos na rua.
+
+### 🏷️ Etiqueta de zona (`web/versao-a/game_a.js`)
+- Dentro da Casa de Nero a etiqueta já não salta para "Pink Street · Lisboa" junto às janelas: usa o local ativo (`1.º Direito` / `R/C`).
+
+---
+
 ## 🗓️ 19 de Dezembro de 2026 — Links de Acesso & Reativação do Servidor Local
 
 ### 🎮 Onde abrir o jogo
