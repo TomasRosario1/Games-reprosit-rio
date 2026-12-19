@@ -239,10 +239,35 @@
   const signifierRings = [];
 
   // ---------- TEXTURAS FOTORREALISTAS PBR + TAPETE PERSA DETALHADO ----------
+  let trackingHomeTextures = false;
+  const homeTexturePromises = [];
   function loadImgTex(fullPath, repX = 1, repY = 1, isColor = true) {
     const key = `${fullPath}_${repX}_${repY}_${isColor}`;
     if (texCache[key]) return texCache[key];
-    const t = texLoader.load(fullPath);
+    let resolveTex;
+    const ready = new Promise((resolve) => { resolveTex = resolve; });
+    const tryLoad = (attempt = 0) => {
+      const url = attempt > 0 ? `${fullPath}${fullPath.includes("?") ? "&" : "?"}r=${attempt}` : fullPath;
+      return texLoader.load(
+        url,
+        (loaded) => {
+          if (attempt > 0 && loaded && loaded.image) {
+            t.image = loaded.image;
+            t.needsUpdate = true;
+          }
+          resolveTex(true);
+        },
+        undefined,
+        () => {
+          if (attempt < 2) {
+            setTimeout(() => tryLoad(attempt + 1), 220);
+          } else {
+            resolveTex(false);
+          }
+        }
+      );
+    };
+    const t = tryLoad(0);
     t.wrapS = THREE.RepeatWrapping;
     t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(repX, repY);
@@ -251,6 +276,7 @@
     if (isColor) t.encoding = THREE.sRGBEncoding;
     t.anisotropy = 2;
     texCache[key] = t;
+    if (trackingHomeTextures) homeTexturePromises.push(ready);
     return t;
   }
 
@@ -872,10 +898,18 @@
     return wrap;
   }
 
-  function loadGLTFAsync(url) {
-    return new Promise((resolve) => {
-      gltfLoader.load(url, gltf => resolve(gltf), undefined, () => resolve(null));
-    });
+  async function loadGLTFAsync(url, retries = 3) {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const reqUrl = attempt > 0 ? `${url}${url.includes("?") ? "&" : "?"}r=${attempt}` : url;
+      const gltf = await new Promise((resolve) => {
+        gltfLoader.load(reqUrl, g => resolve(g), undefined, () => resolve(null));
+      });
+      if (gltf) return gltf;
+      if (attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+    }
+    return null;
   }
 
   function stripRootMotionClips(clips) {
@@ -1056,23 +1090,32 @@
   }
 
   async function preloadAllRealModels() {
-    UIShell.setLoading("A carregar personagens e carros 3D da Pink Street...");
+    UIShell.setLoading("A carregar Nero Dancho 3D...");
     const track = (p, label) => p.then(r => { window.LoadingScreen?.step(`A carregar ${label}...`); return r; });
-    const [protag, h0, h1, h4, h10, h11, h14, monza, carB, carS, carH] = await Promise.all([
-      track(loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_andar.glb"), "Nero Dancho 3D"),
+    // Prioridade máxima: garantir o protagonista humano real (nunca cilindro)
+    let protag = await track(loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_andar.glb", 4), "Nero Dancho 3D");
+    if (!protag) protag = await loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_rigged.glb", 3);
+    if (!protag) protag = await loadGLTFAsync(HUMAN_CHAR_DIR + "person_00.glb", 3);
+    if (protag) templates.protag = { scene: protag.scene, clips: protag.animations || [] };
+
+    // Carregar peões iniciais em lote suave para não saturar o servidor local
+    await Promise.all([
       track(loadHumanGLB(0), "Habitantes Pink Street (1/6)"),
       loadHumanGLB(1),
       loadHumanGLB(4),
       track(loadHumanGLB(10), "Habitantes Pink Street (4/6)"),
       loadHumanGLB(11),
-      loadHumanGLB(14),
+      loadHumanGLB(14)
+    ]);
+
+    // Carregar veículos base em lote separado
+    const [monza, carB, carS, carH] = await Promise.all([
       track(loadGLTFAsync(VEH_BASE + "monza_sle_84.glb"), "Monza SL/E 84"),
       track(loadGLTFAsync(VEH_BASE + "car_blender.glb"), "Táxi de Lisboa"),
       track(loadGLTFAsync(VEH_BASE + "car.gltf"), "Sedan Urbano"),
       track(loadGLTFAsync(VEH_BASE + "car_hatchback.gltf"), "Hatchback Cais")
     ]);
 
-    if (protag) templates.protag = { scene: protag.scene, clips: protag.animations || [] };
     if (monza) templates.monza = smoothMaterialsAndNormalize(monza.scene, 1.4, true, 4.28, Math.PI);
     if (carB) templates.carBlender = smoothMaterialsAndNormalize(carB.scene, 1.4, true, 4.25, Math.PI);
     if (carS) templates.carSedan = smoothMaterialsAndNormalize(carS.scene, 1.4, true, 4.2, 0);
@@ -2632,7 +2675,9 @@
       propsFX = window.DestructibleProps.createSystem(THREE, scene, getCarGroundY, carFX);
     }
     buildSkyAndMasterplan();
+    trackingHomeTextures = true;
     buildPredioPinkStreet();
+    trackingHomeTextures = false;
     buildVenues();
     createBlueMissionCylinder();
     initDynamicLightPool();
@@ -2670,25 +2715,33 @@
     setupInputListeners(canvas);
     animate();
 
-    window.LoadingScreen?.setProgress(22, "A carregar personagens e veículos no novo mapa principal...");
-    window.AudioEngine.loadPlaylist().catch(() => {});
+    window.LoadingScreen?.setProgress(22, "A carregar casa, texturas e Nero Dancho 3D...");
+    const playlistPromise = window.AudioEngine.loadPlaylist().catch(() => {});
     buildStreetSignsAndGraffiti();
     const modelsPromise = preloadAllRealModels();
+    const homeTexPromise = Promise.race([
+      Promise.all(homeTexturePromises),
+      new Promise(resolve => setTimeout(resolve, 25000))
+    ]);
     const urlParams = new URLSearchParams(window.location.search);
     const autoTab = urlParams.get("tab") || null;
 
     const startElInit = document.getElementById("start-screen");
     if (startElInit) { startElInit.classList.add("hidden"); startElInit.style.display = "none"; }
 
-    modelsPromise.finally(() => {
+    Promise.all([modelsPromise, playlistPromise, homeTexPromise]).finally(() => {
       if (!state.started) {
         document.getElementById("hud-layer")?.classList.add("visible");
         state.protagonist = window.MissionsData.PROTAGONISTS[0];
-        state.started = true;
         spawnPlayer(state.protagonist);
         tryRestoreSavedGame();
         window.GameMissionRuntime?.syncEquippedHUD?.(gameCtx);
         UIShell.refreshBriefing(state.missionId <= 3 ? state.missionId : 0);
+        try {
+          renderer.compile(scene, camera);
+          renderer.render(scene, camera);
+        } catch (_) {}
+        state.started = true;
         if (autoTab) UIShell.setPause(true, autoTab, false);
       }
       window.LoadingScreen?.finish();

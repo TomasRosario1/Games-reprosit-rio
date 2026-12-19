@@ -15,6 +15,7 @@
 ### 🏷️ Etiqueta de zona (`web/versao-a/game_a.js`)
 - Dentro da Casa de Nero a etiqueta já não salta para "Pink Street · Lisboa" junto às janelas: usa o local ativo (`1.º Direito` / `R/C`).
 - **Menu de pausa (`web/shared/game_ui.css`):** barra de separadores adaptada à largura do ecrã 4:3 (`cqi` + distribuição uniforme) para a palavra `"Jogo"` aparecer sempre nítida e completa sem cortes.
+- **Carregamento inicial (`web/versao-a/game_a.js`, `web/versao-a/index.html`):** o jogo só fecha o ecrã de loading depois de carregar o modelo 3D de Nero Dancho (prioritário com retry e fallbacks humanos, sem cilindro), todas as texturas PBR da casa (com retry), a playlist e de compilar/renderizar 1 fotograma inicial na GPU (`maxWaitMs: 45000`).
 
 ---
 
