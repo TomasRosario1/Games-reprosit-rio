@@ -805,10 +805,11 @@ window.GameMissionRuntime = (function () {
       }
     }
 
-    if (refs.ceilingFanBlades) refs.ceilingFanBlades.rotation.y += dt * 3.4;
+    const isExt = refs.activeLocation === "exterior";
+    if (refs.activeLocation === "hero_house" && refs.ceilingFanBlades) refs.ceilingFanBlades.rotation.y += dt * 3.4;
 
-    const bass = window.AudioEngine ? window.AudioEngine.getBassLevel() : 0;
-    if (clubSpotlights) {
+    if (refs.activeLocation === "elecuente" && clubSpotlights) {
+      const bass = window.AudioEngine ? window.AudioEngine.getBassLevel() : 0;
       clubSpotlights.forEach((pl, i) => {
         pl.intensity = 1.6 + bass * 4.5 + Math.sin(elapsed * 4 + i * 2.1) * 0.4;
         const lx = pl.userData.elLocalX !== undefined ? pl.userData.elLocalX : (-16 + i * 5);
@@ -818,26 +819,28 @@ window.GameMissionRuntime = (function () {
       });
     }
 
-    if (refs.garageDoorMesh) {
-      const ref = state.drivingVehicle ? state.drivingVehicle.pos : player.pos;
-      const garDoorW = garToWorld(32.10, -11.35);
-      const dg = Math.hypot(ref.x - garDoorW.x, ref.z - garDoorW.z);
-      const wantOpen = dg < 14.5 || inG;
-      if (wantOpen !== state.garageWasOpen) {
-        state.garageWasOpen = wantOpen;
-        if (window.AudioEngine && dg < 26) window.AudioEngine.playDoorMotor();
+    if (isExt) {
+      if (refs.garageDoorMesh) {
+        const ref = state.drivingVehicle ? state.drivingVehicle.pos : player.pos;
+        const garDoorW = garToWorld(32.10, -11.35);
+        const dg = Math.hypot(ref.x - garDoorW.x, ref.z - garDoorW.z);
+        const wantOpen = dg < 14.5 || inG;
+        if (wantOpen !== state.garageWasOpen) {
+          state.garageWasOpen = wantOpen;
+          if (window.AudioEngine && dg < 26) window.AudioEngine.playDoorMotor();
+        }
+        state.garageOpenAmt += ((wantOpen ? 1 : 0) - state.garageOpenAmt) * Math.min(1, dt * 4.6);
+        const shutterRemain = Math.max(0.06, 1 - state.garageOpenAmt * 0.94);
+        refs.garageDoorMesh.scale.y = shutterRemain;
+        refs.garageDoorMesh.position.y = 3.84 - 1.92 * shutterRemain;
       }
-      state.garageOpenAmt += ((wantOpen ? 1 : 0) - state.garageOpenAmt) * Math.min(1, dt * 4.6);
-      const shutterRemain = Math.max(0.06, 1 - state.garageOpenAmt * 0.94);
-      refs.garageDoorMesh.scale.y = shutterRemain;
-      refs.garageDoorMesh.position.y = 3.84 - 1.92 * shutterRemain;
-    }
 
-    if (refs.waterMesh) refs.waterMesh.position.y = -1.85 + Math.sin(elapsed * 1.1) * 0.08;
-    if (refs.masterplanUpdateWaterfront) {
-      const gateActors = [player.pos];
-      for (let vi = 0; vi < vehicles.length; vi++) gateActors.push(vehicles[vi].pos);
-      refs.masterplanUpdateWaterfront(elapsed, dt, gateActors);
+      if (refs.waterMesh) refs.waterMesh.position.y = -1.85 + Math.sin(elapsed * 1.1) * 0.08;
+      if (refs.masterplanUpdateWaterfront) {
+        const gateActors = [player.pos];
+        for (let vi = 0; vi < vehicles.length; vi++) gateActors.push(vehicles[vi].pos);
+        refs.masterplanUpdateWaterfront(elapsed, dt, gateActors);
+      }
     }
 
     const m = getActiveMission(ctx);
@@ -904,15 +907,17 @@ window.GameMissionRuntime = (function () {
 
     // Marcadores de pista 3D tratados por story_expansion.js & musicbox/elocuente stage
 
-    for (let i = 0; i < osmBuildingMeshes.length; i++) {
-      const bm = osmBuildingMeshes[i];
-      const d = Math.hypot(bm.position.x - player.pos.x, bm.position.z - player.pos.z);
-      bm.visible = d <= state.lodDistance + 85;
-    }
-    for (let i = 0; i < osmSectorGroups.length; i++) {
-      const sec = osmSectorGroups[i];
-      const d = Math.hypot(sec.cx - player.pos.x, sec.cz - player.pos.z);
-      sec.group.visible = d <= state.lodDistance + 160;
+    if (isExt) {
+      for (let i = 0; i < osmBuildingMeshes.length; i++) {
+        const bm = osmBuildingMeshes[i];
+        const d = Math.hypot(bm.position.x - player.pos.x, bm.position.z - player.pos.z);
+        bm.visible = d <= state.lodDistance + 85;
+      }
+      for (let i = 0; i < osmSectorGroups.length; i++) {
+        const sec = osmSectorGroups[i];
+        const d = Math.hypot(sec.cx - player.pos.x, sec.cz - player.pos.z);
+        sec.group.visible = d <= state.lodDistance + 160;
+      }
     }
   }
 

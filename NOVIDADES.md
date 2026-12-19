@@ -18,6 +18,11 @@
 - **Carregamento inicial (`web/versao-a/game_a.js`, `web/versao-a/index.html`):** o jogo só fecha o ecrã de loading depois de carregar o modelo 3D de Nero Dancho (prioritário com retry e fallbacks humanos, sem cilindro), todas as texturas PBR da casa (com retry), a playlist e de compilar/renderizar 1 fotograma inicial na GPU (`maxWaitMs: 45000`).
 - **33 Personagens Customizados (`web/shared/custom_texture_chars.js`, `web/versao-a/world_npcs.js`):** criadas 11 personagens a partir das texturas reais de `pbr_2k_backup/Texturas de personagens/` (`BikerB`, `bodyg1`, `bodyg2`, `face`, `head8bit`, `omoboat`, `player2`, `player4`, `player7`, `player9`, `poolplayer`), cada uma com **3 variantes de cor** (rosto/pele, camisa, calças e sapatos) e animação procedural, espalhadas por toda a cidade (`assets/textures/chars/`).
 - **Portas & Portões Reais (`web/shared/pink_street_masterplan.js`):** aplicadas 6 texturas reais de portas e portões (`porta_madeira_1`, `porta_azul`, `porta_vidro`, `porta_metal_1`, `portao_1`, `portao_2` em `assets/textures/doors/`) nos prédios e bares da cidade em apenas 6 draw calls partilhados.
+- **Otimização de FPS em Interiores (`destructible_props.js`, `interiors.js`, `game_a.js`, `ui_shell.js`, `world_npcs.js`, `mission_runtime.js`, `story_expansion.js`):**
+  - Exterior 100% oculto dentro de casa/bares (`propsFX`/candeeiros, placas, grafitis e `LightGlare` suspensos) e limite de **2 `PointLight`** ativas em interiores.
+  - Fusão automática de malhas estáticas por material + remoção de `normalMap` pesado dentro de todos os interiores (queda drástica de draw calls mantendo o visual).
+  - Minimapa em modo **planta interior** dedicada (Casa de Nero `1.º Direito`/`R/C`, Music Box, Tasca, Casa do Mendigo, etc.) limitado a **~16 Hz** (em vez de 60 Hz).
+  - Loops exteriores (`osmBuildingMeshes`, `osmSectorGroups`, água, portão da garagem, `story_expansion` e NPCs da rua) saltados quando estás dentro de casa.
 
 ---
 

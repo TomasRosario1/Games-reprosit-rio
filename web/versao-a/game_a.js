@@ -566,6 +566,7 @@
     refs: {
       get activeLocation() { return activeLocation; },
       set activeLocation(v) { activeLocation = v; },
+      get propsFX() { return propsFX; },
       get doorCooldown() { return doorCooldown; },
       set doorCooldown(v) { doorCooldown = v; },
       get defaultAddTarget() { return defaultAddTarget; },
@@ -2214,6 +2215,7 @@
     if (!force && lightPoolTick !== 0) return;
 
     const px = refPos.x, py = refPos.y + 1.5, pz = refPos.z;
+    const maxActive = activeLocation === "exterior" ? POOL_LIGHT_COUNT : 2;
     const best = new Array(POOL_LIGHT_COUNT).fill(null);
     const bestD2 = new Array(POOL_LIGHT_COUNT).fill(1e9);
 
@@ -2224,9 +2226,9 @@
       const d2 = dx * dx + dy * dy + dz * dz;
       const maxR = vl.distance + 14;
       if (d2 > maxR * maxR) continue;
-      for (let k = 0; k < POOL_LIGHT_COUNT; k++) {
+      for (let k = 0; k < maxActive; k++) {
         if (d2 < bestD2[k]) {
-          for (let j = POOL_LIGHT_COUNT - 1; j > k; j--) { best[j] = best[j - 1]; bestD2[j] = bestD2[j - 1]; }
+          for (let j = maxActive - 1; j > k; j--) { best[j] = best[j - 1]; bestD2[j] = bestD2[j - 1]; }
           best[k] = vl; bestD2[k] = d2;
           break;
         }
@@ -2235,7 +2237,7 @@
 
     for (let k = 0; k < POOL_LIGHT_COUNT; k++) {
       const pl = pooledLights[k];
-      const vl = best[k];
+      const vl = k < maxActive ? best[k] : null;
       if (vl) {
         pl.position.set(vl.x, vl.y, vl.z);
         pl.color.setHex(vl.color);
@@ -2773,7 +2775,7 @@
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       mesh.position.set(opts.x, opts.y, opts.z);
       mesh.rotation.y = opts.ry || 0;
-      scene.add(mesh);
+      (exteriorShellGroup || scene).add(mesh);
       return mesh;
     };
 
@@ -2800,9 +2802,9 @@
     const postMat = new THREE.MeshStandardMaterial({ color: 0x22262e, metalness: 0.7, roughness: 0.35 });
     const addSignPost = (title, sub, x, z, ry = Math.PI) => {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 3.6, 8), postMat);
-      post.position.set(x, 1.8, z); scene.add(post);
+      post.position.set(x, 1.8, z); (exteriorShellGroup || scene).add(post);
       const backPlate = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.78, 0.06), postMat);
-      backPlate.position.set(x, 3.25, z); backPlate.rotation.y = ry; scene.add(backPlate);
+      backPlate.position.set(x, 3.25, z); backPlate.rotation.y = ry; (exteriorShellGroup || scene).add(backPlate);
       const drawFn = drawStreetPlaque(title, sub);
       makeTextPlane(1.90, 0.74, drawFn, {
         x: x + Math.sin(ry) * 0.04, y: 3.25, z: z + Math.cos(ry) * 0.04, ry,
@@ -3293,7 +3295,7 @@
     saveBtns();
   }
 
-  let lastTs = performance.now(), fpsFrames = 0, fpsAcc = 0, lastSnapTs = 0, lastFrameRenderTs = 0;
+  let lastTs = performance.now(), fpsFrames = 0, fpsAcc = 0, lastSnapTs = 0, lastFrameRenderTs = 0, lastRadarTs = 0;
   function animate(now = performance.now()) {
     requestAnimationFrame(animate);
     if (state.fpsLimit > 0 && (now - lastFrameRenderTs) < (1000 / state.fpsLimit) - 1.5) return;
@@ -3461,14 +3463,20 @@
           !!state.rainEnabled
         );
       }
-      // O minimapa acompanha SEMPRE a orientação do corpo do personagem/veículo (NÃO a câmara!)
-      const bodyYaw = state.drivingVehicle ? state.drivingVehicle.yaw : player.yaw;
-      const sideTarget = window.GameStoryExpansion?.getSideRadarTarget?.(gameCtx) || null;
-      UIShell.drawRadar(player.pos, bodyYaw, getRadarTarget(), vehicles.filter(v => !v._trafficCulled).map(v => ({ x: v.pos.x, z: v.pos.z })), [], sideTarget);
+      // O minimapa acompanha SEMPRE a orientação do corpo do personagem/veículo (NÃO a câmara!) — limitado a ~16 Hz para poupar CPU/Canvas!
+      if (now - lastRadarTs >= 60 || UIShell.isPaused()) {
+        lastRadarTs = now;
+        const bodyYaw = state.drivingVehicle ? state.drivingVehicle.yaw : player.yaw;
+        const sideTarget = window.GameStoryExpansion?.getSideRadarTarget?.(gameCtx) || null;
+        const radarVehs = activeLocation === "exterior"
+          ? vehicles.filter(v => !v._trafficCulled).map(v => ({ x: v.pos.x, z: v.pos.z }))
+          : [];
+        UIShell.drawRadar(player.pos, bodyYaw, getRadarTarget(), radarVehs, [], sideTarget, activeLocation);
+      }
     }
     window.TouchControls?.sync?.();
 
-    if (window.LightGlare) window.LightGlare.update(camera, elapsed);
+    if (activeLocation === "exterior" && window.LightGlare) window.LightGlare.update(camera, elapsed);
     if (window.Rhythm5Lane && window.Rhythm5Lane.isPlaying && window.Rhythm5Lane.isPlaying()) {
       // Separação estrita em 3 camadas: Camada 1 (StageCamera) -> clearDepth() -> Camada 2 (HighwayCamera fixa)!
       renderer.autoClear = false;

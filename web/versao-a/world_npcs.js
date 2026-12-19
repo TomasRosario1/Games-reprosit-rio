@@ -694,7 +694,7 @@ window.GameWorldNPCs = (function () {
       const npc = npcs[ni];
       const nLoc = npc.locId || "exterior";
       if (nLoc !== refs.activeLocation || (nLoc === "tasca" && state.missionId === 3)) {
-        if (npc.group) npc.group.visible = false;
+        if (npc.group && npc.group.visible) npc.group.visible = false;
         continue;
       }
       const dist = Math.hypot(npc.pos.x - player.pos.x, npc.pos.z - player.pos.z);

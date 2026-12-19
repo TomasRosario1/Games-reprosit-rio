@@ -3279,7 +3279,7 @@ window.UIShell = (() => {
 
   // Radar circular acompanha SEMPRE a orientação do CORPO da personagem (bodyYaw), não a câmara!
   // Desenha diretamente a planta vetorial exata do PDF (880.4m × 644.0m) com estética clássica!
-  function drawRadar(playerPos, bodyYaw, targetPos, vehicles = [], npcs = [], sideTarget = null) {
+  function drawRadar(playerPos, bodyYaw, targetPos, vehicles = [], npcs = [], sideTarget = null, activeLocation = "exterior") {
     lastRadarSnap = {
       playerPos: { x: playerPos.x, y: playerPos.y || 0, z: playerPos.z },
       bodyYaw: bodyYaw || 0,
@@ -3302,9 +3302,136 @@ window.UIShell = (() => {
     const h = canvas.height;
     const cx = w / 2;
     const cy = h / 2;
+    const rot = bodyYaw + Math.PI;
+
+    // Dentro de casa ou de um bar/discoteca, o minimapa desenha APENAS a planta do interior ativo (zero ruas/prédios exteriores!)
+    if (activeLocation && activeLocation !== "exterior") {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#0e131a";
+      ctx.fillRect(0, 0, w, h);
+
+      const scaleInt = 4.2; // Zoom aproximado à planta interior (px/m)
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+
+      const toLoc = (wx, wz) => ({ x: (wx - playerPos.x) * scaleInt, y: (wz - playerPos.z) * scaleInt });
+      const drawRect = (x0, z0, x1, z1, fill, stroke = "#8fa0b5", lw = 1.6) => {
+        const a = toLoc(x0, z0), b = toLoc(x1, z1);
+        ctx.fillStyle = fill;
+        ctx.fillRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = lw;
+          ctx.strokeRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+        }
+      };
+      const drawDoorDot = (wx, wz, color = "#facc15") => {
+        const p = toLoc(wx, wz);
+        ctx.fillStyle = color;
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      };
+      const drawLbl = (wx, wz, text, col = "#d0dae6") => {
+        const p = toLoc(wx, wz);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(-rot);
+        ctx.font = "700 8px Helvetica, Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = col;
+        ctx.fillText(text, 0, 0);
+        ctx.restore();
+      };
+
+      if (activeLocation === "hero_house") {
+        // HOME_OX = -350, HOME_OZ = 50
+        if ((playerPos.y || 0) > 2.2) {
+          // 1.º Direito (apartamento completo)
+          drawRect(-387.5, 45.9, -372.0, 74.0, "#1f2937", "#9fb0c4", 2.0);
+          drawRect(-387.5, 45.9, -378.0, 56.8, "#263244", "#5c6e85", 1.2); // Quarto 1
+          drawRect(-378.0, 45.9, -372.0, 56.8, "#2c384b", "#5c6e85", 1.2); // Hall / Elevador
+          drawRect(-378.0, 56.8, -372.0, 68.5, "#332a24", "#7a6354", 1.2); // Sala & Piano
+          drawRect(-387.5, 56.8, -378.0, 66.0, "#24343d", "#5c6e85", 1.2); // Cozinha
+          drawRect(-387.5, 66.0, -378.0, 74.0, "#233042", "#5c6e85", 1.2); // WC
+          drawRect(-374.5, 59.2, -372.3, 62.2, "#4a3320", "#f2b705", 1.2); // Piano
+          drawDoorDot(-378.0, 50.0, "#38bdf8"); // Elevador
+          drawLbl(-375.0, 60.7, "PIANO", "#facc15");
+          drawLbl(-378.0, 48.2, "ELEV.", "#7dd3fc");
+          drawLbl(-382.8, 51.3, "QUARTO");
+          drawLbl(-382.8, 61.4, "COZ.");
+        } else {
+          // R/C Lobby + Elevador + Saída para a Rua
+          drawRect(-383.8, 45.9, -372.0, 54.1, "#26303d", "#9fb0c4", 2.0);
+          drawDoorDot(-378.0, 50.0, "#38bdf8"); // Elevador
+          drawDoorDot(-373.2, 50.0, "#facc15"); // Saída para a Rua
+          drawLbl(-378.0, 48.0, "ELEV.", "#7dd3fc");
+          drawLbl(-373.2, 52.0, "SAÍDA", "#facc15");
+        }
+      } else if (activeLocation === "musicbox") {
+        drawRect(-27.8, -20.4, -10.2, -5.1, "#241b1a", "#c98b5b", 2.0);
+        drawRect(-23.4, -17.7, -14.6, -16.5, "#4a2c1c", "#f59e0b", 1.2); // Balcão
+        drawRect(-14.3, -15.1, -10.9, -9.3, "#3b1d2f", "#ec4899", 1.2);  // Palco
+        drawDoorDot(-19.0, -6.0, "#facc15");
+        drawLbl(-19.0, -17.1, "BAR", "#fbbf24");
+        drawLbl(-12.6, -12.2, "PALCO", "#f472b6");
+        drawLbl(-19.0, -7.8, "SAÍDA", "#facc15");
+      } else if (activeLocation === "beggar_house") {
+        drawRect(149.4, 106.5, 161.4, 117.5, "#232830", "#94a3b8", 2.0);
+        drawDoorDot(155.41, 116.1, "#facc15");
+        drawLbl(155.4, 110.5, "PISTAS", "#facc15");
+        drawLbl(155.4, 114.6, "SAÍDA", "#facc15");
+      } else if (activeLocation === "tasca") {
+        drawRect(194.8, 100.2, 212.8, 120.2, "#24221d", "#b59b78", 2.0);
+        drawRect(206.5, 104.5, 209.2, 116.0, "#4a3822", "#f59e0b", 1.2);
+        drawDoorDot(196.2, 110.2, "#facc15");
+        drawLbl(207.8, 110.2, "BAR", "#fbbf24");
+        drawLbl(198.2, 110.2, "SAÍDA", "#facc15");
+      } else {
+        // Fallback genérico centrado (Pensão Amor / Elocuente)
+        const rHalf = activeLocation === "elecuente" ? 13 : 9;
+        drawRect(playerPos.x - rHalf, playerPos.z - rHalf, playerPos.x + rHalf, playerPos.z + rHalf, "#1e1b29", "#c084fc", 2.0);
+        drawLbl(playerPos.x, playerPos.z - rHalf + 2.5, activeLocation === "elecuente" ? ((playerPos.y || 0) >= 3.8 ? "2.º VIP" : "PISTA") : "BAR", "#e9d5ff");
+      }
+
+      // Rosa do Norte no bordo superior
+      ctx.save();
+      ctx.translate(0, -61);
+      ctx.rotate(-rot);
+      ctx.font = "400 13px Helvetica, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 4.0;
+      ctx.strokeText("N", 0, 0.8);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText("N", 0, 0.8);
+      ctx.restore();
+
+      ctx.restore();
+
+      // Seta do jogador no centro
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 7.5);
+      ctx.lineTo(cx + 5.8, cy + 5.8);
+      ctx.lineTo(cx, cy + 2.4);
+      ctx.lineTo(cx - 5.8, cy + 5.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      return;
+    }
+
     const mp = window.PinkStreetMasterplan;
     const scale = mp ? 0.28 : 0.72; // px por metro (mostra ~240m de raio na planta oficial 880×644m!)
-    const rot = bodyYaw + Math.PI;
 
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = "#223447"; // Rio Tejo envolvente

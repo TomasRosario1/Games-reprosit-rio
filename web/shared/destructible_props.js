@@ -16,7 +16,11 @@ window.DestructibleProps = (() => {
   const GRAVITY = 18.5;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  function createSystem(THREE, scene, getGroundY, fx) {
+  function createSystem(THREE, parentScene, getGroundY, fx) {
+    const propsGroup = new THREE.Group();
+    propsGroup.name = "ExteriorDestructibleProps";
+    parentScene.add(propsGroup);
+    const scene = propsGroup;
     const groundFn = typeof getGroundY === "function" ? getGroundY : () => 0;
     const knockables = [];
     const poles = [];
@@ -875,7 +879,8 @@ window.DestructibleProps = (() => {
       createModularTrafficLight,
       burstSparks,
       step,
-      getStats
+      getStats,
+      setVisible(v) { propsGroup.visible = !!v; }
     };
   }
 

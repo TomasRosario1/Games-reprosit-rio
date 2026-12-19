@@ -840,6 +840,96 @@ window.GameInteriors = (function () {
     }
     refs.defaultAddTarget = null;
     buildDoorPortals(ctx);
+
+    // Fusão automática de malhas estáticas por material + alívio de normalMap nos interiores (drástica redução de draw calls!)
+    const skipMerge = [refs.elevatorCabin, refs.ceilingFanBlades, refs.garageDoorMesh].filter(Boolean);
+    Object.keys(locationGroups).forEach(locId => {
+      optimizeStaticInteriorGroup(THREE, locationGroups[locId], skipMerge);
+    });
+  }
+
+  function optimizeStaticInteriorGroup(THREE, group, skipObjs = []) {
+    if (!group) return;
+    group.updateMatrixWorld(true);
+    const invGroup = new THREE.Matrix4().copy(group.matrixWorld).invert();
+    const skipSet = new Set();
+    skipObjs.forEach(o => { if (o) o.traverse(ch => skipSet.add(ch)); });
+
+    const buckets = new Map();
+    const toRemove = [];
+    const seenMats = new Set();
+
+    group.traverse(ch => {
+      if (!ch.isMesh || skipSet.has(ch)) return;
+      if (ch.isSkinnedMesh || ch.isInstancedMesh || Array.isArray(ch.material)) return;
+      if (!ch.geometry || !ch.material || ch.morphTargetInfluences) return;
+      if (ch.userData?.noMerge || ch.userData?.editable) return;
+
+      const mat = ch.material;
+      if (mat.isMeshStandardMaterial && mat.normalMap && !seenMats.has(mat.uuid)) {
+        mat.normalMap = null;
+        mat.needsUpdate = true;
+      }
+      seenMats.add(mat.uuid);
+
+      if (!buckets.has(mat.uuid)) buckets.set(mat.uuid, { mat, meshes: [] });
+      buckets.get(mat.uuid).meshes.push(ch);
+    });
+
+    const relMat = new THREE.Matrix4();
+    buckets.forEach(({ mat, meshes }) => {
+      if (meshes.length < 2) return;
+      const geos = [];
+      let totalVerts = 0;
+      for (let i = 0; i < meshes.length; i++) {
+        const m = meshes[i];
+        let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+        relMat.multiplyMatrices(invGroup, m.matrixWorld);
+        g.applyMatrix4(relMat);
+        const posAttr = g.getAttribute("position");
+        if (!posAttr || posAttr.count === 0) { g.dispose(); continue; }
+        if (!g.getAttribute("normal")) g.computeVertexNormals();
+        if (!g.getAttribute("uv")) {
+          g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(posAttr.count * 2), 2));
+        }
+        geos.push(g);
+        totalVerts += posAttr.count;
+        toRemove.push(m);
+      }
+      if (geos.length < 2 || totalVerts === 0) {
+        geos.forEach(g => g.dispose());
+        return;
+      }
+      const posArr = new Float32Array(totalVerts * 3);
+      const normArr = new Float32Array(totalVerts * 3);
+      const uvArr = new Float32Array(totalVerts * 2);
+      let off = 0;
+      for (let i = 0; i < geos.length; i++) {
+        const g = geos[i];
+        const p = g.getAttribute("position").array;
+        const n = g.getAttribute("normal").array;
+        const u = g.getAttribute("uv").array;
+        posArr.set(p, off * 3);
+        normArr.set(n, off * 3);
+        uvArr.set(u, off * 2);
+        off += p.length / 3;
+        g.dispose();
+      }
+      const mergedGeo = new THREE.BufferGeometry();
+      mergedGeo.setAttribute("position", new THREE.BufferAttribute(posArr, 3));
+      mergedGeo.setAttribute("normal", new THREE.BufferAttribute(normArr, 3));
+      mergedGeo.setAttribute("uv", new THREE.BufferAttribute(uvArr, 2));
+      mergedGeo.computeBoundingSphere();
+      const mergedMesh = new THREE.Mesh(mergedGeo, mat);
+      mergedMesh.name = `MergedInterior_${mat.uuid.slice(0, 6)}`;
+      mergedMesh.receiveShadow = true;
+      group.add(mergedMesh);
+    });
+
+    for (let i = 0; i < toRemove.length; i++) {
+      const m = toRemove[i];
+      if (m.parent) m.parent.remove(m);
+    }
   }
 
   function buildBeggarHouse(ctx) {
@@ -1223,6 +1313,7 @@ window.GameInteriors = (function () {
 
     if (refs.exteriorRoot) refs.exteriorRoot.visible = isExt;
     if (refs.exteriorShellGroup) refs.exteriorShellGroup.visible = isExt;
+    if (refs.propsFX?.setVisible) refs.propsFX.setVisible(isExt);
 
     Object.keys(locationGroups).forEach(id => {
       locationGroups[id].visible = (id === active);

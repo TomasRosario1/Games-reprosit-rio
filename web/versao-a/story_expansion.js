@@ -891,6 +891,7 @@ window.GameStoryExpansion = (() => {
     const { player, state, refs } = ctx;
     if (!player || !state || !refs) return null;
     const loc = refs.activeLocation;
+    if (loc !== "exterior" && loc !== "beggar_house" && loc !== "elecuente" && loc !== "tasca") return null;
     const sq = getSideQuestData();
     const gsq = getGarageSQData();
     const px = player.pos.x, pz = player.pos.z;
@@ -946,6 +947,7 @@ window.GameStoryExpansion = (() => {
     const { player, state, refs } = ctx;
     if (!player || !state || !refs || state.drivingVehicle) return false;
     const loc = refs.activeLocation;
+    if (loc !== "exterior" && loc !== "beggar_house" && loc !== "elecuente" && loc !== "tasca") return false;
     const sq = getSideQuestData();
     const gsq = getGarageSQData();
     const px = player.pos.x, pz = player.pos.z;
@@ -1122,6 +1124,7 @@ window.GameStoryExpansion = (() => {
     const sq = getSideQuestData();
     const gsq = getGarageSQData();
     const loc = refs.activeLocation;
+    if (loc !== "exterior" && loc !== "beggar_house" && loc !== "elecuente" && loc !== "tasca") return;
 
     rt.posters.forEach((p, i) => {
       if (p.ring) {
