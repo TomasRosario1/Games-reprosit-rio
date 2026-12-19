@@ -62,7 +62,10 @@ window.GameWorldNPCs = (function () {
     });
 
     const addStreetNPC = (cfg) => {
-      const meta = HUMAN_CATALOG[cfg.modelId % 20];
+      const isCustom = cfg.customCharIdx !== undefined && window.CustomTextureChars;
+      const cArch = isCustom ? window.CustomTextureChars.ARCHETYPES[cfg.customCharIdx % window.CustomTextureChars.ARCHETYPES.length] : null;
+      const cVar = cArch ? cArch.variants[(cfg.customVariantIdx || 0) % cArch.variants.length] : null;
+      const meta = isCustom ? { style: cArch.groupId || "normal", label: `${cArch.label} (${cVar.label})` } : HUMAN_CATALOG[cfg.modelId % 20];
       const grp = window.NPCVariants?.getGroup
         ? window.NPCVariants.getGroup(meta.style)
         : { id: "normal", label: meta.style, speedMult: 1.0, reactMode: "startled" };
@@ -73,9 +76,11 @@ window.GameWorldNPCs = (function () {
       g.position.set(startX, yBase, startZ);
       if (cfg.yaw !== undefined) g.rotation.y = cfg.yaw;
       scene.add(g);
-      const inst = createHumanInstance(cfg.modelId);
+      const inst = isCustom
+        ? window.CustomTextureChars.createCustomInstance(THREE, cfg.customCharIdx, cfg.customVariantIdx || 0)
+        : createHumanInstance(cfg.modelId);
       const startAnim = cfg.mode === "walk" ? "walk" : (cfg.mode === "talk" ? "talk" : "idle");
-      const speed = (cfg.speed || (1.35 + (cfg.modelId % 4) * 0.14)) * (grp.speedMult || 1.0);
+      const speed = (cfg.speed || (1.35 + ((cfg.modelId || 0) % 4) * 0.14)) * (grp.speedMult || 1.0);
       inst.setAnim(startAnim, cfg.mode === "walk" ? speed / 1.52 : 1.0);
       g.add(inst.root);
       const rec = {
@@ -239,6 +244,67 @@ window.GameWorldNPCs = (function () {
         mode: "idle"
       });
     });
+
+    // 6B. 33 Personagens Customizados (11 texturas reais do utilizador × 3 variantes de cor cada!)
+    if (window.CustomTextureChars && window.CustomTextureChars.ARCHETYPES) {
+      const customZones = [
+        // Junto ao prédio de Nero (para ver imediatamente ao sair à rua)
+        { x: -371.4, z: 46.5, mode: "talk", yaw: Math.PI * 0.5 },
+        { x: -371.4, z: 53.5, mode: "idle", yaw: Math.PI * 0.65 },
+        { x: -371.4, z: 58.2, mode: "talk", yaw: -Math.PI * 0.5 },
+        // Pink Street (caminhando e conversando nos passeios)
+        { ax: -54, az: -3.2, bx: 18, bz: -3.2, mode: "walk" },
+        { ax: -42, az: 2.8,  bx: 35, bz: 2.8,  mode: "walk" },
+        { ax: -22, az: -1.8, bx: 68, bz: -1.8, mode: "walk" },
+        { ax: 8,   az: 3.1,  bx: 96, bz: 3.1,  mode: "walk" },
+        { ax: 44,  az: -2.9, bx: 138, bz: -2.9, mode: "walk" },
+        { ax: 72,  az: 2.4,  bx: 165, bz: 2.4,  mode: "walk" },
+        { x: -12,  z: -3.5,  mode: "talk", yaw: 0.4 },
+        { x: 26,   z: 3.4,   mode: "idle", yaw: -0.9 },
+        { x: 60,   z: -3.4,  mode: "talk", yaw: 1.2 },
+        { x: 92,   z: 3.5,   mode: "talk", yaw: -1.4 },
+        { x: 118,  z: -2.5,  mode: "idle", yaw: 2.2 },
+        { x: 148,  z: 2.9,   mode: "talk", yaw: 0.6 },
+        // Passadiço & Tejo
+        { ax: -220, az: 148.0, bx: -110, bz: 148.0, mode: "walk" },
+        { ax: -90,  az: 151.0, bx: 30,   bz: 151.0, mode: "walk" },
+        { ax: 40,   az: 147.5, bx: 165,  bz: 147.5, mode: "walk" },
+        // Ruas transversais e praças
+        { ax: 32.54,  az: -26, bx: 32.54,  bz: 36, mode: "walk" },
+        { ax: 124.75, az: -28, bx: 124.75, bz: 34, mode: "walk" },
+        { x: -348, z: -12.0, mode: "idle", yaw: 0.0 },
+        { x: -322, z: 6.5,   mode: "talk", yaw: Math.PI * 0.5 },
+        { x: -255, z: 6.5,   mode: "talk", yaw: -Math.PI * 0.5 },
+        { x: -185, z: 6.5,   mode: "idle", yaw: 0.2 },
+        { x: 175,  z: -2.2,  mode: "talk", yaw: -1.2 },
+        { x: 185,  z: 2.4,   mode: "idle", yaw: 1.5 },
+        { x: -64,  z: 2.6,   mode: "talk", yaw: 0.9 },
+        { x: -371.4, z: 62.5, mode: "idle", yaw: Math.PI * 0.5 },
+        { x: -371.4, z: 42.0, mode: "talk", yaw: Math.PI * 0.4 },
+        { ax: -155, az: 149.2, bx: -25, bz: 149.2, mode: "walk" },
+        { ax: 15,   az: 148.5, bx: 135, bz: 148.5, mode: "walk" },
+        { x: 106,  z: -3.4,  mode: "talk", yaw: -0.7 },
+        { x: 158,  z: -3.2,  mode: "idle", yaw: 2.5 }
+      ];
+      let slot = 0;
+      window.CustomTextureChars.ARCHETYPES.forEach((arch, ci) => {
+        arch.variants.forEach((v, vi) => {
+          const zCfg = customZones[slot % customZones.length];
+          slot++;
+          addStreetNPC({
+            ...zCfg,
+            name: `${arch.label} (${v.label})`,
+            locId: "exterior",
+            role: "ped",
+            modelId: (ci * 3 + vi) % 20,
+            customCharIdx: ci,
+            customVariantIdx: vi,
+            tInit: ((slot * 0.17) % 0.9) + 0.05,
+            dir: (slot % 2 === 0) ? 1 : -1
+          });
+        });
+      });
+    }
 
     // 7. 12 Dançarinos dinâmicos dentro da Discoteca «Elocuente» (R/C)
     const elDoorSpawn = elToWorld(-26.5, 0);

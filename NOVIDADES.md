@@ -16,6 +16,8 @@
 - Dentro da Casa de Nero a etiqueta já não salta para "Pink Street · Lisboa" junto às janelas: usa o local ativo (`1.º Direito` / `R/C`).
 - **Menu de pausa (`web/shared/game_ui.css`):** barra de separadores adaptada à largura do ecrã 4:3 (`cqi` + distribuição uniforme) para a palavra `"Jogo"` aparecer sempre nítida e completa sem cortes.
 - **Carregamento inicial (`web/versao-a/game_a.js`, `web/versao-a/index.html`):** o jogo só fecha o ecrã de loading depois de carregar o modelo 3D de Nero Dancho (prioritário com retry e fallbacks humanos, sem cilindro), todas as texturas PBR da casa (com retry), a playlist e de compilar/renderizar 1 fotograma inicial na GPU (`maxWaitMs: 45000`).
+- **33 Personagens Customizados (`web/shared/custom_texture_chars.js`, `web/versao-a/world_npcs.js`):** criadas 11 personagens a partir das texturas reais de `pbr_2k_backup/Texturas de personagens/` (`BikerB`, `bodyg1`, `bodyg2`, `face`, `head8bit`, `omoboat`, `player2`, `player4`, `player7`, `player9`, `poolplayer`), cada uma com **3 variantes de cor** (rosto/pele, camisa, calças e sapatos) e animação procedural, espalhadas por toda a cidade (`assets/textures/chars/`).
+- **Portas & Portões Reais (`web/shared/pink_street_masterplan.js`):** aplicadas 6 texturas reais de portas e portões (`porta_madeira_1`, `porta_azul`, `porta_vidro`, `porta_metal_1`, `portao_1`, `portao_2` em `assets/textures/doors/`) nos prédios e bares da cidade em apenas 6 draw calls partilhados.
 
 ---
 

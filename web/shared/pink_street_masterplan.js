@@ -1208,10 +1208,15 @@ window.PinkStreetMasterplan = (function () {
   // Constrói TODAS as portas 3D de prédios (exceto a garagem), números de polícia e placas de ruas em APENAS 4 draw calls!
   function buildDoorsNumbersAndStreets(THREE, root, skipSet, isNight) {
     const newBuf = () => ({ pos: [], norm: [], uv: [], idx: [] });
-    const stoneBuf = newBuf();   // Molduras de cantaria + degrau das portas (1 draw call)
-    const doorBuf = newBuf();    // Folhas das portas de madeira lisboeta (1 draw call)
-    const numBuf = newBuf();     // Placas de números de polícia em azulejo (1 draw call)
-    const streetBuf = newBuf();  // Placas toponímicas das ruas nas esquinas (1 draw call)
+    const stoneBuf = newBuf();     // Molduras de cantaria + degrau das portas (1 draw call)
+    const doorWoodBuf = newBuf();  // Portas de madeira clássicas (porta_madeira_1.png)
+    const doorBlueBuf = newBuf();  // Portas de madeira azul (porta_azul.png)
+    const doorGlassBuf = newBuf(); // Portas envidraçadas de bar/loja (porta_vidro.png)
+    const doorMetalBuf = newBuf(); // Portas metálicas (porta_metal_1.png)
+    const gate1Buf = newBuf();     // Portões de ferro ondulado claros (portao_1.png)
+    const gate2Buf = newBuf();     // Portões de grade/esteira escura (portao_2.png)
+    const numBuf = newBuf();       // Placas de números de polícia em azulejo (1 draw call)
+    const streetBuf = newBuf();    // Placas toponímicas das ruas nas esquinas (1 draw call)
 
     // Empurra um retângulo virado para fora ao longo de normal (nx, 0, nz), com direita R = (nz, 0, -nx)!
     const pushQuad = (buf, cx, cy, cz, nx, nz, w, h, u0, v0, u1, v1) => {
@@ -1348,8 +1353,18 @@ window.PinkStreetMasterplan = (function () {
           // Padieira superior em cantaria
           pushOrientedBox(stoneBuf, px + nx * (frameD * 0.55), stepH + doorH + frameT * 0.55, pz + nz * (frameD * 0.55), nx, nz, doorW + frameT * 2 + 0.12, frameT * 1.1, frameD + 0.04);
 
-          // Folha de porta texturada ligeiramente recuada na ombreira (0.075m fora da parede, zero z-fighting!)
-          pushQuad(doorBuf, px + nx * 0.075, stepH + doorH * 0.5, pz + nz * 0.075, nx, nz, doorW, doorH, 0, 0, 1, 1);
+          // Folha de porta / portão com textura real do utilizador (0.075m fora da parede, zero z-fighting!)
+          let targetDoorBuf = doorWoodBuf;
+          if (isBar) {
+            targetDoorBuf = ((i + di) % 2 === 0) ? doorGlassBuf : doorWoodBuf;
+          } else {
+            const pick = (i + di) % 5;
+            targetDoorBuf = pick === 0 ? doorWoodBuf
+              : (pick === 1 ? doorBlueBuf
+              : (pick === 2 ? doorMetalBuf
+              : (pick === 3 ? gate1Buf : gate2Buf)));
+          }
+          pushQuad(targetDoorBuf, px + nx * 0.075, stepH + doorH * 0.5, pz + nz * 0.075, nx, nz, doorW, doorH, 0, 0, 1, 1);
 
           // Placa de número de polícia em azulejo lisboeta centrada logo acima da padieira!
           const numY = stepH + doorH + frameT + 0.30;
@@ -1377,15 +1392,30 @@ window.PinkStreetMasterplan = (function () {
       pushAtlasTile(streetBuf, streetAtlas, stIdx, pose.px + pose.nx * outDist, signY, pose.pz + pose.nz * outDist, pose.nx, pose.nz, 2.16, 0.80);
     }
 
-    // 4 Materiais partilhados -> apenas 4 draw calls no total para TODAS as portas, números e ruas da cidade!
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xcfc8b8, roughness: 0.86 });
-    const doorTex = makeDoorLeafTexture(THREE, isNight);
-    const doorMat = new THREE.MeshStandardMaterial({
-      map: doorTex,
-      roughness: 0.68,
-      emissive: isNight ? new THREE.Color(0x24190c) : new THREE.Color(0x000000),
-      emissiveIntensity: isNight ? 0.30 : 0.0
+    // Materiais partilhados com as texturas reais de portas e portões do utilizador (draw calls mínimos!)
+    const texLoader = new THREE.TextureLoader();
+    const loadDoorTex = (file) => {
+      const t = texLoader.load(`../assets/textures/doors/${file}`);
+      t.encoding = THREE.sRGBEncoding;
+      t.magFilter = THREE.LinearFilter;
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      return t;
+    };
+    const makeDoorMat = (file, opts = {}) => new THREE.MeshStandardMaterial({
+      map: loadDoorTex(file),
+      roughness: opts.roughness !== undefined ? opts.roughness : 0.68,
+      metalness: opts.metalness !== undefined ? opts.metalness : 0.08,
+      emissive: isNight ? new THREE.Color(opts.emissive || 0x1c1814) : new THREE.Color(0x000000),
+      emissiveIntensity: isNight ? (opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0.25) : 0.0
     });
+
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xcfc8b8, roughness: 0.86 });
+    const doorWoodMat  = makeDoorMat("porta_madeira_1.png", { roughness: 0.72, metalness: 0.04, emissive: 0x24190c, emissiveIntensity: 0.28 });
+    const doorBlueMat  = makeDoorMat("porta_azul.png",      { roughness: 0.70, metalness: 0.05, emissive: 0x142230, emissiveIntensity: 0.26 });
+    const doorGlassMat = makeDoorMat("porta_vidro.png",     { roughness: 0.36, metalness: 0.14, emissive: 0x3b2a14, emissiveIntensity: 0.42 });
+    const doorMetalMat = makeDoorMat("porta_metal_1.png",   { roughness: 0.48, metalness: 0.42, emissive: 0x1e2228, emissiveIntensity: 0.22 });
+    const gate1Mat     = makeDoorMat("portao_1.png",        { roughness: 0.50, metalness: 0.46, emissive: 0x222528, emissiveIntensity: 0.22 });
+    const gate2Mat     = makeDoorMat("portao_2.png",        { roughness: 0.54, metalness: 0.48, emissive: 0x1d1f24, emissiveIntensity: 0.20 });
     const numMat = new THREE.MeshStandardMaterial({
       map: numAtlas.tex,
       roughness: 0.42,
@@ -1402,7 +1432,12 @@ window.PinkStreetMasterplan = (function () {
     });
 
     makeMeshFromBuf(stoneBuf, stoneMat, "Masterplan_DoorStoneFrames");
-    makeMeshFromBuf(doorBuf, doorMat, "Masterplan_BuildingDoors");
+    makeMeshFromBuf(doorWoodBuf,  doorWoodMat,  "Masterplan_DoorsWood");
+    makeMeshFromBuf(doorBlueBuf,  doorBlueMat,  "Masterplan_DoorsBlue");
+    makeMeshFromBuf(doorGlassBuf, doorGlassMat, "Masterplan_DoorsGlass");
+    makeMeshFromBuf(doorMetalBuf, doorMetalMat, "Masterplan_DoorsMetal");
+    makeMeshFromBuf(gate1Buf,     gate1Mat,     "Masterplan_Gates1");
+    makeMeshFromBuf(gate2Buf,     gate2Mat,     "Masterplan_Gates2");
     makeMeshFromBuf(numBuf, numMat, "Masterplan_HouseNumbers");
     makeMeshFromBuf(streetBuf, streetMat, "Masterplan_StreetSigns");
 
