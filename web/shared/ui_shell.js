@@ -2278,7 +2278,11 @@ window.UIShell = (() => {
         ["Locais Abertos", "Casa Nero, Music Box, Pensão Amor, Elocuente (2 Pisos), Tasca, Garagem, Casa do Mendigo"]
       ],
       desempenho: [
-        ["FPS Atual", `${Math.round(gameSnapshot.fps || 60)} FPS`],
+        ["FPS Atual (Real)", `${gameSnapshot.fps !== undefined ? Math.round(gameSnapshot.fps) : 0} FPS`],
+        ["Tempo / Fotograma", gameSnapshot.frameMs !== undefined ? `${gameSnapshot.frameMs} ms` : "—"],
+        ["Draw Calls", gameSnapshot.drawCalls !== undefined ? String(gameSnapshot.drawCalls) : "—"],
+        ["Triângulos", gameSnapshot.triangles !== undefined ? String(gameSnapshot.triangles) : "—"],
+        ["GPU WebGL", gameSnapshot.gpuName || "—"],
         ["Tempo de Sessão", `${mins}m ${String(secs).padStart(2, "0")}s`],
         ["Predefinição Gráfica", document.getElementById("val-gfx-preset")?.textContent || "Médio"],
         ["Uso de Recursos", document.getElementById("gfx-resource-val")?.textContent || "—"],

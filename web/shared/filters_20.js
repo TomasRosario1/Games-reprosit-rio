@@ -88,7 +88,9 @@ window.FiltersSystem = (() => {
     }
     if (envEl) {
       envEl.style.backgroundColor = css;
-      envEl.style.opacity = String(state.presetId === "clean_raw" ? 0 : Math.max(0.25, state.intensity));
+      const op = state.presetId === "clean_raw" ? 0 : Math.max(0.25, state.intensity);
+      envEl.style.opacity = String(op);
+      envEl.style.display = op <= 0.01 ? "none" : "block";
     }
   }
 
@@ -101,7 +103,7 @@ window.FiltersSystem = (() => {
         return;
       }
     } catch (_) {}
-    selectPreset(defaultPresetId || "noite_sodio_quente", false);
+    selectPreset(defaultPresetId || "clean_raw", false);
   }
 
   function save() {
@@ -145,18 +147,33 @@ window.FiltersSystem = (() => {
     const bl = p.blur * k;
 
     if (canvas) {
-      canvas.style.filter = `contrast(${c.toFixed(2)}) saturate(${s.toFixed(2)}) brightness(${b.toFixed(2)}) sepia(${sep.toFixed(2)}) hue-rotate(${hue.toFixed(0)}deg)` + (bl > 0.05 ? ` blur(${bl.toFixed(2)}px)` : "");
+      const isIdentity = state.presetId === "clean_raw"
+        || (Math.abs(c - 1) < 0.01 && Math.abs(s - 1) < 0.01 && Math.abs(b - 1) < 0.01 && sep < 0.01 && Math.abs(hue) < 1 && bl <= 0.05);
+      canvas.style.filter = isIdentity
+        ? "none"
+        : (`contrast(${c.toFixed(2)}) saturate(${s.toFixed(2)}) brightness(${b.toFixed(2)}) sepia(${sep.toFixed(2)}) hue-rotate(${hue.toFixed(0)}deg)` + (bl > 0.05 ? ` blur(${bl.toFixed(2)}px)` : ""));
     }
     if (overlay) {
+      const showOv = state.presetId !== "clean_raw" && k > 0.01;
       overlay.style.background = p.tint;
-      overlay.style.opacity = String(k);
+      overlay.style.opacity = String(showOv ? k : 0);
+      overlay.style.display = showOv ? "block" : "none";
     }
     if (scanlines) {
-      scanlines.style.opacity = String(Math.max(0, Math.min(1, state.scan * k)));
+      const scOp = state.presetId === "clean_raw" ? 0 : Math.max(0, Math.min(1, state.scan * k));
+      scanlines.style.opacity = String(scOp);
+      scanlines.style.display = scOp <= 0.01 ? "none" : "block";
     }
     if (vignette) {
-      const v = Math.max(0, Math.min(0.85, state.vig * k));
+      const v = state.presetId === "clean_raw" ? 0 : Math.max(0, Math.min(0.85, state.vig * k));
       vignette.style.background = `radial-gradient(circle at center, rgba(0,0,0,0) 52%, rgba(0,0,0,${v.toFixed(2)}) 100%)`;
+      vignette.style.display = v <= 0.01 ? "none" : "block";
+    }
+    const envEl = document.getElementById("filter-env-tint");
+    if (envEl) {
+      const envOp = state.presetId === "clean_raw" ? 0 : Math.max(0.25, state.intensity);
+      envEl.style.opacity = String(envOp);
+      envEl.style.display = envOp <= 0.01 ? "none" : "block";
     }
   }
 

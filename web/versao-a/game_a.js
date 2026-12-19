@@ -274,23 +274,73 @@
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     if (isColor) t.encoding = THREE.sRGBEncoding;
-    t.anisotropy = 2;
+    t.anisotropy = 1;
     texCache[key] = t;
     if (trackingHomeTextures) homeTexturePromises.push(ready);
     return t;
   }
 
+  // Converte materiais PBR pesados (MeshStandardMaterial) para MeshLambertMaterial suave estilo GTA SA Mobile
+  function toLambertMaterial(mat, isSkinned = false) {
+    if (!mat) return mat;
+    if (Array.isArray(mat)) return mat.map(m => toLambertMaterial(m, isSkinned));
+    if (mat.isMeshLambertMaterial || mat.isMeshBasicMaterial || mat.isShaderMaterial || mat.isPointsMaterial || mat.isSpriteMaterial) {
+      if (mat.map && mat.map.anisotropy !== 1) mat.map.anisotropy = 1;
+      return mat;
+    }
+    if (!mat.isMeshStandardMaterial) return mat;
+    if (mat.map && mat.map.anisotropy !== 1) mat.map.anisotropy = 1;
+    const opts = {
+      color: mat.color ? mat.color.clone() : new THREE.Color(0xffffff),
+      map: mat.map || null,
+      emissive: mat.emissive ? mat.emissive.clone() : new THREE.Color(0x000000),
+      emissiveMap: mat.emissiveMap || null,
+      emissiveIntensity: mat.emissiveIntensity !== undefined ? mat.emissiveIntensity : 1,
+      transparent: !!mat.transparent,
+      opacity: mat.opacity !== undefined ? mat.opacity : 1,
+      alphaTest: mat.alphaTest || 0,
+      side: mat.side !== undefined ? mat.side : THREE.FrontSide,
+      depthWrite: mat.depthWrite !== undefined ? mat.depthWrite : true,
+      depthTest: mat.depthTest !== undefined ? mat.depthTest : true,
+      polygonOffset: !!mat.polygonOffset,
+      polygonOffsetFactor: mat.polygonOffsetFactor || 0,
+      polygonOffsetUnits: mat.polygonOffsetUnits || 0,
+      vertexColors: !!mat.vertexColors,
+      skinning: !!isSkinned || !!mat.skinning,
+      morphTargets: !!mat.morphTargets,
+      fog: mat.fog !== undefined ? mat.fog : true
+    };
+    const lam = new THREE.MeshLambertMaterial(opts);
+    if (mat.name) lam.name = mat.name;
+    return lam;
+  }
+
+  function convertSceneToLambert(root) {
+    if (!root) return;
+    const cache = new Map();
+    root.traverse(ch => {
+      if (!ch.isMesh || !ch.material) return;
+      const isSk = !!ch.isSkinnedMesh;
+      if (Array.isArray(ch.material)) {
+        ch.material = ch.material.map(m => {
+          if (!m || !m.isMeshStandardMaterial) return m;
+          const k = m.uuid + (isSk ? "_sk" : "");
+          if (!cache.has(k)) cache.set(k, toLambertMaterial(m, isSk));
+          return cache.get(k);
+        });
+      } else if (ch.material.isMeshStandardMaterial) {
+        const k = ch.material.uuid + (isSk ? "_sk" : "");
+        if (!cache.has(k)) cache.set(k, toLambertMaterial(ch.material, isSk));
+        ch.material = cache.get(k);
+      }
+    });
+  }
+
   function makePBR(colorPath, normalPath, repX = 1, repY = 1, extra = {}) {
     const opts = {
       map: loadImgTex(colorPath, repX, repY, true),
-      roughness: extra.roughness !== undefined ? extra.roughness : 0.82,
-      metalness: extra.metalness !== undefined ? extra.metalness : 0.06,
       color: extra.color !== undefined ? extra.color : 0xffffff
     };
-    if (normalPath) {
-      opts.normalMap = loadImgTex(normalPath, repX, repY, false);
-      opts.normalScale = new THREE.Vector2(extra.normalScale || 0.85, extra.normalScale || 0.85);
-    }
     if (extra.emissiveMap) {
       opts.emissiveMap = loadImgTex(extra.emissiveMap, repX, repY, true);
       opts.emissive = new THREE.Color(extra.emissiveColor || 0xffc670);
@@ -298,7 +348,7 @@
     }
     if (extra.side) opts.side = extra.side;
     if (extra.transparent) { opts.transparent = true; opts.alphaTest = extra.alphaTest || 0; }
-    return new THREE.MeshStandardMaterial(opts);
+    return new THREE.MeshLambertMaterial(opts);
   }
 
   function createPersianRugTexture() {
@@ -961,14 +1011,13 @@
         ch.castShadow = true;
         ch.receiveShadow = true;
         if (ch.material) {
-          ch.material = ch.material.clone();
+          ch.material = toLambertMaterial(ch.material.clone(), ch.isSkinnedMesh);
           if (ch.material.map) {
             ch.material.map.magFilter = THREE.LinearFilter;
             ch.material.map.minFilter = THREE.LinearMipmapLinearFilter;
-            ch.material.map.anisotropy = 2;
+            ch.material.map.anisotropy = 1;
             ch.material.map.needsUpdate = true;
           }
-          if (ch.material.roughness !== undefined) ch.material.roughness = Math.max(0.55, ch.material.roughness);
         }
       }
     });
@@ -1064,14 +1113,13 @@
       if (ch.isMesh) {
         ch.castShadow = true; ch.receiveShadow = true;
         if (ch.material) {
-          ch.material = ch.material.clone();
+          ch.material = toLambertMaterial(ch.material.clone(), ch.isSkinnedMesh);
           if (ch.material.map) {
             ch.material.map.magFilter = THREE.LinearFilter;
             ch.material.map.minFilter = THREE.LinearMipmapLinearFilter;
-            ch.material.map.anisotropy = 2;
+            ch.material.map.anisotropy = 1;
             ch.material.map.needsUpdate = true;
           }
-          if (ch.material.roughness !== undefined) ch.material.roughness = 0.62;
         }
       }
     });
@@ -1677,6 +1725,7 @@
     const nearMeshes = [];
     for (let i = 0; i < cameraWallMeshes.length; i++) {
       const m = cameraWallMeshes[i];
+      if (!m || !m.parent) continue; // Ignora malhas já fundidas/removidas do interior
       let vis = m.visible;
       for (let pr = m.parent; pr && vis; pr = pr.parent) vis = pr.visible;
       if (!vis) continue;
@@ -2478,12 +2527,13 @@
         }
 
         if (renderer) {
-          const maxPR = state.aaMode === "sharp" ? 1.5 : (state.aaMode === "smooth" ? 1.25 : 1.0);
+          const isMob = document.documentElement.classList.contains("mobile-adaptive");
+          const maxPR = isMob ? 0.85 : 1.0;
           renderer.setPixelRatio(Math.min(maxPR, (window.devicePixelRatio || 1) * cfg.res));
           if (renderer.domElement) {
             renderer.domElement.style.imageRendering = state.aaMode === "off" ? "pixelated" : "auto";
           }
-          renderer.toneMappingExposure = state.lightingQuality === "high" ? 1.08 : (state.lightingQuality === "low" ? 0.88 : 0.98);
+          renderer.toneMapping = THREE.NoToneMapping;
 
           const sq = cfg.shadowQuality || (cfg.shadows ? "med" : "off");
           const shOn = sq !== "off";
@@ -2633,13 +2683,22 @@
       if (renderer && canvas) renderer.setSize(canvas.clientWidth || 800, canvas.clientHeight || 600, false);
     }, false);
 
-    renderer.setPixelRatio(Math.min(1.25, window.devicePixelRatio || 1));
+    const isMobInit = document.documentElement.classList.contains("mobile-adaptive");
+    renderer.setPixelRatio(Math.min(isMobInit ? 0.85 : 1.0, window.devicePixelRatio || 1));
     renderer.setSize(canvas.clientWidth || 800, canvas.clientHeight || 600, false);
     renderer.outputEncoding = THREE.sRGBEncoding;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.98;
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = false;
     renderer.shadowMap.type = THREE.BasicShadowMap;
+    // Detetar nome real da GPU WebGL (útil para confirmar hardware vs SwiftShader/CPU)
+    try {
+      const glCtx = renderer.getContext();
+      const dbg = glCtx.getExtension("WEBGL_debug_renderer_info");
+      state.gpuName = dbg ? String(glCtx.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "") : String(glCtx.getParameter(glCtx.RENDERER) || "");
+    } catch (_) {
+      state.gpuName = "Desconhecida";
+    }
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b101d);
@@ -2684,6 +2743,7 @@
     buildPredioPinkStreet();
     trackingHomeTextures = false;
     buildVenues();
+    convertSceneToLambert(scene);
     createBlueMissionCylinder();
     initDynamicLightPool();
 
@@ -3442,7 +3502,11 @@
             vehicleName: state.drivingVehicle?.name || "",
             vehicleCount: vehicles.length,
             npcCount: npcs.length,
-            fps: state.currentFps || 60,
+            fps: state.currentFps || 0,
+            frameMs: Number((rawDt * 1000).toFixed(1)),
+            drawCalls: renderer?.info?.render?.calls || 0,
+            triangles: renderer?.info?.render?.triangles || 0,
+            gpuName: state.gpuName || "—",
             elapsed
           });
         }

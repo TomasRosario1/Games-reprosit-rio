@@ -693,6 +693,27 @@ window.GameWorldNPCs = (function () {
 
     if (state._fameChatterCooldown > 0) state._fameChatterCooldown -= dt;
 
+    // Orçamento inteligente estilo GTA SA Mobile: mostra/anima apenas os peões mais próximos
+    const isMobBudget = typeof document !== "undefined" && document.documentElement.classList.contains("mobile-adaptive");
+    const maxVisPeds = refs.activeLocation === "exterior" ? (isMobBudget ? 18 : 28) : 40;
+    const maxPedDist = refs.activeLocation === "exterior" ? Math.min(state.lodDistance || 140, isMobBudget ? 42 : 62) : 45;
+    let visAllowed = null;
+    if (refs.activeLocation === "exterior") {
+      const cands = [];
+      for (let ni = 0; ni < npcs.length; ni++) {
+        const npc = npcs[ni];
+        if ((npc.locId || "exterior") !== "exterior") continue;
+        if (npc.hostile || npc.knockState || npc.mode === "driver_ai") continue;
+        const d = Math.hypot(npc.pos.x - player.pos.x, npc.pos.z - player.pos.z);
+        if (d <= maxPedDist) cands.push({ npc, d });
+      }
+      if (cands.length > maxVisPeds) {
+        cands.sort((a, b) => a.d - b.d);
+        visAllowed = new Set();
+        for (let k = 0; k < maxVisPeds; k++) visAllowed.add(cands[k].npc);
+      }
+    }
+
     for (let ni = 0; ni < npcs.length; ni++) {
       const npc = npcs[ni];
       const nLoc = npc.locId || "exterior";
@@ -701,8 +722,11 @@ window.GameWorldNPCs = (function () {
         continue;
       }
       const dist = Math.hypot(npc.pos.x - player.pos.x, npc.pos.z - player.pos.z);
-      npc.activeAI = dist <= state.npcRadius;
-      npc.group.visible = dist <= state.lodDistance;
+      const mustShow = npc.hostile || npc.knockState || npc.mode === "driver_ai";
+      const withinBudget = !visAllowed || mustShow || visAllowed.has(npc);
+      const shouldShow = withinBudget && dist <= maxPedDist;
+      if (npc.group && npc.group.visible !== shouldShow) npc.group.visible = shouldShow;
+      npc.activeAI = shouldShow && dist <= state.npcRadius;
 
       if (npc.mode === "driver_ai" && npc.inCar) continue;
       if (!npc.activeAI && !npc.knockState && !npc.hostile && npc.mode !== "driver_ai") continue;

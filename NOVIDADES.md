@@ -26,6 +26,11 @@
 - **Humanos 3D Coerentes (`web/shared/custom_texture_chars.js`, `web/versao-a/world_npcs.js`, `web/versao-a/game_a.js`):**
   - Removidos todos os bonecos em `BoxGeometry` e substituídos exclusivamente pelos **modelos humanos 3D esculpidos (`person_00..19.glb`)**, mantendo os 11 arquétipos × 3 variantes de cor (4 zonas anatómicas: rosto, camisa, calças e sapatos) no mesmo estilo visual realista/GTA SA.
   - Corrigido o contador de FPS em `game_a.js` para medir `rawDt` real (em vez de ficar preso em `20 FPS`).
+- **Motor Leve GTA SA Mobile (`filters_20.js`, `game_ui.css`, `game_a.js`, `world_npcs.js`, `custom_texture_chars.js`, `ui_shell.js`):**
+  - Removidos os filtros CSS permanentes em ecrã inteiro sobre o `<canvas>` WebGL (preset padrão `clean_raw` + overlays ocultos com `display: none` quando inativos).
+  - Materiais da cena e personagens convertidos para **`MeshLambertMaterial` suave** (preservando 100% da geometria humana esculpida, texturas e luzes noturnas, sem PBR pesado nem `normalMap` / `anisotropy > 1`), `NoToneMapping` e `pixelRatio` controlado (`0.85` telemóvel / `1.0` PC).
+  - Orçamento inteligente de peões visíveis (**18 telemóvel / 28 PC** mais próximos) + correção do raycast da câmara para ignorar malhas fundidas já removidas (`!m.parent`).
+  - **Telemetria 100% real** em `Pausa → Estatísticas → Desempenho`: **FPS real**, **tempo/fotograma (ms)**, **Draw Calls**, **Triângulos** e **GPU WebGL**.
 
 ---
 

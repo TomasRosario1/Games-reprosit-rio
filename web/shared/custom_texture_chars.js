@@ -160,7 +160,7 @@ window.CustomTextureChars = (() => {
 
     obj.traverse(ch => {
       if (!ch.isMesh || !ch.geometry || !ch.material || Array.isArray(ch.material)) return;
-      if (!ch.material.isMeshStandardMaterial) return;
+      if (!ch.material.isMeshStandardMaterial && !ch.material.isMeshLambertMaterial) return;
       if (!ch.geometry.boundingBox) ch.geometry.computeBoundingBox();
       const bb = ch.geometry.boundingBox;
       const minY = bb ? bb.min.y : 0.0;
