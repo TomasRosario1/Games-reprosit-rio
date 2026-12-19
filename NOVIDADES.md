@@ -14,6 +14,7 @@
 
 ### 🏷️ Etiqueta de zona (`web/versao-a/game_a.js`)
 - Dentro da Casa de Nero a etiqueta já não salta para "Pink Street · Lisboa" junto às janelas: usa o local ativo (`1.º Direito` / `R/C`).
+- **Menu de pausa (`web/shared/game_ui.css`):** barra de separadores adaptada à largura do ecrã 4:3 (`cqi` + distribuição uniforme) para a palavra `"Jogo"` aparecer sempre nítida e completa sem cortes.
 
 ---
 
