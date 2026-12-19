@@ -5,6 +5,15 @@
 
 ---
 
+## 🗓️ 19 de Dezembro de 2026 — Links de Acesso & Reativação do Servidor Local
+
+### 🎮 Onde abrir o jogo
+- **Online 24/7 (GitHub Pages):** Menu principal (`https://tomasrosario1.github.io/Games-reprosit-rio/`) e jogo 3D direto (`https://tomasrosario1.github.io/Games-reprosit-rio/web/versao-a/`).
+- **Localmente no browser do PC:** reativado o servidor local (`web/servidor_local.ps1 8080`) em `http://127.0.0.1:8080/` (`http://127.0.0.1:8080/versao-a/` e `?touch=1`), também iniciável via `web/abrir_jogo.bat`.
+- **Android (Emulador ou Telemóvel):** `android/abrir_emulador.bat` ou instalação de `android/dist/AlbumExperimental-Android.apk` (`65,87 MB`).
+
+---
+
 ## 🗓️ 18 de Dezembro de 2026 (Parte 3) — Estimativa Real de Duração do Jogo (História Principal vs 100%)
 
 ### 📋 Análise técnica de tempo de jogo (`web/`)
