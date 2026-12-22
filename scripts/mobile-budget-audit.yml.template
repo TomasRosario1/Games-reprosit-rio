@@ -1,0 +1,26 @@
+name: Auditoria Orcamentos Mobile
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "android/app/build.gradle"
+      - "scripts/audit_mobile_budgets.ps1"
+  pull_request:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "android/app/build.gradle"
+      - "scripts/audit_mobile_budgets.ps1"
+
+jobs:
+  audit-budgets:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Executar auditoria de orcamentos mobile
+        shell: pwsh
+        run: ./scripts/audit_mobile_budgets.ps1

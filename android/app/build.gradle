@@ -13,6 +13,13 @@ def syncWebAssets = tasks.register("syncWebAssets", Sync) {
         exclude "**/.DS_Store"
         exclude "assets/maps/*.csv"
         exclude "mapa-lidar/**"
+        exclude "mapa-3d/**"
+        exclude "sandbox/**"
+        exclude "assets/textures/**/*Normal*"
+        exclude "assets/textures/**/*ORM*"
+        exclude "assets/textures/**/*Displacement*"
+        exclude "assets/textures/**/*_normal*"
+        exclude "assets/textures/**/*_rough*"
     }
     into(generatedWebAssetsDir.map { it.dir("web") })
 }

@@ -56,6 +56,13 @@
   - **Pós-missão / objetos utilizáveis = apenas círculo azul no chão (`0x38bdf8`):** todos os `signifierRings`, anéis de cartazes QR, papel, porta, garagem e Casa do Mendigo uniformizados em azul; ocultados automaticamente sempre que há um marcador vermelho de missão no mesmo ponto ou durante o minijogo musical (`Rhythm5Lane`).
   - **Mesa de música limpa:** removidas as setas fixas `createRedObjectArrow` do *Music Box* e do *Elocuente*; durante a atuação só aparece a banda (zero setas/círculos).
   - **Prompt minimalista (estilo Skyrim):** junto aos objetos, removida a caixa preta, a barra azul e as frases longas — agora aparece apenas a tecla contornada `E` (ou `F` em carros) ao lado da palavra `Interagir` (ou `Entrar`) com sombra limpa sobre o cenário.
+- **Execução Completa do Plano Técnico de Estúdio Mobile (`game_a.js`, `world_npcs.js`, `ui_shell.js`, `build.gradle`, `PLANO_OTIMIZACAO_MOBILE.md`, `scripts/audit_mobile_budgets.ps1`, `.github/workflows/mobile-budget-audit.yml`):**
+  - **VRAM GLB libertada:** `smoothMaterialsAndNormalize` converte todos os GLBs para `MeshLambertMaterial` suave e executa `.dispose()` explícito em mapas PBR mortos (`normalMap`, `roughnessMap`, `metalnessMap`, `aoMap`, `bumpMap`, `displacementMap`), com `anisotropy: 1`.
+  - **LOD 3-níveis em veículos:** adicionada silhueta inclinada `LOD1` (1 Draw Call, perfil automóvel GTA SA) a `> 46 m` mobile (`68 m` PC) e culling total a `> 132 m` mobile (`165 m` PC); táxi AI trocado para `car.gltf` leve (`car_blender.glb` fundido fica apenas no carro estacionado).
+  - **Throttling total de animações:** `missionNpcs` e `clubDancers` usam agora o mesmo escalonamento por distância (`1× / 2× / 4×`) dos peões da rua.
+  - **Controlo térmico mobile + resolução dinâmica honesta:** 30 FPS padrão em `mobile-adaptive` (sem sobrepor escolha guardada do utilizador), resolução dinâmica (`0.72× – 1.0×`) em telemóvel / preset Baixo e linha **`Resolução Efetiva`** em `Pausa → Estatísticas → Desempenho`.
+  - **APK ainda mais limpo (`android/app/build.gradle`):** excluídos `sandbox/`, `mapa-3d/` e os 61 mapas PBR não usados (`*Normal*`, `*ORM*`, `*Displacement*`, `*_normal*`, `*_rough*`).
+  - **Governança de estúdio:** criado `PLANO_OTIMIZACAO_MOBILE.md`, auditoria local `scripts/audit_mobile_budgets.ps1` e workflow CI `.github/workflows/mobile-budget-audit.yml`.
 
 ---
 

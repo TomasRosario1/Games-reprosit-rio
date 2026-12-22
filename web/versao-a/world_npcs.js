@@ -691,8 +691,15 @@ window.GameWorldNPCs = (function () {
     for (const k in missionNpcs) {
       const mn = missionNpcs[k];
       const mLoc = mn.locId || "exterior";
-      if (mn.group) mn.group.visible = (mLoc === refs.activeLocation);
-      if (mLoc === refs.activeLocation && mn.mixer) mn.mixer.update(dt);
+      const vis = (mLoc === refs.activeLocation);
+      if (mn.group) mn.group.visible = vis;
+      if (vis && mn.mixer) {
+        const md = mn.group ? Math.hypot(mn.group.position.x - player.pos.x, mn.group.position.z - player.pos.z) : 0;
+        const mStep = md < 16 ? 1 : (md < 30 ? 2 : 4);
+        mn._animAccum = (mn._animAccum || 0) + dt;
+        mn._animTick = ((mn._animTick || 0) + 1) % mStep;
+        if (mn._animTick === 0) { mn.mixer.update(mn._animAccum); mn._animAccum = 0; }
+      }
     }
 
     if (state._fameChatterCooldown > 0) state._fameChatterCooldown -= dt;
@@ -889,7 +896,13 @@ window.GameWorldNPCs = (function () {
         } else {
           d.group.visible = false;
         }
-        if (d.group.visible && d.mixer) d.mixer.update(dt);
+        if (d.group.visible && d.mixer) {
+          const dd = Math.hypot(d.group.position.x - player.pos.x, d.group.position.z - player.pos.z);
+          const dStep = dd < 14 ? 1 : (dd < 26 ? 2 : 4);
+          d._animAccum = (d._animAccum || 0) + dt;
+          d._animTick = ((d._animTick || 0) + 1) % dStep;
+          if (d._animTick === 0) { d.mixer.update(d._animAccum); d._animAccum = 0; }
+        }
       });
     } else {
       for (let di = 0; di < clubDancers.length; di++) clubDancers[di].group.visible = false;

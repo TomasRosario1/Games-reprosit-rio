@@ -1323,7 +1323,12 @@ window.UIShell = (() => {
           parsed.shadows = true; parsed.shadowQuality = "med"; parsed.res = 0.9; parsed.lod = 165; parsed.npcRadius = 38; parsed.perfV3 = true;
         }
         if (!parsed.shadowQuality && parsed.shadows) parsed.shadowQuality = "med";
+        if (parsed.fpsLimit === undefined && document.documentElement.classList.contains("mobile-adaptive")) {
+          parsed.fpsLimit = 30;
+        }
         savedGfx = { ...DEFAULT_GFX, ...parsed };
+      } else if (document.documentElement.classList.contains("mobile-adaptive")) {
+        savedGfx.fpsLimit = 30;
       }
       const legacyFps = localStorage.getItem("album_exp_show_fps");
       if (legacyFps !== null && (!rawGfx || JSON.parse(rawGfx).showFps === undefined)) {
@@ -2272,6 +2277,7 @@ window.UIShell = (() => {
         ["Tempo / Fotograma", gameSnapshot.frameMs !== undefined ? `${gameSnapshot.frameMs} ms` : "—"],
         ["Draw Calls", gameSnapshot.drawCalls !== undefined ? String(gameSnapshot.drawCalls) : "—"],
         ["Triângulos", gameSnapshot.triangles !== undefined ? String(gameSnapshot.triangles) : "—"],
+        ["Resolução Efetiva", gameSnapshot.effResPct !== undefined ? `${gameSnapshot.effResPct}%` : "—"],
         ["GPU WebGL", gameSnapshot.gpuName || "—"],
         ["Tempo de Sessão", `${mins}m ${String(secs).padStart(2, "0")}s`],
         ["Predefinição Gráfica", document.getElementById("val-gfx-preset")?.textContent || "Médio"],

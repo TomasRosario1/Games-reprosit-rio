@@ -131,6 +131,9 @@
     currentFps: 60,
     baseFov: 60,
     fpsLimit: 0,
+    baseResScale: 0.9,
+    dynamicResScale: 1.0,
+    preset: "med",
     trafficDensity: 1.0,
     lightingQuality: "med",
     waterReflect: "med",
@@ -1087,21 +1090,42 @@
 
   // ---------- CARREGAMENTO DOS 20 MODELOS HUMANOS REAIS (person_00..19.glb) + FROTA 3D ----------
   function smoothMaterialsAndNormalize(root, targetHeight, isVehicle = false, targetLen = 4.2, frontRotY = 0) {
+    const disposedTex = new Set();
+    const matCache = new Map();
     root.traverse(ch => {
       if (ch.isMesh) {
         ch.castShadow = true;
         ch.receiveShadow = true;
+        const isSk = !!ch.isSkinnedMesh;
         const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
-        mats.forEach(m => {
-          if (!m) return;
+        const nextMats = mats.map(m => {
+          if (!m) return m;
+          const k = m.uuid + (isSk ? "_sk" : "");
+          if (matCache.has(k)) return matCache.get(k);
+          if (m.isMeshStandardMaterial) {
+            ["normalMap", "roughnessMap", "metalnessMap", "aoMap", "bumpMap", "displacementMap"].forEach(prop => {
+              const dm = m[prop];
+              if (dm) {
+                if (!disposedTex.has(dm.uuid) && typeof dm.dispose === "function") {
+                  disposedTex.add(dm.uuid);
+                  dm.dispose();
+                }
+                m[prop] = null;
+              }
+            });
+          }
           if (m.map) {
             m.map.magFilter = THREE.LinearFilter;
             m.map.minFilter = THREE.LinearMipmapLinearFilter;
-            m.map.anisotropy = 2;
+            m.map.anisotropy = 1;
             m.map.needsUpdate = true;
           }
-          if (m.roughness !== undefined) m.roughness = isVehicle ? Math.min(0.42, m.roughness) : Math.max(0.54, m.roughness);
+          const conv = toLambertMaterial(m, isSk, ch.name);
+          if (conv.map && conv.map.anisotropy !== 1) conv.map.anisotropy = 1;
+          matCache.set(k, conv);
+          return conv;
         });
+        ch.material = Array.isArray(ch.material) ? nextMats : nextMats[0];
       }
     });
 
@@ -1441,6 +1465,35 @@
     return 0.06;
   }
 
+  // Silhueta automóvel LOD1 estilo GTA SA (1 única malha / 1 Draw Call, ~80 triângulos para carros distantes!)
+  function createVehicleLod1Mesh(vSize, colorHex, isTaxi = false) {
+    const w = Math.max(1.5, Math.min(2.2, vSize.x || 1.8));
+    const h = Math.max(1.15, Math.min(2.0, vSize.y || 1.4));
+    const l = Math.max(3.3, Math.min(5.0, vSize.z || 4.2));
+    const hw = w * 0.5, hl = l * 0.5;
+    const shape = new THREE.Shape();
+    shape.moveTo(-hl, h * 0.16);
+    shape.lineTo(hl, h * 0.16);
+    shape.lineTo(hl, h * 0.44);
+    shape.lineTo(hl * 0.88, h * 0.55);
+    shape.lineTo(hl * 0.44, h * 0.58);
+    shape.lineTo(hl * 0.18, h * 0.98);
+    shape.lineTo(-hl * 0.46, h * 0.98);
+    shape.lineTo(-hl * 0.72, h * 0.59);
+    shape.lineTo(-hl, h * 0.56);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false, curveSegments: 1 });
+    geo.translate(0, 0, -hw);
+    geo.rotateY(-Math.PI * 0.5);
+    geo.computeVertexNormals();
+    const col = isTaxi ? 0x164a2e : (colorHex ? new THREE.Color(colorHex).getHex() : 0x5c6670);
+    const mat = new THREE.MeshLambertMaterial({ color: col });
+    const m = new THREE.Mesh(geo, mat);
+    m.visible = false;
+    m.userData.isLod1 = true;
+    return m;
+  }
+
   function createVehicleEntity(opts) {
     const g = new THREE.Group();
     const bodyHolder = new THREE.Group();
@@ -1456,7 +1509,7 @@
     } else {
       let tpl = null;
       if (kind === "monza") tpl = templates.monza || templates.carBlender;
-      else if (kind === "taxi") tpl = templates.carBlender || templates.carSedan || templates.monza;
+      else if (kind === "taxi") tpl = (opts.ai && templates.carSedan) ? templates.carSedan : (templates.carBlender || templates.carSedan || templates.monza);
       else if (kind === "hatch" || kind === "coupe") tpl = templates.carHatch || templates.carBlender || templates.monza;
       else tpl = templates.carSedan || templates.carBlender || templates.monza;
       if (tpl) {
@@ -1578,14 +1631,16 @@
     bodyHolder.add(roadGlow);
     lightParts.push(roadGlow);
 
-    // Sombra de contacto GTA SA sob o carro
+    // Sombra de contacto GTA SA sob o carro + malha LOD1 (1 draw call à distância)
     attachBlobShadow(g, vSize.x * 1.12, vSize.z * 1.06, 0.035);
+    const lod1Mesh = createVehicleLod1Mesh(vSize, opts.colorHex, kind === "taxi");
+    bodyHolder.add(lod1Mesh);
 
     const v = {
       id: "veh_" + vehicles.length,
       name: opts.name || (window.CarPhysicsFX?.getTune(kind).label || "Monza SL/E 84"),
       kind,
-      group: g, bodyHolder, modelRoot: cloneRef, pos: g.position,
+      group: g, bodyHolder, modelRoot: cloneRef, lod1Mesh, pos: g.position,
       yaw: opts.yaw || 0,
       speed: opts.ai ? (opts.cruiseSpeed || 11.0) : 0,
       roll: 0, pitch: 0,
@@ -2400,10 +2455,28 @@
       if (window.CarPhysicsFX) {
         window.CarPhysicsFX.updateCarVisualEffects(v, dt, elapsed, carFX);
       }
+      const isDrivenLod = (v === state.drivingVehicle);
+      const refPosLod = camera ? camera.position : player.pos;
+      const distToCam = Math.hypot(v.pos.x - refPosLod.x, v.pos.z - refPosLod.z);
+      const isMobLod = typeof document !== "undefined" && document.documentElement.classList.contains("mobile-adaptive");
+      const lod1Dist = isMobLod ? 46 : 68;
+      const cullDist = isMobLod ? 132 : 165;
+      if (isDrivenLod) {
+        if (v.group) v.group.visible = true;
+        if (v.modelRoot) v.modelRoot.visible = true;
+        if (v.lod1Mesh) v.lod1Mesh.visible = false;
+      } else if (!v._trafficCulled) {
+        const inRange = distToCam <= cullDist;
+        if (v.group && v.group.visible !== inRange) v.group.visible = inRange;
+        if (inRange) {
+          const useLod1 = distToCam > lod1Dist && !!v.lod1Mesh && !!v.modelRoot;
+          if (v.modelRoot && v.modelRoot.visible === useLod1) v.modelRoot.visible = !useLod1;
+          if (v.lod1Mesh && v.lod1Mesh.visible !== useLod1) v.lod1Mesh.visible = useLod1;
+        }
+      }
       if (v.lightParts && v.lightParts.length) {
-        const isDriven = (v === state.drivingVehicle);
         const distToPlayer = Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z);
-        const showLights = isDriven || (!!v.headMat && v.headMat.opacity > 0.02 && distToPlayer < 75);
+        const showLights = isDrivenLod || (v.group?.visible && !!v.headMat && v.headMat.opacity > 0.02 && distToPlayer < 75);
         for (let li = 0; li < v.lightParts.length; li++) {
           if (v.lightParts[li].visible !== showLights) v.lightParts[li].visible = showLights;
         }
@@ -2741,7 +2814,9 @@
         if (renderer) {
           const isMob = document.documentElement.classList.contains("mobile-adaptive");
           const maxPR = isMob ? 0.85 : 1.0;
-          renderer.setPixelRatio(Math.min(maxPR, (window.devicePixelRatio || 1) * cfg.res));
+          if (cfg.preset) state.preset = cfg.preset;
+          if (cfg.res !== undefined) { state.baseResScale = Number(cfg.res) || 0.9; state.dynamicResScale = 1.0; }
+          renderer.setPixelRatio(Math.min(maxPR, (window.devicePixelRatio || 1) * (state.baseResScale || 0.9) * (state.dynamicResScale || 1.0)));
           if (renderer.domElement) {
             renderer.domElement.style.imageRendering = state.aaMode === "off" ? "pixelated" : "auto";
           }
@@ -3574,7 +3649,7 @@
     saveBtns();
   }
 
-  let lastTs = performance.now(), fpsFrames = 0, fpsAcc = 0, lastSnapTs = 0, lastFrameRenderTs = 0, lastRadarTs = 0;
+  let lastTs = performance.now(), fpsFrames = 0, fpsAcc = 0, lastSnapTs = 0, lastFrameRenderTs = 0, lastRadarTs = 0, lastDynResTs = 0;
   function animate(now = performance.now()) {
     requestAnimationFrame(animate);
     if (state.fpsLimit > 0 && (now - lastFrameRenderTs) < (1000 / state.fpsLimit) - 1.5) return;
@@ -3592,6 +3667,20 @@
       const el = document.getElementById("hud-fps");
       if (el) el.textContent = `${state.currentFps} FPS`;
       fpsFrames = 0; fpsAcc = 0;
+      // Resolução dinâmica (apenas em telemóvel ou preset Baixo) para estabilidade térmica
+      const isMobDyn = document.documentElement.classList.contains("mobile-adaptive") || state.preset === "low";
+      if (isMobDyn && state.started && !UIShell.isPaused() && renderer && (now - lastDynResTs) > 1500) {
+        lastDynResTs = now;
+        const prevDyn = state.dynamicResScale || 1.0;
+        let nextDyn = prevDyn;
+        if (state.currentFps > 0 && state.currentFps < 24 && prevDyn > 0.72) nextDyn = Math.max(0.72, prevDyn - 0.06);
+        else if (state.currentFps > 34 && prevDyn < 1.0) nextDyn = Math.min(1.0, prevDyn + 0.04);
+        if (nextDyn !== prevDyn) {
+          state.dynamicResScale = nextDyn;
+          const maxPR = document.documentElement.classList.contains("mobile-adaptive") ? 0.85 : 1.0;
+          renderer.setPixelRatio(Math.min(maxPR, (window.devicePixelRatio || 1) * (state.baseResScale || 0.9) * nextDyn));
+        }
+      }
     }
 
     if (!state.started) {
@@ -3727,6 +3816,7 @@
             frameMs: Number((rawDt * 1000).toFixed(1)),
             drawCalls: renderer?.info?.render?.calls || 0,
             triangles: renderer?.info?.render?.triangles || 0,
+            effResPct: Math.round((state.baseResScale || 0.9) * (state.dynamicResScale || 1.0) * 100),
             gpuName: state.gpuName || "—",
             elapsed
           });
