@@ -293,6 +293,7 @@ window.GameStoryExpansion = (() => {
     beggarNpc: null,
     noteMesh: null,
     houseDoorArrow: null,
+    wallRing: null,
     tascaManagerNpc: null,
     bouncerNpc: null,
     musicBoxBand: [],
@@ -533,7 +534,7 @@ window.GameStoryExpansion = (() => {
       g.add(faceF, faceB);
 
       const ringMat = new THREE.MeshBasicMaterial({
-        color: acc.sponsored ? 0xf2b705 : 0x38bdf8, transparent: true, opacity: 0.56, side: THREE.DoubleSide, depthWrite: false
+        color: 0x38bdf8, transparent: true, opacity: 0.56, side: THREE.DoubleSide, depthWrite: false
       });
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.64, 22), ringMat);
       ring.rotation.x = -Math.PI / 2;
@@ -582,15 +583,17 @@ window.GameStoryExpansion = (() => {
       if (locationGroups.beggar_house) {
         const wallRing = new THREE.Mesh(
           new THREE.RingGeometry(0.55, 0.75, 24),
-          new THREE.MeshBasicMaterial({ color: 0xf2b705, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
         );
         wallRing.rotation.x = -Math.PI / 2;
         wallRing.position.set(sq.wallInspectPos.x, 60.22, sq.wallInspectPos.z);
+        wallRing.visible = (state.sideBeggarPhase === "done");
         locationGroups.beggar_house.add(wallRing);
+        rt.wallRing = wallRing;
 
         const yuriRing = new THREE.Mesh(
           new THREE.RingGeometry(0.45, 0.62, 22),
-          new THREE.MeshBasicMaterial({ color: 0x2ed573, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })
         );
         yuriRing.rotation.x = -Math.PI / 2;
         yuriRing.position.set(sq.yuriInspectPos.x, 60.22, sq.yuriInspectPos.z);
@@ -806,6 +809,7 @@ window.GameStoryExpansion = (() => {
     }
     if (rt.noteMesh) rt.noteMesh.visible = (phase === "note_dropped");
     if (rt.houseDoorArrow) rt.houseDoorArrow.visible = (phase === "have_code");
+    if (rt.wallRing) rt.wallRing.visible = (phase === "done");
 
     const bhPortal = ctx.doorPortals?.find(d => d.id === "beggar_house");
     if (bhPortal && bhPortal.extCone) {
@@ -899,44 +903,47 @@ window.GameStoryExpansion = (() => {
 
     if (loc === "exterior" && sq && !state.drivingVehicle) {
       if (phase === "idle" && Math.hypot(px - sq.initialPos.x, pz - sq.initialPos.z) < 3.4) {
-        return "[E] Ajudar Mendigo da Rua (Pulseira VIP)";
+        return { text: "[E] Ajudar Mendigo da Rua (Pulseira VIP)", pos: { x: sq.initialPos.x, y: (sq.initialPos.y || 0.14) + 1.4, z: sq.initialPos.z } };
       }
       if (phase === "stakeout" && Math.hypot(px - sq.stakeoutCenter.x, pz - sq.stakeoutCenter.z) < sq.stakeoutRadius) {
-        return "Entra num carro (Tecla F) aqui perto para vigiar o Mendigo discreto";
+        return { text: "Entra num carro (Tecla F) aqui perto para vigiar o Mendigo discreto", pos: { x: sq.restPos.x, y: (sq.restPos.y || 0.14) + 1.35, z: sq.restPos.z } };
       }
       if (phase === "note_dropped" && Math.hypot(px - sq.notePos.x, pz - sq.notePos.z) < 3.2) {
-        return "[E] Apanhar papel caído com código";
+        return { text: "[E] Apanhar papel caído com código", pos: { x: sq.notePos.x, y: (sq.notePos.y || 0.14) + 0.5, z: sq.notePos.z } };
       }
       if (phase === "have_code" && Math.hypot(px - sq.doorPos.x, pz - sq.doorPos.z) < 3.4) {
-        return "[E] Inserir código na porta N.º 31 (Casa do Mendigo)";
+        return { text: "[E] Inserir código na porta N.º 31 (Casa do Mendigo)", pos: { x: sq.doorPos.x, y: (sq.doorPos.y || 0.14) + 1.35, z: sq.doorPos.z } };
       }
     }
 
     if (loc === "exterior" && gsq && !state.drivingVehicle && (state.sideGaragePhase || "idle") === "idle") {
       if (Math.hypot(px - gsq.startPos.x, pz - gsq.startPos.z) < 3.6) {
-        return "[E] Realizador da Garagem · Missão Secundária (€400)";
+        return { text: "[E] Realizador da Garagem · Missão Secundária (€400)", pos: { x: gsq.startPos.x, y: (gsq.startPos.y || 0.14) + 1.45, z: gsq.startPos.z } };
       }
     }
 
     if (loc === "exterior" && !state.drivingVehicle) {
       for (const sp of rt.posters) {
         if (Math.hypot(px - sp.x, pz - sp.z) < 3.0) {
-          return `[E] Ver Cartaz QR · ${sp.acc.handle} (${sp.index}/${rt.posters.length})`;
+          return { text: `[E] Ver Cartaz QR · ${sp.acc.handle} (${sp.index}/${rt.posters.length})`, pos: { x: sp.x, y: (sp.y || 0.14) + 1.5, z: sp.z } };
         }
       }
     }
 
     if (loc === "beggar_house" && sq && !state.drivingVehicle) {
       if (Math.hypot(px - sq.wallInspectPos.x, pz - sq.wallInspectPos.z) < 3.4) {
-        return phase === "done"
-          ? "[E] Rever Parede de Investigação (4 + 1 YuriNR5)"
-          : "[E] Examinar Parede de Investigação";
+        return {
+          text: phase === "done"
+            ? "[E] Rever Parede de Investigação (4 + 1 YuriNR5)"
+            : "[E] Examinar Parede de Investigação",
+          pos: { x: sq.wallInspectPos.x, y: 61.6, z: sq.wallInspectPos.z - 1.2 }
+        };
       }
       if (Math.hypot(px - sq.yuriInspectPos.x, pz - sq.yuriInspectPos.z) < 2.6) {
-        return "[E] Examinar Vinis e CDs da Banda (Pele & Osso, Visão, dD, Sem Graça)";
+        return { text: "[E] Examinar Vinis e CDs da Banda (Pele & Osso, Visão, dD, Sem Graça)", pos: { x: sq.yuriInspectPos.x, y: 60.8, z: sq.yuriInspectPos.z } };
       }
       if (Math.hypot(px - 152.2, pz - 110.2) < 2.6) {
-        return "[E] Sintonizar Rádio Portátil · 107.9 FM (Banda)";
+        return { text: "[E] Sintonizar Rádio Portátil · 107.9 FM (Banda)", pos: { x: 152.2, y: 61.1, z: 110.2 } };
       }
     }
 
@@ -1126,6 +1133,9 @@ window.GameStoryExpansion = (() => {
     const loc = refs.activeLocation;
     if (loc !== "exterior" && loc !== "beggar_house" && loc !== "elecuente" && loc !== "tasca") return;
 
+    if (rt.wallRing && loc === "beggar_house") {
+      rt.wallRing.visible = (state.sideBeggarPhase === "done");
+    }
     rt.posters.forEach((p, i) => {
       if (p.ring) {
         const s = 1 + Math.sin(elapsed * 3.1 + i) * 0.08;

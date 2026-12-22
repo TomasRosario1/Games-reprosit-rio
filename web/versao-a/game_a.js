@@ -1041,42 +1041,34 @@
   }
 
   function createBlueMissionCylinder() {
+    // Cilindro vermelho estilo GTA SA para sinalizar missões ativas (início e objetivo)
     const canvas = document.createElement("canvas");
     canvas.width = 64; canvas.height = 128;
     const c = canvas.getContext("2d");
     const grad = c.createLinearGradient(0, 128, 0, 0);
-    grad.addColorStop(0.0, "rgba(30, 165, 255, 0.92)");
-    grad.addColorStop(0.45, "rgba(56, 189, 248, 0.45)");
-    grad.addColorStop(1.0, "rgba(56, 189, 248, 0.0)");
+    grad.addColorStop(0.0, "rgba(235, 30, 42, 0.94)");
+    grad.addColorStop(0.45, "rgba(235, 30, 42, 0.48)");
+    grad.addColorStop(1.0, "rgba(235, 30, 42, 0.0)");
     c.fillStyle = grad; c.fillRect(0, 0, 64, 128);
     const tex = new THREE.CanvasTexture(canvas);
     blueCylinderMarker = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.15, 1.15, 1.85, 24, 1, true),
+      new THREE.CylinderGeometry(1.18, 1.18, 1.95, 24, 1, true),
       new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
     );
     blueCylinderMarker.position.set(-371.5, 1.06, 44.0);
     scene.add(blueCylinderMarker);
 
-    // Cilindro dourado pulsante + seta sobre o NPC/destino para concluir a missão (ex.: falar com o Gerente no Music Box!)
-    const gCanv = document.createElement("canvas");
-    gCanv.width = 64; gCanv.height = 128;
-    const gc = gCanv.getContext("2d");
-    const gGrad = gc.createLinearGradient(0, 128, 0, 0);
-    gGrad.addColorStop(0.0, "rgba(255, 200, 35, 0.95)");
-    gGrad.addColorStop(0.45, "rgba(242, 183, 5, 0.48)");
-    gGrad.addColorStop(1.0, "rgba(242, 183, 5, 0.0)");
-    gc.fillStyle = gGrad; gc.fillRect(0, 0, 64, 128);
-    const gTex = new THREE.CanvasTexture(gCanv);
+    // Segundo cilindro vermelho GTA SA (objetivo de missão)
     goldTargetMarker = new THREE.Mesh(
       new THREE.CylinderGeometry(1.22, 1.22, 2.05, 24, 1, true),
-      new THREE.MeshBasicMaterial({ map: gTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
     );
     goldTargetMarker.visible = false;
     scene.add(goldTargetMarker);
 
-    // Indicador dourado flutuante sobre o NPC com quem o jogador deve falar para concluir a missão!
+    // Seta vermelha flutuante apontando para o local/NPC da missão ativa (GTA SA)
     goldNpcArrow = new THREE.Group();
-    const gArrMat = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
+    const gArrMat = new THREE.MeshBasicMaterial({ color: 0xef232d });
     const gCone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.56, 8), gArrMat);
     gCone.rotation.x = Math.PI; gCone.position.y = -0.16; goldNpcArrow.add(gCone);
     const gStem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.36, 8), gArrMat);
@@ -1084,13 +1076,13 @@
     goldNpcArrow.visible = false;
     scene.add(goldNpcArrow);
 
-    // Significantes espaciais elevados acima do piso (zero z-fighting!)
-    createSignifierRing(-23.6 + HOME_OX, 4.245, 10.4 + HOME_OZ, 0xf2b705, 0.72, "hero_house"); // Piano (1.º Direito)
-    createSignifierRing(-25.0 + HOME_OX, 4.225, HOME_OZ,        0xf2b705, 0.78, "hero_house"); // Elevador (1.º Andar)
-    createSignifierRing(-25.8 + HOME_OX, 0.205, HOME_OZ,        0xf2b705, 0.78, "hero_house"); // Elevador (Átrio R/C)
-    createSignifierRing(-12.8,           0.555, -12.2,          0xf2b705, 0.92, "musicbox");   // Palco Music Box (M1)
+    // Círculos AZUIS no chão para objetos utilizáveis / pós-missão (sem seta; zero z-fighting!)
+    createSignifierRing(-23.6 + HOME_OX, 4.245, 10.4 + HOME_OZ, 0x38bdf8, 0.72, "hero_house"); // Piano (1.º Direito)
+    createSignifierRing(-25.0 + HOME_OX, 4.225, HOME_OZ,        0x38bdf8, 0.78, "hero_house"); // Elevador (1.º Andar)
+    createSignifierRing(-25.8 + HOME_OX, 0.205, HOME_OZ,        0x38bdf8, 0.78, "hero_house"); // Elevador (Átrio R/C)
+    createSignifierRing(-12.8,           0.555, -12.2,          0x38bdf8, 0.92, "musicbox");   // Palco Music Box (M1 -> azul após missão)
     const djRingW = elToWorld(1.2, -1.0);
-    createSignifierRing(djRingW.x,       5.12,  djRingW.z,      0xec4899, 0.95, "elecuente");  // Palco VIP 2.º Piso (Elocuente)
+    createSignifierRing(djRingW.x,       5.12,  djRingW.z,      0x38bdf8, 0.95, "elecuente");  // Palco VIP 2.º Piso (Elocuente -> azul após missão)
   }
 
   // ---------- CARREGAMENTO DOS 20 MODELOS HUMANOS REAIS (person_00..19.glb) + FROTA 3D ----------

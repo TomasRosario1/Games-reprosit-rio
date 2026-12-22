@@ -2594,18 +2594,48 @@ window.UIShell = (() => {
     return "✦";
   }
 
-  function setPrompt(text) {
+  function setPrompt(text, anchor = null) {
     const el = document.getElementById("interaction-prompt");
     if (!el) return;
-    if (text === lastPromptText) return;
-    lastPromptText = text || "";
-    if (text) {
-      const icon = inferPromptIcon(text);
-      const formatted = escapeHtml(text).replace(/\[([A-Za-z0-9\/\s]+)\]/g, (_, k) => `<kbd class="keycap">${k.trim()}</kbd>`);
-      el.innerHTML = `<span class="prompt-icon">${icon}</span><span>${formatted}</span>`;
-      el.classList.add("visible");
+    const nextText = text || "";
+    if (nextText !== lastPromptText) {
+      lastPromptText = nextText;
+      if (nextText) {
+        const icon = inferPromptIcon(nextText);
+        const formatted = escapeHtml(nextText).replace(/\[([A-Za-z0-9\/\s]+)\]/g, (_, k) => `<kbd class="keycap">${k.trim()}</kbd>`);
+        el.innerHTML = `<span class="prompt-icon">${icon}</span><span>${formatted}</span>`;
+      }
+    }
+    if (!nextText) {
+      el.classList.remove("visible", "world-anchored");
+      el.style.left = "";
+      el.style.top = "";
+      el.style.right = "";
+      el.style.bottom = "";
+      return;
+    }
+    el.classList.add("visible");
+    const parent = el.offsetParent || el.parentElement;
+    if (anchor && Number.isFinite(anchor.nx) && Number.isFinite(anchor.ny) && parent) {
+      el.classList.add("world-anchored");
+      const hudW = parent.clientWidth || window.innerWidth;
+      const hudH = parent.clientHeight || window.innerHeight;
+      const elW = el.offsetWidth || 220;
+      const elH = el.offsetHeight || 38;
+      const objX = anchor.nx * hudW;
+      const objY = anchor.ny * hudH;
+      const left = Math.max(12, Math.min(Math.max(12, hudW - elW - 12), objX - elW - 18));
+      const top = Math.max(44, Math.min(Math.max(44, hudH - elH - 14), objY - elH * 0.5));
+      el.style.left = `${Math.round(left)}px`;
+      el.style.top = `${Math.round(top)}px`;
+      el.style.right = "auto";
+      el.style.bottom = "auto";
     } else {
-      el.classList.remove("visible");
+      el.classList.remove("world-anchored");
+      el.style.left = "";
+      el.style.top = "";
+      el.style.right = "";
+      el.style.bottom = "";
     }
   }
 

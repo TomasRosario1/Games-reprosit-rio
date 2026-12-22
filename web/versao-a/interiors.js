@@ -498,7 +498,6 @@ window.GameInteriors = (function () {
     makeBox(3.4, 0.34, 5.8, mbStageMat, -12.6, 0.37, -12.2, false, "Palco Music Box");
     makeBox(3.5, 0.06, 5.9, mbStageTrim, -12.6, 0.52, -12.2, false);
     makeBox(0.75, 0.92, 1.85, new THREE.MeshStandardMaterial({ color: 0x141016, emissive: 0xf59e0b, emissiveIntensity: 0.45 }), -13.6, 0.98, -12.2, true, "Mesa Som Music Box");
-    createRedObjectArrow(-12.8, 2.55, -12.2, "musicbox");
     const mbL = new THREE.PointLight(0xffa652, 2.1, 16, 1.8); mbL.position.set(-19.0, 3.6, -12.8); locationGroups.musicbox.add(mbL);
     const mbStageL1 = new THREE.PointLight(0xff7733, 2.0, 12, 1.6); mbStageL1.position.set(-13.0, 3.3, -10.5); locationGroups.musicbox.add(mbStageL1);
     const mbStageL2 = new THREE.PointLight(0xec4899, 1.8, 12, 1.6); mbStageL2.position.set(-13.0, 3.3, -13.9); locationGroups.musicbox.add(mbStageL2);
@@ -622,7 +621,6 @@ window.GameInteriors = (function () {
     addRotBox(elIntGroup, elToWorld, 5.2, 0.44, 13.0, new THREE.MeshStandardMaterial({ color: 0x1a1626, roughness: 0.5 }), 1.2, 4.88, -1.0, false, "Palco VIP Elocuente");
     addRotBox(elIntGroup, elToWorld, 1.0, 1.1, 3.4, new THREE.MeshStandardMaterial({ color: 0x0d0e14, emissive: 0xec4899, emissiveIntensity: 0.78 }), -0.2, 5.65, -1.0, true, "Mesa DJ VIP Elocuente");
     const djWorld = elToWorld(1.2, -1.0);
-    createRedObjectArrow(djWorld.x, 7.1, djWorld.z, "elecuente");
 
     [0xc850ff, 0xec4899, 0x38bdf8].forEach((col, i) => {
       const lx = -16.0 + i * 5.0;
@@ -665,7 +663,7 @@ window.GameInteriors = (function () {
     const spot1 = new THREE.SpotLight(0xffffff, 4.2, 28, Math.PI / 3.2, 0.45, 1.2);
     spot1.position.set(garTargetW.x, 4.5, garTargetW.z); spot1.target.position.set(garTargetW.x, 0, garTargetW.z);
     refs.exteriorShellGroup.add(spot1); refs.exteriorShellGroup.add(spot1.target);
-    const halo = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.8, 32), new THREE.MeshBasicMaterial({ color: 0xf2b705, side: THREE.DoubleSide }));
+    const halo = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.8, 32), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide }));
     halo.rotation.x = -Math.PI / 2; halo.position.set(garTargetW.x, 0.19, garTargetW.z); refs.exteriorShellGroup.add(halo);
 
     const camMat = new THREE.MeshStandardMaterial({ color: 0x16171d, metalness: 0.75, roughness: 0.3 });
@@ -1710,10 +1708,6 @@ window.GameInteriors = (function () {
       cone.rotation.x = Math.PI;
       cone.position.y = 1.15;
       grp.add(cone);
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.58, 20), ringMat.clone());
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.06;
-      grp.add(ring);
       grp.position.set(x, y, z);
       grp.userData.baseY = y;
       scene.add(grp);

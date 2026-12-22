@@ -352,6 +352,7 @@ window.GameMissionRuntime = (function () {
             prompt: isVipElocuente
               ? "[E] Bar VIP Elocuente (Bebidas €0 c/ Pulseira)"
               : `[E] Comprar Bebidas (${b.label || "Balcão"})`,
+            pos: { x: b.x, y: (b.y !== undefined ? b.y : p.y) + 1.0, z: b.z },
             catalog: isVipElocuente ? DRINK_CATALOG.map(d => ({ ...d, price: 0 })) : DRINK_CATALOG
           };
         }
@@ -369,6 +370,7 @@ window.GameMissionRuntime = (function () {
           kind: "roulotte",
           title: r.label || "Roulotte Ribeirinha",
           prompt: `[E] ${isFood ? "Roulotte · Comida & Bebidas" : "Roulotte · Bebidas"}`,
+          pos: { x: r.serviceX, y: 1.25, z: r.serviceZ },
           catalog: isFood ? FOOD_ROULOTTE_CATALOG : DRINK_CATALOG
         };
       }
@@ -383,6 +385,7 @@ window.GameMissionRuntime = (function () {
           kind: "dealer",
           title: d.title || "Esquina da Noite",
           prompt: "[E] Falar com Contacto da Esquina",
+          pos: { x: d.x, y: (d.y || 0.14) + 1.45, z: d.z },
           catalog: DEALER_CATALOG
         };
       }
@@ -649,6 +652,18 @@ window.GameMissionRuntime = (function () {
     }
   }
 
+  function projectWorldPrompt(ctx, worldPos) {
+    const { THREE, camera } = ctx;
+    if (!worldPos || !camera || !THREE) return null;
+    const v = new THREE.Vector3(worldPos.x, worldPos.y, worldPos.z);
+    v.project(camera);
+    if (v.z > 1.0 || v.z < -1.0) return null;
+    return {
+      nx: v.x * 0.5 + 0.5,
+      ny: -v.y * 0.5 + 0.5
+    };
+  }
+
   function updatePrompts(ctx) {
     const { state, player, refs, HOME_OX, HOME_OZ, elToWorld, npcs } = ctx;
     if (!state.started || state.cutscene || window.Rhythm5Lane.isActive() || window.UIShell.isPaused() || window.UIShell.isShopOpen?.()) {
@@ -658,79 +673,118 @@ window.GameMissionRuntime = (function () {
     if (state.drivingVehicle) {
       const rep = findGarageRepairCandidate(ctx);
       if (rep) {
-        window.UIShell.setPrompt(`[E] Reparar ${rep.vehicle.name} (€${rep.cost}) · [R] Rádio · [F] Sair`);
+        window.UIShell.setPrompt(
+          `[E] Reparar ${rep.vehicle.name} (€${rep.cost}) · [R] Rádio · [F] Sair`,
+          projectWorldPrompt(ctx, { x: rep.vehicle.pos.x, y: rep.vehicle.pos.y + 1.25, z: rep.vehicle.pos.z })
+        );
       } else {
-        window.UIShell.setPrompt("[W/S] Acelerar · [A/D] Virar · [Espaço] Drift · [H] Buzina · [R] Rádio · [F] Sair");
+        window.UIShell.setPrompt("[W/S] Acelerar · [A/D] Virar · [Espaço] Drift · [H] Buzina · [R] Rádio · [F] Sair", null);
       }
       return;
     }
 
     const p = player.pos;
     if (Math.hypot(p.x - (-28.0 + HOME_OX), p.z - HOME_OZ) < 3.4 && p.y < 6.5) {
-      window.UIShell.setPrompt(state.elevatorFloor === 1 ? "[E] Descer Elevador Central para a Rua (R/C)" : "[E] Subir Elevador Central para o 1.º Direito");
+      window.UIShell.setPrompt(
+        state.elevatorFloor === 1 ? "[E] Descer Elevador Central para a Rua (R/C)" : "[E] Subir Elevador Central para o 1.º Direito",
+        projectWorldPrompt(ctx, { x: -25.4 + HOME_OX, y: (state.elevatorFloor === 1 ? 4.2 : 0.2) + 1.35, z: HOME_OZ })
+      );
       return;
     }
     if (p.y > 3.2 && p.x > (-28.0 + HOME_OX) && p.z < 12.4 + HOME_OZ && Math.hypot(p.x - (-23.2 + HOME_OX), p.z - (10.4 + HOME_OZ)) < 2.8) {
-      window.UIShell.setPrompt("[E] Treinar no Piano Vertical (5 Pistas)");
+      window.UIShell.setPrompt(
+        "[E] Treinar no Piano Vertical (5 Pistas)",
+        projectWorldPrompt(ctx, { x: -23.2 + HOME_OX, y: 5.15, z: 10.4 + HOME_OZ })
+      );
       return;
     }
     if (p.y > 3.2 && p.x < (-28.0 + HOME_OX) && p.z < 6.8 + HOME_OZ && Math.hypot(p.x - (-31.2 + HOME_OX), p.z - (5.2 + HOME_OZ)) < 2.6) {
-      window.UIShell.setPrompt("[E] Ligar / Desligar Candeeiro do Quarto 1");
+      window.UIShell.setPrompt(
+        "[E] Ligar / Desligar Candeeiro do Quarto 1",
+        projectWorldPrompt(ctx, { x: -31.2 + HOME_OX, y: 5.3, z: 5.2 + HOME_OZ })
+      );
       return;
     }
     const djPromptPos = elToWorld(1.2, -1.0);
     if (refs.activeLocation === "elecuente" && p.y >= 3.8 && Math.hypot(p.x - djPromptPos.x, p.z - djPromptPos.z) < 4.5) {
-      window.UIShell.setPrompt("[E] Subir ao Palco VIP do «Elocuente» (2.º Piso · 5 Pistas)");
+      window.UIShell.setPrompt(
+        "[E] Subir ao Palco VIP do «Elocuente» (2.º Piso · 5 Pistas)",
+        projectWorldPrompt(ctx, { x: djPromptPos.x, y: 6.1, z: djPromptPos.z })
+      );
       return;
     }
     if (refs.activeLocation === "musicbox" && Math.hypot(p.x - (-12.8), p.z - (-12.2)) < 3.6) {
       const m1A = state.missionId === 1 && state.missionPhase === "goto_target";
-      window.UIShell.setPrompt(m1A ? "[E] Atuação de Estreia no «Music Box» (5 Pistas · Modo Fácil)" : "[E] Tocar no Palco do «Music Box» (5 Pistas)");
+      window.UIShell.setPrompt(
+        m1A ? "[E] Atuação de Estreia no «Music Box» (5 Pistas · Modo Fácil)" : "[E] Tocar no Palco do «Music Box» (5 Pistas)",
+        projectWorldPrompt(ctx, { x: -12.8, y: 1.55, z: -12.2 })
+      );
       return;
     }
 
     const m = getActiveMission(ctx);
-    if (m && state.missionPhase === "wait_start" && Math.hypot(p.x - m.startPos.x, p.z - m.startPos.z) < 3.6) {
-      window.UIShell.setPrompt(`[E] Falar com ${m.startNpcName} — Missão ${m.id}`);
+    const startLoc = m && m.id === 2 ? "tasca" : "exterior";
+    if (m && state.missionPhase === "wait_start" && refs.activeLocation === startLoc && Math.hypot(p.x - m.startPos.x, p.z - m.startPos.z) < 3.6) {
+      window.UIShell.setPrompt(
+        `[E] Falar com ${m.startNpcName} — Missão ${m.id}`,
+        projectWorldPrompt(ctx, { x: m.startPos.x, y: (m.startPos.y || 0.14) + 1.45, z: m.startPos.z })
+      );
       return;
     }
     if (m && m.id === 1 && state.missionPhase === "talk_manager" && refs.activeLocation === "tasca" && Math.hypot(p.x - m.managerPos.x, p.z - m.managerPos.z) < 3.8) {
-      window.UIShell.setPrompt("[E] Falar com o Manager da Noite (Tasca do Cais)");
+      window.UIShell.setPrompt(
+        "[E] Falar com o Manager da Noite (Tasca do Cais)",
+        projectWorldPrompt(ctx, { x: m.managerPos.x, y: (m.managerPos.y || 0.16) + 1.45, z: m.managerPos.z })
+      );
       return;
     }
     if (m && m.id === 2 && state.missionPhase === "talk_bouncer" && refs.activeLocation === "exterior" && Math.hypot(p.x - m.bouncerPos.x, p.z - m.bouncerPos.z) < 3.8) {
-      window.UIShell.setPrompt("[E] Falar com o Segurança do «Elocuente»");
+      window.UIShell.setPrompt(
+        "[E] Falar com o Segurança do «Elocuente»",
+        projectWorldPrompt(ctx, { x: m.bouncerPos.x, y: (m.bouncerPos.y || 0.14) + 1.45, z: m.bouncerPos.z })
+      );
       return;
     }
 
     const storyPrompt = window.GameStoryExpansion?.getPrompt?.(ctx);
     if (storyPrompt) {
-      window.UIShell.setPrompt(storyPrompt);
+      const spText = typeof storyPrompt === "string" ? storyPrompt : storyPrompt.text;
+      const spAnchor = (storyPrompt && typeof storyPrompt === "object" && storyPrompt.pos) ? projectWorldPrompt(ctx, storyPrompt.pos) : null;
+      window.UIShell.setPrompt(spText, spAnchor);
       return;
     }
 
     const repairCand = findGarageRepairCandidate(ctx);
     if (repairCand) {
-      window.UIShell.setPrompt(`[E] Reparar ${repairCand.vehicle.name} (€${repairCand.cost})`);
+      window.UIShell.setPrompt(
+        `[E] Reparar ${repairCand.vehicle.name} (€${repairCand.cost})`,
+        projectWorldPrompt(ctx, { x: repairCand.vehicle.pos.x, y: repairCand.vehicle.pos.y + 1.15, z: repairCand.vehicle.pos.z })
+      );
       return;
     }
 
     const shopTarget = findNearbyShopCounter(ctx);
     if (shopTarget) {
-      window.UIShell.setPrompt(shopTarget.prompt);
+      window.UIShell.setPrompt(shopTarget.prompt, projectWorldPrompt(ctx, shopTarget.pos));
       return;
     }
 
     const nearVeh = ctx.findNearestDrivableVehicle?.(4.2);
     if (nearVeh) {
-      window.UIShell.setPrompt(`[F] Entrar em ${nearVeh.name}`);
+      window.UIShell.setPrompt(
+        `[F] Entrar em ${nearVeh.name}`,
+        projectWorldPrompt(ctx, { x: nearVeh.pos.x, y: nearVeh.pos.y + 1.15, z: nearVeh.pos.z })
+      );
       return;
     }
 
     for (let i = 0; i < npcs.length; i++) {
       const npc = npcs[i];
       if (npc.group.visible && Math.hypot(npc.pos.x - p.x, npc.pos.z - p.z) < 3.0 && Math.abs(p.y - npc.pos.y) < 1.8) {
-        window.UIShell.setPrompt(`[E] Falar com ${npc.name}`);
+        window.UIShell.setPrompt(
+          `[E] Falar com ${npc.name}`,
+          projectWorldPrompt(ctx, { x: npc.pos.x, y: npc.pos.y + 1.45, z: npc.pos.z })
+        );
         return;
       }
     }
@@ -844,58 +898,77 @@ window.GameMissionRuntime = (function () {
     }
 
     const m = getActiveMission(ctx);
+    const sq = window.MissionsData?.BEGGAR_SIDE_QUEST;
+    const inMusic = !!(window.Rhythm5Lane?.isActive?.() || window.Rhythm5Lane?.isPlaying?.());
     const blueCylinderMarker = refs.blueCylinderMarker;
     const goldTargetMarker = refs.goldTargetMarker;
     const goldNpcArrow = refs.goldNpcArrow;
 
-    if (blueCylinderMarker) {
+    // Determinar o ÚNICO alvo de missão ativo neste local (cilindro vermelho GTA SA + seta vermelha!)
+    let activeMissionMark = null;
+    if (!inMusic) {
       if (m && state.missionPhase === "wait_start") {
-        const sy = ctx.getNPCGroundY(m.startPos.x, m.startPos.z);
+        const startLoc = m.id === 2 ? "tasca" : "exterior";
+        if (refs.activeLocation === startLoc) activeMissionMark = m.startPos;
+      } else if (m && m.id === 1) {
+        if (state.missionPhase === "talk_manager" && refs.activeLocation === "tasca") activeMissionMark = m.managerPos;
+        else if (state.missionPhase === "goto_target" && refs.activeLocation === "musicbox") activeMissionMark = m.targetPos;
+      } else if (m && m.id === 2) {
+        if (state.missionPhase === "talk_bouncer" && refs.activeLocation === "exterior") activeMissionMark = m.bouncerPos;
+        else if (state.missionPhase === "goto_target" && refs.activeLocation === "elecuente") activeMissionMark = m.targetPos;
+        else if (state.missionPhase === "wait_beggar" && refs.activeLocation === "exterior" && sq) activeMissionMark = sq.initialPos;
+      }
+      if (!activeMissionMark && refs.activeLocation === "beggar_house" && sq && state.sideBeggarPhase !== "done") {
+        activeMissionMark = sq.wallInspectPos;
+      }
+    }
+
+    if (blueCylinderMarker) {
+      if (activeMissionMark) {
+        const ty = activeMissionMark.y !== undefined ? activeMissionMark.y : ctx.getNPCGroundY(activeMissionMark.x, activeMissionMark.z);
         blueCylinderMarker.visible = true;
-        blueCylinderMarker.position.set(m.startPos.x, sy + 0.92, m.startPos.z);
-        const pulse = 1.0 + Math.sin(elapsed * 3.2) * 0.16;
+        blueCylinderMarker.position.set(activeMissionMark.x, ty + 0.96, activeMissionMark.z);
+        const pulse = 1.0 + Math.sin(elapsed * 3.2) * 0.14;
         blueCylinderMarker.scale.set(pulse, 1, pulse);
       } else {
         blueCylinderMarker.visible = false;
       }
     }
 
-    if (goldTargetMarker && goldNpcArrow) {
-      let targetMark = null;
-      if (m && m.id === 1) {
-        if (state.missionPhase === "talk_manager" && refs.activeLocation === "tasca") targetMark = m.managerPos;
-        else if (state.missionPhase === "goto_target" && refs.activeLocation === "musicbox") targetMark = m.targetPos;
-      } else if (m && m.id === 2) {
-        if (state.missionPhase === "talk_bouncer" && refs.activeLocation === "exterior") targetMark = m.bouncerPos;
-        else if (state.missionPhase === "goto_target" && refs.activeLocation === "elecuente") targetMark = m.targetPos;
-      }
-      if (targetMark) {
-        const ty = targetMark.y !== undefined ? targetMark.y : ctx.getNPCGroundY(targetMark.x, targetMark.z);
-        goldTargetMarker.visible = true;
-        goldTargetMarker.position.set(targetMark.x, ty + 1.0, targetMark.z);
-        const gPulse = 1.0 + Math.sin(elapsed * 3.6) * 0.14;
-        goldTargetMarker.scale.set(gPulse, 1, gPulse);
+    if (goldTargetMarker) goldTargetMarker.visible = false;
+
+    if (goldNpcArrow) {
+      if (activeMissionMark) {
+        const ty = activeMissionMark.y !== undefined ? activeMissionMark.y : ctx.getNPCGroundY(activeMissionMark.x, activeMissionMark.z);
         goldNpcArrow.visible = true;
-        goldNpcArrow.position.set(targetMark.x, ty + 2.55 + Math.sin(elapsed * 4.0) * 0.16, targetMark.z);
+        goldNpcArrow.position.set(activeMissionMark.x, ty + 2.55 + Math.sin(elapsed * 4.0) * 0.16, activeMissionMark.z);
         goldNpcArrow.rotation.y = elapsed * 2.4;
       } else {
-        goldTargetMarker.visible = false;
         goldNpcArrow.visible = false;
       }
     }
 
     redArrows.forEach((arr, i) => {
+      if (inMusic) { arr.visible = false; return; }
       if (!arr.visible) return;
       arr.position.y = (arr.userData.baseY || 2.2) + Math.sin(elapsed * 3.2 + i) * 0.16;
       arr.rotation.y = elapsed * 1.9;
     });
+
+    // Círculos azuis no chão (objetos utilizáveis / pós-missão) — ocultos durante música ou quando há seta/cilindro de missão no mesmo ponto!
     signifierRings.forEach((ring, i) => {
-      if (!ring.visible) return;
+      const sameLoc = !ring.userData?.locId || ring.userData.locId === refs.activeLocation;
+      const overlappedByMission = !!(activeMissionMark && sameLoc && Math.hypot(ring.userData.baseX - activeMissionMark.x, ring.userData.baseZ - activeMissionMark.z) < 2.8);
+      if (inMusic || !sameLoc || overlappedByMission) {
+        ring.visible = false;
+        return;
+      }
+      ring.visible = true;
       const d = Math.hypot(player.pos.x - ring.userData.baseX, player.pos.z - ring.userData.baseZ);
       const near = Math.max(0, Math.min(1, 1 - (d - 2) / 14));
       const pulse = 1.0 + Math.sin(elapsed * 2.6 + i) * (0.06 + near * 0.08);
       ring.scale.set(pulse, pulse, 1);
-      ring.material.opacity = 0.20 + near * 0.55;
+      ring.material.opacity = 0.28 + near * 0.48;
     });
     doorPortals.forEach((p, i) => {
       [p.extCone, p.intCone].forEach(c => {

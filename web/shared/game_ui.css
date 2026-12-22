@@ -854,7 +854,16 @@ body.touch-controls-enabled #viewport-4x3 {
   gap: 8px;
   opacity: 0;
   transform: translateY(-6px);
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  transition: opacity 0.14s ease;
+  pointer-events: none;
+  z-index: 45;
+}
+
+#interaction-prompt.world-anchored {
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  border-right: 3px solid #38bdf8;
+  max-width: min(320px, 48vw);
+  transform: none;
 }
 
 #interaction-prompt.visible {
@@ -3875,8 +3884,8 @@ body.touch-controls-enabled .hud-coords {
   text-overflow: ellipsis;
 }
 
-html.mobile-adaptive #interaction-prompt,
-body.touch-controls-enabled #interaction-prompt {
+html.mobile-adaptive #interaction-prompt:not(.world-anchored),
+body.touch-controls-enabled #interaction-prompt:not(.world-anchored) {
   top: calc(38px + var(--sat));
   left: calc(clamp(74px, 19vmin, 98px) + 68px + var(--sal));
   max-width: calc(100vw - 290px - var(--sal) - var(--sar));

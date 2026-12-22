@@ -49,6 +49,12 @@
   - **Vinis e CDs físicos dos representantes:** 3 capas de vinil 12" com disco preto a espreitar (`Pele & Osso` — Yuri NR5, `Visão` — Santana Slimane, `Ódio Puro no Meu Peito` — Álbum Experimental) e 3 caixas de CD (`Sem Graça` — Nero Dancho, `dD` — Delyk Desosa, `Cortes & Beats` — DJ Samuka), além de notas de `100 €` gastas.
   - **Correção de câmara lenta (`game_a.js`):** sub-stepping de física (`realDt` até `0.20s` dividido em até 5 sub-passos de `<= 0.033s`) para os carros e o jogador manterem **100% da velocidade real** mesmo quando os FPS baixam (até 5 FPS).
   - **Distance culling em postes e objetos (`destructible_props.js`):** candeeiros e semáforos ocultos a `> 135 m` (luzes/cones/halos a `> 55 m`) e objetos derrubáveis a `> 95 m`.
+- **Prompts Ancorados ao Objeto & Padronização de Sinais 3D estilo GTA SA (`game_ui.css`, `ui_shell.js`, `game_a.js`, `interiors.js`, `mission_runtime.js`, `story_expansion.js`):**
+  - **Interações ao lado esquerdo visível do objeto:** `setPrompt(text, anchor)` projeta a posição 3D de cada interação (elevador, piano, candeeiro, palcos, NPCs, balcões, roulottes, contactos, carros, cartazes QR, parede e rádio da Casa do Mendigo) para o ecrã e posiciona o aviso imediatamente à esquerda do objeto com borda azul virada para o alvo.
+  - **Missões = cilindro vermelho GTA SA + seta vermelha:** `blueCylinderMarker`, `goldTargetMarker` e `goldNpcArrow` uniformizados em vermelho GTA SA para início e objetivo de missão ativa (incluindo parede da Casa do Mendigo antes de concluir).
+  - **Entradas = apenas seta (sem círculo no chão):** removido o anel `RingGeometry` de `makePortalCone`.
+  - **Pós-missão / objetos utilizáveis = apenas círculo azul no chão (`0x38bdf8`):** todos os `signifierRings`, anéis de cartazes QR, papel, porta, garagem e Casa do Mendigo uniformizados em azul; ocultados automaticamente sempre que há um marcador vermelho de missão no mesmo ponto ou durante o minijogo musical (`Rhythm5Lane`).
+  - **Mesa de música limpa:** removidas as setas fixas `createRedObjectArrow` do *Music Box* e do *Elocuente*; durante a atuação só aparece a banda (zero setas/círculos).
 
 ---
 
