@@ -933,7 +933,7 @@ window.GameStoryExpansion = (() => {
           : "[E] Examinar Parede de Investigação";
       }
       if (Math.hypot(px - sq.yuriInspectPos.x, pz - sq.yuriInspectPos.z) < 2.6) {
-        return "[E] Examinar Relíquias de YuriNR5 (Notas de 100 · Pele & Osso)";
+        return "[E] Examinar Vinis e CDs da Banda (Pele & Osso, Visão, dD, Sem Graça)";
       }
       if (Math.hypot(px - 152.2, pz - 110.2) < 2.6) {
         return "[E] Sintonizar Rádio Portátil · 107.9 FM (Banda)";
@@ -1057,7 +1057,7 @@ window.GameStoryExpansion = (() => {
         window.AudioEngine?.playUiClick?.();
         window.UIShell?.showNpcChatter?.(
           "Nero Dancho",
-          "Notas de 100 no chão, vinil de «Pele & Osso», G-$TAR e placa de «São Paulo · Covilhã»... Este mendigo estudou tudo sobre o YuriNR5!"
+          "Estão aqui os nossos vinis e CDs todos: «Pele & Osso» do YuriNR5, «Visão» do Santana, «Sem Graça», «dD» do Delyk, os beats do DJ Samuka... e um papel a dizer «São Paulo - Lisboa»."
         );
         return true;
       }

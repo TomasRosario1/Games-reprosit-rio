@@ -33,7 +33,7 @@ window.MissionsData = (() => {
     { id: "santana", name: "Santana",      role: "MC & Linhas Pesadas",      modelId: 3,  handle: "@santanaslimane",     url: "https://www.instagram.com/santanaslimane/" },
     { id: "delyk",   name: "Delyk Desosa", role: "Flow & Rimador",           modelId: 7,  handle: "@delykdesosa",        url: "https://www.instagram.com/delykdesosa/" },
     { id: "samuka",  name: "DJ Samuka",    role: "Mesa, Cortes & Beats",     modelId: 8,  handle: "@odiopuronomeupeito", url: "https://www.instagram.com/odiopuronomeupeito/" },
-    { id: "yuri",    name: "YuriNR5",      role: "Convidado / Alvo NR5 (+1)",modelId: 13, handle: "YuriNR5 (Covilhã · NR5)", url: "https://www.instagram.com/odiopuronomeupeito/", isYuri: true }
+    { id: "yuri",    name: "YuriNR5",      role: "Convidado / Alvo NR5 (+1)",modelId: 13, handle: "YuriNR5 (São Paulo · Lisboa)", url: "https://www.instagram.com/odiopuronomeupeito/", isYuri: true }
   ];
 
   // Contas Instagram reais para os Cartazes QR espalhados pelo mapa (@odiopuronomeupeito patrocinado!)
@@ -144,7 +144,7 @@ window.MissionsData = (() => {
           style: "ref5_fg_depth",
           dur: 4.4,
           speaker: "Casa do Mendigo · Parede de Investigação",
-          text: "Este gajo andava a espiar o coletivo inteiro! A parede tem planos para destruir «Ódio Puro no Meu Peito» peça por peça.",
+          text: "Isto não é só espiar... São folhas A4 coladas à pressa com as nossas fotografias riscadas a vermelho e um plano escrito à mão para matar o grupo inteiro!",
           camPos: { x: 155.41, y: 61.95, z: 111.2 },
           lookPos: { x: 155.41, y: 62.05, z: 107.35 }
         },
@@ -152,7 +152,7 @@ window.MissionsData = (() => {
           style: "ref3_face_two",
           dur: 4.6,
           speaker: "Nero Dancho",
-          text: "Estão cá os nomes todos: Nero Dancho, Santana, Delyk Desosa, DJ Samuka... e o «YuriNR5» da Covilhã cheio de recortes de «Notas de 100», «São Paulo» e «Pele & Osso»! Mas quem é a máscara de porco?",
+          text: "Nero Dancho, Santana, Delyk Desosa, DJ Samuka e YuriNR5... está aqui o nosso nome todo, um papel a dizer «São Paulo - Lisboa» e os nossos vinis e CDs espalhados no chão. Temos de avisar o pessoal já!",
           camPos: { x: 153.6, y: 61.85, z: 110.2 },
           lookPos: { x: 155.41, y: 62.05, z: 107.35 }
         }

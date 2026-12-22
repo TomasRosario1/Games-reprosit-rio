@@ -42,6 +42,13 @@
   - **Asfalto nítido (`anisotropy: 4` só no chão):** estradas, passeios e calçada mantêm filtragem anisotrópica `4×` mesmo no preset Baixo, enquanto paredes ficam em `1×`.
   - **Texturas & VRAM:** 28 texturas sobredimensionadas redimensionadas para max `512px` (`1024px`/`768px` nas capas do menu): disco `7,06 MB → 5,79 MB`, VRAM estimada **`179,4 MB → 108,2 MB` (−71,2 MB)**.
   - **APK mais limpo (`android/app/build.gradle`):** excluídos `assets/maps/*.csv` (`6,18 MB` de dados LiDAR) e `mapa-lidar/**` do empacotamento Android.
+- **Casa do Mendigo Refeita & Correção de Câmara Lenta (`interiors.js`, `missions_data.js`, `story_expansion.js`, `game_a.js`, `destructible_props.js`):**
+  - **Visual realista, usado e sujo:** paredes em betão húmido (`Concrete034`) com manchas de humidade/escorrimentos e 2 zonas de tijolo exposto (`Bricks029`), chão em madeira gasta (`Wood026`), porta real (`doors/porta_madeira_2.png`), colchão manchado (`Fabric023`) sobre cartões com cobertor amarrotado (`Fabric032`) e almofada, mesa/cadeiras com textura real de madeira, rádio portátil com dial `107.9 FM`, caixa de pizza aberta, garrafas de vidro com gargalo e rótulo, latas metálicas (`CorrugatedSteel005`), jornais amarfanhados e sacos do lixo orgânicos.
+  - **Papel «São Paulo - Lisboa» (Parede Oeste):** removida a placa preta/dourada com «Covilhã» e substituída por folha de papel branco amarfanhado escrita à mão dizendo apenas `São Paulo - Lisboa`.
+  - **Parede de investigação caótica (Parede Norte, sem porco):** removido o quadro de cortiça e qualquer referência à cabeça de porco; agora são **10 folhas A4 brancas individuais** tortas e coladas com fita-cola/pioneses + fios vermelhos 3D — 5 retratos polaroid (`Nero Dancho`, `Santana`, `Delyk Desosa`, `DJ Samuka`, `Yuri NR5`), mapa rabiscado à mão de emboscada, lista manuscrita para matar o grupo inteiro e 3 bilhetes.
+  - **Vinis e CDs físicos dos representantes:** 3 capas de vinil 12" com disco preto a espreitar (`Pele & Osso` — Yuri NR5, `Visão` — Santana Slimane, `Ódio Puro no Meu Peito` — Álbum Experimental) e 3 caixas de CD (`Sem Graça` — Nero Dancho, `dD` — Delyk Desosa, `Cortes & Beats` — DJ Samuka), além de notas de `100 €` gastas.
+  - **Correção de câmara lenta (`game_a.js`):** sub-stepping de física (`realDt` até `0.20s` dividido em até 5 sub-passos de `<= 0.033s`) para os carros e o jogador manterem **100% da velocidade real** mesmo quando os FPS baixam (até 5 FPS).
+  - **Distance culling em postes e objetos (`destructible_props.js`):** candeeiros e semáforos ocultos a `> 135 m` (luzes/cones/halos a `> 55 m`) e objetos derrubáveis a `> 95 m`.
 
 ---
 

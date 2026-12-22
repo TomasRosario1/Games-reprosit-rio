@@ -3588,7 +3588,8 @@
     if (state.fpsLimit > 0 && (now - lastFrameRenderTs) < (1000 / state.fpsLimit) - 1.5) return;
     lastFrameRenderTs = now;
     const rawDt = Math.max(0.0001, (now - lastTs) / 1000);
-    const dt = Math.min(0.05, rawDt);
+    const realDt = Math.min(0.20, rawDt); // mantém velocidade real até 5 FPS (zero câmara lenta!)
+    const dt = Math.min(0.06, rawDt);     // passo seguro para timers/UI/cutscenes
     lastTs = now;
     const elapsed = now * 0.001;
     pollGamepadInput(dt);
@@ -3657,10 +3658,14 @@
         camera.lookAt(lx, ly, lz);
       } else if (!window.Rhythm5Lane.isActive()) {
         if (!UIShell.isLiveEditor()) {
-          if (!state.drivingVehicle) updatePlayerOnFoot(dt, elapsed);
-          if (activeLocation === "exterior") updateVehicles(dt, elapsed);
+          const physSteps = Math.max(1, Math.min(5, Math.ceil(realDt / 0.033)));
+          const physDt = realDt / physSteps;
+          for (let ps = 0; ps < physSteps; ps++) {
+            if (!state.drivingVehicle) updatePlayerOnFoot(physDt, elapsed);
+            if (activeLocation === "exterior") updateVehicles(physDt, elapsed);
+          }
         }
-        updateNPCs(dt, elapsed);
+        updateNPCs(Math.min(0.12, rawDt), elapsed);
       }
       updateEnvironmentAndTriggers(dt, elapsed);
       window.GameStoryExpansion?.update?.(gameCtx, dt, elapsed);

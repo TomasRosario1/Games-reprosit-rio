@@ -933,77 +933,395 @@ window.GameInteriors = (function () {
   }
 
   function buildBeggarHouse(ctx) {
-    const { THREE, refs, PBR_BASE, makeBox, addCollider, makePBR, locationGroups } = ctx;
+    const { THREE, refs, TEX_BASE, PBR_BASE, makeBox, addCollider, makePBR, locationGroups } = ctx;
     if (!locationGroups.beggar_house) return;
-    refs.defaultAddTarget = locationGroups.beggar_house;
+    const bhGroup = locationGroups.beggar_house;
+    refs.defaultAddTarget = bhGroup;
 
     const BHX = 155.41, BHY = 60.0, BHZ = 112.0;
-    const wallMat = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 3, 2, { color: 0x6b645c, roughness: 0.92 });
-    const floorMat = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 3, 3, { color: 0x4f3928, roughness: 0.85 });
-    const darkWood = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.78 });
-    const doorDarkMat = new THREE.MeshStandardMaterial({ color: 0x241712, roughness: 0.65 });
+    const floorY = BHY + 0.16;
 
-    // Chão (superfície 60.16), teto e 4 paredes isoladas a Y=60 (zero conflito com a rua em Y=0!)
+    const texLoad = new THREE.TextureLoader();
+    const loadRepTex = (url, rx, ry, isColor = true) => {
+      const t = texLoad.load(url);
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(rx, ry);
+      if (isColor) t.encoding = THREE.sRGBEncoding;
+      return t;
+    };
+
+    const makeCanvasTex = (w, h, drawFn) => {
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      drawFn(cv.getContext("2d"), w, h);
+      const t = new THREE.CanvasTexture(cv);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    };
+
+    // Helper: base real de papel branco A4 amarfanhado/sujo (fita-cola, vincos, manchas)
+    const drawDirtyPaperBase = (g, w, h, seed = 1, withTape = true, withPin = false) => {
+      const rand = (n) => {
+        const x = Math.sin(seed * 91.7 + n * 12.9898) * 43758.5453;
+        return x - Math.floor(x);
+      };
+      // Sombra ligeira por baixo do papel
+      g.fillStyle = "rgba(0,0,0,0.28)";
+      g.fillRect(0, 0, w, h);
+      // Papel branco envelhecido
+      const baseGrad = g.createLinearGradient(0, 0, w, h);
+      baseGrad.addColorStop(0, "#f5f2e9");
+      baseGrad.addColorStop(0.5, "#ece8dc");
+      baseGrad.addColorStop(1, "#ddd7c8");
+      g.fillStyle = baseGrad;
+      g.fillRect(4, 4, w - 8, h - 8);
+      // Grão de fibra de papel
+      for (let i = 0; i < 420; i++) {
+        const px = rand(i * 3) * w;
+        const py = rand(i * 3 + 1) * h;
+        const a = 0.03 + rand(i * 3 + 2) * 0.05;
+        g.fillStyle = rand(i + 99) > 0.5 ? `rgba(110,95,70,${a})` : `rgba(255,255,255,${a})`;
+        g.fillRect(px, py, 2 + rand(i) * 5, 1 + rand(i + 4) * 2);
+      }
+      // Vincos / dobras diagonais
+      g.strokeStyle = "rgba(95,82,64,0.16)";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(w * 0.02, h * (0.48 + rand(5) * 0.06));
+      g.lineTo(w * 0.98, h * (0.46 + rand(6) * 0.08));
+      g.moveTo(w * (0.45 + rand(7) * 0.1), h * 0.02);
+      g.lineTo(w * (0.42 + rand(8) * 0.14), h * 0.98);
+      g.stroke();
+      // Manchas de humidade / café
+      for (let s = 0; s < 3; s++) {
+        const sx = w * (0.12 + rand(20 + s) * 0.76);
+        const sy = h * (0.12 + rand(30 + s) * 0.76);
+        const sr = 18 + rand(40 + s) * 42;
+        const rg = g.createRadialGradient(sx, sy, sr * 0.2, sx, sy, sr);
+        rg.addColorStop(0, "rgba(122,88,52,0.09)");
+        rg.addColorStop(0.85, "rgba(102,72,40,0.13)");
+        rg.addColorStop(1, "rgba(102,72,40,0)");
+        g.fillStyle = rg;
+        g.beginPath(); g.arc(sx, sy, sr, 0, Math.PI * 2); g.fill();
+      }
+      // Borda gasta/escura
+      g.strokeStyle = "rgba(90,78,60,0.45)";
+      g.lineWidth = 3;
+      g.strokeRect(5, 5, w - 10, h - 10);
+      // Fita-cola bege nos cantos
+      if (withTape) {
+        g.fillStyle = "rgba(214,196,148,0.72)";
+        g.save(); g.translate(w * 0.16, 12); g.rotate(-0.22); g.fillRect(-26, -10, 52, 20); g.restore();
+        g.save(); g.translate(w * 0.84, 14); g.rotate(0.18); g.fillRect(-26, -10, 52, 20); g.restore();
+      }
+      if (withPin) {
+        g.fillStyle = "#991b1b";
+        g.beginPath(); g.arc(w * 0.5, 22, 10, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#ef4444";
+        g.beginPath(); g.arc(w * 0.5 - 3, 19, 4, 0, Math.PI * 2); g.fill();
+      }
+    };
+
+    // Helper: desenha fotografia tipo polaroid de retrato (alto contraste monocromático/sépia realista)
+    const drawTargetPhoto = (g, x, y, pw, ph, styleIdx) => {
+      g.save();
+      g.translate(x, y);
+      g.rotate((styleIdx % 2 === 0 ? -1 : 1) * 0.04);
+      // Moldura polaroid branca suja
+      g.fillStyle = "#fbf9f2";
+      g.shadowColor = "rgba(0,0,0,0.35)";
+      g.shadowBlur = 6;
+      g.fillRect(-pw * 0.5 - 8, -ph * 0.5 - 8, pw + 16, ph + 30);
+      g.shadowBlur = 0;
+      g.strokeStyle = "rgba(60,55,48,0.45)";
+      g.lineWidth = 2;
+      g.strokeRect(-pw * 0.5 - 8, -ph * 0.5 - 8, pw + 16, ph + 30);
+
+      // Fundo fotográfico noturno escuro / granulado
+      const bg = g.createLinearGradient(-pw * 0.5, -ph * 0.5, pw * 0.5, ph * 0.5);
+      const bgs = [
+        ["#2d2a26", "#161412"],
+        ["#262b30", "#111417"],
+        ["#302624", "#151110"],
+        ["#22262b", "#0f1114"],
+        ["#2c2922", "#14120e"]
+      ][styleIdx % 5];
+      bg.addColorStop(0, bgs[0]); bg.addColorStop(1, bgs[1]);
+      g.fillStyle = bg;
+      g.fillRect(-pw * 0.5, -ph * 0.5, pw, ph);
+
+      // Luz de flash/rua no fundo
+      const fGrad = g.createRadialGradient(0, -ph * 0.12, 6, 0, -ph * 0.05, pw * 0.65);
+      fGrad.addColorStop(0, "rgba(225,215,196,0.32)");
+      fGrad.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = fGrad;
+      g.fillRect(-pw * 0.5, -ph * 0.5, pw, ph);
+
+      // Ombros / casaco realista
+      const skinTones = ["#c9a080", "#b88a68", "#d2ad8e", "#9d7052", "#c39675"];
+      const jacketCols = ["#3d4430", "#1f242e", "#3d2224", "#242428", "#2d3540"];
+      g.fillStyle = jacketCols[styleIdx % 5];
+      g.beginPath();
+      g.moveTo(-pw * 0.44, ph * 0.5);
+      g.quadraticCurveTo(-pw * 0.40, ph * 0.16, -pw * 0.14, ph * 0.10);
+      g.lineTo(pw * 0.14, ph * 0.10);
+      g.quadraticCurveTo(pw * 0.40, ph * 0.16, pw * 0.44, ph * 0.5);
+      g.closePath();
+      g.fill();
+
+      // Pescoço + sombra
+      g.fillStyle = "#7a5840";
+      g.fillRect(-pw * 0.09, ph * 0.02, pw * 0.18, ph * 0.14);
+
+      // Rosto com volume / sombra
+      g.fillStyle = skinTones[styleIdx % 5];
+      g.beginPath();
+      g.ellipse(0, -ph * 0.12, pw * 0.19, ph * 0.22, 0, 0, Math.PI * 2);
+      g.fill();
+      // Sombra lateral no rosto (foto flash noturno)
+      g.fillStyle = "rgba(0,0,0,0.22)";
+      g.beginPath();
+      g.ellipse(pw * 0.06, -ph * 0.11, pw * 0.13, ph * 0.21, 0, -Math.PI * 0.5, Math.PI * 0.5);
+      g.fill();
+
+      // Cabelo / acessórios únicos por representante
+      g.fillStyle = "#181412";
+      if (styleIdx === 0) {
+        // Nero Dancho: boné bordô/escuro
+        g.fillStyle = "#5c1f22";
+        g.beginPath(); g.ellipse(0, -ph * 0.26, pw * 0.20, ph * 0.11, 0, Math.PI, 0); g.fill();
+        g.fillRect(-pw * 0.21, -ph * 0.27, pw * 0.44, ph * 0.045);
+      } else if (styleIdx === 1) {
+        // Santana: cabelo curto escuro + corrente prata
+        g.beginPath(); g.ellipse(0, -ph * 0.26, pw * 0.19, ph * 0.10, 0, Math.PI, 0); g.fill();
+        g.strokeStyle = "#cbd5e1"; g.lineWidth = 3;
+        g.beginPath(); g.arc(0, ph * 0.16, pw * 0.16, 0.2, Math.PI - 0.2); g.stroke();
+      } else if (styleIdx === 2) {
+        // Delyk Desosa: cabelo escuro + óculos escuros
+        g.beginPath(); g.ellipse(0, -ph * 0.25, pw * 0.21, ph * 0.12, 0, Math.PI, 0); g.fill();
+        g.fillStyle = "#0a0a0c";
+        g.fillRect(-pw * 0.15, -ph * 0.16, pw * 0.13, ph * 0.065);
+        g.fillRect(pw * 0.02, -ph * 0.16, pw * 0.13, ph * 0.065);
+      } else if (styleIdx === 3) {
+        // DJ Samuka: auscultadores ao pescoço / cabeça
+        g.beginPath(); g.ellipse(0, -ph * 0.26, pw * 0.19, ph * 0.10, 0, Math.PI, 0); g.fill();
+        g.strokeStyle = "#334155"; g.lineWidth = 6;
+        g.beginPath(); g.arc(0, -ph * 0.14, pw * 0.22, Math.PI, 0); g.stroke();
+        g.fillStyle = "#0f172a";
+        g.fillRect(-pw * 0.25, -ph * 0.18, pw * 0.07, ph * 0.14);
+        g.fillRect(pw * 0.18, -ph * 0.18, pw * 0.07, ph * 0.14);
+      } else {
+        // YuriNR5: gorro escuro + barba rala
+        g.fillStyle = "#1e2024";
+        g.beginPath(); g.ellipse(0, -ph * 0.24, pw * 0.21, ph * 0.15, 0, Math.PI, 0); g.fill();
+        g.fillStyle = "rgba(20,16,12,0.45)";
+        g.beginPath(); g.ellipse(0, -ph * 0.01, pw * 0.15, ph * 0.09, 0, 0, Math.PI); g.fill();
+      }
+
+      // Olhos e boca discretos
+      g.fillStyle = "#14110f";
+      if (styleIdx !== 2) {
+        g.fillRect(-pw * 0.09, -ph * 0.15, 6, 4);
+        g.fillRect(pw * 0.04, -ph * 0.15, 6, 4);
+      }
+      g.fillStyle = "rgba(40,22,18,0.65)";
+      g.fillRect(-pw * 0.06, -ph * 0.02, pw * 0.12, 3);
+
+      // Granulado analógico de foto impressa
+      for (let i = 0; i < 160; i++) {
+        const gx = ((Math.sin(i * 19.3 + styleIdx * 7) * 0.5 + 0.5) - 0.5) * pw;
+        const gy = ((Math.cos(i * 31.7 + styleIdx * 5) * 0.5 + 0.5) - 0.5) * ph;
+        g.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.10)";
+        g.fillRect(gx, gy, 2, 2);
+      }
+
+      // Risco vermelho de marcador (alvo marcado à mão!)
+      g.strokeStyle = "rgba(200,20,20,0.88)";
+      g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(-pw * 0.36, -ph * 0.34); g.lineTo(pw * 0.34, ph * 0.32);
+      g.moveTo(pw * 0.32, -ph * 0.32); g.lineTo(-pw * 0.30, ph * 0.30);
+      g.stroke();
+
+      g.restore();
+    };
+
+    // 1. MATERIAIS REAIS (paredes húmidas, reboco caído/tijolo, madeira gasta, porta real, tecidos do colchão)
+    const wallMat = makePBR(PBR_BASE + "Concrete034_Color.jpg", PBR_BASE + "Concrete034_Normal.jpg", 3, 2, { color: 0x5d564b, roughness: 0.96 });
+    const floorMat = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 4, { color: 0x4b3626, roughness: 0.90 });
+    const brickMat = makePBR(PBR_BASE + "Bricks029_Color.jpg", PBR_BASE + "Bricks029_Normal.jpg", 2, 1.5, { color: 0x7a4d3b, roughness: 0.95 });
+    const wornWoodMat = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 1.5, 1.5, { color: 0x6b4b31, roughness: 0.88 });
+    const mattressMat = makePBR(PBR_BASE + "Fabric023_Color.jpg", PBR_BASE + "Fabric023_Normal.jpg", 2, 3, { color: 0x8a7f6c, roughness: 0.95 });
+    const blanketMat = makePBR(PBR_BASE + "Fabric032_Color.jpg", PBR_BASE + "Fabric032_Normal.jpg", 2, 2, { color: 0x4f433b, roughness: 0.98 });
+    const tinMat = makePBR(PBR_BASE + "CorrugatedSteel005_Color.jpg", PBR_BASE + "CorrugatedSteel005_Normal.jpg", 1, 1, { color: 0x8d9299, roughness: 0.45, metalness: 0.65 });
+    const realDoorTex = loadRepTex(TEX_BASE + "doors/porta_madeira_2.png", 1, 1, true);
+    const doorMat = new THREE.MeshStandardMaterial({ map: realDoorTex, color: 0x9b8672, roughness: 0.82 });
+
+    // Chão, teto, 4 paredes isoladas a Y=60 e porta de madeira real
     makeBox(12.0, 0.16, 10.0, floorMat, BHX, BHY + 0.08, BHZ, false);
     makeBox(12.4, 0.24, 10.4, wallMat, BHX, BHY + 3.92, BHZ, false, null, true);
     makeBox(12.0, 3.85, 0.34, wallMat, BHX, BHY + 2.02, BHZ - 4.9, true, null, true);
     makeBox(12.0, 3.85, 0.34, wallMat, BHX, BHY + 2.02, BHZ + 4.9, true, null, true);
     makeBox(0.34, 3.85, 10.0, wallMat, BHX - 5.9, BHY + 2.02, BHZ, true, null, true);
     makeBox(0.34, 3.85, 10.0, wallMat, BHX + 5.9, BHY + 2.02, BHZ, true, null, true);
-    makeBox(1.4, 2.7, 0.12, doorDarkMat, BHX, BHY + 1.45, BHZ + 4.72, false);
+    makeBox(1.42, 2.72, 0.10, doorMat, BHX, BHY + 1.46, BHZ + 4.71, false);
+    // Batente gasto em volta da porta
+    makeBox(1.62, 0.12, 0.16, wornWoodMat, BHX, BHY + 2.84, BHZ + 4.69, false);
+    makeBox(0.11, 2.76, 0.16, wornWoodMat, BHX - 0.74, BHY + 1.46, BHZ + 4.69, false);
+    makeBox(0.11, 2.76, 0.16, wornWoodMat, BHX + 0.74, BHY + 1.46, BHZ + 4.69, false);
 
-    // Lâmpada nua pendente no teto
-    const bulbLight = new THREE.PointLight(0xffcf87, 1.9, 15, 1.6);
-    bulbLight.position.set(BHX, BHY + 3.35, BHZ + 0.4);
-    locationGroups.beggar_house.add(bulbLight);
+    // Manchas de humidade / sujidade nas paredes e chão (parede usada e velha!)
+    const grimeTex = makeCanvasTex(512, 256, (gg, w, h) => {
+      gg.clearRect(0, 0, w, h);
+      for (let i = 0; i < 18; i++) {
+        const gx = (i * 73) % w;
+        const gy = (i % 2 === 0 ? h * 0.92 : h * 0.08);
+        const rad = 32 + (i * 19) % 58;
+        const rg = gg.createRadialGradient(gx, gy, 4, gx, gy, rad);
+        rg.addColorStop(0, "rgba(24,18,12,0.52)");
+        rg.addColorStop(0.6, "rgba(38,30,20,0.22)");
+        rg.addColorStop(1, "rgba(20,16,10,0)");
+        gg.fillStyle = rg;
+        gg.beginPath(); gg.arc(gx, gy, rad, 0, Math.PI * 2); gg.fill();
+      }
+      // Escorrimentos verticais de humidade
+      for (let d = 0; d < 22; d++) {
+        const dx = (d * 29 + 14) % w;
+        const dh = 40 + (d * 37) % 140;
+        const dg = gg.createLinearGradient(dx, 0, dx, dh);
+        dg.addColorStop(0, "rgba(22,17,11,0.34)");
+        dg.addColorStop(1, "rgba(22,17,11,0)");
+        gg.fillStyle = dg;
+        gg.fillRect(dx, 0, 5 + (d % 4) * 3, dh);
+      }
+    });
+    const grimeMat = new THREE.MeshBasicMaterial({ map: grimeTex, transparent: true, opacity: 0.72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+    const nGrime = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 3.6), grimeMat);
+    nGrime.position.set(BHX, BHY + 1.96, BHZ - 4.715); bhGroup.add(nGrime);
+    const wGrime = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 3.6), grimeMat);
+    wGrime.rotation.y = Math.PI * 0.5; wGrime.position.set(BHX - 5.715, BHY + 1.96, BHZ); bhGroup.add(wGrime);
+    const eGrime = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 3.6), grimeMat);
+    eGrime.rotation.y = -Math.PI * 0.5; eGrime.position.set(BHX + 5.715, BHY + 1.96, BHZ); bhGroup.add(eGrime);
+    const fGrime = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 8.8), grimeMat);
+    fGrime.rotation.x = -Math.PI * 0.5; fGrime.position.set(BHX, floorY + 0.008, BHZ); bhGroup.add(fGrime);
+
+    // 2 zonas de reboco descascado mostrando tijolo velho na parede Este e Oeste
+    const brickPatch1 = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.35), brickMat);
+    brickPatch1.rotation.y = -Math.PI * 0.5;
+    brickPatch1.position.set(BHX + 5.70, BHY + 1.55, BHZ + 1.6);
+    bhGroup.add(brickPatch1);
+    const brickPatch2 = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.95), brickMat);
+    brickPatch2.rotation.y = Math.PI * 0.5;
+    brickPatch2.position.set(BHX - 5.70, BHY + 0.82, BHZ + 2.55);
+    bhGroup.add(brickPatch2);
+
+    // Lâmpada nua pendente no teto com fio real
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.55, 6), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+    cord.position.set(BHX, BHY + 3.62, BHZ + 0.35); bhGroup.add(cord);
+    const bulbLight = new THREE.PointLight(0xffd089, 2.05, 16, 1.5);
+    bulbLight.position.set(BHX, BHY + 3.30, BHZ + 0.35);
+    bhGroup.add(bulbLight);
     const bulbMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0xffe4a8 })
+      new THREE.SphereGeometry(0.10, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffe8b5 })
     );
     bulbMesh.position.copy(bulbLight.position);
-    locationGroups.beggar_house.add(bulbMesh);
+    bhGroup.add(bulbMesh);
 
-    // Casa semi-vazia e desarrumada: mesa torta, cadeiras caídas, comida fora do sítio e rádio portátil
+    // 2. COLCHÃO SUJO NO CHÃO (SE, sem tapar a porta nem os anéis de interação!)
+    const cardboardTex = makeCanvasTex(256, 256, (cg, w, h) => {
+      cg.fillStyle = "#8a6a43"; cg.fillRect(0, 0, w, h);
+      cg.strokeStyle = "rgba(62,43,24,0.35)"; cg.lineWidth = 2;
+      for (let y = 0; y < h; y += 8) { cg.beginPath(); cg.moveTo(0, y); cg.lineTo(w, y); cg.stroke(); }
+      // Fita castanha rasgada
+      cg.fillStyle = "rgba(130,96,52,0.75)"; cg.fillRect(0, h * 0.45, w, 26);
+      cg.strokeStyle = "rgba(40,28,16,0.45)"; cg.lineWidth = 4; cg.strokeRect(4, 4, w - 8, h - 8);
+    });
+    const cardboardMat = new THREE.MeshStandardMaterial({ map: cardboardTex, roughness: 0.96, polygonOffset: true, polygonOffsetFactor: -1 });
+
+    // Cartões estendidos por baixo do colchão (típico improviso de mendigo)
+    const bedCard1 = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.03, 1.55), cardboardMat);
+    bedCard1.position.set(159.1, floorY + 0.015, 114.6); bedCard1.rotation.y = 0.08; bhGroup.add(bedCard1);
+    const bedCard2 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.03, 1.25), cardboardMat);
+    bedCard2.position.set(158.1, floorY + 0.02, 113.9); bedCard2.rotation.y = -0.22; bhGroup.add(bedCard2);
+    // Colchão gasto e manchado
+    const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.22, 1.08), mattressMat);
+    mattress.position.set(159.2, floorY + 0.14, 114.65); mattress.rotation.y = -0.06; bhGroup.add(mattress);
+    const mStainTex = makeCanvasTex(256, 128, (mg, w, h) => {
+      mg.clearRect(0, 0, w, h);
+      [[64, 52, 42], [170, 74, 34], [120, 42, 26]].forEach(([x, y, r]) => {
+        const rg = mg.createRadialGradient(x, y, 4, x, y, r);
+        rg.addColorStop(0, "rgba(72,54,32,0.52)"); rg.addColorStop(1, "rgba(72,54,32,0)");
+        mg.fillStyle = rg; mg.beginPath(); mg.arc(x, y, r, 0, Math.PI * 2); mg.fill();
+      });
+    });
+    const mStain = new THREE.Mesh(new THREE.PlaneGeometry(1.90, 1.02), new THREE.MeshBasicMaterial({ map: mStainTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    mStain.rotation.x = -Math.PI * 0.5; mStain.rotation.z = -0.06;
+    mStain.position.set(159.2, floorY + 0.258, 114.65); bhGroup.add(mStain);
+    // Cobertor amarrotado dobrado torto sobre o colchão
+    const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.10, 1.06), blanketMat);
+    blanket.position.set(158.95, floorY + 0.28, 114.68); blanket.rotation.set(0.04, 0.12, -0.05); bhGroup.add(blanket);
+    // Almofada gasta
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.13, 0.62), mattressMat);
+    pillow.position.set(159.86, floorY + 0.30, 114.62); pillow.rotation.set(0.05, 0.24, 0.08); bhGroup.add(pillow);
+    addCollider(158.0, 160.3, 113.9, 115.35, BHY, BHY + 0.55);
+
+    // 3. MESA GASTA, MESA TOMBADA, 3 CADEIRAS CAÍDAS & RÁDIO PORTÁTIL REAL
     const intactTable = new THREE.Group();
-    intactTable.position.set(152.2, BHY + 0.16, 110.2);
-    const tTop = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.08, 0.95), darkWood);
+    intactTable.position.set(152.2, floorY, 110.2);
+    const tTop = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.08, 0.95), wornWoodMat);
     tTop.position.y = 0.76;
     intactTable.add(tTop);
     [[-0.6, -0.35], [0.6, -0.35], [-0.6, 0.35], [0.6, 0.35]].forEach(([lx, lz]) => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.76, 0.08), darkWood);
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.76, 0.08), wornWoodMat);
       leg.position.set(lx, 0.38, lz);
       intactTable.add(leg);
     });
-    // Rádio portátil em cima da mesa a apanhar 107.9 FM
+    // Rádio portátil com textura frontal realista (altifalante, dial 107.9 FM, botões)
+    const radioFrontTex = makeCanvasTex(256, 128, (rg, w, h) => {
+      rg.fillStyle = "#1e2228"; rg.fillRect(0, 0, w, h);
+      rg.strokeStyle = "#4b5563"; rg.lineWidth = 4; rg.strokeRect(4, 4, w - 8, h - 8);
+      // Grelha do altifalante
+      rg.fillStyle = "#0b0d10";
+      for (let gx = 18; gx < 126; gx += 10) {
+        for (let gy = 22; gy < 108; gy += 10) rg.fillRect(gx, gy, 5, 5);
+      }
+      // Visor amarelo FM
+      rg.fillStyle = "#f2b705"; rg.fillRect(140, 22, 98, 36);
+      rg.fillStyle = "#111827"; rg.font = "bold 18px monospace"; rg.textAlign = "center";
+      rg.fillText("107.9 FM", 189, 46);
+      // Agulha vermelha + botões
+      rg.fillStyle = "#dc2626"; rg.fillRect(178, 22, 3, 36);
+      rg.fillStyle = "#6b7280";
+      rg.beginPath(); rg.arc(162, 86, 14, 0, Math.PI * 2); rg.arc(212, 86, 14, 0, Math.PI * 2); rg.fill();
+    });
+    const radioBodyMat = new THREE.MeshStandardMaterial({ color: 0x22262d, roughness: 0.55, metalness: 0.35 });
+    const radioFrontMat = new THREE.MeshStandardMaterial({ map: radioFrontTex, roughness: 0.45, emissive: new THREE.Color(0x3a2a04), emissiveMap: radioFrontTex, emissiveIntensity: 0.45 });
     const radioBox = new THREE.Mesh(
-      new THREE.BoxGeometry(0.38, 0.22, 0.16),
-      new THREE.MeshStandardMaterial({ color: 0x1e222a, roughness: 0.5 })
+      new THREE.BoxGeometry(0.42, 0.23, 0.17),
+      [radioBodyMat, radioBodyMat, radioBodyMat, radioBodyMat, radioFrontMat, radioBodyMat]
     );
-    radioBox.position.set(0, 0.91, 0);
+    radioBox.position.set(-0.22, 0.91, -0.08);
+    radioBox.rotation.y = 0.22;
     intactTable.add(radioBox);
-    const radioDial = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.24, 0.07),
-      new THREE.MeshBasicMaterial({ color: 0xf2b705 })
-    );
-    radioDial.position.set(0, 0.93, 0.085);
-    intactTable.add(radioDial);
-    locationGroups.beggar_house.add(intactTable);
+    bhGroup.add(intactTable);
     addCollider(151.35, 153.05, 109.6, 110.8, BHY, BHY + 1.4);
 
-    // Mesa caída / inclinada no centro-oeste + cadeiras viradas
+    // Mesa caída no lado Este + 3 cadeiras derrubadas com textura real de madeira
     const tippedTable = new THREE.Group();
-    tippedTable.position.set(158.2, BHY + 0.52, 112.4);
+    tippedTable.position.set(158.6, BHY + 0.52, 112.0);
     tippedTable.rotation.set(0.22, -0.55, 0.78);
     tippedTable.add(tTop.clone());
-    locationGroups.beggar_house.add(tippedTable);
+    bhGroup.add(tippedTable);
 
     const makeFallenChair = (cx, cz, rx, ry, rz) => {
       const cg = new THREE.Group();
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.46), darkWood);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.46), wornWoodMat);
       seat.position.y = 0.45;
-      const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.06), darkWood);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.06), wornWoodMat);
       back.position.set(0, 0.72, -0.2);
-      const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.06), darkWood);
+      const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.06), wornWoodMat);
       l1.position.set(-0.18, 0.22, 0.18);
       const l2 = l1.clone(); l2.position.set(0.18, 0.22, 0.18);
       const l3 = l1.clone(); l3.position.set(-0.18, 0.22, -0.18);
@@ -1011,196 +1329,365 @@ window.GameInteriors = (function () {
       cg.add(seat, back, l1, l2, l3, l4);
       cg.position.set(cx, BHY + 0.36, cz);
       cg.rotation.set(rx, ry, rz);
-      locationGroups.beggar_house.add(cg);
+      bhGroup.add(cg);
     };
     makeFallenChair(153.8, 112.8, 1.38, 0.4, 0.3);
-    makeFallenChair(157.0, 110.1, -1.25, -0.8, 0.5);
-    makeFallenChair(159.4, 113.8, 0.1, 0.7, 1.42);
+    makeFallenChair(157.0, 110.2, -1.25, -0.8, 0.5);
+    makeFallenChair(156.6, 114.6, 0.1, 0.7, 1.42);
 
-    // Caixas de comida / garrafas / pratos fora do sítio espalhados pelo chão e mesa
-    const foodProps = [
-      { x: 152.3, y: BHY + 0.98, z: 110.35, w: 0.38, h: 0.07, d: 0.38, c: 0xd97706 }, // pizza aberta na mesa
-      { x: 154.5, y: BHY + 0.20, z: 113.5,  w: 0.36, h: 0.07, d: 0.36, c: 0xe5e7eb }, // embalagem chão
-      { x: 156.6, y: BHY + 0.26, z: 111.7,  w: 0.10, h: 0.26, d: 0.10, c: 0x15803d }, // garrafa tombada
-      { x: 157.6, y: BHY + 0.21, z: 113.4,  w: 0.22, h: 0.14, d: 0.16, c: 0xb91c1c }, // saco takeaway
-      { x: 153.1, y: BHY + 0.24, z: 114.2,  w: 0.12, h: 0.22, d: 0.12, c: 0x9ca3af }  // lata
-    ];
-    foodProps.forEach((fp, idx) => {
-      const m = new THREE.Mesh(
-        new THREE.BoxGeometry(fp.w, fp.h, fp.d),
-        new THREE.MeshStandardMaterial({ color: fp.c, roughness: 0.7 })
-      );
-      m.position.set(fp.x, fp.y, fp.z);
-      m.rotation.set(idx === 2 ? 1.4 : 0.0, idx * 0.8, 0);
-      locationGroups.beggar_house.add(m);
+    // 4. COMIDA, GARRAFAS, LATAS, JORNAIS, CARTÕES E SACOS DO LIXO (materiais reais!)
+    const pizzaTex = makeCanvasTex(256, 256, (pz, w, h) => {
+      pz.fillStyle = "#c49f68"; pz.fillRect(0, 0, w, h);
+      pz.fillStyle = "rgba(92,58,20,0.45)";
+      pz.beginPath(); pz.arc(128, 128, 98, 0, Math.PI * 2); pz.fill();
+      // Pizza meio comida
+      pz.fillStyle = "#d97706";
+      pz.beginPath(); pz.moveTo(128, 128); pz.arc(128, 128, 86, 0.4, Math.PI * 1.45); pz.closePath(); pz.fill();
+      pz.fillStyle = "#fbbf24";
+      pz.beginPath(); pz.moveTo(128, 128); pz.arc(128, 128, 74, 0.45, Math.PI * 1.4); pz.closePath(); pz.fill();
+      pz.fillStyle = "#991b1b";
+      [[92, 112], [116, 152], [86, 156], [108, 88], [148, 166]].forEach(([px, py]) => {
+        pz.beginPath(); pz.arc(px, py, 10, 0, Math.PI * 2); pz.fill();
+      });
+      pz.strokeStyle = "#5c3d1e"; pz.lineWidth = 6; pz.strokeRect(4, 4, w - 8, h - 8);
+    });
+    const pizzaMat = new THREE.MeshStandardMaterial({ map: pizzaTex, roughness: 0.85 });
+    const pizzaBox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.42), [cardboardMat, cardboardMat, pizzaMat, cardboardMat, cardboardMat, cardboardMat]);
+    pizzaBox.position.set(152.42, floorY + 0.83, 110.35); pizzaBox.rotation.y = 0.25; bhGroup.add(pizzaBox);
+
+    // Garrafas de vidro realistas (corpo + gargalo)
+    const greenGlassMat = new THREE.MeshStandardMaterial({ color: 0x1e5c2b, roughness: 0.14, metalness: 0.12, transparent: true, opacity: 0.86 });
+    const brownGlassMat = new THREE.MeshStandardMaterial({ color: 0x5c3415, roughness: 0.16, metalness: 0.12, transparent: true, opacity: 0.88 });
+    const makeBottle = (x, y, z, rx, ry, rz, isBrown) => {
+      const bg = new THREE.Group();
+      const mat = isBrown ? brownGlassMat : greenGlassMat;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.044, 0.19, 10), mat);
+      body.position.y = 0.095;
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.038, 0.09, 10), mat);
+      neck.position.y = 0.235;
+      const label = new THREE.Mesh(new THREE.CylinderGeometry(0.0445, 0.0445, 0.075, 10, 1, true), new THREE.MeshStandardMaterial({ color: isBrown ? 0xd6c7a1 : 0xe8e5d8, roughness: 0.8 }));
+      label.position.y = 0.09;
+      bg.add(body, neck, label);
+      bg.position.set(x, y, z); bg.rotation.set(rx, ry, rz);
+      bhGroup.add(bg);
+    };
+    makeBottle(151.78, floorY + 0.80, 110.42, 0, 0.4, 0, false);
+    makeBottle(156.6, floorY + 0.045, 111.7, Math.PI * 0.5, 0.6, 0.4, false);
+    makeBottle(153.2, floorY + 0.045, 114.2, Math.PI * 0.5, -0.8, 0.2, true);
+    makeBottle(158.1, floorY + 0.045, 113.3, Math.PI * 0.5, 1.3, 0.1, true);
+    makeBottle(154.6, floorY, 108.9, 0, 0.9, 0, false);
+
+    // Latas metálicas (conserva / cerveja)
+    [[152.58, floorY + 0.86, 109.92, 0], [153.05, floorY + 0.055, 113.9, 1.5], [155.1, floorY + 0.055, 113.1, 1.55], [157.4, floorY + 0.055, 112.9, 0]].forEach(([x, y, z, rx], idx) => {
+      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.13, 10), tinMat);
+      can.position.set(x, y, z); can.rotation.set(rx, idx * 0.9, 0.1);
+      bhGroup.add(can);
     });
 
-    // PAREDE DE INVESTIGAÇÃO (Representantes reais: Santana, Nero Dancho, Delyk Desosa, DJ Samuka + YuriNR5)
-    const invCv = document.createElement("canvas");
-    invCv.width = 1024;
-    invCv.height = 512;
-    const g = invCv.getContext("2d");
+    // Sacos do lixo orgânicos (não são cubos — geometria irregular de plástico escuro!)
+    const trashBagMat = new THREE.MeshStandardMaterial({ color: 0x181a1d, roughness: 0.34, metalness: 0.18 });
+    const makeTrashBag = (x, z, sx, sy, sz, ry) => {
+      const bag = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 1), trashBagMat);
+      bag.scale.set(sx, sy, sz);
+      bag.position.set(x, floorY + 0.22 * sy, z);
+      bag.rotation.set(0.15, ry, 0.08);
+      bhGroup.add(bag);
+    };
+    makeTrashBag(150.35, 108.15, 1.15, 0.88, 1.05, 0.4);
+    makeTrashBag(150.95, 108.65, 0.92, 0.72, 0.88, 1.6);
+    makeTrashBag(160.25, 108.35, 1.08, 0.82, 0.95, 2.2);
 
-    g.fillStyle = "#1f1812";
-    g.fillRect(0, 0, 1024, 512);
-    g.fillStyle = "#8a623c";
-    g.fillRect(18, 18, 988, 476);
-    g.strokeStyle = "#3b2716";
-    g.lineWidth = 10;
-    g.strokeRect(18, 18, 988, 476);
+    // Caixas de cartão amontoadas perto do canto Oeste + jornais/lixo de papel espalhados no chão
+    const cb1 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.46, 0.54), cardboardMat);
+    cb1.position.set(150.55, floorY + 0.23, 115.2); cb1.rotation.y = 0.28; bhGroup.add(cb1);
+    const cb2 = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.36, 0.44), cardboardMat);
+    cb2.position.set(150.62, floorY + 0.64, 115.16); cb2.rotation.y = -0.35; bhGroup.add(cb2);
+    const cb3 = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.32, 0.48), cardboardMat);
+    cb3.position.set(151.35, floorY + 0.16, 115.55); cb3.rotation.y = 0.72; bhGroup.add(cb3);
 
-    g.fillStyle = "#140c09";
-    g.fillRect(96, 26, 832, 54);
-    g.fillStyle = "#ef4444";
-    g.font = "bold 25px Helvetica, Arial, sans-serif";
-    g.textAlign = "center";
-    g.fillText("DESTRUIR «ÓDIO PURO NO MEU PEITO» · PLANO DO PORCO", 512, 62);
-
-    const cards = [
-      { x: 114, y: 152, name: "1. NERO DANCHO",  sub: "Principal · @nerodancho",   col: "#f3f4f6" },
-      { x: 298, y: 344, name: "2. SANTANA",      sub: "MC · @santanaslimane",      col: "#f3f4f6" },
-      { x: 512, y: 162, name: "3. DELYK DESOSA", sub: "Flow · @delykdesosa",       col: "#f3f4f6" },
-      { x: 702, y: 348, name: "4. DJ SAMUKA",    sub: "Pratos · Cortes & Beats",   col: "#f3f4f6" },
-      { x: 878, y: 175, name: "+1 «YURINR5»",    sub: "Covilhã · Pele & Osso",     col: "#fef08a" }
-    ];
-
-    // Fios vermelhos de investigação ligando todos os 5 nomes à Máscara de Porco central
-    g.strokeStyle = "#dc2626";
-    g.lineWidth = 4;
-    g.beginPath();
-    cards.forEach((c, idx) => {
-      if (idx === 0) g.moveTo(c.x, c.y);
-      else g.lineTo(c.x, c.y);
+    const newspaperTex = makeCanvasTex(256, 256, (ng, w, h) => {
+      drawDirtyPaperBase(ng, w, h, 77, false, false);
+      ng.fillStyle = "#1f2937"; ng.fillRect(18, 18, w - 36, 26);
+      ng.fillStyle = "#f3f4f6"; ng.font = "bold 16px serif"; ng.textAlign = "center";
+      ng.fillText("LISBOA À NOITE", w / 2, 37);
+      ng.fillStyle = "rgba(30,30,30,0.55)";
+      for (let col = 0; col < 3; col++) {
+        for (let ln = 0; ln < 14; ln++) ng.fillRect(20 + col * 74, 58 + ln * 12, 62, 5);
+      }
     });
-    g.lineTo(512, 345);
-    g.lineTo(cards[0].x, cards[0].y);
-    g.stroke();
-
-    // Cartões pregados na parede
-    cards.forEach((c, idx) => {
-      g.save();
-      g.translate(c.x, c.y);
-      g.rotate((idx % 2 === 0 ? -1 : 1) * 0.05);
-      g.fillStyle = c.col;
-      g.fillRect(-94, -56, 188, 112);
-      g.strokeStyle = "#111827";
-      g.lineWidth = 3;
-      g.strokeRect(-94, -56, 188, 112);
-      g.fillStyle = "#dc2626";
-      g.beginPath(); g.arc(0, -44, 7, 0, Math.PI * 2); g.fill();
-      g.fillStyle = "#111827";
-      g.font = "bold 17px Helvetica, Arial, sans-serif";
-      g.fillText(c.name, 0, 2);
-      g.fillStyle = "#991b1b";
-      g.font = "bold 13px Helvetica, Arial, sans-serif";
-      g.fillText(c.sub, 0, 32);
-      g.restore();
+    const newsMat = new THREE.MeshStandardMaterial({ map: newspaperTex, roughness: 0.96, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+    [[154.2, 111.4, 0.4], [156.2, 113.8, -0.7], [153.4, 108.9, 1.1], [157.8, 111.1, -0.3], [151.9, 113.2, 0.85]].forEach(([nx, nz, ry], idx) => {
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.38), newsMat);
+      sheet.rotation.set(-Math.PI * 0.5, 0, ry);
+      sheet.position.set(nx, floorY + 0.014 + idx * 0.002, nz);
+      bhGroup.add(sheet);
     });
 
-    // Esboço central da Máscara de Porco + Nota "Notas de 100 / São Paulo -> Mata NE"
-    g.save();
-    g.translate(512, 355);
-    g.fillStyle = "#f9a8d4";
-    g.strokeStyle = "#111827";
-    g.lineWidth = 4;
-    g.beginPath(); g.arc(0, 0, 48, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.beginPath(); g.ellipse(0, 10, 22, 14, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.fillStyle = "#111827";
-    g.beginPath(); g.arc(-8, 10, 4, 0, Math.PI * 2); g.arc(8, 10, 4, 0, Math.PI * 2); g.fill();
-    g.font = "bold 14px Helvetica, Arial, sans-serif";
-    g.fillStyle = "#fef2f2";
-    g.fillText("MANAGER PORCO · MATA NE", 0, 68);
-    g.restore();
-
-    const invTex = new THREE.CanvasTexture(invCv);
-    invTex.encoding = THREE.sRGBEncoding;
-    const invBoard = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.6, 2.75),
-      new THREE.MeshStandardMaterial({
-        map: invTex,
-        emissive: new THREE.Color(0x2a1812),
-        emissiveMap: invTex,
-        emissiveIntensity: 0.35,
-        roughness: 0.85,
-        polygonOffset: true,
-        polygonOffsetFactor: -2
-      })
+    // 5. IMAGEM 1 — PAREDE OESTE: PAPEL BRANCO ESCRITO À MÃO APENAS «São Paulo - Lisboa»
+    const spTex = makeCanvasTex(512, 360, (sg, w, h) => {
+      drawDirtyPaperBase(sg, w, h, 12, true, false);
+      sg.save();
+      sg.translate(w / 2, h / 2);
+      sg.rotate(-0.04);
+      sg.fillStyle = "#161618";
+      sg.textAlign = "center";
+      sg.textBaseline = "middle";
+      sg.font = "italic bold 54px 'Comic Sans MS', 'Segoe Print', cursive, sans-serif";
+      sg.fillText("São Paulo - Lisboa", 0, 4);
+      // Traço imperfeito à mão sublinhando ligeiramente
+      sg.strokeStyle = "rgba(25,25,28,0.72)";
+      sg.lineWidth = 4;
+      sg.beginPath();
+      sg.moveTo(-200, 44);
+      sg.quadraticCurveTo(-20, 56, 198, 40);
+      sg.stroke();
+      sg.restore();
+    });
+    const spSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.18, 0.84),
+      new THREE.MeshStandardMaterial({ map: spTex, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2 })
     );
-    // >= 0.04m afastado da parede Norte (z = 107.1 + 0.17 = 107.27 -> 107.34) para zero z-fighting!
-    invBoard.position.set(BHX, BHY + 2.05, BHZ - 4.66);
-    locationGroups.beggar_house.add(invBoard);
+    spSign.position.set(BHX - 5.69, BHY + 2.02, BHZ - 0.65);
+    spSign.rotation.set(0, Math.PI * 0.5, 0.06);
+    bhGroup.add(spSign);
 
-    // OBJETOS CRIATIVOS YURINR5 DENTRO DO QUARTO («Notas de 100», «Pele & Osso», placa «SÃO PAULO / COVILHÃ»)
-    // 1. Notas de 100 espalhadas pela mesa e chão
-    const billCv = document.createElement("canvas");
-    billCv.width = 128; billCv.height = 64;
-    const bg = billCv.getContext("2d");
-    bg.fillStyle = "#166534"; bg.fillRect(0, 0, 128, 64);
-    bg.strokeStyle = "#86efac"; bg.lineWidth = 4; bg.strokeRect(4, 4, 120, 56);
-    bg.fillStyle = "#ecfdf5"; bg.font = "bold 20px Helvetica, Arial, sans-serif";
-    bg.textAlign = "center"; bg.textBaseline = "middle";
-    bg.fillText("100€ NR5", 64, 32);
-    const billTex = new THREE.CanvasTexture(billCv);
-    billTex.encoding = THREE.sRGBEncoding;
+    // 6. IMAGEM 2 — PAREDE NORTE: VÁRIOS PAPÉIS A4 BRANCOS DESORGANIZADOS COM FOTOS E PLANO PARA MATAR O GRUPO (SEM PORCO!)
+    const wallZ = BHZ - 4.70;
+    const makeWallPaper = (x, y, zOff, w, h, rz, tex) => {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.93,
+          emissive: new THREE.Color(0x161411),
+          emissiveMap: tex,
+          emissiveIntensity: 0.16,
+          polygonOffset: true,
+          polygonOffsetFactor: -2
+        })
+      );
+      m.position.set(x, y, wallZ + zOff);
+      m.rotation.z = rz;
+      bhGroup.add(m);
+      return { x, y, z: wallZ + zOff };
+    };
+
+    const targetSheets = [
+      { idx: 0, x: BHX - 2.38, y: BHY + 2.48, zOff: 0.02, rz: -0.09, name: "NERO DANCHO",  note: "1.º Dir. · Pink St",      stamp: "MATAR 1.º" },
+      { idx: 1, x: BHX - 1.24, y: BHY + 1.56, zOff: 0.03, rz:  0.07, name: "SANTANA",      note: "sempre c/ ele!",          stamp: "ELIMINAR" },
+      { idx: 2, x: BHX + 0.96, y: BHY + 2.60, zOff: 0.02, rz:  0.11, name: "DELYK DESOSA", note: "Elocuente / noite",       stamp: "APAGAR" },
+      { idx: 3, x: BHX + 2.02, y: BHY + 1.62, zOff: 0.04, rz: -0.08, name: "DJ SAMUKA",    note: "pratos · cortar já",      stamp: "MATAR" },
+      { idx: 4, x: BHX + 2.52, y: BHY + 2.68, zOff: 0.01, rz:  0.05, name: "YURI NR5",     note: "São Paulo - Lisboa",      stamp: "ALVO" }
+    ];
+
+    const pinPts = [];
+    targetSheets.forEach((ts) => {
+      const tex = makeCanvasTex(300, 424, (g, w, h) => {
+        drawDirtyPaperBase(g, w, h, 30 + ts.idx * 7, true, true);
+        drawTargetPhoto(g, w * 0.5, h * 0.41, 178, 178, ts.idx);
+        g.fillStyle = "#161618";
+        g.textAlign = "center";
+        g.font = "bold 28px 'Comic Sans MS', 'Segoe Print', cursive, sans-serif";
+        g.fillText(ts.name, w * 0.5, h * 0.74);
+        g.font = "italic 21px 'Comic Sans MS', 'Segoe Print', cursive, sans-serif";
+        g.fillStyle = "#26262a";
+        g.fillText(ts.note, w * 0.5, h * 0.82);
+        // Palavra "MATAR / ELIMINAR" rabiscada a marcador vermelho
+        g.save();
+        g.translate(w * 0.52, h * 0.91);
+        g.rotate((ts.idx % 2 === 0 ? -0.08 : 0.06));
+        g.fillStyle = "#b91c1c";
+        g.font = "bold 26px 'Comic Sans MS', 'Segoe Print', cursive, sans-serif";
+        g.fillText(ts.stamp, 0, 0);
+        g.restore();
+      });
+      pinPts.push(makeWallPaper(ts.x, ts.y, ts.zOff, 0.88, 1.24, ts.rz, tex));
+    });
+
+    // Folha A4 central: mapa desenhado à mão do plano de emboscada para matar o grupo inteiro
+    const mapPlanTex = makeCanvasTex(460, 340, (g, w, h) => {
+      drawDirtyPaperBase(g, w, h, 91, true, true);
+      g.fillStyle = "#b91c1c";
+      g.textAlign = "center";
+      g.font = "bold 28px 'Comic Sans MS', 'Segoe Print', cursive, sans-serif";
+      g.fillText("MATAR O GRUPO TODO", w * 0.5, 52);
+      g.strokeStyle = "#b91c1c"; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(64, 62); g.lineTo(396, 58); g.stroke();
+
+      // Mapa torto rabiscado a caneta preta
+      g.strokeStyle = "#1f1f22"; g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(40, 220); g.lineTo(420, 210);
+      g.moveTo(130, 88); g.lineTo(148, 300);
+      g.moveTo(318, 92); g.lineTo(302, 295);
+      g.stroke();
+
+      // Pontos riscados à mão
+      g.font = "bold 17px 'Comic Sans MS', cursive, sans-serif";
+      g.fillStyle = "#111";
+      g.fillText("CASA", 86, 198);
+      g.fillText("PINK ST", 222, 200);
+      g.fillText("ELOCUENTE", 358, 192);
+      // Bonequinhos riscados a vermelho
+      g.strokeStyle = "#dc2626"; g.lineWidth = 3;
+      g.setLineDash([7, 5]);
+      g.beginPath();
+      g.moveTo(86, 232); g.quadraticCurveTo(185, 290, 355, 236);
+      g.moveTo(310, 118); g.lineTo(235, 190);
+      g.stroke();
+      g.setLineDash([]);
+      g.fillStyle = "#b91c1c";
+      g.font = "bold 20px 'Comic Sans MS', cursive, sans-serif";
+      g.fillText("EMBOSCADA 03:00!", 225, 126);
+      g.fillText("BLOQUEAR SAÍDA ->", 162, 286);
+      g.fillText("X  X  X", 355, 258);
+    });
+    const planPt = makeWallPaper(BHX - 0.16, BHY + 2.42, 0.05, 1.24, 0.92, -0.05, mapPlanTex);
+
+    // Folha A4 com lista escrita à mão mal feita (riscos e palavras sublinhadas)
+    const listPlanTex = makeCanvasTex(300, 424, (g, w, h) => {
+      drawDirtyPaperBase(g, w, h, 108, true, true);
+      // Linhas de caderno/folha
+      g.strokeStyle = "rgba(59,130,246,0.22)"; g.lineWidth = 2;
+      for (let ly = 84; ly < h - 30; ly += 32) {
+        g.beginPath(); g.moveTo(24, ly); g.lineTo(w - 24, ly); g.stroke();
+      }
+      g.fillStyle = "#161618"; g.textAlign = "left";
+      g.font = "bold 24px 'Comic Sans MS', cursive, sans-serif";
+      g.fillText("ORDEM:", 32, 74);
+      const rows = ["1. NERO (sozinho?)", "2. SANTANA", "3. DELYK", "4. SAMUKA", "5. YURI NR5"];
+      g.font = "italic bold 22px 'Comic Sans MS', cursive, sans-serif";
+      rows.forEach((txt, i) => g.fillText(txt, 30, 114 + i * 40));
+      g.fillStyle = "#b91c1c";
+      g.font = "bold 22px 'Comic Sans MS', cursive, sans-serif";
+      g.fillText("SEM TESTEMUNHAS", 26, 336);
+      g.fillText("NÃO DEIXAR", 46, 372);
+      g.fillText("NINGUÉM VIVO!", 36, 400);
+      // Rabisco a riscar uma nota
+      g.strokeStyle = "#111"; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(26, 106); g.lineTo(255, 112); g.stroke();
+    });
+    const listPt = makeWallPaper(BHX - 2.48, BHY + 1.24, 0.03, 0.78, 1.08, 0.12, listPlanTex);
+
+    // 3 bilhetes brancos pequenos e tortos
+    const scraps = [
+      { x: BHX - 0.12, y: BHY + 1.38, rz: -0.14, w: 0.56, h: 0.42, t1: "HORÁRIOS", t2: "02:40 sair" },
+      { x: BHX + 0.92, y: BHY + 1.44, rz:  0.15, w: 0.50, h: 0.36, t1: "PORTA TRÁS", t2: "aberta?" },
+      { x: BHX - 1.30, y: BHY + 2.86, rz: -0.11, w: 0.58, h: 0.38, t1: "SOZINHOS!", t2: "levar tudo" }
+    ];
+    scraps.forEach((sc, i) => {
+      const sTex = makeCanvasTex(220, 160, (g, w, h) => {
+        drawDirtyPaperBase(g, w, h, 200 + i * 11, true, false);
+        g.fillStyle = i === 2 ? "#991b1b" : "#18181b";
+        g.textAlign = "center";
+        g.font = "bold 26px 'Comic Sans MS', cursive, sans-serif";
+        g.fillText(sc.t1, w * 0.5, 68);
+        g.font = "italic 22px 'Comic Sans MS', cursive, sans-serif";
+        g.fillText(sc.t2, w * 0.5, 112);
+      });
+      makeWallPaper(sc.x, sc.y, 0.06, sc.w, sc.h, sc.rz, sTex);
+    });
+
+    // Fios vermelhos 3D finos ligando os papéis desorganizados na parede
+    const stringMat = new THREE.MeshBasicMaterial({ color: 0xb91c1c });
+    const connectPins = (a, b) => {
+      const pA = new THREE.Vector3(a.x, a.y + 0.22, a.z + 0.015);
+      const pB = new THREE.Vector3(b.x, b.y + 0.22, b.z + 0.015);
+      const dir = new THREE.Vector3().subVectors(pB, pA);
+      const len = dir.length();
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, len, 4), stringMat);
+      cyl.position.copy(pA).addScaledVector(dir, 0.5);
+      cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      bhGroup.add(cyl);
+    };
+    connectPins(pinPts[0], planPt);
+    connectPins(pinPts[1], planPt);
+    connectPins(pinPts[2], planPt);
+    connectPins(pinPts[3], pinPts[2]);
+    connectPins(pinPts[4], pinPts[2]);
+    connectPins(listPt, pinPts[0]);
+
+    // 7. IMAGEM 3 — VINIS 12" (COM DISCO PRETO A ESPREITAR!) E CAIXAS DE CD DOS REPRESENTANTES
+    const makeVinylTex = (title, artist, sub, accent, seed) => makeCanvasTex(256, 256, (pg, w, h) => {
+      drawDirtyPaperBase(pg, w, h, seed, false, false);
+      pg.fillStyle = "#141416"; pg.textAlign = "center";
+      pg.font = "bold 26px Helvetica, Arial, sans-serif";
+      pg.fillText(title, w / 2, 74);
+      pg.fillStyle = accent;
+      pg.font = "bold 20px 'Comic Sans MS', cursive, sans-serif";
+      pg.fillText(artist, w / 2, 122);
+      pg.strokeStyle = "#141416"; pg.lineWidth = 4;
+      pg.strokeRect(18, 18, w - 36, h - 36);
+      pg.fillStyle = "#3f3f46";
+      pg.font = "italic 16px monospace";
+      pg.fillText(sub, w / 2, 192);
+    });
+    const vinylDiscMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.22, metalness: 0.55 });
+    const makeVinylUnit = (x, y, z, rx, ry, title, artist, sub, accent, labelColor, seed) => {
+      const vg = new THREE.Group();
+      const sTex = makeVinylTex(title, artist, sub, accent, seed);
+      const sleeveMat = new THREE.MeshStandardMaterial({ map: sTex, roughness: 0.78 });
+      const spineMat = new THREE.MeshStandardMaterial({ color: 0xd8d3c6, roughness: 0.9 });
+      const sleeve = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 0.68, 0.03),
+        [spineMat, spineMat, spineMat, spineMat, sleeveMat, spineMat]
+      );
+      // Disco de vinil preto real com sulcos + rótulo central a espreitar para o lado
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.012, 24), vinylDiscMat);
+      disc.rotation.x = Math.PI * 0.5;
+      disc.position.set(0.24, 0, -0.002);
+      const label = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.015, 16), new THREE.MeshStandardMaterial({ color: labelColor, roughness: 0.65 }));
+      label.rotation.x = Math.PI * 0.5;
+      label.position.set(0.24, 0, -0.002);
+      vg.add(disc, label, sleeve);
+      vg.position.set(x, y, z);
+      vg.rotation.set(rx, ry, 0);
+      bhGroup.add(vg);
+    };
+    // 3 Vinis encostados à parede perto de yuriInspectPos (158.4, 109.2)
+    makeVinylUnit(158.45, floorY + 0.34, BHZ - 4.52, -0.18, -0.22, "PELE & OSSO", "YURI NR5", "EP · 2024", "#991b1b", 0x991b1b, 301);
+    makeVinylUnit(159.35, floorY + 0.34, BHZ - 4.46, -0.22, -0.45, "VISÃO", "SANTANA SLIMANE", "ÁLBUM · OPNMP", "#b45309", 0xb45309, 302);
+    makeVinylUnit(157.55, floorY + 0.34, BHZ - 4.56, -0.15,  0.14, "ÓDIO PURO", "NO MEU PEITO", "ÁLBUM EXPERIMENTAL", "#111827", 0xdc2626, 303);
+
+    // 3 Caixas de CD (jewel cases translúcidos com capa impressa em papel branco!)
+    const jewelSideMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.55 });
+    const makeCdCase = (x, y, z, rx, ry, rz, title, artist, sub, accent, seed) => {
+      const cdTex = makeVinylTex(title, artist, sub, accent, seed);
+      const coverMat = new THREE.MeshStandardMaterial({ map: cdTex, roughness: 0.55 });
+      const cd = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.024, 0.25),
+        [jewelSideMat, jewelSideMat, coverMat, jewelSideMat, jewelSideMat, jewelSideMat]
+      );
+      cd.position.set(x, y, z);
+      cd.rotation.set(rx, ry, rz);
+      bhGroup.add(cd);
+    };
+    makeCdCase(158.18, floorY + 0.015, 108.55, 0, 0.42, 0, "SEM GRAÇA", "NERO DANCHO", "LUSTFUL · CD", "#7f1d1d", 401);
+    makeCdCase(158.78, floorY + 0.015, 108.85, 0, -0.58, 0, "dD", "DELYK DESOSA", "EP · 2024", "#1d4ed8", 402);
+    makeCdCase(152.32, floorY + 0.805, 109.90, 0, -0.35, 0, "CORTES & BEATS", "DJ SAMUKA", "OPNMP · CD", "#15803d", 403);
+
+    // Notas de 100€ gastas espalhadas (sem «Covilhã» nem «NR5»)
+    const billTex = makeCanvasTex(128, 64, (bg, w, h) => {
+      bg.fillStyle = "#2d7a47"; bg.fillRect(0, 0, w, h);
+      bg.strokeStyle = "#bbf7d0"; bg.lineWidth = 4; bg.strokeRect(4, 4, w - 8, h - 8);
+      bg.fillStyle = "#f0fdf4"; bg.font = "bold 24px Helvetica, Arial, sans-serif";
+      bg.textAlign = "center"; bg.textBaseline = "middle";
+      bg.fillText("100 €", w / 2, h / 2);
+    });
     const billMat = new THREE.MeshStandardMaterial({
-      map: billTex, side: THREE.DoubleSide, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2
+      map: billTex, side: THREE.DoubleSide, roughness: 0.78, polygonOffset: true, polygonOffsetFactor: -2
     });
     [
-      { x: 152.0, y: BHY + 0.97, z: 109.95, ry: 0.35 },
-      { x: 152.5, y: BHY + 0.97, z: 110.15, ry: -0.6 },
-      { x: 158.1, y: BHY + 0.21, z: 109.2,  ry: 0.9 },
-      { x: 158.6, y: BHY + 0.21, z: 108.9,  ry: -0.4 },
-      { x: 156.9, y: BHY + 0.21, z: 109.6,  ry: 1.2 }
+      { x: 152.0, y: floorY + 0.81, z: 109.95, ry: 0.35 },
+      { x: 158.1, y: floorY + 0.02, z: 109.25, ry: 0.9 },
+      { x: 158.65, y: floorY + 0.02, z: 109.05, ry: -0.4 },
+      { x: 157.1, y: floorY + 0.02, z: 109.65, ry: 1.2 }
     ].forEach(bp => {
-      const bm = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.14), billMat);
+      const bm = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.12), billMat);
       bm.rotation.set(-Math.PI * 0.5, 0, bp.ry);
       bm.position.set(bp.x, bp.y, bp.z);
-      locationGroups.beggar_house.add(bm);
+      bhGroup.add(bm);
     });
-
-    // 2. Capa de Vinil «PELE & OSSO · G-$TAR» encostada no canto NE (158.6, 107.6)
-    const poCv = document.createElement("canvas");
-    poCv.width = 256; poCv.height = 256;
-    const pg = poCv.getContext("2d");
-    pg.fillStyle = "#111015"; pg.fillRect(0, 0, 256, 256);
-    pg.strokeStyle = "#f2b705"; pg.lineWidth = 8; pg.strokeRect(8, 8, 240, 240);
-    pg.fillStyle = "#f8fafc"; pg.font = "bold 30px Helvetica, Arial, sans-serif"; pg.textAlign = "center";
-    pg.fillText("PELE & OSSO", 128, 72);
-    pg.fillStyle = "#f2b705"; pg.font = "bold 24px Helvetica, Arial, sans-serif";
-    pg.fillText("★ YURI NR5 ★", 128, 128);
-    pg.fillStyle = "#ef4444"; pg.font = "bold 20px Helvetica, Arial, sans-serif";
-    pg.fillText("G-$TAR · DIZ-ME", 128, 184);
-    const poTex = new THREE.CanvasTexture(poCv);
-    poTex.encoding = THREE.sRGBEncoding;
-    const poSleeve = new THREE.Mesh(
-      new THREE.BoxGeometry(0.95, 0.95, 0.05),
-      new THREE.MeshStandardMaterial({ map: poTex, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 })
-    );
-    poSleeve.position.set(158.6, BHY + 0.64, BHZ - 4.45);
-    poSleeve.rotation.set(-0.18, -0.25, 0);
-    locationGroups.beggar_house.add(poSleeve);
-
-    // 3. Placa Urbana «SÃO PAULO · COVILHÃ NR5» pregada na parede Oeste
-    const spCv = document.createElement("canvas");
-    spCv.width = 512; spCv.height = 256;
-    const sg = spCv.getContext("2d");
-    sg.fillStyle = "#0f172a"; sg.fillRect(0, 0, 512, 256);
-    sg.strokeStyle = "#f8fafc"; sg.lineWidth = 10; sg.strokeRect(10, 10, 492, 236);
-    sg.fillStyle = "#f8fafc"; sg.font = "bold 46px Helvetica, Arial, sans-serif"; sg.textAlign = "center";
-    sg.fillText("SÃO PAULO", 256, 86);
-    sg.fillStyle = "#f2b705"; sg.font = "bold 28px Helvetica, Arial, sans-serif";
-    sg.fillText("COVILHÃ ✈ LISBOA · NR5", 256, 148);
-    sg.fillStyle = "#ef4444"; sg.font = "bold 24px Helvetica, Arial, sans-serif";
-    sg.fillText("NOTAS DE 100 · MUNDO TODO", 256, 206);
-    const spTex = new THREE.CanvasTexture(spCv);
-    spTex.encoding = THREE.sRGBEncoding;
-    const spSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.4, 1.2),
-      new THREE.MeshStandardMaterial({ map: spTex, roughness: 0.72, polygonOffset: true, polygonOffsetFactor: -2 })
-    );
-    spSign.position.set(BHX - 5.66, BHY + 2.05, BHZ - 0.5);
-    spSign.rotation.y = Math.PI * 0.5;
-    locationGroups.beggar_house.add(spSign);
   }
 
   function buildDoorPortals(ctx) {

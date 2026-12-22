@@ -713,10 +713,18 @@ window.DestructibleProps = (() => {
     function step(dt, vehicles, player, elapsed = 0, camera = null) {
       const safeDt = Math.min(dt, 0.04);
       if (safeDt <= 0.0001) return;
+      const cullActive = !!(camera && propsGroup.visible);
+      const camX = cullActive ? camera.position.x : 0;
+      const camZ = cullActive ? camera.position.z : 0;
 
       // 1. Cones, pilaretes, caixotes e objetos derrubáveis (voltam ao sítio original quando fora de vista!)
       for (let i = 0; i < knockables.length; i++) {
         const k = knockables[i];
+        if (cullActive && k.mesh) {
+          const kDist = Math.hypot(k.mesh.position.x - camX, k.mesh.position.z - camZ);
+          const showK = kDist <= 95;
+          if (k.mesh.visible !== showK) k.mesh.visible = showK;
+        }
         if (k.knocked) {
           k.knockedAge = (k.knockedAge || 0) + safeDt;
           if (camera && k.knockedAge > 4.0
@@ -761,10 +769,23 @@ window.DestructibleProps = (() => {
         stepBodyPhysics(k, safeDt, vehicles);
       }
 
-      // 2. Postes destrutíveis progressivamente (colisão + empeno elástico + piscar + curto-circuito)
+      // 2. Postes destrutíveis progressivamente (distance culling + colisão + empeno elástico + piscar + curto-circuito)
       for (let i = 0; i < poles.length; i++) {
         const p = poles[i];
         if (p.cooldown > 0) p.cooldown -= safeDt;
+        const pDist = cullActive ? Math.hypot(p.x - camX, p.z - camZ) : 0;
+        if (cullActive) {
+          const showPole = pDist <= 135;
+          if (p.root && p.root.visible !== showPole) p.root.visible = showPole;
+          if (!showPole) {
+            if (p.lightNodes.length && p.stage === 0) setPoleLightsActive(p, false, 0);
+          } else if (p.stage === 0 && !p.headDetached && !p.collapsed && p.lightNodes.length) {
+            const wantLights = pDist <= 55;
+            if (p.lightNodes[0] && p.lightNodes[0].visible !== wantLights) {
+              setPoleLightsActive(p, wantLights, wantLights ? 1.0 : 0);
+            }
+          }
+        }
 
         if (!p.collapsed && p.cooldown <= 0 && vehicles && vehicles.length) {
           for (let vi = 0; vi < vehicles.length; vi++) {
@@ -789,11 +810,15 @@ window.DestructibleProps = (() => {
             p.upperPivot.quaternion.setFromAxisAngle(p.bendAxis, p.upperExtraAngle + wobble * 0.65);
           }
 
-          // Estágio 1: lâmpada danificada a piscar de forma irregular!
+          // Estágio 1: lâmpada danificada a piscar de forma irregular (apenas dentro de 55m!)
           if (p.stage === 1 && !p.headDetached && p.lightNodes.length) {
-            const f = Math.sin(elapsed * 23 + p.flickerSeed) * Math.sin(elapsed * 7.3 + p.flickerSeed * 1.7);
-            const lit = f > -0.18;
-            setPoleLightsActive(p, lit, lit ? 0.85 : 0);
+            if (cullActive && pDist > 55) {
+              setPoleLightsActive(p, false, 0);
+            } else {
+              const f = Math.sin(elapsed * 23 + p.flickerSeed) * Math.sin(elapsed * 7.3 + p.flickerSeed * 1.7);
+              const lit = f > -0.18;
+              setPoleLightsActive(p, lit, lit ? 0.85 : 0);
+            }
           }
         }
 
