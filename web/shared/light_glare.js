@@ -169,27 +169,49 @@ window.LightGlare = (() => {
     if (!camera || lamps.length === 0 || !camForward) return;
     camera.getWorldDirection(camForward);
 
+    const MAX_ACTIVE_GLARE = 8;
+    const MAX_GLARE_DIST = 55;
+    const active = [];
+
     for (let i = 0; i < lamps.length; i++) {
       const l = lamps[i];
-      if (!l.haloSprite.parent || !l.haloSprite.parent.visible) continue;
+      if (!l.haloSprite.parent || !l.haloSprite.parent.visible) {
+        l.haloSprite.visible = false;
+        l.streakSprite.visible = false;
+        continue;
+      }
       l.haloSprite.getWorldPosition(tmpWorld);
       tmpDir.subVectors(tmpWorld, camera.position);
       const dist = tmpDir.length();
-      if (dist < 1.5 || dist > 85) {
-        l.streakMat.opacity = 0;
-        l.haloMat.opacity = dist <= 85 ? 0.55 : 0.0;
+      if (dist < 1.5 || dist > MAX_GLARE_DIST) {
+        l.haloSprite.visible = false;
+        l.streakSprite.visible = false;
         continue;
       }
+      active.push({ l, dist, dx: tmpDir.x, dy: tmpDir.y, dz: tmpDir.z });
+    }
 
-      tmpDir.multiplyScalar(1 / dist);
-      const dot = camForward.dot(tmpDir);
+    if (active.length > MAX_ACTIVE_GLARE) {
+      active.sort((a, b) => a.dist - b.dist);
+      for (let i = MAX_ACTIVE_GLARE; i < active.length; i++) {
+        active[i].l.haloSprite.visible = false;
+        active[i].l.streakSprite.visible = false;
+      }
+      active.length = MAX_ACTIVE_GLARE;
+    }
+
+    for (let i = 0; i < active.length; i++) {
+      const { l, dist, dx, dy, dz } = active[i];
+      const invD = 1 / dist;
+      const dot = camForward.x * dx * invD + camForward.y * dy * invD + camForward.z * dz * invD;
       // Encandeamento ativa progressivamente quando a luz entra de frente no campo de visão da câmara
       const align = Math.max(0, Math.min(1, (dot - 0.58) / 0.40));
       const glare = align * align;
-      const distFactor = Math.max(0, Math.min(1, 1 - (dist - 10) / 60)) * Math.min(1, dist / 5.5);
+      const distFactor = Math.max(0, Math.min(1, 1 - (dist - 10) / 45)) * Math.min(1, dist / 5.5);
       const shimmer = 0.94 + Math.sin(elapsed * 2.4 + l.phase) * 0.06;
 
-      // Halo circular progressivo: sempre suave, intensifica ligeiramente quando encandeia
+      // Halo circular progressivo: apenas nos 8 candeeiros mais próximos
+      l.haloSprite.visible = true;
       const hScale = l.haloBaseScale * (1.0 + glare * 0.38 * distFactor);
       l.haloSprite.scale.set(hScale, hScale, 1);
       l.haloMat.opacity = Math.min(0.95, (0.58 + glare * 0.34) * (0.45 + 0.55 * distFactor) * shimmer);
@@ -197,9 +219,12 @@ window.LightGlare = (() => {
       // Traços horizontais de difração nas pestanas / fenda palpebral
       const streakAlpha = glare * distFactor * 0.72 * shimmer;
       l.streakMat.opacity = streakAlpha;
-      if (streakAlpha > 0.01) {
+      if (streakAlpha > 0.015) {
+        l.streakSprite.visible = true;
         const stretch = 0.85 + glare * 0.65;
         l.streakSprite.scale.set(l.streakBaseW * stretch, l.streakBaseH * (0.88 + glare * 0.24), 1);
+      } else {
+        l.streakSprite.visible = false;
       }
     }
   }

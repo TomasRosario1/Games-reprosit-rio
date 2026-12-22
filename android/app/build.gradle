@@ -4,13 +4,15 @@ plugins {
 
 def generatedWebAssetsDir = layout.buildDirectory.dir("generated/webAssets")
 
-def syncWebAssets = tasks.register("syncWebAssets", Copy) {
+def syncWebAssets = tasks.register("syncWebAssets", Sync) {
     from(rootProject.file("../web")) {
         exclude "**/*.ps1"
         exclude "**/*.bat"
         exclude "**/*.vbs"
         exclude "**/PROJECT_CONTEXT.md"
         exclude "**/.DS_Store"
+        exclude "assets/maps/*.csv"
+        exclude "mapa-lidar/**"
     }
     into(generatedWebAssetsDir.map { it.dir("web") })
 }

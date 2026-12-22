@@ -34,6 +34,14 @@
 - **Neblina Automática (estilo GTA SA) (`web/shared/ui_shell.js`, `web/versao-a/game_a.js`):**
   - Removida a opção manual `Densidade de Neblina` do menu `Pausa → Gráficos` (valores antigos como `"Baixa"` no `localStorage` deixam de ter efeito).
   - A neblina noturna (`scene.fog`, cor `#0b101d` igual ao céu) está agora sempre sincronizada com a `Distância de Visão` (`near = lod × 0.28`, `far = lod + 68`), dissolvendo suavemente os edifícios ~17m antes do corte de geometria (`lod + 85`), enquanto Ponte 25 de Abril, Cristo Rei, Cacilheiro, lua e estrelas mantêm `fog: false` e permanecem visíveis no horizonte.
+- **Otimização Estilo GTA SA Mobile (Draw Calls, Carros, VRAM, Sombras & APK) (`game_a.js`, `light_glare.js`, `world_npcs.js`, `build.gradle`, `assets/textures/`):**
+  - **Fusão estática espacial do exterior (`140m × 140m`):** `optimizeStaticExteriorGroup` funde malhas estáticas por material e célula em `exteriorRoot` e `exteriorShellGroup` (mantendo móveis/portas/cancelas/água/Cacilheiro/semáforos/candeeiros destrutíveis separados e preservando `cameraWallMeshes`).
+  - **Halos dos candeeiros (`light_glare.js`):** máximo de **8 halos ativos** num raio de **55m**; todos os restantes ficam com `visible = false` (zero draw calls invisíveis).
+  - **Carros mais leves (`game_a.js`):** `mergeStaticVehicleParts` funde peças estáticas internas do `car_blender.glb` e `monza_sle_84.glb` preservando rodas/portas/vidros/para-choques; o carro AI `"Monza Azul Parque Sul"` passou para `sedan` (`car.gltf`, mantendo o Monza SL/E 84 do jogador); as 11 malhas de faróis/cones/halos dos carros ficam com `visible = false` quando apagadas ou a `> 75m`.
+  - **Sombras de contacto GTA SA (`attachBlobShadow`):** 1 textura radial e 1 geometria partilhadas sob carros, Nero Dancho e todos os NPCs/dançarinos.
+  - **Asfalto nítido (`anisotropy: 4` só no chão):** estradas, passeios e calçada mantêm filtragem anisotrópica `4×` mesmo no preset Baixo, enquanto paredes ficam em `1×`.
+  - **Texturas & VRAM:** 28 texturas sobredimensionadas redimensionadas para max `512px` (`1024px`/`768px` nas capas do menu): disco `7,06 MB → 5,79 MB`, VRAM estimada **`179,4 MB → 108,2 MB` (−71,2 MB)**.
+  - **APK mais limpo (`android/app/build.gradle`):** excluídos `assets/maps/*.csv` (`6,18 MB` de dados LiDAR) e `mapa-lidar/**` do empacotamento Android.
 
 ---
 

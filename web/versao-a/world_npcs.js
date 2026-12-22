@@ -34,7 +34,8 @@ window.GameWorldNPCs = (function () {
       THREE, scene, state, refs, npcs, missionNpcs, clubDancers,
       locationGroups, HUMAN_CATALOG,
       SLANT_YAW, PA_YAW, paToWorld, elToWorld, garToWorld,
-      createHumanInstance
+      createHumanInstance,
+      attachBlobShadow
     } = ctx;
 
     // 1. 5 NPCs de Missão
@@ -51,6 +52,7 @@ window.GameWorldNPCs = (function () {
       const g = new THREE.Group();
       g.position.set(sp.x, getNPCGroundY(ctx, sp.x, sp.z), sp.z);
       g.rotation.y = sp.yaw;
+      if (attachBlobShadow) attachBlobShadow(g, 0.82, 0.82, 0.025);
       scene.add(g);
       const inst = createHumanInstance(sp.modelId);
       inst.setAnim("idle", 1.0);
@@ -75,6 +77,7 @@ window.GameWorldNPCs = (function () {
       const yBase = cfg.y !== undefined ? cfg.y : getNPCGroundY(ctx, startX, startZ);
       g.position.set(startX, yBase, startZ);
       if (cfg.yaw !== undefined) g.rotation.y = cfg.yaw;
+      if (attachBlobShadow) attachBlobShadow(g, 0.82, 0.82, 0.025);
       scene.add(g);
       const inst = createHumanInstance(isCustom ? cArch.baseModelId : cfg.modelId, isCustom ? cArch.height : null);
       if (isCustom && window.CustomTextureChars.applyVariantToHuman) {
@@ -317,6 +320,7 @@ window.GameWorldNPCs = (function () {
       const activeInit = d < state.elecuenteCrowdTarget;
       g.position.set(activeInit ? spot.x : elDoorSpawn.x, 0.22, activeInit ? spot.z : elDoorSpawn.z);
       g.visible = activeInit;
+      if (attachBlobShadow) attachBlobShadow(g, 0.80, 0.80, 0.025);
       (locationGroups.elecuente || scene).add(g);
       const modelId = (d * 3 + 1) % 20;
       const danceProfile = window.NpcVariants?.pickPartyDanceProfile

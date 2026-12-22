@@ -281,15 +281,25 @@
   }
 
   // Converte materiais PBR pesados (MeshStandardMaterial) para MeshLambertMaterial suave estilo GTA SA Mobile
-  function toLambertMaterial(mat, isSkinned = false) {
+  const GROUND_ANISO_RE = /road|asphalt|estrada|pave|calcada|pink|ground|sidewalk|street|floor|chao|passeio|faixa/i;
+  function getTargetAnisoForMat(mat, meshName = "") {
+    const label = `${meshName || ""} ${mat?.name || ""} ${mat?.map?.name || ""}`;
+    if (GROUND_ANISO_RE.test(label)) {
+      return Math.min(renderer?.capabilities?.getMaxAnisotropy?.() || 4, 4);
+    }
+    return 1;
+  }
+
+  function toLambertMaterial(mat, isSkinned = false, meshName = "") {
     if (!mat) return mat;
-    if (Array.isArray(mat)) return mat.map(m => toLambertMaterial(m, isSkinned));
+    if (Array.isArray(mat)) return mat.map(m => toLambertMaterial(m, isSkinned, meshName));
+    const targetAniso = getTargetAnisoForMat(mat, meshName);
     if (mat.isMeshLambertMaterial || mat.isMeshBasicMaterial || mat.isShaderMaterial || mat.isPointsMaterial || mat.isSpriteMaterial) {
-      if (mat.map && mat.map.anisotropy !== 1) mat.map.anisotropy = 1;
+      if (mat.map && mat.map.anisotropy !== targetAniso) { mat.map.anisotropy = targetAniso; mat.map.needsUpdate = true; }
       return mat;
     }
     if (!mat.isMeshStandardMaterial) return mat;
-    if (mat.map && mat.map.anisotropy !== 1) mat.map.anisotropy = 1;
+    if (mat.map && mat.map.anisotropy !== targetAniso) { mat.map.anisotropy = targetAniso; mat.map.needsUpdate = true; }
     const opts = {
       color: mat.color ? mat.color.clone() : new THREE.Color(0xffffff),
       map: mat.map || null,
@@ -323,17 +333,203 @@
       const isSk = !!ch.isSkinnedMesh;
       if (Array.isArray(ch.material)) {
         ch.material = ch.material.map(m => {
-          if (!m || !m.isMeshStandardMaterial) return m;
+          if (!m) return m;
           const k = m.uuid + (isSk ? "_sk" : "");
-          if (!cache.has(k)) cache.set(k, toLambertMaterial(m, isSk));
+          if (!cache.has(k)) cache.set(k, toLambertMaterial(m, isSk, ch.name));
           return cache.get(k);
         });
-      } else if (ch.material.isMeshStandardMaterial) {
+      } else {
         const k = ch.material.uuid + (isSk ? "_sk" : "");
-        if (!cache.has(k)) cache.set(k, toLambertMaterial(ch.material, isSk));
+        if (!cache.has(k)) cache.set(k, toLambertMaterial(ch.material, isSk, ch.name));
         ch.material = cache.get(k);
       }
     });
+  }
+
+  // Sombra de contacto falsa estilo GTA SA (1 textura radial + 1 geometria partilhadas = quase custo zero!)
+  let blobShadowTex = null;
+  let blobShadowGeo = null;
+  let blobShadowMat = null;
+  function attachBlobShadow(parent, width, depth, yOffset = 0.03) {
+    if (!parent || !THREE) return null;
+    if (!blobShadowTex) {
+      const c = document.createElement("canvas");
+      c.width = 64; c.height = 64;
+      const g = c.getContext("2d");
+      const gr = g.createRadialGradient(32, 32, 6, 32, 32, 31);
+      gr.addColorStop(0, "rgba(0,0,0,0.82)");
+      gr.addColorStop(0.55, "rgba(0,0,0,0.46)");
+      gr.addColorStop(1, "rgba(0,0,0,0.0)");
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 64, 64);
+      blobShadowTex = new THREE.CanvasTexture(c);
+    }
+    if (!blobShadowGeo) {
+      blobShadowGeo = new THREE.PlaneGeometry(1, 1);
+      blobShadowGeo.rotateX(-Math.PI / 2);
+    }
+    if (!blobShadowMat) {
+      blobShadowMat = new THREE.MeshBasicMaterial({
+        map: blobShadowTex,
+        transparent: true,
+        opacity: 0.56,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2
+      });
+    }
+    const s = new THREE.Mesh(blobShadowGeo, blobShadowMat);
+    s.scale.set(width, 1, depth);
+    s.position.y = yOffset;
+    s.renderOrder = 1;
+    s.userData.noMerge = true;
+    parent.add(s);
+    return s;
+  }
+
+  // Fusão estática espacial por material (140m × 140m) para derrubar draw calls na rua preservando frustum culling!
+  const EXT_SKIP_NAME_RE = /Cacilheiro|Gate|Cancela|Barreira|GarageDoor|Water|Tejo|Portal|Ring|Marker|TrafficLight|Semaforo|Beacon|DoorPivot|Lamp/i;
+  function hasSkipAncestor(obj, stopAt, re) {
+    let cur = obj;
+    while (cur && cur !== stopAt) {
+      if (cur.name && re.test(cur.name)) return true;
+      cur = cur.parent;
+    }
+    return false;
+  }
+
+  function mergeBucketsIntoGroup(group, buckets, opts = {}) {
+    const invGroup = new THREE.Matrix4().copy(group.matrixWorld).invert();
+    const relMat = new THREE.Matrix4();
+    const toRemove = [];
+    const camWallSet = opts.camWallSet || null;
+    const prefix = opts.prefix || "MergedExt_";
+
+    buckets.forEach(({ mat, meshes, hasCamWall }) => {
+      if (meshes.length < 2) return;
+      const geos = [];
+      let totalVerts = 0;
+      const useColors = !!mat.vertexColors && meshes.every(m => !!m.geometry.getAttribute("color"));
+      if (mat.vertexColors && !useColors) return;
+
+      for (let i = 0; i < meshes.length; i++) {
+        const m = meshes[i];
+        let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+        relMat.multiplyMatrices(invGroup, m.matrixWorld);
+        g.applyMatrix4(relMat);
+        const posAttr = g.getAttribute("position");
+        if (!posAttr || posAttr.count === 0) { g.dispose(); continue; }
+        if (!g.getAttribute("normal")) g.computeVertexNormals();
+        if (!g.getAttribute("uv")) {
+          g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(posAttr.count * 2), 2));
+        }
+        geos.push(g);
+        totalVerts += posAttr.count;
+        toRemove.push(m);
+      }
+      if (geos.length < 2 || totalVerts === 0) {
+        geos.forEach(g => g.dispose());
+        return;
+      }
+      const posArr = new Float32Array(totalVerts * 3);
+      const normArr = new Float32Array(totalVerts * 3);
+      const uvArr = new Float32Array(totalVerts * 2);
+      const colArr = useColors ? new Float32Array(totalVerts * 3) : null;
+      let off = 0;
+      for (let i = 0; i < geos.length; i++) {
+        const g = geos[i];
+        const p = g.getAttribute("position").array;
+        const n = g.getAttribute("normal").array;
+        const u = g.getAttribute("uv").array;
+        posArr.set(p, off * 3);
+        normArr.set(n, off * 3);
+        uvArr.set(u, off * 2);
+        if (colArr) {
+          const c = g.getAttribute("color").array;
+          colArr.set(c.subarray(0, p.length), off * 3);
+        }
+        off += p.length / 3;
+        g.dispose();
+      }
+      const mergedGeo = new THREE.BufferGeometry();
+      mergedGeo.setAttribute("position", new THREE.BufferAttribute(posArr, 3));
+      mergedGeo.setAttribute("normal", new THREE.BufferAttribute(normArr, 3));
+      mergedGeo.setAttribute("uv", new THREE.BufferAttribute(uvArr, 2));
+      if (colArr) mergedGeo.setAttribute("color", new THREE.BufferAttribute(colArr, 3));
+      mergedGeo.computeBoundingBox();
+      mergedGeo.computeBoundingSphere();
+
+      const mergedMesh = new THREE.Mesh(mergedGeo, mat);
+      mergedMesh.name = `${prefix}${mat.uuid.slice(0, 6)}`;
+      mergedMesh.receiveShadow = false;
+      mergedMesh.castShadow = false;
+      if (hasCamWall && camWallSet) {
+        const bb = mergedGeo.boundingBox;
+        if (bb) {
+          mergedMesh.userData._cx = (bb.min.x + bb.max.x) * 0.5;
+          mergedMesh.userData._cz = (bb.min.z + bb.max.z) * 0.5;
+          mergedMesh.userData._rad = Math.hypot(bb.max.x - bb.min.x, bb.max.z - bb.min.z) * 0.5 + 8;
+        }
+        cameraWallMeshes.push(mergedMesh);
+      }
+      group.add(mergedMesh);
+    });
+
+    for (let i = 0; i < toRemove.length; i++) {
+      const m = toRemove[i];
+      if (m.parent) m.parent.remove(m);
+    }
+  }
+
+  function optimizeStaticExteriorGroup(group, skipObjs = []) {
+    if (!group) return;
+    group.updateMatrixWorld(true);
+    const skipSet = new Set();
+    skipObjs.forEach(o => { if (o) o.traverse(ch => skipSet.add(ch)); });
+    const camWallSet = new Set(cameraWallMeshes);
+    const buckets = new Map();
+    const CELL_SIZE = 140;
+    const tmpCenter = new THREE.Vector3();
+    const tmpBox = new THREE.Box3();
+
+    group.traverse(ch => {
+      if (!ch.isMesh || skipSet.has(ch)) return;
+      if (ch.isSkinnedMesh || ch.isInstancedMesh || Array.isArray(ch.material)) return;
+      if (!ch.geometry || !ch.material || ch.morphTargetInfluences) return;
+      if (ch.userData?.noMerge || ch.userData?.animated || ch.userData?.editable) return;
+      if (hasSkipAncestor(ch, group, EXT_SKIP_NAME_RE)) return;
+
+      if (!ch.geometry.boundingBox) ch.geometry.computeBoundingBox();
+      tmpBox.copy(ch.geometry.boundingBox).applyMatrix4(ch.matrixWorld);
+      tmpBox.getCenter(tmpCenter);
+      const cellX = Math.floor(tmpCenter.x / CELL_SIZE);
+      const cellZ = Math.floor(tmpCenter.z / CELL_SIZE);
+      const key = `${ch.material.uuid}_${cellX}_${cellZ}`;
+      if (!buckets.has(key)) buckets.set(key, { mat: ch.material, meshes: [], hasCamWall: false });
+      const b = buckets.get(key);
+      b.meshes.push(ch);
+      if (camWallSet.has(ch)) b.hasCamWall = true;
+    });
+
+    mergeBucketsIntoGroup(group, buckets, { camWallSet, prefix: "MergedExt_" });
+  }
+
+  // Fusão das peças estáticas internas dos veículos (.GLB pesados como car_blender.glb com 36 malhas!)
+  const VEH_SKIP_PART_RE = /wheel|roda|tire|pneu|rim|jante|porta|door|hood|capot|trunk|mala|bumper|para|glass|vidro|window|windshield|light|farol/i;
+  function mergeStaticVehicleParts(root) {
+    if (!root) return;
+    root.updateMatrixWorld(true);
+    const buckets = new Map();
+    root.traverse(ch => {
+      if (!ch.isMesh || ch.isSkinnedMesh || ch.isInstancedMesh || Array.isArray(ch.material)) return;
+      if (!ch.geometry || !ch.material || ch.morphTargetInfluences) return;
+      if (hasSkipAncestor(ch, root, VEH_SKIP_PART_RE)) return;
+      const key = ch.material.uuid;
+      if (!buckets.has(key)) buckets.set(key, { mat: ch.material, meshes: [], hasCamWall: false });
+      buckets.get(key).meshes.push(ch);
+    });
+    mergeBucketsIntoGroup(root, buckets, { prefix: "MergedCar_" });
   }
 
   function makePBR(colorPath, normalPath, repX = 1, repY = 1, extra = {}) {
@@ -598,6 +794,7 @@
     registerEditable,
     createRedObjectArrow,
     createHumanInstance,
+    attachBlobShadow,
     queryCollidersNear,
     resolveCollisions,
     getCarGroundY,
@@ -1168,8 +1365,14 @@
       track(loadGLTFAsync(VEH_BASE + "car_hatchback.gltf"), "Hatchback Cais")
     ]);
 
-    if (monza) templates.monza = smoothMaterialsAndNormalize(monza.scene, 1.4, true, 4.28, Math.PI);
-    if (carB) templates.carBlender = smoothMaterialsAndNormalize(carB.scene, 1.4, true, 4.25, Math.PI);
+    if (monza) {
+      templates.monza = smoothMaterialsAndNormalize(monza.scene, 1.4, true, 4.28, Math.PI);
+      mergeStaticVehicleParts(templates.monza);
+    }
+    if (carB) {
+      templates.carBlender = smoothMaterialsAndNormalize(carB.scene, 1.4, true, 4.25, Math.PI);
+      mergeStaticVehicleParts(templates.carBlender);
+    }
     if (carS) templates.carSedan = smoothMaterialsAndNormalize(carS.scene, 1.4, true, 4.2, 0);
     if (carH) templates.carHatch = smoothMaterialsAndNormalize(carH.scene, 1.4, true, 3.95, 0);
 
@@ -1203,6 +1406,7 @@
     player.rig = inst.rig;
     player.loco.yaw = player.yaw;
     player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0; player.loco.walkWeight = 0;
+    if (!player.blobShadow) player.blobShadow = attachBlobShadow(player.group, 0.82, 0.82, 0.025);
     player.group.add(inst.root);
   }
 
@@ -1354,6 +1558,8 @@
     let noseZ = vBox.max.z * 0.85;
     let lightY = frontYBase;
     const headLensMeshes = [], headHaloSprites = [], tailLensMeshes = [];
+    const lightParts = [];
+    const initLightVis = !!opts.ai;
 
     headXs.forEach(hx => {
       const fHit = probeLocalSurface(hx, frontYBase, true, vBox.max.z * 0.94);
@@ -1362,21 +1568,26 @@
       lightY = fHit.y;
 
       const lens = new THREE.Mesh(new THREE.BoxGeometry(lensW, lensH, 0.014), headMat);
-      lens.position.set(hx, fHit.y, fHit.z); bodyHolder.add(lens); headLensMeshes.push(lens);
+      lens.position.set(hx, fHit.y, fHit.z); lens.visible = initLightVis; bodyHolder.add(lens); headLensMeshes.push(lens); lightParts.push(lens);
       const hHalo = new THREE.Sprite(headHaloMat);
-      hHalo.position.set(hx, fHit.y, fHit.z + 0.025); hHalo.scale.set(1.08, 1.08, 1); bodyHolder.add(hHalo); headHaloSprites.push(hHalo);
+      hHalo.position.set(hx, fHit.y, fHit.z + 0.025); hHalo.scale.set(1.08, 1.08, 1); hHalo.visible = initLightVis; bodyHolder.add(hHalo); headHaloSprites.push(hHalo); lightParts.push(hHalo);
       const beam = new THREE.Mesh(beamGeo, beamMat);
-      beam.position.set(hx, fHit.y - 0.12, fHit.z + 5.75); beam.rotation.x = 0.06; bodyHolder.add(beam);
+      beam.position.set(hx, fHit.y - 0.12, fHit.z + 5.75); beam.rotation.x = 0.06; beam.visible = initLightVis; bodyHolder.add(beam); lightParts.push(beam);
 
       const tail = new THREE.Mesh(new THREE.BoxGeometry(lensW * 0.92, lensH * 0.92, 0.014), tailMat);
-      tail.position.set(hx, rHit.y, rHit.z); bodyHolder.add(tail); tailLensMeshes.push(tail);
+      tail.position.set(hx, rHit.y, rHit.z); tail.visible = initLightVis; bodyHolder.add(tail); tailLensMeshes.push(tail); lightParts.push(tail);
       const tHalo = new THREE.Sprite(tailHaloMat);
-      tHalo.position.set(hx, rHit.y, rHit.z - 0.025); tHalo.scale.set(0.90, 0.90, 1); bodyHolder.add(tHalo);
+      tHalo.position.set(hx, rHit.y, rHit.z - 0.025); tHalo.scale.set(0.90, 0.90, 1); tHalo.visible = initLightVis; bodyHolder.add(tHalo); lightParts.push(tHalo);
     });
     const roadGlow = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 12.2), roadGlowMat);
     roadGlow.rotation.x = -Math.PI / 2;
     roadGlow.position.set(0, 0.06, noseZ + 5.8);
+    roadGlow.visible = initLightVis;
     bodyHolder.add(roadGlow);
+    lightParts.push(roadGlow);
+
+    // Sombra de contacto GTA SA sob o carro
+    attachBlobShadow(g, vSize.x * 1.12, vSize.z * 1.06, 0.035);
 
     const v = {
       id: "veh_" + vehicles.length,
@@ -1388,7 +1599,7 @@
       roll: 0, pitch: 0,
       maxSpeed: 28, accel: 12.5, radius: 1.9,
       noseZ, lightY, headMat, beamMat, tailMat, roadGlowMat, headHaloMat, tailHaloMat,
-      headLensMeshes, headHaloSprites, tailLensMeshes,
+      headLensMeshes, headHaloSprites, tailLensMeshes, lightParts,
       ai: !!opts.ai,
       aiAxis: opts.aiAxis || "x",
       dirZ: opts.dirZ || 0,
@@ -1436,6 +1647,7 @@
       const meta = HUMAN_CATALOG[modelId % 20];
       const grp = window.NPCVariants?.getGroup ? window.NPCVariants.getGroup(meta.style) : { id: "normal", label: meta.style, speedMult: 1.0, reactMode: "startled" };
       const g = new THREE.Group();
+      attachBlobShadow(g, 0.82, 0.82, 0.025);
       scene.add(g);
       const inst = createHumanInstance(modelId);
       const spd = (1.42 + (modelId % 4) * 0.12) * (grp.speedMult || 1.0);
@@ -1460,7 +1672,7 @@
 
     // 8 Carros vivos com condutores reais em mão direita portuguesa (estradas 8.80m 2v + 10.65m 4v = 12.50m c/ pial!)
     const driverSpecs = [
-      { kind: "monza",   name: "Monza Azul Parque Sul",    color: "#294f7a", modelId: 1,  startMode: "parking_in",       parkBayId: "park_s_2", startX: 98.0,   startZ: 120.68 },
+      { kind: "sedan",   name: "Sedan Azul Parque Sul",    color: "#294f7a", modelId: 1,  startMode: "parking_in",       parkBayId: "park_s_2", startX: 98.0,   startZ: 120.68 },
       { kind: "sedan",   name: "Sedan Clássico Noite",     color: "#2c4c7e", modelId: 14, startMode: "walking_city",     parkBayId: "park_n_2", walkStayTime: 22 },
       { kind: "taxi",    name: "Táxi Avenida Sul (Via 3)", color: "#121418", modelId: 0,  startMode: "cruising", startNode: "av_e_mid",    x: -110,   z: 126.01, yaw: Math.PI * 0.5,  wantParkDelay: 18 },
       { kind: "compact", name: "Compacto Casa de Nero",    color: "#c83834", modelId: 12, startMode: "cruising", startNode: "west_s_home", x: -368.50,z: 10.0,   yaw: 0,              wantParkDelay: 22 },
@@ -2196,6 +2408,14 @@
       if (window.CarPhysicsFX) {
         window.CarPhysicsFX.updateCarVisualEffects(v, dt, elapsed, carFX);
       }
+      if (v.lightParts && v.lightParts.length) {
+        const isDriven = (v === state.drivingVehicle);
+        const distToPlayer = Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z);
+        const showLights = isDriven || (!!v.headMat && v.headMat.opacity > 0.02 && distToPlayer < 75);
+        for (let li = 0; li < v.lightParts.length; li++) {
+          if (v.lightParts[li].visible !== showLights) v.lightParts[li].visible = showLights;
+        }
+      }
     }
 
     // Atualizar IA completa de trânsito, semáforos, parque de estacionamento e condutores NPC!
@@ -2561,8 +2781,10 @@
             scene.traverse((obj) => {
               const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
               for (const m of mats) {
-                if (m.map) { m.map.anisotropy = targetAniso; m.map.needsUpdate = true; }
-                if (m.bumpMap) { m.bumpMap.anisotropy = targetAniso; m.bumpMap.needsUpdate = true; }
+                const isGround = GROUND_ANISO_RE.test(`${obj.name || ""} ${m?.name || ""} ${m?.map?.name || ""}`);
+                const aVal = isGround ? Math.max(targetAniso, Math.min(renderer.capabilities?.getMaxAnisotropy?.() || 4, 4)) : 1;
+                if (m.map && m.map.anisotropy !== aVal) { m.map.anisotropy = aVal; m.map.needsUpdate = true; }
+                if (m.bumpMap && m.bumpMap.anisotropy !== aVal) { m.bumpMap.anisotropy = aVal; m.bumpMap.needsUpdate = true; }
               }
             });
           }
@@ -2744,6 +2966,8 @@
     trackingHomeTextures = false;
     buildVenues();
     convertSceneToLambert(scene);
+    optimizeStaticExteriorGroup(exteriorRoot, [waterMesh]);
+    optimizeStaticExteriorGroup(exteriorShellGroup, [garageDoorMesh]);
     createBlueMissionCylinder();
     initDynamicLightPool();
 
