@@ -55,6 +55,7 @@
   - **Entradas = apenas seta (sem círculo no chão):** removido o anel `RingGeometry` de `makePortalCone`.
   - **Pós-missão / objetos utilizáveis = apenas círculo azul no chão (`0x38bdf8`):** todos os `signifierRings`, anéis de cartazes QR, papel, porta, garagem e Casa do Mendigo uniformizados em azul; ocultados automaticamente sempre que há um marcador vermelho de missão no mesmo ponto ou durante o minijogo musical (`Rhythm5Lane`).
   - **Mesa de música limpa:** removidas as setas fixas `createRedObjectArrow` do *Music Box* e do *Elocuente*; durante a atuação só aparece a banda (zero setas/círculos).
+  - **Prompt minimalista (estilo Skyrim):** junto aos objetos, removida a caixa preta, a barra azul e as frases longas — agora aparece apenas a tecla contornada `E` (ou `F` em carros) ao lado da palavra `Interagir` (ou `Entrar`) com sombra limpa sobre o cenário.
 
 ---
 

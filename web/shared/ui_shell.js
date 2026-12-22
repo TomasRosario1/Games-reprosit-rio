@@ -2598,9 +2598,20 @@ window.UIShell = (() => {
     const el = document.getElementById("interaction-prompt");
     if (!el) return;
     const nextText = text || "";
-    if (nextText !== lastPromptText) {
-      lastPromptText = nextText;
-      if (nextText) {
+    const parent = el.offsetParent || el.parentElement;
+    const isWorld = !!(nextText && anchor && Number.isFinite(anchor.nx) && Number.isFinite(anchor.ny) && parent);
+    let displayKey = nextText;
+    let keyChar = "E";
+    let labelTxt = "Interagir";
+    if (isWorld) {
+      if (nextText.includes("[F]")) { keyChar = "F"; labelTxt = "Entrar"; }
+      displayKey = `${keyChar}:${labelTxt}`;
+    }
+    if (displayKey !== lastPromptText) {
+      lastPromptText = displayKey;
+      if (isWorld) {
+        el.innerHTML = `<kbd class="prompt-key-minimal">${keyChar}</kbd> <span class="prompt-lbl-minimal">${labelTxt}</span>`;
+      } else if (nextText) {
         const icon = inferPromptIcon(nextText);
         const formatted = escapeHtml(nextText).replace(/\[([A-Za-z0-9\/\s]+)\]/g, (_, k) => `<kbd class="keycap">${k.trim()}</kbd>`);
         el.innerHTML = `<span class="prompt-icon">${icon}</span><span>${formatted}</span>`;
@@ -2615,16 +2626,15 @@ window.UIShell = (() => {
       return;
     }
     el.classList.add("visible");
-    const parent = el.offsetParent || el.parentElement;
-    if (anchor && Number.isFinite(anchor.nx) && Number.isFinite(anchor.ny) && parent) {
+    if (isWorld) {
       el.classList.add("world-anchored");
       const hudW = parent.clientWidth || window.innerWidth;
       const hudH = parent.clientHeight || window.innerHeight;
-      const elW = el.offsetWidth || 220;
-      const elH = el.offsetHeight || 38;
+      const elW = el.offsetWidth || 110;
+      const elH = el.offsetHeight || 32;
       const objX = anchor.nx * hudW;
       const objY = anchor.ny * hudH;
-      const left = Math.max(12, Math.min(Math.max(12, hudW - elW - 12), objX - elW - 18));
+      const left = Math.max(12, Math.min(Math.max(12, hudW - elW - 12), objX - elW - 14));
       const top = Math.max(44, Math.min(Math.max(44, hudH - elH - 14), objY - elH * 0.5));
       el.style.left = `${Math.round(left)}px`;
       el.style.top = `${Math.round(top)}px`;
