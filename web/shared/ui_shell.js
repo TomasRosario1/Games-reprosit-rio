@@ -749,16 +749,12 @@ window.UIShell = (() => {
                     <span class="pm-lbl">Iluminação &amp; Halos</span>
                     <span class="pm-val" id="val-lightingQuality">Média</span>
                   </div>
-                  <div class="pm-row pm-opt-row" data-range-bar="gfx-lod" data-step="10" data-preview="lod" data-desc="Define a distância máxima de visão dos edifícios, horizonte e alcance da neblina.">
+                  <div class="pm-row pm-opt-row" data-range-bar="gfx-lod" data-step="10" data-preview="lod" data-desc="Define a distância máxima de visão dos edifícios; a neblina noturna ajusta-se automaticamente para disfarçar o corte ao fundo.">
                     <span class="pm-lbl">Distância de Visão</span>
                     <div class="pm-val pm-bar-wrap">
                       <div class="pm-bar-track" data-bar-target="gfx-lod"><div class="pm-bar-fill" id="bar-gfx-lod" style="width:35%;"></div></div>
                       <span class="pm-bar-num" id="gfx-lod-val">165m</span>
                     </div>
-                  </div>
-                  <div class="pm-row pm-opt-row" data-cycle-key="fogDensity" data-preview="fog" data-desc="Altera a densidade atmosférica da neblina noturna nas ruas de Lisboa.">
-                    <span class="pm-lbl">Densidade de Neblina</span>
-                    <span class="pm-val" id="val-fogDensity">Normal</span>
                   </div>
                   <div class="pm-row pm-opt-row" data-range-bar="gfx-fov" data-step="2" data-preview="fov" data-desc="Ajusta a abertura angular da câmara em terceira pessoa e ao volante (50° a 105°).">
                     <span class="pm-lbl">Campo de Visão (FOV)</span>
@@ -1308,7 +1304,7 @@ window.UIShell = (() => {
     const DEFAULT_GFX = {
       preset: "med", res: 0.9, lod: 165, npcRadius: 38, fov: 60, trafficDensity: 1.0,
       shadowQuality: "med", anisotropy: 4, aaMode: "smooth", waterReflect: "med",
-      lightingQuality: "med", fogDensity: "normal", fpsLimit: 0,
+      lightingQuality: "med", fogDensity: "auto", fpsLimit: 0,
       screenSize: "4x3", screenBrightness: 1.0,
       vol: 0.72, sfxVol: 0.90, musicVol: 0.85,
       subs: true, shadows: true, rain: false, showFps: false, showBarriers: true,
@@ -1359,7 +1355,7 @@ window.UIShell = (() => {
       aaMode: savedGfx.aaMode || "smooth",
       waterReflect: savedGfx.waterReflect || "med",
       lightingQuality: savedGfx.lightingQuality || "med",
-      fogDensity: savedGfx.fogDensity || "normal",
+      fogDensity: "auto",
       fpsLimit: Number(savedGfx.fpsLimit || 0),
       screenSize: savedGfx.screenSize || "4x3",
       showRadar: savedGfx.showRadar,
@@ -1440,10 +1436,10 @@ window.UIShell = (() => {
 
     const applyGfxPreset = (p, notify = true) => {
       const map = {
-        low:   { res: 0.7, lod: 120, npcRadius: 28, fov: 60, traffic: 0.4, shadowQuality: "off",  anisotropy: 1,  aaMode: "off",    waterReflect: "low",  lightingQuality: "low",  fogDensity: "normal", label: "Baixo" },
-        med:   { res: 0.9, lod: 165, npcRadius: 38, fov: 60, traffic: 0.8, shadowQuality: "med",  anisotropy: 4,  aaMode: "smooth", waterReflect: "med",  lightingQuality: "med",  fogDensity: "normal", label: "Médio" },
-        high:  { res: 1.0, lod: 230, npcRadius: 55, fov: 62, traffic: 1.0, shadowQuality: "med",  anisotropy: 8,  aaMode: "sharp",  waterReflect: "high", lightingQuality: "high", fogDensity: "normal", label: "Alto" },
-        ultra: { res: 1.2, lod: 300, npcRadius: 80, fov: 64, traffic: 1.0, shadowQuality: "high", anisotropy: 16, aaMode: "sharp",  waterReflect: "high", lightingQuality: "high", fogDensity: "low",    label: "Ultra" }
+        low:   { res: 0.7, lod: 120, npcRadius: 28, fov: 60, traffic: 0.4, shadowQuality: "off",  anisotropy: 1,  aaMode: "off",    waterReflect: "low",  lightingQuality: "low",  fogDensity: "auto", label: "Baixo" },
+        med:   { res: 0.9, lod: 165, npcRadius: 38, fov: 60, traffic: 0.8, shadowQuality: "med",  anisotropy: 4,  aaMode: "smooth", waterReflect: "med",  lightingQuality: "med",  fogDensity: "auto", label: "Médio" },
+        high:  { res: 1.0, lod: 230, npcRadius: 55, fov: 62, traffic: 1.0, shadowQuality: "med",  anisotropy: 8,  aaMode: "sharp",  waterReflect: "high", lightingQuality: "high", fogDensity: "auto", label: "Alto" },
+        ultra: { res: 1.2, lod: 300, npcRadius: 80, fov: 64, traffic: 1.0, shadowQuality: "high", anisotropy: 16, aaMode: "sharp",  waterReflect: "high", lightingQuality: "high", fogDensity: "auto", label: "Ultra" }
       }[p];
       if (!map) return;
       const st = window._pauseExtraState;
@@ -1459,7 +1455,7 @@ window.UIShell = (() => {
       st.aaMode = map.aaMode;
       st.waterReflect = map.waterReflect;
       st.lightingQuality = map.lightingQuality;
-      st.fogDensity = map.fogDensity;
+      st.fogDensity = "auto";
       emitGraphics(p);
       if (notify) showFeedback(`Gráficos: ${map.label}`, "ok", true);
     };
@@ -1592,7 +1588,7 @@ window.UIShell = (() => {
       waterReflect: st.waterReflect || "med",
       lightingQuality: st.lightingQuality || "med",
       lod: parseFloat(document.getElementById("gfx-lod")?.value || 165),
-      fogDensity: st.fogDensity || "normal",
+      fogDensity: "auto",
       fov: parseFloat(document.getElementById("gfx-fov")?.value || 60),
       trafficDensity: parseFloat(document.getElementById("gfx-traffic")?.value || 1.0),
       npcRadius: parseFloat(document.getElementById("gfx-npc-radius")?.value || 38),
@@ -1867,8 +1863,6 @@ window.UIShell = (() => {
     const lvlNames = { low: "Baixa", med: "Média", high: "Alta" };
     setTxt("val-waterReflect", lvlNames[st.waterReflect || "med"] || "Média");
     setTxt("val-lightingQuality", lvlNames[st.lightingQuality || "med"] || "Média");
-    const fogNames = { low: "Baixa", normal: "Normal", high: "Densa" };
-    setTxt("val-fogDensity", fogNames[st.fogDensity || "normal"] || "Normal");
     const fpsLim = Number(st.fpsLimit || 0);
     setTxt("val-fpsLimit", fpsLim === 30 ? "30 FPS" : (fpsLim === 60 ? "60 FPS" : "Ilimitado"));
 
@@ -1980,10 +1974,6 @@ window.UIShell = (() => {
         emitGraphics("custom");
       } else if (k === "lightingQuality") {
         st.lightingQuality = cycleArr(["low", "med", "high"], st.lightingQuality || "med");
-        st.preset = "custom";
-        emitGraphics("custom");
-      } else if (k === "fogDensity") {
-        st.fogDensity = cycleArr(["low", "normal", "high"], st.fogDensity || "normal");
         st.preset = "custom";
         emitGraphics("custom");
       } else if (k === "fpsLimit") {
@@ -2126,7 +2116,7 @@ window.UIShell = (() => {
           preset, res, lod, npcRadius, fov, trafficDensity,
           shadowQuality, anisotropy: st.anisotropy || 4, aaMode: st.aaMode || "smooth",
           waterReflect: st.waterReflect || "med", lightingQuality: st.lightingQuality || "med",
-          fogDensity: st.fogDensity || "normal", fpsLimit: Number(st.fpsLimit || 0),
+          fogDensity: "auto", fpsLimit: Number(st.fpsLimit || 0),
           screenSize: st.screenSize || "4x3", screenBrightness,
           vol, sfxVol, musicVol, subs, shadows, rain, showFps, showBarriers: rawBarriers,
           showRadar: st.showRadar !== false,
@@ -2168,7 +2158,7 @@ window.UIShell = (() => {
         res, lod, npcRadius, fov, trafficDensity,
         shadowQuality, anisotropy: Number(st.anisotropy || 4), aaMode: st.aaMode || "smooth",
         waterReflect: st.waterReflect || "med", lightingQuality: st.lightingQuality || "med",
-        fogDensity: st.fogDensity || "normal", fpsLimit: Number(st.fpsLimit || 0),
+        fogDensity: "auto", fpsLimit: Number(st.fpsLimit || 0),
         screenSize: st.screenSize || "4x3", screenBrightness,
         vol, sfxVol, musicVol, subs, shadows, rain, showFps, showBarriers,
         mouseSens, invertY: !!st.invertY, invertX: !!st.invertX,

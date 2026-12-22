@@ -2577,10 +2577,10 @@
           camera.updateProjectionMatrix();
         }
         if (scene?.fog) {
-          const fogNearMult = state.fogDensity === "high" ? 0.45 : (state.fogDensity === "low" ? 1.35 : 1.0);
-          const fogFarMult = state.fogDensity === "high" ? 0.68 : (state.fogDensity === "low" ? 1.38 : 1.0);
-          scene.fog.near = Math.max(45, 130 * fogNearMult);
-          scene.fog.far = Math.max(320, (cfg.lod + 260) * fogFarMult);
+          const lod = Math.max(80, Number(cfg.lod) || state.lodDistance || 165);
+          scene.fog.color.setHex(0x0b101d);
+          scene.fog.near = Math.max(24, Math.round(lod * 0.28));
+          scene.fog.far = Math.max(105, Math.round(lod + 68));
         }
       }
     });
@@ -2702,7 +2702,7 @@
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b101d);
-    scene.fog = new THREE.Fog(0x101424, 140, 520);
+    scene.fog = new THREE.Fog(0x0b101d, 46, 233);
 
     camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.35, 2100);
     gltfLoader = new THREE.GLTFLoader();

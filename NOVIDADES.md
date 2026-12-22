@@ -31,6 +31,9 @@
   - Materiais da cena e personagens convertidos para **`MeshLambertMaterial` suave** (preservando 100% da geometria humana esculpida, texturas e luzes noturnas, sem PBR pesado nem `normalMap` / `anisotropy > 1`), `NoToneMapping` e `pixelRatio` controlado (`0.85` telemóvel / `1.0` PC).
   - Orçamento inteligente de peões visíveis (**18 telemóvel / 28 PC** mais próximos) + correção do raycast da câmara para ignorar malhas fundidas já removidas (`!m.parent`).
   - **Telemetria 100% real** em `Pausa → Estatísticas → Desempenho`: **FPS real**, **tempo/fotograma (ms)**, **Draw Calls**, **Triângulos** e **GPU WebGL**.
+- **Neblina Automática (estilo GTA SA) (`web/shared/ui_shell.js`, `web/versao-a/game_a.js`):**
+  - Removida a opção manual `Densidade de Neblina` do menu `Pausa → Gráficos` (valores antigos como `"Baixa"` no `localStorage` deixam de ter efeito).
+  - A neblina noturna (`scene.fog`, cor `#0b101d` igual ao céu) está agora sempre sincronizada com a `Distância de Visão` (`near = lod × 0.28`, `far = lod + 68`), dissolvendo suavemente os edifícios ~17m antes do corte de geometria (`lod + 85`), enquanto Ponte 25 de Abril, Cristo Rei, Cacilheiro, lua e estrelas mantêm `fog: false` e permanecem visíveis no horizonte.
 
 ---
 
