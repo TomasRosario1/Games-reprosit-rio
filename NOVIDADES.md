@@ -67,6 +67,7 @@
   - **Bug corrigido (0 carros no mapa):** `mergeBucketsIntoGroup` copiava `.array` diretamente em malhas intercaladas (`InterleavedBufferAttribute`) de `monza_sle_84.glb` e `car_blender.glb`, rebentando dentro de `preloadAllRealModels()` antes de `populateVehicles()`. Agora usa `copyAttrFloats` seguro (`getX/getY/getZ`) e `try/catch` em torno das fusões.
   - **+14 carros conduzíveis (pelo menos 1 por rua, com streaming por proximidade):** adicionados carros leves distribuídos por todas as ruas (Alecrim, Ribeira das Naus, Bernardino Costa, Ferragial, Anel NE, Boavista, Corpo Santo, Carvalho Oeste, São Paulo e Remolares) que só ficam visíveis quando Nero entra na rua (`62 m` mobile / `78 m` PC).
   - **Botão «Viagem entre Missões» no Modo Editor (`Pausa → Jogo`):** novo subpainel com botões diretos para iniciar **Missão 1 (Music Box)**, **Missão 2 (Elocuente VIP)**, **Missão 3 (Fuga do Porco)**, **Secundária Mendigo (Pulseira VIP)**, **Casa do Mendigo (N.º 31)** e **Garagem Videoclip**.
+  - **Carro sempre à porta de casa (`ensureHomeDoorCar` em `game_a.js`):** o `Monza SL/E 84` fica sempre inteiro e visível em `(-367.8, 53.4)` cada vez que Nero sai da Casa de Nero (ou salta para `rua_casa` / `m1` / `m3`).
 
 ---
 

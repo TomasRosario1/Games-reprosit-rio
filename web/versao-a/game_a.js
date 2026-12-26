@@ -829,8 +829,10 @@
     getNPCGroundY,
     addWanted: (delta = 1, reason = "") => window.GameWorldNPCs?.addWanted?.(gameCtx, delta, reason),
     saveGame: (reason = "auto") => window.GameMissionRuntime?.saveGame?.(gameCtx, reason),
-    onLocationChanged: (targetLoc, prevLoc, entering) =>
-      window.GameMissionRuntime?.saveGame?.(gameCtx, entering ? ("enter_" + targetLoc) : ("exit_" + prevLoc)),
+    onLocationChanged: (targetLoc, prevLoc, entering) => {
+      if (!entering && prevLoc === "hero_house" && targetLoc === "exterior") ensureHomeDoorCar();
+      window.GameMissionRuntime?.saveGame?.(gameCtx, entering ? ("enter_" + targetLoc) : ("exit_" + prevLoc));
+    },
     refs: {
       get activeLocation() { return activeLocation; },
       set activeLocation(v) { activeLocation = v; },
@@ -1668,6 +1670,7 @@
       headLensMeshes, headHaloSprites, tailLensMeshes, lightParts,
       ai: !!opts.ai,
       streetStream: !!opts.streetStream,
+      isHomeDoorCar: !!opts.isHomeDoorCar,
       _wasDriven: false,
       aiAxis: opts.aiAxis || "x",
       dirZ: opts.dirZ || 0,
@@ -1685,17 +1688,65 @@
     return v;
   }
 
+  // Garante que existe SEMPRE um carro estacionado mesmo à porta da Casa de Nero ao sair de casa
+  function ensureHomeDoorCar() {
+    const DOOR_X = -367.8, DOOR_Z = 53.4;
+    let homeCar = vehicles.find(v => v && v.isHomeDoorCar) || null;
+    if (!homeCar) {
+      homeCar = createVehicleEntity({
+        kind: "monza",
+        name: "Monza SL/E 84 (Clássico)",
+        x: DOOR_X,
+        z: DOOR_Z,
+        yaw: 0,
+        colorHex: null,
+        ai: false,
+        isHomeDoorCar: true
+      });
+      return homeCar;
+    }
+    if (homeCar === state.drivingVehicle) return homeCar;
+    const dist = Math.hypot(homeCar.pos.x - DOOR_X, homeCar.pos.z - DOOR_Z);
+    const dmg = homeCar.health !== undefined ? homeCar.health : 100;
+    if (dist > 12 || dmg < 35) {
+      const gy = getCarGroundY(DOOR_X, DOOR_Z);
+      homeCar.pos.set(DOOR_X, gy, DOOR_Z);
+      homeCar.yaw = 0;
+      homeCar.speed = 0;
+      homeCar.vx = 0;
+      homeCar.vz = 0;
+      homeCar.angVelY = 0;
+      homeCar.roll = 0;
+      homeCar.pitch = 0;
+      homeCar.knockVelTimer = 0;
+      homeCar.health = 100;
+      if (homeCar.group) {
+        homeCar.group.rotation.set(0, 0, 0);
+        homeCar.group.visible = true;
+      }
+      if (homeCar.modelRoot) homeCar.modelRoot.visible = true;
+      if (homeCar.lod1Mesh) homeCar.lod1Mesh.visible = false;
+    } else if (homeCar.group) {
+      homeCar.group.visible = true;
+      if (homeCar.modelRoot) homeCar.modelRoot.visible = true;
+      if (homeCar.lod1Mesh) homeCar.lod1Mesh.visible = false;
+    }
+    return homeCar;
+  }
+
   function populateVehicles() {
     // 1. 6 Carros Livres Estacionados Conduzíveis ([F]) na Casa de Nero, Parques e Pátio NE (0 carros a tapar faixas!)
     const hatchGar = garToWorld(42.0, -16.69);
     [
-      { kind: "monza",   name: "Monza SL/E 84 (Clássico)",       x: -368.5,     z: 58.0,       yaw: 0,                          colorHex: null },
+      { kind: "monza",   name: "Monza SL/E 84 (Clássico)",       x: -367.8,     z: 53.4,       yaw: 0,                          colorHex: null, isHomeDoorCar: true },
       { kind: "compact", name: "Compacto Citadino (Parque O.)",  x: -385.0,     z: -34.0,      yaw: Math.PI * 0.5,              colorHex: "#d4a020" },
       { kind: "police",  name: "Polícia Municipal PSP Lisboa",   x: 92.0,       z: 111.2,      yaw: Math.PI,                    colorHex: "#f2f4f8" },
       { kind: "taxi",    name: "Táxi de Lisboa (Parque Sul)",    x: 98.0,       z: 111.2,      yaw: Math.PI,                    colorHex: "#14161b" },
       { kind: "hatch",   name: "Hatchback Vermelho Videoclip",   x: hatchGar.x, z: hatchGar.z, yaw: SLANT_YAW - Math.PI * 0.5,  colorHex: "#b92b27" },
       { kind: "wagon",   name: "Carrinha Familiar Prata",        x: 62.0,       z: 95.4,       yaw: 0,                          colorHex: "#9aa4b2" }
     ].forEach(e => createVehicleEntity({ ...e, ai: false }));
+
+    ensureHomeDoorCar();
 
     // 1B. Pelo menos 1 carro conduzível por rua (streaming por proximidade — só aparece quando Nero chega à rua!)
     [
@@ -2737,6 +2788,7 @@
         if (!sp) return;
         if (state.drivingVehicle) handleVehicleToggleF();
         setActiveLocation(dest === "casa" ? "hero_house" : "exterior");
+        if (dest === "rua_casa") ensureHomeDoorCar();
         player.pos.set(sp.x, sp.y, sp.z); player.vel.set(0, 0, 0);
         if (sp.yaw !== undefined) { player.yaw = sp.yaw; player.loco.yaw = sp.yaw; }
         player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0;
@@ -2782,6 +2834,7 @@
           return;
         }
         setActiveLocation(loc);
+        if (key === "m1" || key === "m3") ensureHomeDoorCar();
         player.pos.set(tx, ty, tz); player.vel.set(0, 0, 0);
         player.yaw = yaw; player.loco.yaw = yaw;
         player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0;
