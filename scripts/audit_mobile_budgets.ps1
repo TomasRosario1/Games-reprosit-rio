@@ -15,22 +15,35 @@ $colorImgs = Get-ChildItem (Join-Path $web "assets\textures") -Recurse -File | W
 }
 $activeVram = 0.0
 $oversized = @()
+$menuCovers = @()
+$menuOversized = @()
 foreach ($f in $colorImgs) {
   $img = [System.Drawing.Image]::FromFile($f.FullName)
   $w = $img.Width; $h = $img.Height
   $img.Dispose()
+  if ($f.Name -ieq "menu_hero_lisboa.jpg" -or $f.Name -ieq "menu_hero_lisboa_wide.jpg") {
+    $menuCovers += "$($f.Name) (${w}x${h})"
+    if ([Math]::Max($w, $h) -gt 2048) {
+      $menuOversized += "$($f.Name) (${w}x${h} > 2048)"
+    }
+    continue
+  }
   $activeVram += ($w * $h * 4 * 1.333) / 1MB
-  $maxAllowed = if ($f.Name -ieq "menu_hero_lisboa_wide.jpg") { 1024 } elseif ($f.Name -ieq "menu_hero_lisboa.jpg") { 768 } else { 512 }
-  if ([Math]::Max($w, $h) -gt $maxAllowed) {
-    $oversized += "$($f.Name) (${w}x${h} > $maxAllowed)"
+  if ([Math]::Max($w, $h) -gt 512) {
+    $oversized += "$($f.Name) (${w}x${h} > 512)"
   }
 }
-Write-Output ("[TEX] Ativas: {0} ficheiros | VRAM estimada RGBA+Mip: {1:N1} MB" -f $colorImgs.Count, $activeVram)
+Write-Output ("[MENU 2D] Capas HTML (fora da VRAM 3D): " + ($menuCovers -join ", "))
+if ($menuOversized.Count -gt 0) {
+  Write-Output ("[FAIL] Capas 2D acima de 2048px: " + ($menuOversized -join ", "))
+  $fail++
+}
+Write-Output ("[TEX] Ativas 3D: {0} ficheiros | VRAM estimada RGBA+Mip: {1:N1} MB" -f ($colorImgs.Count - $menuCovers.Count), $activeVram)
 if ($oversized.Count -gt 0) {
-  Write-Output ("[FAIL] Texturas acima do limite: " + ($oversized -join ", "))
+  Write-Output ("[FAIL] Texturas 3D acima do limite: " + ($oversized -join ", "))
   $fail++
 } else {
-  Write-Output "[OK] Todas as texturas ativas respeitam os limites (512px / 768px / 1024px)."
+  Write-Output "[OK] Todas as texturas 3D ativas respeitam o limite de 512px."
 }
 if ($activeVram -gt 60.0) {
   Write-Output ("[FAIL] VRAM de texturas ativas ({0:N1} MB) acima do orcamento de 60 MB." -f $activeVram)

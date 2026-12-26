@@ -5,6 +5,17 @@
 
 ---
 
+## 🗓️ 26 de Dezembro de 2026 — Capas do Menu Inicial Restauradas em Alta Resolução
+
+### 🖼️ Arte do Menu (`web/assets/textures/`, `web/index.html`, `scripts/audit_mobile_budgets.ps1`)
+- Restauradas as pinturas originais de alta definição do menu inicial a partir do histórico Git (com **zero impacto** em FPS ou VRAM 3D durante o jogo, pois só são renderizadas em `<img>` HTML no menu 2D):
+  - `menu_hero_lisboa.jpg`: restaurada de `768×574` (`51,8 KB`) para **`1200×896` (`709,6 KB`, commit `c4c7b46`)**.
+  - `menu_hero_lisboa_wide.jpg`: restaurada de `1024×439` (`41,6 KB`) para **`1764×756` (`130,0 KB`, commit `e62d242`)**.
+- Atualizado o *cache-busting* em `web/index.html` (`menu_hero_lisboa.jpg?v=7`, `menu_hero_lisboa_wide.jpg?v=2`) para o browser e o telemóvel carregarem imediatamente as versões nítidas.
+- Ajustado `scripts/audit_mobile_budgets.ps1` para separar as capas 2D HTML da soma de VRAM 3D WebGL (mantendo o teto de `512px` e `≤ 60 MB` VRAM para todas as texturas 3D).
+
+---
+
 ## 🗓️ 19 de Dezembro de 2026 (Parte 2) — Correção Crítica: Ecrã Congelado, Minimapa Vazio & Coordenadas 0,0,0
 
 ### 🐞 Bug corrigido (`web/versao-a/mission_runtime.js`)
