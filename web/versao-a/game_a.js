@@ -1763,7 +1763,34 @@
       { kind: "pickup",  name: "Pickup · Rua Nova do Carvalho Oeste",   x: -195.0, z: 3.6,   yaw: Math.PI * 0.5,   colorHex: "#7f1d1d" },
       { kind: "wagon",   name: "Carrinha · Rua de São Paulo Oeste",     x: -200.0, z: -45.4, yaw: Math.PI * 0.5,   colorHex: "#0f766e" },
       { kind: "sedan",   name: "Sedan · Rua de São Paulo Este",         x: 45.0,   z: -45.4, yaw: Math.PI * 0.5,   colorHex: "#1f2937" },
-      { kind: "compact", name: "Compacto · Rua dos Remolares",          x: -260.0, z: 88.0,  yaw: 0,               colorHex: "#9333ea" }
+      { kind: "compact", name: "Compacto · Rua dos Remolares",          x: -260.0, z: 88.0,  yaw: 0,               colorHex: "#9333ea" },
+      // 15 Carros estacionados nos parques (11 no Parque Sul + 4 no Parque Oeste)
+      { kind: "sedan",   name: "Sedan · Parque Sul (1)",                x: 41.5,   z: 111.2, yaw: 0,               colorHex: "#475569" },
+      { kind: "hatch",   name: "Hatchback · Parque Sul (2)",            x: 45.0,   z: 111.2, yaw: 0,               colorHex: "#b91c1c" },
+      { kind: "compact", name: "Compacto · Parque Sul (3)",             x: 53.0,   z: 111.2, yaw: 0,               colorHex: "#d97706" },
+      { kind: "wagon",   name: "Carrinha · Parque Sul (4)",             x: 63.0,   z: 111.2, yaw: 0,               colorHex: "#334155" },
+      { kind: "suv",     name: "SUV · Parque Sul (5)",                  x: 103.0,  z: 111.2, yaw: 0,               colorHex: "#1e3a5f" },
+      { kind: "pickup",  name: "Pickup · Parque Sul (6)",               x: 113.5,  z: 111.2, yaw: 0,               colorHex: "#7c2d12" },
+      { kind: "sedan",   name: "Sedan · Parque Sul Norte (7)",          x: 41.5,   z: 95.4,  yaw: Math.PI,         colorHex: "#1f2937" },
+      { kind: "compact", name: "Compacto · Parque Sul Norte (8)",       x: 46.5,   z: 95.4,  yaw: Math.PI,         colorHex: "#2563eb" },
+      { kind: "hatch",   name: "Hatchback · Parque Sul Norte (9)",      x: 76.0,   z: 95.4,  yaw: Math.PI,         colorHex: "#0f766e" },
+      { kind: "sedan",   name: "Sedan · Parque Sul Norte (10)",         x: 97.0,   z: 95.4,  yaw: Math.PI,         colorHex: "#6b7280" },
+      { kind: "suv",     name: "SUV · Parque Sul Norte (11)",           x: 112.5,  z: 95.4,  yaw: Math.PI,         colorHex: "#3f3f46" },
+      { kind: "hatch",   name: "Hatchback · Parque Oeste (12)",         x: -408.0, z: -34.0, yaw: Math.PI * 0.5,   colorHex: "#991b1b" },
+      { kind: "sedan",   name: "Sedan · Parque Oeste (13)",             x: -398.0, z: -24.0, yaw: Math.PI * 0.5,   colorHex: "#1d4ed8" },
+      { kind: "wagon",   name: "Carrinha · Parque Oeste (14)",          x: -392.0, z: -43.0, yaw: Math.PI * 0.5,   colorHex: "#4b5563" },
+      { kind: "compact", name: "Compacto · Parque Oeste (15)",          x: -375.0, z: -34.0, yaw: Math.PI * 0.5,   colorHex: "#ca8a04" },
+      // Carros estacionados à frente das casas pela cidade
+      { kind: "sedan",   name: "Sedan · Vizinho Casa de Nero (Sul)",    x: -368.5, z: 72.0,  yaw: 0,               colorHex: "#334155" },
+      { kind: "hatch",   name: "Hatchback · Vizinho Casa de Nero (Norte)", x: -368.5, z: 26.0, yaw: 0,              colorHex: "#0f766e" },
+      { kind: "wagon",   name: "Carrinha · Casas Rua da Boavista",      x: -75.0,  z: 57.2,  yaw: -Math.PI * 0.5,  colorHex: "#475569" },
+      { kind: "compact", name: "Compacto · Casas Rua da Boavista Este", x: 15.0,   z: 57.2,  yaw: -Math.PI * 0.5,  colorHex: "#dc2626" },
+      { kind: "sedan",   name: "Sedan · Casas Rua de São Paulo",        x: -95.0,  z: -45.4, yaw: Math.PI * 0.5,   colorHex: "#1e40af" },
+      { kind: "hatch",   name: "Hatchback · Casas Rua de São Paulo Este", x: 105.0, z: -45.4, yaw: Math.PI * 0.5,  colorHex: "#6d28d9" },
+      { kind: "compact", name: "Compacto · Casas Rua Bernardino Costa", x: 186.8,  z: 102.0, yaw: Math.PI,         colorHex: "#ea580c" },
+      { kind: "sedan",   name: "Sedan · Casas Av. Ribeira (Oeste)",     x: -295.0, z: 120.2, yaw: Math.PI * 0.5,   colorHex: "#374151" },
+      { kind: "wagon",   name: "Carrinha · Casas Av. Ribeira (Centro)", x: -115.0, z: 120.2, yaw: Math.PI * 0.5,   colorHex: "#57534e" },
+      { kind: "hatch",   name: "Hatchback · Casas Av. Ribeira (Este)",  x: 20.0,   z: 120.2, yaw: Math.PI * 0.5,   colorHex: "#0369a1" }
     ].forEach(e => createVehicleEntity({ ...e, ai: false, streetStream: true }));
 
     // 2. SISTEMA DE IA DE CONDUTORES NPC NO CIRCUITO FECHADO EXATO DO PDF + PARQUE SUL (30×10)!
@@ -1807,16 +1834,18 @@
       return npc;
     };
 
-    // 8 Carros vivos com condutores reais em mão direita portuguesa (estradas 8.80m 2v + 10.65m 4v = 12.50m c/ pial!)
+    // 10 Carros vivos: os 9 primeiros circulam SEMPRE (1 por estrada/corredor) mesmo na qualidade Baixo!
     const driverSpecs = [
-      { kind: "sedan",   name: "Sedan Azul Parque Sul",    color: "#294f7a", modelId: 1,  startMode: "parking_in",       parkBayId: "park_s_2", startX: 98.0,   startZ: 120.68 },
-      { kind: "sedan",   name: "Sedan Clássico Noite",     color: "#2c4c7e", modelId: 14, startMode: "walking_city",     parkBayId: "park_n_2", walkStayTime: 22 },
-      { kind: "taxi",    name: "Táxi Avenida Sul (Via 3)", color: "#121418", modelId: 0,  startMode: "cruising", startNode: "av_e_mid",    x: -110,   z: 126.01, yaw: Math.PI * 0.5,  wantParkDelay: 18 },
-      { kind: "compact", name: "Compacto Casa de Nero",    color: "#c83834", modelId: 12, startMode: "cruising", startNode: "west_s_home", x: -368.50,z: 10.0,   yaw: 0,              wantParkDelay: 22 },
-      { kind: "suv",     name: "SUV Rua da Boavista",      color: "#223452", modelId: 15, startMode: "cruising", startNode: "cs_w_diag",   x: 105,    z: 52.80,  yaw: -Math.PI * 0.5, wantParkDelay: 18 },
-      { kind: "pickup",  name: "Pickup Anel Este",         color: "#7c1f28", modelId: 4,  startMode: "cruising", startNode: "el_cw_ne",    x: 188.16, z: -83.70, yaw: Math.PI * 0.35, wantParkDelay: 30 },
-      { kind: "police",  name: "Patrulha PSP Cais (Via 2)",color: "#f2f4f8", modelId: 2,  startMode: "cruising", startNode: "av_w2_mid",   x: 150,    z: 123.34, yaw: -Math.PI * 0.5, wantParkDelay: 42 },
-      { kind: "hatch",   name: "Hatchback Carvalho Oeste", color: "#d49a1a", modelId: 10, startMode: "cruising", startNode: "carv_e_mid",  x: -280,   z: 3.30,   yaw: Math.PI * 0.5,  wantParkDelay: 25 }
+      { kind: "compact", name: "Compacto Casa de Nero",          color: "#c83834", modelId: 12, startMode: "cruising", startNode: "west_s_home",  x: -368.50, z: 22.0,   yaw: 0,              wantParkDelay: 70 },
+      { kind: "taxi",    name: "Táxi Avenida Sul (Via 3)",       color: "#121418", modelId: 0,  startMode: "cruising", startNode: "av_e_mid",     x: -110.00, z: 126.01, yaw: Math.PI * 0.5,  wantParkDelay: 65 },
+      { kind: "police",  name: "Patrulha PSP Cais (Via 2)",      color: "#f2f4f8", modelId: 2,  startMode: "cruising", startNode: "av_w2_mid",    x: 150.00,  z: 123.34, yaw: -Math.PI * 0.5, wantParkDelay: 95 },
+      { kind: "suv",     name: "SUV Rua da Boavista",            color: "#223452", modelId: 15, startMode: "cruising", startNode: "cs_w_diag",    x: 105.00,  z: 52.80,  yaw: -Math.PI * 0.5, wantParkDelay: 60 },
+      { kind: "hatch",   name: "Hatchback Carvalho Oeste",       color: "#d49a1a", modelId: 10, startMode: "cruising", startNode: "carv_e_mid",   x: -280.00, z: 3.30,   yaw: Math.PI * 0.5,  wantParkDelay: 75 },
+      { kind: "sedan",   name: "Sedan Rua de São Paulo",         color: "#2c4c7e", modelId: 14, startMode: "cruising", startNode: "north_w_mid",  x: -40.00,  z: -49.90, yaw: -Math.PI * 0.5, wantParkDelay: 80 },
+      { kind: "pickup",  name: "Pickup Anel Este",               color: "#7c1f28", modelId: 4,  startMode: "cruising", startNode: "el_cw_ne",     x: 188.16,  z: -83.70, yaw: Math.PI * 0.35, wantParkDelay: 85 },
+      { kind: "wagon",   name: "Carrinha Bernardino Costa",      color: "#64748b", modelId: 7,  startMode: "cruising", startNode: "east_n_mid",   x: 190.72,  z: 88.0,   yaw: Math.PI,        wantParkDelay: 70 },
+      { kind: "compact", name: "Compacto Rua dos Remolares",     color: "#0f766e", modelId: 9,  startMode: "cruising", startNode: "west_inner_s", x: -264.30, z: 92.0,   yaw: 0,              wantParkDelay: 75 },
+      { kind: "sedan",   name: "Sedan Azul Parque Sul",          color: "#294f7a", modelId: 1,  startMode: "parking_in", parkBayId: "park_s_2", startX: 98.0, startZ: 120.68 }
     ];
 
     driverSpecs.forEach(sp => {
@@ -2942,7 +2971,8 @@
         if (cfg.trafficDensity !== undefined) {
           state.trafficDensity = Math.max(0.2, Math.min(1.0, Number(cfg.trafficDensity) || 1.0));
           const aiCars = vehicles.filter(v => (v.ai || v.aiAgent) && v !== state.drivingVehicle);
-          const keep = Math.max(1, Math.round(aiCars.length * state.trafficDensity));
+          const minRoadCars = Math.min(aiCars.length, 9); // garante sempre >= 1 carro por estrada mesmo em Baixo!
+          const keep = Math.max(minRoadCars, Math.round(aiCars.length * state.trafficDensity));
           aiCars.forEach((v, idx) => {
             const vis = idx < keep;
             v._trafficCulled = !vis;

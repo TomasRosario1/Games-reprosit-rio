@@ -68,6 +68,7 @@
   - **+14 carros conduzíveis (pelo menos 1 por rua, com streaming por proximidade):** adicionados carros leves distribuídos por todas as ruas (Alecrim, Ribeira das Naus, Bernardino Costa, Ferragial, Anel NE, Boavista, Corpo Santo, Carvalho Oeste, São Paulo e Remolares) que só ficam visíveis quando Nero entra na rua (`62 m` mobile / `78 m` PC).
   - **Botão «Viagem entre Missões» no Modo Editor (`Pausa → Jogo`):** novo subpainel com botões diretos para iniciar **Missão 1 (Music Box)**, **Missão 2 (Elocuente VIP)**, **Missão 3 (Fuga do Porco)**, **Secundária Mendigo (Pulseira VIP)**, **Casa do Mendigo (N.º 31)** e **Garagem Videoclip**.
   - **Carro sempre à porta de casa (`ensureHomeDoorCar` em `game_a.js`):** o `Monza SL/E 84` fica sempre inteiro e visível em `(-367.8, 53.4)` cada vez que Nero sai da Casa de Nero (ou salta para `rua_casa` / `m1` / `m3`).
+  - **Trânsito garantido em Baixo + 15 carros nos parques + carros à frente das casas (`game_a.js`):** os 9 primeiros carros AI circulam **sempre** (1 por estrada/corredor, piso mínimo `minRoadCars = 9` mesmo no preset Baixo); adicionados **15 carros estacionados nos parques** (11 no Parque Sul + 4 no Parque Oeste) e **+10 carros estacionados à frente das casas** pela cidade (todos leves e com streaming por proximidade).
 
 ---
 
