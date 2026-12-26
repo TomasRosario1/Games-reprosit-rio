@@ -821,6 +821,7 @@ window.UIShell = (() => {
                 <div class="pm-row pm-nav-row selected" data-jogo-action="resume" data-desc="Fecha o menu de pausa e regressa imediatamente à tua sessão na Pink Street."><span class="pm-lbl">Retomar Jogo</span></div>
                 <div class="pm-row pm-nav-row" data-jogo-action="open-editor-gate" data-desc="Abre a página do Menu Editor para introduzir o código de acesso ou sair do Modo Editor."><span class="pm-lbl">Menu Editor</span></div>
                 <div class="pm-row pm-nav-row editor-only-row" data-jogo-panel="tp" data-desc="Teleporta o protagonista instantaneamente para qualquer zona ou interior da Pink Street."><span class="pm-lbl">Viagem Rápida (Mapa)</span></div>
+                <div class="pm-row pm-nav-row editor-only-row" data-jogo-panel="missions" data-desc="Salta e inicia imediatamente qualquer missão principal (1, 2, 3) ou secundária (Mendigo, Casa N.º 31, Garagem)."><span class="pm-lbl">Viagem entre Missões</span></div>
                 <div class="pm-row pm-nav-row editor-only-row" data-jogo-panel="editor" data-desc="Abre o editor 3D em tempo real para mover, pintar, criar ou pedir alterações ao cenário."><span class="pm-lbl">Editor 3D (Mini-Blender + IA)</span></div>
                 <div class="pm-row pm-nav-row editor-only-row" data-jogo-action="sandbox" data-desc="Abre o sítio experimental separado para testar novas mecânicas e cenários isolados."><span class="pm-lbl">Sítio de Testes</span></div>
                 <div class="pm-row pm-nav-row" data-jogo-action="exit" data-desc="Termina a sessão atual e regressa ao ecrã inicial de seleção de personagem."><span class="pm-lbl">Sair</span></div>
@@ -850,6 +851,18 @@ window.UIShell = (() => {
                     <button class="ui-btn" data-tp="parque" style="border-color:#3b82f6; color:#93c5fd;">Parque Estacionamento</button>
                     <button class="ui-btn" data-tp="garagem">Garagem Videoclip</button>
                     <button class="ui-btn" data-tp="cais">Passadiço / Rio Tejo</button>
+                  </div>
+                </div>
+
+                <div class="jogo-subpane" id="jogo-pane-missions">
+                  <div class="pm-subhead" style="margin-bottom:10px;">Iniciar Missão Principal ou Secundária</div>
+                  <div class="pm-tp-grid">
+                    <button class="ui-btn" data-mission-jump="m1" style="border-color:#ef4444; color:#fca5a5;">Missão 1 · Music Box</button>
+                    <button class="ui-btn" data-mission-jump="m2" style="border-color:#ef4444; color:#fca5a5;">Missão 2 · Elocuente (VIP)</button>
+                    <button class="ui-btn" data-mission-jump="m3" style="border-color:#ef4444; color:#fca5a5;">Missão 3 · Fuga do Porco</button>
+                    <button class="ui-btn" data-mission-jump="sq_beggar" style="border-color:#38bdf8; color:#bae6fd;">Secundária · Mendigo (Pulseira VIP)</button>
+                    <button class="ui-btn" data-mission-jump="sq_beggar_house" style="border-color:#38bdf8; color:#bae6fd;">Secundária · Casa do Mendigo (N.º 31)</button>
+                    <button class="ui-btn" data-mission-jump="sq_garage" style="border-color:#38bdf8; color:#bae6fd;">Secundária · Garagem Videoclip</button>
                   </div>
                 </div>
 
@@ -1835,7 +1848,7 @@ window.UIShell = (() => {
 
   function selectJogoPanel(panel) {
     if (!editorMode) return;
-    activeJogoPanel = panel === "editor" ? "editor" : "tp";
+    activeJogoPanel = (panel === "editor" || panel === "missions") ? panel : "tp";
     document.querySelectorAll("#jogo-menu-list .pm-nav-row").forEach(r => {
       r.classList.toggle("selected", r.dataset.jogoPanel === activeJogoPanel);
     });

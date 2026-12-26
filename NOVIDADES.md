@@ -63,6 +63,10 @@
   - **Controlo térmico mobile + resolução dinâmica honesta:** 30 FPS padrão em `mobile-adaptive` (sem sobrepor escolha guardada do utilizador), resolução dinâmica (`0.72× – 1.0×`) em telemóvel / preset Baixo e linha **`Resolução Efetiva`** em `Pausa → Estatísticas → Desempenho`.
   - **APK ainda mais limpo (`android/app/build.gradle`):** excluídos `sandbox/`, `mapa-3d/` e os 61 mapas PBR não usados (`*Normal*`, `*ORM*`, `*Displacement*`, `*_normal*`, `*_rough*`).
   - **Governança de estúdio:** criado `PLANO_OTIMIZACAO_MOBILE.md`, auditoria local `scripts/audit_mobile_budgets.ps1` e workflow CI `.github/workflows/mobile-budget-audit.yml`.
+- **Correção Crítica dos Carros + 1 Carro por Rua + «Viagem entre Missões» (`game_a.js`, `interiors.js`, `ui_shell.js`, `ai_editor_core.js`):**
+  - **Bug corrigido (0 carros no mapa):** `mergeBucketsIntoGroup` copiava `.array` diretamente em malhas intercaladas (`InterleavedBufferAttribute`) de `monza_sle_84.glb` e `car_blender.glb`, rebentando dentro de `preloadAllRealModels()` antes de `populateVehicles()`. Agora usa `copyAttrFloats` seguro (`getX/getY/getZ`) e `try/catch` em torno das fusões.
+  - **+14 carros conduzíveis (pelo menos 1 por rua, com streaming por proximidade):** adicionados carros leves distribuídos por todas as ruas (Alecrim, Ribeira das Naus, Bernardino Costa, Ferragial, Anel NE, Boavista, Corpo Santo, Carvalho Oeste, São Paulo e Remolares) que só ficam visíveis quando Nero entra na rua (`62 m` mobile / `78 m` PC).
+  - **Botão «Viagem entre Missões» no Modo Editor (`Pausa → Jogo`):** novo subpainel com botões diretos para iniciar **Missão 1 (Music Box)**, **Missão 2 (Elocuente VIP)**, **Missão 3 (Fuga do Porco)**, **Secundária Mendigo (Pulseira VIP)**, **Casa do Mendigo (N.º 31)** e **Garagem Videoclip**.
 
 ---
 

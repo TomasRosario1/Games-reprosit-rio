@@ -310,6 +310,12 @@ window.EditorAICore = (() => {
         if (window.UIShell && !window.UIShell.isLiveEditor()) window.UIShell.setPause(false);
       });
     });
+    document.querySelectorAll("[data-mission-jump]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (adapter && adapter.jumpToMission) adapter.jumpToMission(btn.dataset.missionJump);
+        if (window.UIShell) window.UIShell.setPause(false);
+      });
+    });
     logAI("bot", "Editor Mini-Blender + IA pronto. Clica em qualquer objeto 3D em frente ou escreve um pedido!");
   }
 

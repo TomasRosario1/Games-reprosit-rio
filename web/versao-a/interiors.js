@@ -1808,7 +1808,7 @@ window.GameInteriors = (function () {
 
     for (let i = 0; i < vehicles.length; i++) {
       const v = vehicles[i];
-      if (v.group) v.group.visible = isExt || v === state.drivingVehicle;
+      if (v.group) v.group.visible = isExt ? (!v.streetStream || !!v._wasDriven) : (v === state.drivingVehicle);
     }
 
     for (const k in missionNpcs) {

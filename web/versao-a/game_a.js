@@ -402,6 +402,21 @@
     return false;
   }
 
+  function copyAttrFloats(attr, dst, dstVertOff, itemSize) {
+    if (!attr || !dst) return;
+    if (!attr.isInterleavedBufferAttribute && attr.array && attr.array.length === attr.count * itemSize) {
+      dst.set(attr.array, dstVertOff * itemSize);
+      return;
+    }
+    const base = dstVertOff * itemSize;
+    for (let vi = 0; vi < attr.count; vi++) {
+      const o = base + vi * itemSize;
+      dst[o] = attr.getX(vi);
+      if (itemSize >= 2) dst[o + 1] = attr.getY(vi);
+      if (itemSize >= 3) dst[o + 2] = attr.getZ(vi);
+    }
+  }
+
   function mergeBucketsIntoGroup(group, buckets, opts = {}) {
     const invGroup = new THREE.Matrix4().copy(group.matrixWorld).invert();
     const relMat = new THREE.Matrix4();
@@ -418,9 +433,15 @@
 
       for (let i = 0; i < meshes.length; i++) {
         const m = meshes[i];
-        let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
-        relMat.multiplyMatrices(invGroup, m.matrixWorld);
-        g.applyMatrix4(relMat);
+        let g = null;
+        try {
+          g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+          relMat.multiplyMatrices(invGroup, m.matrixWorld);
+          g.applyMatrix4(relMat);
+        } catch (err) {
+          if (g) g.dispose();
+          continue;
+        }
         const posAttr = g.getAttribute("position");
         if (!posAttr || posAttr.count === 0) { g.dispose(); continue; }
         if (!g.getAttribute("normal")) g.computeVertexNormals();
@@ -442,17 +463,14 @@
       let off = 0;
       for (let i = 0; i < geos.length; i++) {
         const g = geos[i];
-        const p = g.getAttribute("position").array;
-        const n = g.getAttribute("normal").array;
-        const u = g.getAttribute("uv").array;
-        posArr.set(p, off * 3);
-        normArr.set(n, off * 3);
-        uvArr.set(u, off * 2);
-        if (colArr) {
-          const c = g.getAttribute("color").array;
-          colArr.set(c.subarray(0, p.length), off * 3);
-        }
-        off += p.length / 3;
+        const pAttr = g.getAttribute("position");
+        const nAttr = g.getAttribute("normal");
+        const uAttr = g.getAttribute("uv");
+        copyAttrFloats(pAttr, posArr, off, 3);
+        copyAttrFloats(nAttr, normArr, off, 3);
+        copyAttrFloats(uAttr, uvArr, off, 2);
+        if (colArr) copyAttrFloats(g.getAttribute("color"), colArr, off, 3);
+        off += pAttr.count;
         g.dispose();
       }
       const mergedGeo = new THREE.BufferGeometry();
@@ -1383,11 +1401,11 @@
 
     if (monza) {
       templates.monza = smoothMaterialsAndNormalize(monza.scene, 1.4, true, 4.28, Math.PI);
-      mergeStaticVehicleParts(templates.monza);
+      try { mergeStaticVehicleParts(templates.monza); } catch (err) { console.warn("[MergeFallback monza]", err); }
     }
     if (carB) {
       templates.carBlender = smoothMaterialsAndNormalize(carB.scene, 1.4, true, 4.25, Math.PI);
-      mergeStaticVehicleParts(templates.carBlender);
+      try { mergeStaticVehicleParts(templates.carBlender); } catch (err) { console.warn("[MergeFallback carBlender]", err); }
     }
     if (carS) templates.carSedan = smoothMaterialsAndNormalize(carS.scene, 1.4, true, 4.2, 0);
     if (carH) templates.carHatch = smoothMaterialsAndNormalize(carH.scene, 1.4, true, 3.95, 0);
@@ -1532,6 +1550,7 @@
     const groundY = getCarGroundY(opts.x, opts.z);
     g.position.set(opts.x, groundY, opts.z);
     g.rotation.y = opts.yaw || 0;
+    g.visible = !opts.streetStream;
     scene.add(g);
 
     // MEDIÇÃO REAL POR RAYCAST NA MALHA 3D DO CARRO — COLA FARÓIS, PEÇAS DESTACÁVEIS E COTA DO TEJADILHO!
@@ -1648,6 +1667,8 @@
       noseZ, lightY, headMat, beamMat, tailMat, roadGlowMat, headHaloMat, tailHaloMat,
       headLensMeshes, headHaloSprites, tailLensMeshes, lightParts,
       ai: !!opts.ai,
+      streetStream: !!opts.streetStream,
+      _wasDriven: false,
       aiAxis: opts.aiAxis || "x",
       dirZ: opts.dirZ || 0,
       dirX: opts.dirX || 1,
@@ -1675,6 +1696,24 @@
       { kind: "hatch",   name: "Hatchback Vermelho Videoclip",   x: hatchGar.x, z: hatchGar.z, yaw: SLANT_YAW - Math.PI * 0.5,  colorHex: "#b92b27" },
       { kind: "wagon",   name: "Carrinha Familiar Prata",        x: 62.0,       z: 95.4,       yaw: 0,                          colorHex: "#9aa4b2" }
     ].forEach(e => createVehicleEntity({ ...e, ai: false }));
+
+    // 1B. Pelo menos 1 carro conduzível por rua (streaming por proximidade — só aparece quando Nero chega à rua!)
+    [
+      { kind: "hatch",   name: "Hatchback · Rua do Alecrim Norte",     x: -364.2, z: -4.0,  yaw: 0,               colorHex: "#c0392b" },
+      { kind: "sedan",   name: "Sedan · Av. Ribeira das Naus Oeste",    x: -210.0, z: 129.0, yaw: Math.PI * 0.5,   colorHex: "#34495e" },
+      { kind: "hatch",   name: "Hatchback · Av. Ribeira das Naus",      x: -35.0,  z: 129.0, yaw: Math.PI * 0.5,   colorHex: "#d97706" },
+      { kind: "compact", name: "Compacto · Av. Ribeira das Naus Este",  x: 142.0,  z: 129.0, yaw: Math.PI * 0.5,   colorHex: "#2563eb" },
+      { kind: "wagon",   name: "Carrinha · Rua Bernardino Costa",       x: 186.8,  z: 86.0,  yaw: Math.PI,         colorHex: "#64748b" },
+      { kind: "suv",     name: "SUV · Calçada do Ferragial",            x: 276.0,  z: 22.0,  yaw: -0.6,            colorHex: "#1e3a5f" },
+      { kind: "sedan",   name: "Sedan · Anel Nordeste",                 x: 280.0,  z: -60.0, yaw: 0.45,            colorHex: "#4b5563" },
+      { kind: "compact", name: "Compacto · Rua da Boavista Oeste",      x: -165.0, z: 57.2,  yaw: -Math.PI * 0.5,  colorHex: "#b45309" },
+      { kind: "sedan",   name: "Sedan · Rua da Boavista Este",          x: 120.0,  z: 57.2,  yaw: -Math.PI * 0.5,  colorHex: "#374151" },
+      { kind: "hatch",   name: "Hatchback · Travessa do Corpo Santo",   x: -64.0,  z: 3.5,   yaw: -0.75,           colorHex: "#7c2d12" },
+      { kind: "pickup",  name: "Pickup · Rua Nova do Carvalho Oeste",   x: -195.0, z: 3.6,   yaw: Math.PI * 0.5,   colorHex: "#7f1d1d" },
+      { kind: "wagon",   name: "Carrinha · Rua de São Paulo Oeste",     x: -200.0, z: -45.4, yaw: Math.PI * 0.5,   colorHex: "#0f766e" },
+      { kind: "sedan",   name: "Sedan · Rua de São Paulo Este",         x: 45.0,   z: -45.4, yaw: Math.PI * 0.5,   colorHex: "#1f2937" },
+      { kind: "compact", name: "Compacto · Rua dos Remolares",          x: -260.0, z: 88.0,  yaw: 0,               colorHex: "#9333ea" }
+    ].forEach(e => createVehicleEntity({ ...e, ai: false, streetStream: true }));
 
     // 2. SISTEMA DE IA DE CONDUTORES NPC NO CIRCUITO FECHADO EXATO DO PDF + PARQUE SUL (30×10)!
     if (!window.NPCTrafficAI) return;
@@ -1796,7 +1835,7 @@
   function findNearestDrivableVehicle(maxDist = 4.2) {
     let nearest = null, bestD = maxDist;
     for (const v of vehicles) {
-      if (!v || !v.pos) continue;
+      if (!v || !v.pos || !v.group || !v.group.visible) continue;
       const d = Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z);
       if (d < bestD && Math.abs(player.pos.y - v.pos.y) < 1.8) {
         bestD = d;
@@ -1841,6 +1880,7 @@
         nearest.vz = Math.cos(nearest.yaw) * (nearest.speed || 0);
       }
       nearest.blinker = null;
+      nearest._wasDriven = true;
       const dDoor = Math.hypot(player.pos.x - pick.doorWorld.x, player.pos.z - pick.doorWorld.z);
       state.drivingVehicle = nearest;
       state.vehicleMount = {
@@ -2460,7 +2500,9 @@
       const distToCam = Math.hypot(v.pos.x - refPosLod.x, v.pos.z - refPosLod.z);
       const isMobLod = typeof document !== "undefined" && document.documentElement.classList.contains("mobile-adaptive");
       const lod1Dist = isMobLod ? 46 : 68;
-      const cullDist = isMobLod ? 132 : 165;
+      const cullDist = (v.streetStream && !v._wasDriven)
+        ? (isMobLod ? 62 : 78)
+        : (isMobLod ? 132 : 165);
       if (isDrivenLod) {
         if (v.group) v.group.visible = true;
         if (v.modelRoot) v.modelRoot.visible = true;
@@ -2701,6 +2743,55 @@
         if (sp.camYaw !== undefined) camYaw = sp.camYaw;
         camIdleTimer = 0;
         state.elevatorFloor = (sp.y > 2) ? 1 : 0; state.elevatorY = state.elevatorFloor ? 4.2 : 0;
+      },
+      jumpToMission(key) {
+        if (state.drivingVehicle) handleVehicleToggleF();
+        state.cutscene = null;
+        state.doorTransition = null;
+        const sq = window.MissionsData?.BEGGAR_SIDE_QUEST;
+        const gsq = window.MissionsData?.GARAGE_SIDE_QUEST;
+        let loc = "exterior", tx = -371.5, ty = 0.14, tz = 41.2, yaw = 0, cYaw = Math.PI, label = "";
+        if (key === "m1") {
+          state.missionId = 1; state.missionPhase = "wait_start";
+          loc = "exterior"; tx = -371.5; ty = 0.14; tz = 41.2; yaw = 0; cYaw = Math.PI;
+          label = "Missão 1 · Primeira Noite (Music Box)";
+        } else if (key === "m2") {
+          state.hasVipBracelet = true;
+          state.missionId = 2; state.missionPhase = "wait_start";
+          loc = "tasca"; tx = 202.0; ty = 0.16; tz = 110.2; yaw = Math.PI * 0.5; cYaw = -Math.PI * 0.5;
+          label = "Missão 2 · Festa VIP (Elocuente)";
+        } else if (key === "m3") {
+          state.hasVipBracelet = true;
+          state.missionId = 3; state.missionPhase = "wait_start";
+          loc = "exterior"; tx = -371.5; ty = 0.14; tz = 44.8; yaw = 0; cYaw = Math.PI;
+          label = "Missão 3 · A Fuga do Porco (Rumo à Mata)";
+        } else if (key === "sq_beggar" && sq) {
+          state.sideBeggarPhase = "idle";
+          loc = "exterior"; tx = sq.initialPos.x; ty = sq.initialPos.y || 0.14; tz = sq.initialPos.z + 2.5; yaw = Math.PI; cYaw = 0;
+          label = "Secundária · Mendigo (Pulseira VIP)";
+        } else if (key === "sq_beggar_house") {
+          state.hasVipBracelet = true;
+          state.sideBeggarPhase = "unlocked_house";
+          loc = "beggar_house"; tx = 155.41; ty = 60.16; tz = 115.0; yaw = Math.PI; cYaw = 0;
+          label = "Secundária · Casa do Mendigo (N.º 31)";
+        } else if (key === "sq_garage" && gsq) {
+          state.sideGaragePhase = "idle";
+          loc = "exterior"; tx = gsq.startPos.x + 2.5; ty = gsq.startPos.y || 0.14; tz = gsq.startPos.z; yaw = -Math.PI * 0.5; cYaw = Math.PI * 0.5;
+          label = "Secundária · Garagem do Videoclip";
+        } else {
+          return;
+        }
+        setActiveLocation(loc);
+        player.pos.set(tx, ty, tz); player.vel.set(0, 0, 0);
+        player.yaw = yaw; player.loco.yaw = yaw;
+        player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0;
+        camYaw = cYaw;
+        camIdleTimer = 0;
+        state.elevatorFloor = (loc === "hero_house" && ty > 2) ? 1 : 0;
+        state.elevatorY = state.elevatorFloor ? 4.2 : 0;
+        window.GameStoryExpansion?.syncState?.(gameCtx);
+        UIShell.refreshBriefing(state.missionId <= 3 ? state.missionId : 0);
+        UIShell.showMissionToast?.("Viagem entre Missões", `${label} pronta — aproxima-te e carrega [E].`);
       },
       adjustLighting(delta) { state.ambientBoost = Math.max(-0.18, Math.min(0.45, state.ambientBoost + delta)); },
       exportCustomizations() { return { version: "A-ThreeJS-PinkStreet", exportedAt: new Date().toISOString(), objects: editableObjects.slice(-40).map(serializeEd) }; }
@@ -3033,8 +3124,8 @@
     trackingHomeTextures = false;
     buildVenues();
     convertSceneToLambert(scene);
-    optimizeStaticExteriorGroup(exteriorRoot, [waterMesh]);
-    optimizeStaticExteriorGroup(exteriorShellGroup, [garageDoorMesh]);
+    try { optimizeStaticExteriorGroup(exteriorRoot, [waterMesh]); } catch (err) { console.warn("[MergeFallback exteriorRoot]", err); }
+    try { optimizeStaticExteriorGroup(exteriorShellGroup, [garageDoorMesh]); } catch (err) { console.warn("[MergeFallback exteriorShellGroup]", err); }
     createBlueMissionCylinder();
     initDynamicLightPool();
 
@@ -3074,7 +3165,7 @@
     window.LoadingScreen?.setProgress(22, "A carregar casa, texturas e Nero Dancho 3D...");
     const playlistPromise = window.AudioEngine.loadPlaylist().catch(() => {});
     buildStreetSignsAndGraffiti();
-    const modelsPromise = preloadAllRealModels();
+    const modelsPromise = preloadAllRealModels().catch(err => console.error("[preloadAllRealModels]", err));
     const homeTexPromise = Promise.race([
       Promise.all(homeTexturePromises),
       new Promise(resolve => setTimeout(resolve, 25000))
