@@ -5,6 +5,17 @@
 
 ---
 
+## 🗓️ 26 de Dezembro de 2026 — Carros na Estrada, Bermas Seguras & Limpeza de Cache Web
+
+### 🚗 Trânsito & Estacionamento (`web/versao-a/game_a.js`, `web/shared/npc_traffic_ai.js`, `web/versao-a/index.html`, `web/index.html`)
+- **Fim da cache antiga no browser / GitHub Pages:** incrementados os parâmetros `?v=` em `web/versao-a/index.html` (`game_a.js?v=97`, `npc_traffic_ai.js?v=14`, `ui_shell.js?v=77`, `interiors.js?v=5`, `ai_editor_core.js?v=25`, `mission_runtime.js?v=7`, `world_npcs.js?v=5`, `story_expansion.js?v=3`, `game_ui.css?v=65`, `light_glare.js?v=2`, `destructible_props.js?v=5`) e no botão `Jogar` de `web/index.html` (`?autostart=1&v=97`) para descarregar imediatamente a correção do crash `InterleavedBufferAttribute`.
+- **Carros estacionados nas bermas livres (sem bloquear faixas AI):** o Monza da porta de casa (`ensureHomeDoorCar`) passou para `X = -370.35, Z = 53.6` e todos os carros de rua/casas foram encostados às bermas (`≥ 1,85m` de folga lateral das faixas AI); mantidos os 15 carros estacionados nos 2 parques (11 Parque Sul + 4 Parque Oeste).
+- **Trânsito AI reforçado:** 12 carros AI no total, com **11 sempre a circular mesmo na qualidade Baixo** (incluindo 2 sentidos na Rua do Alecrim logo à porta da Casa de Nero e Av. Ribeira das Naus).
+- **Sem bloqueios fantasma (`npc_traffic_ai.js`):** carros invisíveis (`!o.group?.visible`) deixam de travar o trânsito AI; carros estacionados na berma usam margem lateral reduzida (`1,48m`) e o AI ultrapassa se ficar retido `> 3,0s`.
+- **Resiliência & visibilidade:** cada criação em `populateVehicles()` está protegida com `try/catch` e o raio `streetStream` subiu de `62/78m` para **`95m` (telemóvel) / `125m` (PC)**.
+
+---
+
 ## 🗓️ 26 de Dezembro de 2026 — Capas do Menu Inicial Restauradas em Alta Resolução
 
 ### 🖼️ Arte do Menu (`web/assets/textures/`, `web/index.html`, `scripts/audit_mobile_budgets.ps1`)

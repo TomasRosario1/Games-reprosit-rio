@@ -523,15 +523,17 @@ window.NPCTrafficAI = (() => {
 
       for (let i = 0; i < vehicles.length; i++) {
         const o = vehicles[i];
-        if (o === car || Math.abs(o.pos.y - car.pos.y) > 2.0) continue;
+        if (o === car || !o.group?.visible || Math.abs(o.pos.y - car.pos.y) > 2.0) continue;
         const dx = o.pos.x - car.pos.x, dz = o.pos.z - car.pos.z;
         if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue;
         const ahead = dx * fx + dz * fz;
         const lat = Math.abs(dx * lx + dz * lz);
-        const safeLat = reversing ? 1.85 : 2.15;
+        const isParked = !o.aiAgent && Math.abs(o.speed || 0) < 0.4;
+        const safeLat = reversing ? 1.55 : (isParked ? 1.48 : 1.85);
         const lookDist = reversing ? 5.6 : 10.2;
         if (ahead > 1.8 && ahead < lookDist && lat < safeLat) {
           const otherAgent = o.aiAgent;
+          if (isParked && agent.waitBlockedTimer > 3.0) continue;
           if (otherAgent && agent.waitBlockedTimer > 4.2 && agent.id < otherAgent.id) continue;
           const stopAt = reversing ? 3.5 : 5.4;
           const s = ahead <= stopAt ? 0 : ((ahead - stopAt) / (lookDist - stopAt)) * targetSpd;
