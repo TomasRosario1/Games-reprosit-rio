@@ -2421,6 +2421,8 @@ window.UIShell = (() => {
     modal.classList.toggle("open", open);
     modal.classList.toggle("editor-live", liveEditorMode);
     modal.classList.toggle("is-editor-mode", !!editorMode);
+    document.body.classList.toggle("pause-active", !!open && !liveEditorMode);
+    if (open) closeShop(true);
     const btnInline = document.getElementById("pause-live-toggle-inline");
     const btnTop = document.getElementById("pause-live-toggle");
     if (btnInline) btnInline.textContent = liveEditorMode ? "Ecrã Inteiro" : "Vista 3D Ao Vivo";
@@ -3821,6 +3823,7 @@ window.UIShell = (() => {
 
   function closeShop(silent = false) {
     const modal = document.getElementById("shop-modal");
+    document.body.classList.remove("shop-active");
     if (!shopState.open && !modal?.classList.contains("visible")) return;
     shopState.open = false;
     modal?.classList.remove("visible");
@@ -3836,6 +3839,8 @@ window.UIShell = (() => {
     const titleEl = document.getElementById("shop-modal-title");
     const listEl = document.getElementById("shop-items-list");
     if (!modal || !listEl) return;
+    if (pauseOpen) setPause(false);
+    document.body.classList.add("shop-active");
 
     if (!shopState.listenerBound) {
       shopState.listenerBound = true;

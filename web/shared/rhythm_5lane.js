@@ -15,8 +15,8 @@ window.Rhythm5Lane = (() => {
     { key: "KeyK", label: "K", color: "#C04CFD" }
   ];
 
-  // Velocidade constante fixa + duração rigorosa: mínimo 1:00 (60s), máximo no mais difícil 2:30 (150s)!
-  const MIN_SONG_DURATION = 60;
+  // Velocidade constante fixa + duração rigorosa: 40 segundos por atuação!
+  const MIN_SONG_DURATION = 40;
   const MAX_IDLE_MISSED_NOTES = 5; // Se deixar passar 5 notas seguidas sem premir nenhuma tecla (parou de tocar), o concerto para!
   const DIFFS = {
     facil: {
@@ -26,8 +26,8 @@ window.Rhythm5Lane = (() => {
       thresholdMult: 1.52,
       chordChance: 0.0,
       window: 0.160,
-      minDuration: 60,
-      maxDuration: 90
+      minDuration: 40,
+      maxDuration: 40
     },
     medio: {
       name: "Médio",
@@ -36,8 +36,8 @@ window.Rhythm5Lane = (() => {
       thresholdMult: 1.28,
       chordChance: 0.08,
       window: 0.125,
-      minDuration: 60,
-      maxDuration: 120
+      minDuration: 40,
+      maxDuration: 40
     },
     extrime: {
       name: "Difícil",
@@ -46,8 +46,8 @@ window.Rhythm5Lane = (() => {
       thresholdMult: 1.08,
       chordChance: 0.28,
       window: 0.095,
-      minDuration: 60,
-      maxDuration: 150
+      minDuration: 40,
+      maxDuration: 40
     }
   };
 
@@ -468,6 +468,9 @@ window.Rhythm5Lane = (() => {
     loadingChart = false;
     transitionToken++;
     if (window.AudioEngine) window.AudioEngine.stopMusic();
+    window.UIShell?.closeShop?.(true);
+    if (window.UIShell?.isPaused?.()) window.UIShell.setPause(false);
+    document.body.classList.add("rhythm-active");
 
     if (document.pointerLockElement && document.exitPointerLock) {
       try { document.exitPointerLock(); } catch (_) {}
@@ -519,6 +522,7 @@ window.Rhythm5Lane = (() => {
       overlay.classList.remove("active");
       overlay.classList.remove("playing");
     }
+    document.body.classList.remove("rhythm-active");
     if (reasonMsg && window.UIShell) {
       window.UIShell.showFeedback(reasonMsg, "warn", true);
     }
@@ -645,15 +649,15 @@ window.Rhythm5Lane = (() => {
         for (let i = 0; i < analysis.peaks.length; i++) {
           const pk = analysis.peaks[i];
           const rawT = pk.time + offset;
-          // Início calmo (3.2s de respiração inicial) + rampa progressiva suave até aos 31s!
+          // Início calmo (3.2s de respiração inicial) + rampa progressiva suave para atuação de 40s!
           if (rawT < 3.2 || rawT > targetDur - 0.85) continue;
-          const ramp = Math.min(1, Math.max(0, (rawT - 3.2) / 28.0));
+          const ramp = Math.min(1, Math.max(0, (rawT - 3.2) / 18.0));
           const effThreshold = cfg.thresholdMult * (1.28 - 0.28 * ramp);
           const effMinGap = cfg.minGap * (2.35 - 1.35 * ramp);
           if (pk.strength < effThreshold) continue;
 
           // Quantização estrita à grelha das barras horizontais (Fácil e início de Médio = 100% em cima da barra!)
-          const subdiv = (diffKey === "facil" || rawT < 18.0) ? 1 : (diffKey === "medio" ? 2 : 4);
+          const subdiv = (diffKey === "facil" || rawT < 14.0) ? 1 : (diffKey === "medio" ? 2 : 4);
           const gridStep = beatDur / subdiv;
           const gridIdx = Math.round((rawT - detectedOffset) / gridStep);
           const tNote = detectedOffset + gridIdx * gridStep;
@@ -675,8 +679,8 @@ window.Rhythm5Lane = (() => {
 
           out.push({ time: tNote, lane, hit: false, missed: false });
 
-          // Acordes de 2 notas apenas após 16s (rampa progressiva de intensidade!)
-          const effChord = tNote < 16.0 ? 0 : cfg.chordChance * Math.min(1, (tNote - 16.0) / 18.0);
+          // Acordes de 2 notas apenas após 12s (rampa progressiva de intensidade dentro dos 40s!)
+          const effChord = tNote < 12.0 ? 0 : cfg.chordChance * Math.min(1, (tNote - 12.0) / 14.0);
           if (effChord > 0 && pk.strength >= cfg.thresholdMult * 1.32 && ((stepCounter * 7) % 100) / 100 < effChord) {
             const lane2 = (lane + (lane <= 2 ? 2 : -2) + 5) % 5;
             seenSlots.add(`${gridIdx}_${lane2}`);
@@ -990,14 +994,19 @@ window.Rhythm5Lane = (() => {
       playing = false;
       active = false;
       if (window.AudioEngine) {
-        if (window.AudioEngine.setMusicLoop) window.AudioEngine.setMusicLoop(false);
-        window.AudioEngine.stopMusic();
+        if ((mode === "musicbox" || mode === "elecuente") && window.AudioEngine.handoffRhythmToClub) {
+          window.AudioEngine.handoffRhythmToClub(mode);
+        } else {
+          if (window.AudioEngine.setMusicLoop) window.AudioEngine.setMusicLoop(false);
+          window.AudioEngine.stopMusic();
+        }
       }
       const overlay = document.getElementById("rhythm-overlay");
       if (overlay) {
         overlay.classList.remove("active");
         overlay.classList.remove("playing");
       }
+      document.body.classList.remove("rhythm-active");
 
       // Desbloquear automaticamente a música seguinte ao completar esta faixa do início ao fim!
       const unlockedTrack = window.AudioEngine?.unlockAfterCompleting

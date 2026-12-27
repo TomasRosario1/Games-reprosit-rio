@@ -1375,7 +1375,6 @@
   }
 
   async function preloadAllRealModels() {
-    UIShell.setLoading("A carregar Nero Dancho 3D...");
     const track = (p, label) => p.then(r => { window.LoadingScreen?.step(`A carregar ${label}...`); return r; });
     // Prioridade máxima: garantir o protagonista humano real (nunca cilindro)
     let protag = await track(loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_andar.glb", 4), "Nero Dancho 3D");
@@ -3281,6 +3280,7 @@
         state.started = true;
         if (autoTab) UIShell.setPause(true, autoTab, false);
       }
+      UIShell.setLoading(null);
       window.LoadingScreen?.finish();
     });
   }

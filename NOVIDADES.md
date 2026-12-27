@@ -5,6 +5,17 @@
 
 ---
 
+## 🗓️ 27 de Dezembro de 2026 — Indicativos Únicos, Zero Sobreposição de Menus & Música 40s na Discoteca
+
+### 🎯 Missões, Interface & Música (`mission_runtime.js`, `game_a.js`, `rhythm_5lane.js`, `audio_engine.js`, `ui_shell.js`, `game_ui.css`)
+- **1 único indicativo por missão:** objetivos em personagens mostram **apenas a seta vermelha** acima do NPC (sem cilindro duplicado); objetivos de zona/palco mostram **apenas o cilindro vermelho** no chão (sem seta duplicada).
+- **Aviso inferior direito removido:** retirado `"A carregar Nero Dancho 3D..."` no canto inferior direito (`game_a.js`), mantendo o ecrã de loading inicial a gerir todo o arranque.
+- **Zero menus/HUD sobrepostos:** enquanto o minijogo musical (`body.rhythm-active`), a pausa (`body.pause-active`) ou uma loja (`body.shop-active`) está aberta, o minimapa, prompts, FPS, rádio e HUD ficam totalmente escondidos; abrir um fecha automaticamente o outro.
+- **Atuação de 40 segundos + música contínua na discoteca:** cada faixa no minijogo dura exatamente **40s** (rampa ajustada em `rhythm_5lane.js`) e, ao concluir no **Music Box** ou **Elocuente**, a faixa **continua a tocar sem corte** dentro da discoteca via `AudioEngine.handoffRhythmToClub()` (avançando para a faixa seguinte quando termina, abafando junto à porta e parando ao sair para longe).
+- **Cache-busting atualizado:** `versao-a/index.html` (`game_a.js?v=98`, `mission_runtime.js?v=8`, `rhythm_5lane.js?v=32`, `audio_engine.js?v=39`, `ui_shell.js?v=78`, `game_ui.css?v=66`) e botão `Jogar` (`?autostart=1&v=98`).
+
+---
+
 ## 🗓️ 26 de Dezembro de 2026 — Carros na Estrada, Bermas Seguras & Limpeza de Cache Web
 
 ### 🚗 Trânsito & Estacionamento (`web/versao-a/game_a.js`, `web/shared/npc_traffic_ai.js`, `web/versao-a/index.html`, `web/index.html`)

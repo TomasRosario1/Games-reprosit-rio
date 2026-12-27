@@ -4349,3 +4349,24 @@ body.touch-controls-enabled .qr-poster-card {
   color: #f87171;
   letter-spacing: 0.6px;
 }
+
+/* Regra estrita: zero menus ou HUD (minimapa, FPS, loading, prompts) por cima da música, pausa ou lojas */
+body.rhythm-active #hud-layer,
+body.rhythm-active #interaction-prompt,
+body.rhythm-active #loading-badge,
+body.rhythm-active #vehicle-hud,
+body.rhythm-active #hud-radio-bar,
+body.pause-active #hud-layer,
+body.pause-active #interaction-prompt,
+body.pause-active #loading-badge,
+body.pause-active #vehicle-hud,
+body.pause-active #hud-radio-bar,
+body.shop-active #hud-layer,
+body.shop-active #interaction-prompt,
+body.shop-active #loading-badge,
+body.shop-active #vehicle-hud,
+body.shop-active #hud-radio-bar {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

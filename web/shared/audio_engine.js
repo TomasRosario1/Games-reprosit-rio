@@ -203,9 +203,17 @@ window.AudioEngine = (() => {
       if (musicSource === "manual") {
         musicEl.currentTime = 0;
         musicEl.play().catch(() => {});
+      } else if (musicSource === "club" && activeClubId && playlist.length > 0) {
+        // Continua a tocar a playlist dentro da discoteca enquanto o jogador lá estiver
+        let nextIdx = (currentTrackIdx + 1) % playlist.length;
+        for (let k = 0; k < playlist.length; k++) {
+          const cand = (currentTrackIdx + 1 + k) % playlist.length;
+          if (isTrackUnlocked(cand)) { nextIdx = cand; break; }
+        }
+        playTrack(nextIdx, "club", true);
       }
-      // Em modo "rhythm": se musicEl.loop estiver ativo (faixas < 60s), repete sozinho até 1:00;
-      // caso contrário, termina naturalmente para concluir a atuação e silenciar!
+      // Em modo "rhythm": se musicEl.loop estiver ativo (faixas < 40s), repete sozinho até 40s;
+      // caso contrário, termina naturalmente para concluir a atuação!
     });
     musicSrcNode = ctx.createMediaElementSource(musicEl);
     musicSrcNode.connect(musicGain);
@@ -483,6 +491,22 @@ window.AudioEngine = (() => {
     }
     if (musicEl) {
       musicEl.pause();
+    }
+  }
+
+  function handoffRhythmToClub(clubId = "elecuente") {
+    ensureInit();
+    if (!musicEl || !playlist.length) return;
+    if (clubStopTimer) { clearTimeout(clubStopTimer); clubStopTimer = null; }
+    musicSource = "club";
+    activeClubId = clubId || "elecuente";
+    clubMutedUntilExit = false;
+    musicEl.loop = false;
+    if (musicGain && ctx) {
+      musicGain.gain.setTargetAtTime(0.68 * musicVolScale, ctx.currentTime, 0.25);
+    }
+    if (musicEl.paused) {
+      musicEl.play().catch(() => {});
     }
   }
 
@@ -806,6 +830,20 @@ window.AudioEngine = (() => {
     clubBoost = 0;
     if (musicSource === "rhythm") {
       musicGain.gain.setTargetAtTime(0.76 * musicVolScale, now, 0.08);
+    } else if (musicSource === "club" && activeClubId) {
+      const clubDist = activeClubId === "musicbox" ? edgeMB : edgeEL;
+      if (activeLoc === activeClubId) {
+        musicGain.gain.setTargetAtTime(0.68 * musicVolScale, now, 0.18);
+        if (musicEl && musicEl.paused) musicEl.play().catch(() => {});
+      } else if (activeLoc === "exterior" && clubDist < 24) {
+        const prox = 1 - clubDist / 24;
+        musicGain.gain.setTargetAtTime(Math.max(0.0001, 0.18 * prox * musicVolScale), now, 0.16);
+      } else {
+        musicGain.gain.setTargetAtTime(0.0001, now, 0.10);
+        if (musicEl && !musicEl.paused) musicEl.pause();
+        musicSource = "none";
+        activeClubId = null;
+      }
     } else if (musicSource === "manual") {
       musicGain.gain.setTargetAtTime(0.62 * musicVolScale, now, 0.12);
     } else {
@@ -850,7 +888,7 @@ window.AudioEngine = (() => {
 
     // 4. Grave abafado a sair das portas da Elecuente e Music Box que abre nitidamente ao entrar!
     if (clubBleedOsc && clubBleedFilter && clubBleedGain) {
-      if (musicSource === "rhythm") {
+      if (musicSource === "rhythm" || (musicSource === "club" && activeClubId === activeLoc)) {
         clubBleedGain.gain.setTargetAtTime(0.0001, now, 0.08);
       } else {
         const minClubDist = inClubVenue ? 0 : Math.min(edgeMB, edgeEL);
@@ -1144,6 +1182,7 @@ window.AudioEngine = (() => {
     playTrack,
     playTrackPreview,
     pausePreview,
+    handoffRhythmToClub,
     stopMusic,
     setMusicLoop,
     addLocalFiles,
