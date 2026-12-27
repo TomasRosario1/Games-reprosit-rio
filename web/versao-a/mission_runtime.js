@@ -904,44 +904,27 @@ window.GameMissionRuntime = (function () {
     const goldTargetMarker = refs.goldTargetMarker;
     const goldNpcArrow = refs.goldNpcArrow;
 
-    // Determinar o ÚNICO alvo de missão ativo neste local (regra estrita: 1 único indicativo — seta em NPC OU cilindro no chão!)
+    // Determinar o ÚNICO alvo de missão ativo neste local (regra estrita: APENAS cilindro vermelho GTA SA à volta do NPC/local, sem seta!)
     let activeMissionMark = null;
-    let isNpcMissionTarget = false;
     if (!inMusic) {
       if (m && state.missionPhase === "wait_start") {
         const startLoc = m.id === 2 ? "tasca" : "exterior";
-        if (refs.activeLocation === startLoc) {
-          activeMissionMark = m.startPos;
-          isNpcMissionTarget = true;
-        }
+        if (refs.activeLocation === startLoc) activeMissionMark = m.startPos;
       } else if (m && m.id === 1) {
-        if (state.missionPhase === "talk_manager" && refs.activeLocation === "tasca") {
-          activeMissionMark = m.managerPos;
-          isNpcMissionTarget = true;
-        } else if (state.missionPhase === "goto_target" && refs.activeLocation === "musicbox") {
-          activeMissionMark = m.targetPos;
-          isNpcMissionTarget = false;
-        }
+        if (state.missionPhase === "talk_manager" && refs.activeLocation === "tasca") activeMissionMark = m.managerPos;
+        else if (state.missionPhase === "goto_target" && refs.activeLocation === "musicbox") activeMissionMark = m.targetPos;
       } else if (m && m.id === 2) {
-        if (state.missionPhase === "talk_bouncer" && refs.activeLocation === "exterior") {
-          activeMissionMark = m.bouncerPos;
-          isNpcMissionTarget = true;
-        } else if (state.missionPhase === "goto_target" && refs.activeLocation === "elecuente") {
-          activeMissionMark = m.targetPos;
-          isNpcMissionTarget = false;
-        } else if (state.missionPhase === "wait_beggar" && refs.activeLocation === "exterior" && sq) {
-          activeMissionMark = sq.initialPos;
-          isNpcMissionTarget = true;
-        }
+        if (state.missionPhase === "talk_bouncer" && refs.activeLocation === "exterior") activeMissionMark = m.bouncerPos;
+        else if (state.missionPhase === "goto_target" && refs.activeLocation === "elecuente") activeMissionMark = m.targetPos;
+        else if (state.missionPhase === "wait_beggar" && refs.activeLocation === "exterior" && sq) activeMissionMark = sq.initialPos;
       }
       if (!activeMissionMark && refs.activeLocation === "beggar_house" && sq && state.sideBeggarPhase !== "done") {
         activeMissionMark = sq.wallInspectPos;
-        isNpcMissionTarget = false;
       }
     }
 
     if (blueCylinderMarker) {
-      if (activeMissionMark && !isNpcMissionTarget) {
+      if (activeMissionMark) {
         const ty = activeMissionMark.y !== undefined ? activeMissionMark.y : ctx.getNPCGroundY(activeMissionMark.x, activeMissionMark.z);
         blueCylinderMarker.visible = true;
         blueCylinderMarker.position.set(activeMissionMark.x, ty + 0.96, activeMissionMark.z);
@@ -953,17 +936,7 @@ window.GameMissionRuntime = (function () {
     }
 
     if (goldTargetMarker) goldTargetMarker.visible = false;
-
-    if (goldNpcArrow) {
-      if (activeMissionMark && isNpcMissionTarget) {
-        const ty = activeMissionMark.y !== undefined ? activeMissionMark.y : ctx.getNPCGroundY(activeMissionMark.x, activeMissionMark.z);
-        goldNpcArrow.visible = true;
-        goldNpcArrow.position.set(activeMissionMark.x, ty + 2.55 + Math.sin(elapsed * 4.0) * 0.16, activeMissionMark.z);
-        goldNpcArrow.rotation.y = elapsed * 2.4;
-      } else {
-        goldNpcArrow.visible = false;
-      }
-    }
+    if (goldNpcArrow) goldNpcArrow.visible = false;
 
     redArrows.forEach((arr, i) => {
       if (inMusic) { arr.visible = false; return; }
