@@ -1,7 +1,7 @@
 """
-Extrai os 4 melhores ângulos (mais nítidos via variância do Laplaciano) de Nerovideo2.mp4,
-aplica correção cuidadosa de luz noturna (balanço de brancos pela T-shirt branca + lift suave
-nas sombras para não empastar o cabedal preto) e gera a folha checkpoint1_frames_corrigidos.jpg.
+Extrai os 4 melhores ângulos (mais nítidos via variância do Laplaciano) de Nerovideo2.mp4
++ closeup frontal de alta nitidez de Nerovideo1.mp4 (se configurado),
+aplica correção suave de cor noturna (sem estourar a pele!) e gera checkpoint1_frames_corrigidos.jpg.
 """
 import json
 import os
@@ -22,15 +22,15 @@ def rotate_if_needed(img, rotation):
     return img
 
 
-def sharpness_score(bgr):
+def sharpness_score(bgr, roi_box=(0.08, 0.72, 0.22, 0.78)):
     h, w = bgr.shape[:2]
-    # Medir nitidez na zona central onde está a pessoa (rosto + tronco)
-    roi = bgr[int(h * 0.08):int(h * 0.72), int(w * 0.22):int(w * 0.78)]
+    y0, y1, x0, x1 = roi_box
+    roi = bgr[int(h * y0):int(h * y1), int(w * x0):int(w * x1)]
     gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
     return float(cv2.Laplacian(gray, cv2.CV_64F).var())
 
 
-def pick_best_frame(cap, fps, start_s, end_s, rotation, step=2):
+def pick_best_frame(cap, fps, start_s, end_s, rotation, step=1, roi_box=(0.08, 0.72, 0.22, 0.78)):
     start_f = max(0, int(start_s * fps))
     end_f = int(end_s * fps)
     best_score = -1.0
@@ -44,7 +44,7 @@ def pick_best_frame(cap, fps, start_s, end_s, rotation, step=2):
         if (fi - start_f) % step != 0:
             continue
         frame = rotate_if_needed(frame, rotation)
-        sc = sharpness_score(frame)
+        sc = sharpness_score(frame, roi_box)
         if sc > best_score:
             best_score = sc
             best_frame = frame.copy()
@@ -53,41 +53,38 @@ def pick_best_frame(cap, fps, start_s, end_s, rotation, step=2):
 
 
 def estimate_wb_gains(frente_bgr, cfg):
-    """Estima ganhos de balanço de brancos usando a T-shirt branca no peito do Nero."""
+    """Balanço de brancos suave relativo (remove leve cast amarelo sem estourar exposição)."""
     h, w = frente_bgr.shape[:2]
-    # Na frente, a T-shirt branca aparece na zona superior do tronco (entre as abas do casaco)
-    roi = frente_bgr[int(h * 0.22):int(h * 0.44), int(w * 0.34):int(w * 0.62)]
+    # Procurar zonas brancas (T-shirt branca ou passadeira branca) sem incluir o fundo amarelo
+    roi = frente_bgr[int(h * 0.24):int(h * 0.50), int(w * 0.18):int(w * 0.65)]
     rgb = cv2.cvtColor(roi, cv2.COLOR_BGR2RGB).astype(np.float32)
     luma = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
-    sat = rgb.max(axis=2) - rgb.min(axis=2)
-    # Píxeis mais claros e menos saturados = T-shirt branca
-    mask = (luma > np.percentile(luma, 82)) & (sat < np.percentile(sat, 55))
+    sat = (rgb.max(axis=2) - rgb.min(axis=2)) / np.maximum(rgb.max(axis=2), 1.0)
+    # T-shirt branca: luma alta e baixa saturação (não amarela)
+    mask = (luma > 155) & (sat < 0.22)
     if mask.sum() < 40:
-        # Fallback: top 10% luma
-        mask = luma > np.percentile(luma, 90)
+        return np.array([1.0, 1.0, 1.0], dtype=np.float32), [0.0, 0.0, 0.0]
     sample = np.median(rgb[mask], axis=0)
-    target = np.array(cfg.get("white_balance_target_rgb", [232, 230, 226]), dtype=np.float32)
-    # Misturar com ganho neutro suave para evitar frieza artificial
-    raw_gains = target / np.maximum(sample, 40.0)
-    strength = float(cfg.get("amber_strength", 0.65))
+    # Normalizar só cromaticidade (preserva luminância média → ZERO risco de queimar a cara!)
+    avg = float(sample.mean())
+    raw_gains = avg / np.maximum(sample, 40.0)
+    strength = float(cfg.get("amber_strength", 0.25))
+    max_g = float(cfg.get("max_wb_gain", 1.10))
     gains = 1.0 + (raw_gains - 1.0) * strength
-    gains = np.clip(gains, 0.72, 1.42)
+    gains = np.clip(gains, 1.0 / max_g, max_g)
     return gains, sample.tolist()
 
 
 def correct_night_frame(bgr, wb_gains, cfg):
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).astype(np.float32)
-    # 1. Balanço de brancos suave (tira dominante âmbar dos candeeiros)
     rgb = np.clip(rgb * wb_gains[None, None, :], 0, 255)
-    # 2. Lift suave de sombras (protege o detalhe do casaco de cabedal preto)
-    gamma = float(cfg.get("shadow_lift_gamma", 0.88))
+    # Gamma muito suave só nas sombras (preserva pele e destaques!)
+    gamma = float(cfg.get("shadow_lift_gamma", 0.96))
     norm = np.clip(rgb / 255.0, 0.0, 1.0)
     rgb = (np.power(norm, gamma) * 255.0).astype(np.float32)
-    # 3. Denoise ligeiro que preserva bordas (bom para vídeo noturno ISO alto)
     bgr_c = cv2.cvtColor(np.clip(rgb, 0, 255).astype(np.uint8), cv2.COLOR_RGB2BGR)
-    bgr_c = cv2.bilateralFilter(bgr_c, d=5, sigmaColor=18, sigmaSpace=18)
-    # 4. Dessaturação muito ligeira se configurado
-    sat_scale = float(cfg.get("skin_saturation_scale", 0.96))
+    bgr_c = cv2.bilateralFilter(bgr_c, d=5, sigmaColor=12, sigmaSpace=12)
+    sat_scale = float(cfg.get("skin_saturation_scale", 0.98))
     if abs(sat_scale - 1.0) > 1e-3:
         hsv = cv2.cvtColor(bgr_c, cv2.COLOR_BGR2HSV).astype(np.float32)
         hsv[:, :, 1] = np.clip(hsv[:, :, 1] * sat_scale, 0, 255)
@@ -115,7 +112,7 @@ def main():
     vw = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     vh = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     dur = total_frames / fps
-    print(f"Video: {vw}x{vh} | {fps:.2f} fps | {total_frames} frames | {dur:.2f}s")
+    print(f"Video primary: {vw}x{vh} | {fps:.2f} fps | {dur:.2f}s")
 
     windows = m["angle_windows_sec"]
     picked = {}
@@ -126,11 +123,29 @@ def main():
         print(f"  {label:14s}: best t={bt:.2f}s | sharpness={sc:.1f}")
     cap.release()
 
-    # Estimar ganhos WB com base no frame frontal
-    wb_gains, shirt_sample = estimate_wb_gains(picked["frente"][0], cfg)
-    print(f"WB white sample (RGB): {[round(x,1) for x in shirt_sample]} -> gains: {[round(float(x),3) for x in wb_gains]}")
+    # Extrair também closeup frontal do rosto de face_closeup_source (Nerovideo1) se definido
+    closeup_src = m.get("face_closeup_source")
+    closeup_fr = None
+    closeup_t = None
+    if closeup_src and os.path.exists(closeup_src["video"]):
+        cap2 = cv2.VideoCapture(closeup_src["video"])
+        fps2 = cap2.get(cv2.CAP_PROP_FPS) or 30.0
+        dur2 = int(cap2.get(cv2.CAP_PROP_FRAME_COUNT)) / fps2
+        t0, t1 = closeup_src["window_sec"]
+        t1_c = min(t1, max(t0 + 0.1, dur2 - 0.1))
+        cfr, ct, csc = pick_best_frame(
+            cap2, fps2, t0, t1_c, closeup_src.get("rotation", "none"),
+            step=1, roi_box=(0.15, 0.55, 0.25, 0.75)
+        )
+        cap2.release()
+        if cfr is not None:
+            closeup_fr = cfr
+            closeup_t = ct
+            print(f"  face_closeup  : best t={ct:.2f}s | sharpness={csc:.1f} (from secondary video)")
 
-    # Aplicar correção e guardar PNGs
+    wb_gains, shirt_sample = estimate_wb_gains(picked["frente"][0], cfg)
+    print(f"WB chromaticity sample (RGB): {[round(x,1) for x in shirt_sample]} -> gains: {[round(float(x),3) for x in wb_gains]}")
+
     corrected = {}
     for label, (fr, bt, sc) in picked.items():
         corr = correct_night_frame(fr, wb_gains, cfg)
@@ -138,11 +153,12 @@ def main():
         cv2.imwrite(os.path.join(out_dir, f"frame_{label}.png"), corr)
         cv2.imwrite(os.path.join(out_dir, f"frame_{label}_raw.png"), fr)
 
-    # Salvar também grande plano do rosto (frente)
-    fr_f = corrected["frente"][0]
-    fh, fw = fr_f.shape[:2]
-    face_crop = fr_f[int(fh * 0.12):int(fh * 0.34), int(fw * 0.30):int(fw * 0.62)]
-    cv2.imwrite(os.path.join(out_dir, "frame_rosto_closeup.png"), face_crop)
+    if closeup_fr is not None:
+        wb_c, c_sample = estimate_wb_gains(closeup_fr, cfg)
+        corr_c = correct_night_frame(closeup_fr, wb_c, cfg)
+        cv2.imwrite(os.path.join(out_dir, "frame_rosto_source.png"), corr_c)
+        cv2.imwrite(os.path.join(out_dir, "frame_rosto_source_raw.png"), closeup_fr)
+        print(f"Saved frame_rosto_source.png (WB sample {[round(x,1) for x in c_sample]}, gains {[round(float(x),3) for x in wb_c]})")
 
     # Gerar folha de contacto 2x2 (checkpoint1_frames_corrigidos.jpg)
     tw, th = 480, 720
@@ -155,11 +171,9 @@ def main():
         ("costas", "4. COSTAS"),
     ]
     try:
-        font = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 22)
-        font_sm = ImageFont.truetype("C:/Windows/Fonts/arial.ttf", 15)
+        font_sm = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 16)
     except Exception:
-        font = ImageFont.load_default()
-        font_sm = font
+        font_sm = ImageFont.load_default()
 
     for idx, (key, title) in enumerate(order):
         col = idx % 2
@@ -174,18 +188,17 @@ def main():
         oy = y0 + 28 + (th - im.height) // 2
         sheet.paste(im, (ox, oy))
         draw.rectangle([x0, y0, x0 + tw, y0 + 26], fill=(28, 32, 38))
-        draw.text((x0 + 10, y0 + 2), f"{title}  ({bt:.2f}s | nitidez {sc:.0f})", fill=(240, 244, 248), font=font_sm)
+        draw.text((x0 + 10, y0 + 4), f"{title}  ({bt:.2f}s | nitidez {sc:.0f})", fill=(240, 244, 248), font=font_sm)
 
     sheet_path = os.path.join(out_dir, "checkpoint1_frames_corrigidos.jpg")
     sheet.save(sheet_path, quality=92)
     print(f"Saved: {sheet_path}")
 
-    # Guardar metadata
     meta = {
         "wb_gains": [float(x) for x in wb_gains],
         "shirt_sample_rgb": shirt_sample,
         "frames": {k: {"time_s": float(v[1]), "sharpness": float(v[2])} for k, v in corrected.items()},
-        "size": [int(fw), int(fh)],
+        "size": [int(vw), int(vh)],
     }
     with open(os.path.join(out_dir, "frames_meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2)
