@@ -5,6 +5,17 @@
 
 ---
 
+## 🗓️ 28 de Dezembro de 2026 (Parte 2) — Tráfego Vivo Estilo GTA SA, 2 Parques & Alarmes
+
+### 🚗 Anel de Tráfego Dinâmico & 2 Parques Vivos (`npc_traffic_ai.js`, `game_a.js`, `audio_engine.js`, `ui_shell.js`)
+- **Anel de Tráfego GTA (`46m – 112m`):** carros AI distantes (`> 135m`, já atrás da neblina) ou encravados são reciclados silenciosamente para nós de estrada livres à volta do Nero; sair de interiores ou usar Viagem Rápida/Missões pré-povoa imediatamente até 9 carros à volta (`seedAroundPlayer`). Sensação de trânsito intenso ao aproximar mantendo 60 FPS (`LOD1` 1 draw call a `40m/56m`, `cullDist` `126m/145m`).
+- **2 Parques vivos (Parque Sul + Parque Oeste):** adicionadas 4 vagas AI reais no **Parque Oeste** (`park_w_1..4`) e rede pedonal ligada à Rua do Alecrim/Pink Street; limite de **máx. 2 carros AI por parque** a estacionar/passear em simultâneo (mantendo 12+ sempre a circular). Os 15 carros estacionados fixos estão agora equilibrados (**8 Parque Sul + 7 Parque Oeste**).
+- **Mais carros à porta das casas + Alarme GTA SA:** reforçados **18 carros** estacionados nas bermas em frente às casas por toda a cidade (`≥ 1,85 m` fora das faixas AI); ~30% (e patrulhas PSP estacionadas) disparam **alarme sonoro + 4 piscas + 1 estrela PSP** ao roubar pela 1.ª vez (o Monza à porta da Casa de Nero nunca tem alarme).
+- **Telemetria real:** nova linha **`Tráfego AI Ativo`** em `Pausa → Estatísticas → Desempenho`.
+- **Cache-busting atualizado:** `versao-a/index.html` (`game_a.js?v=102`, `npc_traffic_ai.js?v=15`, `audio_engine.js?v=40`, `ui_shell.js?v=82`) e botão `Jogar` (`?autostart=1&v=103`).
+
+---
+
 ## 🗓️ 28 de Dezembro de 2026 — Controlo 100% por Comando nos Menus + Aviso na Abertura
 
 ### 🎮 Gamepad Completo (Xbox / PlayStation / USB / Bluetooth) (`web/index.html`, `ui_shell.js`, `rhythm_5lane.js`, `game_a.js`, `game_ui.css`)

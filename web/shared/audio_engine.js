@@ -970,6 +970,11 @@ window.AudioEngine = (() => {
     tone(466, 0.26, "sawtooth", 0.15);
   }
 
+  function playCarAlarmPulse() {
+    tone(980, 0.14, "square", 0.085, 920);
+    setTimeout(() => { tone(720, 0.16, "square", 0.075, 680); }, 180);
+  }
+
   function playCrash(intensity = 0.6) {
     ensureInit();
     if (!ctx || !sfxGain) return;
@@ -1213,6 +1218,7 @@ window.AudioEngine = (() => {
     setSfxVolume,
     playPunch,
     playHorn,
+    playCarAlarmPulse,
     playGearShift,
     playCrash,
     playPartBreak,

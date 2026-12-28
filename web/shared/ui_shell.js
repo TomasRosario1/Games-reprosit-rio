@@ -2306,6 +2306,7 @@ window.UIShell = (() => {
         ["Triângulos", gameSnapshot.triangles !== undefined ? String(gameSnapshot.triangles) : "—"],
         ["Resolução Efetiva", gameSnapshot.effResPct !== undefined ? `${gameSnapshot.effResPct}%` : "—"],
         ["GPU WebGL", gameSnapshot.gpuName || "—"],
+        ["Tráfego AI Ativo", gameSnapshot.trafficInfo ? `${gameSnapshot.trafficInfo.cruising} a circular · ${gameSnapshot.trafficInfo.nearby120m} perto (<120m) · ${gameSnapshot.trafficInfo.parked} parques` : "—"],
         ["Tempo de Sessão", `${mins}m ${String(secs).padStart(2, "0")}s`],
         ["Predefinição Gráfica", document.getElementById("val-gfx-preset")?.textContent || "Médio"],
         ["Uso de Recursos", document.getElementById("gfx-resource-val")?.textContent || "—"],

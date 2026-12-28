@@ -831,6 +831,7 @@
     saveGame: (reason = "auto") => window.GameMissionRuntime?.saveGame?.(gameCtx, reason),
     onLocationChanged: (targetLoc, prevLoc, entering) => {
       if (!entering && prevLoc === "hero_house" && targetLoc === "exterior") ensureHomeDoorCar();
+      if (targetLoc === "exterior") trafficAI?.seedAroundPlayer?.(player.pos, camera);
       window.GameMissionRuntime?.saveGame?.(gameCtx, entering ? ("enter_" + targetLoc) : ("exit_" + prevLoc));
     },
     refs: {
@@ -1670,6 +1671,9 @@
       ai: !!opts.ai,
       streetStream: !!opts.streetStream,
       isHomeDoorCar: !!opts.isHomeDoorCar,
+      hasAlarm: !!opts.hasAlarm,
+      alarmTimer: 0,
+      alarmPulseAcc: 0,
       _wasDriven: false,
       aiAxis: opts.aiAxis || "x",
       dirZ: opts.dirZ || 0,
@@ -1764,33 +1768,41 @@
       { kind: "wagon",   name: "Carrinha · Rua de São Paulo Oeste",     x: -200.0, z: -43.75, yaw: Math.PI * 0.5,   colorHex: "#0f766e" },
       { kind: "sedan",   name: "Sedan · Rua de São Paulo Este",         x: 45.0,   z: -43.75, yaw: Math.PI * 0.5,   colorHex: "#1f2937" },
       { kind: "compact", name: "Compacto · Rua dos Remolares",          x: -258.15, z: 88.0,  yaw: 0,               colorHex: "#9333ea" },
-      // 15 Carros estacionados nos parques (11 no Parque Sul + 4 no Parque Oeste)
+      // 15 Carros estacionados equilibrados nos 2 parques (8 Parque Sul + 7 Parque Oeste — corredor AI livre!)
       { kind: "sedan",   name: "Sedan · Parque Sul (1)",                x: 41.5,   z: 111.2, yaw: 0,               colorHex: "#475569" },
-      { kind: "hatch",   name: "Hatchback · Parque Sul (2)",            x: 45.0,   z: 111.2, yaw: 0,               colorHex: "#b91c1c" },
-      { kind: "compact", name: "Compacto · Parque Sul (3)",             x: 53.0,   z: 111.2, yaw: 0,               colorHex: "#d97706" },
-      { kind: "wagon",   name: "Carrinha · Parque Sul (4)",             x: 63.0,   z: 111.2, yaw: 0,               colorHex: "#334155" },
-      { kind: "suv",     name: "SUV · Parque Sul (5)",                  x: 103.0,  z: 111.2, yaw: 0,               colorHex: "#1e3a5f" },
-      { kind: "pickup",  name: "Pickup · Parque Sul (6)",               x: 113.5,  z: 111.2, yaw: 0,               colorHex: "#7c2d12" },
-      { kind: "sedan",   name: "Sedan · Parque Sul Norte (7)",          x: 41.5,   z: 95.4,  yaw: Math.PI,         colorHex: "#1f2937" },
-      { kind: "compact", name: "Compacto · Parque Sul Norte (8)",       x: 46.5,   z: 95.4,  yaw: Math.PI,         colorHex: "#2563eb" },
-      { kind: "hatch",   name: "Hatchback · Parque Sul Norte (9)",      x: 76.0,   z: 95.4,  yaw: Math.PI,         colorHex: "#0f766e" },
-      { kind: "sedan",   name: "Sedan · Parque Sul Norte (10)",         x: 97.0,   z: 95.4,  yaw: Math.PI,         colorHex: "#6b7280" },
-      { kind: "suv",     name: "SUV · Parque Sul Norte (11)",           x: 112.5,  z: 95.4,  yaw: Math.PI,         colorHex: "#3f3f46" },
-      { kind: "hatch",   name: "Hatchback · Parque Oeste (12)",         x: -408.0, z: -34.0, yaw: Math.PI * 0.5,   colorHex: "#991b1b" },
-      { kind: "sedan",   name: "Sedan · Parque Oeste (13)",             x: -398.0, z: -24.0, yaw: Math.PI * 0.5,   colorHex: "#1d4ed8" },
-      { kind: "wagon",   name: "Carrinha · Parque Oeste (14)",          x: -392.0, z: -43.0, yaw: Math.PI * 0.5,   colorHex: "#4b5563" },
-      { kind: "compact", name: "Compacto · Parque Oeste (15)",          x: -375.0, z: -34.0, yaw: Math.PI * 0.5,   colorHex: "#ca8a04" },
-      // Carros estacionados à frente das casas pela cidade (nas bermas, livres das faixas AI!)
-      { kind: "sedan",   name: "Sedan · Vizinho Casa de Nero (Sul)",    x: -370.35, z: 72.0,  yaw: 0,               colorHex: "#334155" },
+      { kind: "hatch",   name: "Hatchback · Parque Sul (2)",            x: 45.0,   z: 111.2, yaw: 0,               colorHex: "#b91c1c", hasAlarm: true },
+      { kind: "compact", name: "Compacto · Parque Sul (3)",             x: 63.0,   z: 111.2, yaw: 0,               colorHex: "#d97706" },
+      { kind: "pickup",  name: "Pickup · Parque Sul (4)",               x: 113.5,  z: 111.2, yaw: 0,               colorHex: "#7c2d12", hasAlarm: true },
+      { kind: "sedan",   name: "Sedan · Parque Sul Norte (5)",          x: 41.5,   z: 95.4,  yaw: Math.PI,         colorHex: "#1f2937" },
+      { kind: "compact", name: "Compacto · Parque Sul Norte (6)",       x: 46.5,   z: 95.4,  yaw: Math.PI,         colorHex: "#2563eb" },
+      { kind: "hatch",   name: "Hatchback · Parque Sul Norte (7)",      x: 76.0,   z: 95.4,  yaw: Math.PI,         colorHex: "#0f766e" },
+      { kind: "suv",     name: "SUV · Parque Sul Norte (8)",            x: 112.5,  z: 95.4,  yaw: Math.PI,         colorHex: "#3f3f46", hasAlarm: true },
+      { kind: "hatch",   name: "Hatchback · Parque Oeste (1)",          x: -416.0, z: -22.0, yaw: Math.PI * 0.5,   colorHex: "#991b1b" },
+      { kind: "sedan",   name: "Sedan · Parque Oeste (2)",              x: -416.0, z: -32.0, yaw: Math.PI * 0.5,   colorHex: "#1d4ed8", hasAlarm: true },
+      { kind: "wagon",   name: "Carrinha · Parque Oeste (3)",           x: -416.0, z: -42.0, yaw: Math.PI * 0.5,   colorHex: "#4b5563" },
+      { kind: "compact", name: "Compacto · Parque Oeste (4)",           x: -404.0, z: -22.0, yaw: Math.PI * 0.5,   colorHex: "#ca8a04" },
+      { kind: "suv",     name: "SUV · Parque Oeste (5)",                x: -404.0, z: -42.0, yaw: Math.PI * 0.5,   colorHex: "#1e3a5f", hasAlarm: true },
+      { kind: "pickup",  name: "Pickup · Parque Oeste (6)",             x: -395.0, z: -22.0, yaw: Math.PI * 0.5,   colorHex: "#7c2d12" },
+      { kind: "sedan",   name: "Sedan · Parque Oeste (7)",              x: -395.0, z: -42.0, yaw: Math.PI * 0.5,   colorHex: "#334155" },
+      // Carros estacionados à porta das casas pela cidade (nas bermas seguras, ~30% com alarme GTA SA!)
+      { kind: "sedan",   name: "Sedan · Vizinho Casa de Nero (Sul)",    x: -370.35, z: 72.0,  yaw: 0,               colorHex: "#334155", hasAlarm: true },
       { kind: "hatch",   name: "Hatchback · Vizinho Casa de Nero (Norte)", x: -370.35, z: 24.0, yaw: 0,             colorHex: "#0f766e" },
-      { kind: "wagon",   name: "Carrinha · Casas Rua da Boavista",      x: -75.0,  z: 58.95,  yaw: -Math.PI * 0.5,  colorHex: "#475569" },
-      { kind: "compact", name: "Compacto · Casas Rua da Boavista Este", x: 15.0,   z: 58.95,  yaw: -Math.PI * 0.5,  colorHex: "#dc2626" },
-      { kind: "sedan",   name: "Sedan · Casas Rua de São Paulo",        x: -95.0,  z: -43.75, yaw: Math.PI * 0.5,   colorHex: "#1e40af" },
-      { kind: "hatch",   name: "Hatchback · Casas Rua de São Paulo Este", x: 105.0, z: -43.75, yaw: Math.PI * 0.5, colorHex: "#6d28d9" },
-      { kind: "compact", name: "Compacto · Casas Rua Bernardino Costa", x: 184.57, z: 102.0,  yaw: Math.PI,         colorHex: "#ea580c" },
-      { kind: "sedan",   name: "Sedan · Casas Av. Ribeira (Oeste)",     x: -295.0, z: 118.65, yaw: Math.PI * 0.5,   colorHex: "#374151" },
-      { kind: "wagon",   name: "Carrinha · Casas Av. Ribeira (Centro)", x: -115.0, z: 118.65, yaw: Math.PI * 0.5,   colorHex: "#57534e" },
-      { kind: "hatch",   name: "Hatchback · Casas Av. Ribeira (Este)",  x: 20.0,   z: 118.65, yaw: Math.PI * 0.5,   colorHex: "#0369a1" }
+      { kind: "compact", name: "Compacto · Vizinho Casa de Nero (S2)",  x: -370.35, z: 96.0,  yaw: 0,               colorHex: "#9333ea" },
+      { kind: "wagon",   name: "Carrinha · Casas Rua da Boavista (O)",  x: -205.0,  z: 58.95, yaw: -Math.PI * 0.5,  colorHex: "#475569" },
+      { kind: "sedan",   name: "Sedan · Casas Rua da Boavista (C)",     x: -75.0,   z: 58.95, yaw: -Math.PI * 0.5,  colorHex: "#1e40af", hasAlarm: true },
+      { kind: "compact", name: "Compacto · Casas Rua da Boavista (E)",  x: 15.0,    z: 58.95, yaw: -Math.PI * 0.5,  colorHex: "#dc2626" },
+      { kind: "hatch",   name: "Hatchback · Casas Rua da Boavista (E2)", x: 85.0,   z: 58.95, yaw: -Math.PI * 0.5,  colorHex: "#0284c7" },
+      { kind: "sedan",   name: "Sedan · Casas Rua de São Paulo (O)",    x: -250.0,  z: -43.75, yaw: Math.PI * 0.5,  colorHex: "#374151" },
+      { kind: "wagon",   name: "Carrinha · Casas Rua de São Paulo (C)", x: -95.0,   z: -43.75, yaw: Math.PI * 0.5,  colorHex: "#1e40af", hasAlarm: true },
+      { kind: "compact", name: "Compacto · Casas Rua de São Paulo (C2)", x: -20.0,  z: -43.75, yaw: Math.PI * 0.5,  colorHex: "#16a34a" },
+      { kind: "hatch",   name: "Hatchback · Casas Rua de São Paulo (E)", x: 105.0,  z: -43.75, yaw: Math.PI * 0.5,  colorHex: "#6d28d9" },
+      { kind: "compact", name: "Compacto · Casas Bernardino Costa",     x: 184.57,  z: 102.0, yaw: Math.PI,         colorHex: "#ea580c", hasAlarm: true },
+      { kind: "sedan",   name: "Sedan · Casas Bernardino Costa (N)",    x: 184.57,  z: 74.0,  yaw: Math.PI,         colorHex: "#4b5563" },
+      { kind: "hatch",   name: "Hatchback · Casas Rua dos Remolares",   x: -258.15, z: 72.0,  yaw: 0,               colorHex: "#be123c" },
+      { kind: "sedan",   name: "Sedan · Casas Bairro Noroeste",         x: -362.35, z: -90.0, yaw: Math.PI * 0.5,   colorHex: "#1f2937", hasAlarm: true },
+      { kind: "sedan",   name: "Sedan · Casas Av. Ribeira (Oeste)",     x: -295.0,  z: 118.65, yaw: Math.PI * 0.5,  colorHex: "#374151" },
+      { kind: "wagon",   name: "Carrinha · Casas Av. Ribeira (Centro)", x: -115.0,  z: 118.65, yaw: Math.PI * 0.5,  colorHex: "#57534e" },
+      { kind: "hatch",   name: "Hatchback · Casas Av. Ribeira (Este)",  x: 20.0,    z: 118.65, yaw: Math.PI * 0.5,  colorHex: "#0369a1", hasAlarm: true }
     ].forEach(e => { try { createVehicleEntity({ ...e, ai: false, streetStream: true }); } catch (err) { console.warn("[VehSpawn street]", e.name, err); } });
 
     // 2. SISTEMA DE IA DE CONDUTORES NPC NO CIRCUITO FECHADO EXATO DO PDF + PARQUE SUL (30×10)!
@@ -1834,20 +1846,24 @@
       return npc;
     };
 
-    // 12 Carros vivos: os 11 primeiros circulam SEMPRE (todas as estradas + 2 sentidos à porta de casa!) mesmo na qualidade Baixo!
+    // 16 Carros vivos (frota lisboeta anos 2000 equilibrada + Anel GTA + 2 parques vivos Sul & Oeste!)
     const driverSpecs = [
-      { kind: "compact", name: "Compacto Casa de Nero (Sul)",    color: "#c83834", modelId: 12, startMode: "cruising", startNode: "west_s_home",  x: -368.50, z: 18.0,   yaw: 0,              wantParkDelay: 70 },
-      { kind: "sedan",   name: "Sedan Casa de Nero (Norte)",     color: "#2563eb", modelId: 6,  startMode: "cruising", startNode: "west_n_home",  x: -364.20, z: 82.0,   yaw: Math.PI,        wantParkDelay: 85 },
-      { kind: "taxi",    name: "Táxi Avenida Sul (Via 3)",       color: "#121418", modelId: 0,  startMode: "cruising", startNode: "av_e_mid",     x: -110.00, z: 126.01, yaw: Math.PI * 0.5,  wantParkDelay: 65 },
-      { kind: "police",  name: "Patrulha PSP Cais (Via 2)",      color: "#f2f4f8", modelId: 2,  startMode: "cruising", startNode: "av_w2_mid",    x: 150.00,  z: 123.34, yaw: -Math.PI * 0.5, wantParkDelay: 95 },
-      { kind: "hatch",   name: "Hatchback Av. Ribeira (Este)",   color: "#e11d48", modelId: 3,  startMode: "cruising", startNode: "av_e2_mid",    x: -165.00, z: 128.67, yaw: Math.PI * 0.5,  wantParkDelay: 80 },
-      { kind: "suv",     name: "SUV Rua da Boavista",            color: "#223452", modelId: 15, startMode: "cruising", startNode: "cs_w_diag",    x: 105.00,  z: 52.80,  yaw: -Math.PI * 0.5, wantParkDelay: 60 },
-      { kind: "hatch",   name: "Hatchback Carvalho Oeste",       color: "#d49a1a", modelId: 10, startMode: "cruising", startNode: "carv_e_mid",   x: -280.00, z: 3.30,   yaw: Math.PI * 0.5,  wantParkDelay: 75 },
-      { kind: "sedan",   name: "Sedan Rua de São Paulo",         color: "#2c4c7e", modelId: 14, startMode: "cruising", startNode: "north_w_mid",  x: -40.00,  z: -49.90, yaw: -Math.PI * 0.5, wantParkDelay: 80 },
-      { kind: "pickup",  name: "Pickup Anel Este",               color: "#7c1f28", modelId: 4,  startMode: "cruising", startNode: "el_cw_ne",     x: 188.16,  z: -83.70, yaw: Math.PI * 0.35, wantParkDelay: 85 },
-      { kind: "wagon",   name: "Carrinha Bernardino Costa",      color: "#64748b", modelId: 7,  startMode: "cruising", startNode: "east_n_mid",   x: 190.72,  z: 88.0,   yaw: Math.PI,        wantParkDelay: 70 },
-      { kind: "compact", name: "Compacto Rua dos Remolares",     color: "#0f766e", modelId: 9,  startMode: "cruising", startNode: "west_inner_s", x: -264.30, z: 92.0,   yaw: 0,              wantParkDelay: 75 },
-      { kind: "sedan",   name: "Sedan Azul Parque Sul",          color: "#294f7a", modelId: 1,  startMode: "parking_in", parkBayId: "park_s_2", startX: 98.0, startZ: 120.68 }
+      { kind: "compact", name: "Compacto Casa de Nero (Sul)",    color: "#c83834", modelId: 12, startMode: "cruising",   startNode: "west_s_home",  x: -368.50, z: 18.0,   yaw: 0,              wantParkDelay: 55 },
+      { kind: "sedan",   name: "Sedan Casa de Nero (Norte)",     color: "#2563eb", modelId: 6,  startMode: "cruising",   startNode: "west_n_home",  x: -364.20, z: 82.0,   yaw: Math.PI,        wantParkDelay: 70 },
+      { kind: "taxi",    name: "Táxi Avenida Sul (Via 3)",       color: "#121418", modelId: 0,  startMode: "cruising",   startNode: "av_e_mid",     x: -110.00, z: 126.01, yaw: Math.PI * 0.5,  wantParkDelay: 60 },
+      { kind: "police",  name: "Patrulha PSP Cais (Via 2)",      color: "#f2f4f8", modelId: 2,  startMode: "cruising",   startNode: "av_w2_mid",    x: 150.00,  z: 123.34, yaw: -Math.PI * 0.5, wantParkDelay: 95 },
+      { kind: "hatch",   name: "Hatchback Av. Ribeira (Este)",   color: "#e11d48", modelId: 3,  startMode: "cruising",   startNode: "av_e2_mid",    x: -165.00, z: 128.67, yaw: Math.PI * 0.5,  wantParkDelay: 75 },
+      { kind: "suv",     name: "SUV Rua da Boavista",            color: "#223452", modelId: 15, startMode: "cruising",   startNode: "cs_w_diag",    x: 105.00,  z: 52.80,  yaw: -Math.PI * 0.5, wantParkDelay: 55 },
+      { kind: "hatch",   name: "Hatchback Carvalho Oeste",       color: "#d49a1a", modelId: 10, startMode: "cruising",   startNode: "carv_e_mid",   x: -280.00, z: 3.30,   yaw: Math.PI * 0.5,  wantParkDelay: 65 },
+      { kind: "sedan",   name: "Sedan Rua de São Paulo",         color: "#2c4c7e", modelId: 14, startMode: "cruising",   startNode: "north_w_mid",  x: -40.00,  z: -49.90, yaw: -Math.PI * 0.5, wantParkDelay: 80 },
+      { kind: "pickup",  name: "Pickup Anel Este",               color: "#7c1f28", modelId: 4,  startMode: "cruising",   startNode: "el_cw_ne",     x: 188.16,  z: -83.70, yaw: Math.PI * 0.35, wantParkDelay: 85 },
+      { kind: "wagon",   name: "Carrinha Bernardino Costa",      color: "#64748b", modelId: 7,  startMode: "cruising",   startNode: "east_n_mid",   x: 190.72,  z: 88.0,   yaw: Math.PI,        wantParkDelay: 70 },
+      { kind: "compact", name: "Compacto Rua dos Remolares",     color: "#0f766e", modelId: 9,  startMode: "cruising",   startNode: "west_inner_s", x: -264.30, z: 92.0,   yaw: 0,              wantParkDelay: 65 },
+      { kind: "taxi",    name: "Táxi Lisboa · Rua da Boavista",  color: "#121418", modelId: 5,  startMode: "cruising",   startNode: "cs_e_mid",     x: -60.00,  z: 57.10,  yaw: Math.PI * 0.5,  wantParkDelay: 75 },
+      { kind: "hatch",   name: "Hatchback São Paulo Este",       color: "#0284c7", modelId: 11, startMode: "cruising",   startNode: "north_e_mid",  x: -10.00,  z: -45.60, yaw: Math.PI * 0.5,  wantParkDelay: 80 },
+      { kind: "wagon",   name: "Carrinha Corpo Santo",           color: "#475569", modelId: 13, startMode: "cruising",   startNode: "diag_se_2",    x: -52.00,  z: 18.00,  yaw: 0.72,           wantParkDelay: 70 },
+      { kind: "sedan",   name: "Sedan Azul Parque Sul",          color: "#294f7a", modelId: 1,  startMode: "parking_in", parkBayId: "park_s_2", startX: 98.0,   startZ: 120.68 },
+      { kind: "compact", name: "Compacto Prata Parque Oeste",    color: "#94a3b8", modelId: 8,  startMode: "parking_in", parkBayId: "park_w_1", startX: -348.0, startZ: -20.0 }
     ];
 
     driverSpecs.forEach(sp => {
@@ -1966,7 +1982,20 @@
         nearest.vz = Math.cos(nearest.yaw) * (nearest.speed || 0);
       }
       nearest.blinker = null;
+      const firstSteal = !nearest._wasDriven;
       nearest._wasDriven = true;
+      if (firstSteal && !nearest.isHomeDoorCar && (nearest.hasAlarm || nearest.kind === "police")) {
+        nearest.alarmTimer = 6.0;
+        nearest.alarmPulseAcc = 0;
+        nearest.blinker = "hazard";
+        window.AudioEngine?.playCarAlarmPulse?.();
+        UIShell.showFeedback(
+          nearest.kind === "police" ? "🚨 Viatura da PSP roubada! Alerta ativado!" : "🚨 Alarme disparado! A PSP foi alertada!",
+          "warn",
+          true
+        );
+        gameCtx.addWanted(1, nearest.kind === "police" ? "Roubo de patrulha PSP" : "Alarme de carro estacionado");
+      }
       const dDoor = Math.hypot(player.pos.x - pick.doorWorld.x, player.pos.z - pick.doorWorld.z);
       state.drivingVehicle = nearest;
       state.vehicleMount = {
@@ -2578,6 +2607,16 @@
         v.group.rotation.y = v.yaw;
       }
 
+      if (v.alarmTimer > 0) {
+        v.alarmTimer = Math.max(0, v.alarmTimer - dt);
+        v.alarmPulseAcc = (v.alarmPulseAcc || 0) - dt;
+        v.blinker = "hazard";
+        if (v.alarmPulseAcc <= 0) {
+          v.alarmPulseAcc = 0.55;
+          window.AudioEngine?.playCarAlarmPulse?.();
+        }
+        if (v.alarmTimer <= 0 && v.blinker === "hazard") v.blinker = null;
+      }
       if (window.CarPhysicsFX) {
         window.CarPhysicsFX.updateCarVisualEffects(v, dt, elapsed, carFX);
       }
@@ -2585,10 +2624,10 @@
       const refPosLod = camera ? camera.position : player.pos;
       const distToCam = Math.hypot(v.pos.x - refPosLod.x, v.pos.z - refPosLod.z);
       const isMobLod = typeof document !== "undefined" && document.documentElement.classList.contains("mobile-adaptive");
-      const lod1Dist = isMobLod ? 46 : 68;
+      const lod1Dist = isMobLod ? 40 : 56;
       const cullDist = (v.streetStream && !v._wasDriven)
-        ? (isMobLod ? 95 : 125)
-        : (isMobLod ? 132 : 165);
+        ? (isMobLod ? 88 : 112)
+        : (isMobLod ? 126 : 145);
       if (isDrivenLod) {
         if (v.group) v.group.visible = true;
         if (v.modelRoot) v.modelRoot.visible = true;
@@ -2611,8 +2650,8 @@
       }
     }
 
-    // Atualizar IA completa de trânsito, semáforos, parque de estacionamento e condutores NPC!
-    if (trafficAI) trafficAI.update(dt, elapsed);
+    // Atualizar IA completa de trânsito, anel GTA, semáforos, 2 parques e condutores NPC!
+    if (trafficAI) trafficAI.update(dt, elapsed, camera);
     if (masterplanUpdateTrafficLights && trafficAI?.getTrafficLightState) {
       masterplanUpdateTrafficLights(trafficAI.getTrafficLightState(elapsed));
     }
@@ -2824,6 +2863,7 @@
         if (state.drivingVehicle) handleVehicleToggleF();
         setActiveLocation(dest === "casa" ? "hero_house" : "exterior");
         if (dest === "rua_casa") ensureHomeDoorCar();
+        if (dest !== "casa") trafficAI?.seedAroundPlayer?.(player.pos, camera);
         player.pos.set(sp.x, sp.y, sp.z); player.vel.set(0, 0, 0);
         if (sp.yaw !== undefined) { player.yaw = sp.yaw; player.loco.yaw = sp.yaw; }
         player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0;
@@ -2870,6 +2910,7 @@
         }
         setActiveLocation(loc);
         if (key === "m1" || key === "m3") ensureHomeDoorCar();
+        if (loc === "exterior") trafficAI?.seedAroundPlayer?.(player.pos, camera);
         player.pos.set(tx, ty, tz); player.vel.set(0, 0, 0);
         player.yaw = yaw; player.loco.yaw = yaw;
         player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0;
@@ -2976,8 +3017,9 @@
 
         if (cfg.trafficDensity !== undefined) {
           state.trafficDensity = Math.max(0.2, Math.min(1.0, Number(cfg.trafficDensity) || 1.0));
+          const isMobGfx = document.documentElement.classList.contains("mobile-adaptive");
           const aiCars = vehicles.filter(v => (v.ai || v.aiAgent) && v !== state.drivingVehicle);
-          const minRoadCars = Math.min(aiCars.length, 11); // garante sempre >= 1 carro por estrada (e 2 sentidos à porta de casa) mesmo em Baixo!
+          const minRoadCars = Math.min(aiCars.length, isMobGfx ? 12 : 14);
           const keep = Math.max(minRoadCars, Math.round(aiCars.length * state.trafficDensity));
           aiCars.forEach((v, idx) => {
             const vis = idx < keep;
@@ -4056,6 +4098,7 @@
             driving: !!state.drivingVehicle,
             vehicleName: state.drivingVehicle?.name || "",
             vehicleCount: vehicles.length,
+            trafficInfo: trafficAI?.getStats ? trafficAI.getStats(player.pos) : null,
             npcCount: npcs.length,
             fps: state.currentFps || 0,
             frameMs: Number((rawDt * 1000).toFixed(1)),

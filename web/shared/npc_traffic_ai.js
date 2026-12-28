@@ -196,21 +196,57 @@ window.NPCTrafficAI = (() => {
       });
     });
 
+    // B. PARQUE DE ESTACIONAMENTO OESTE (poly [[-425.31,-54],[-425.31,-13.17],[-372.60,-13.17],[-311.08,-54]])
+    // Metade Oeste reservada a carros estacionados; metade Este livre para os 4 lugares AI + corredor x=-374!
+    [
+      { id: "park_w_1", x: -386.0, z: -22.5, yaw: Math.PI * 0.5 },
+      { id: "park_w_2", x: -386.0, z: -30.5, yaw: Math.PI * 0.5 },
+      { id: "park_w_3", x: -364.0, z: -36.5, yaw: -Math.PI * 0.5 },
+      { id: "park_w_4", x: -355.0, z: -44.0, yaw: -Math.PI * 0.5 }
+    ].forEach(wb => {
+      bays.push({
+        id: wb.id,
+        lot: "west_park",
+        x: wb.x, z: wb.z, yaw: wb.yaw,
+        approachTriggerNode: "nw_curve_s",
+        approachTriggerNodeW: "nw_curve_n",
+        approachPath: [
+          { x: -358.0, z: -22.0, spd: 5.0 },
+          { x: -374.0, z: -24.0, spd: 4.5 },
+          { x: -374.0, z: wb.z,  spd: 4.0 },
+          { x: wb.x,   z: wb.z,  spd: 2.2 }
+        ],
+        unparkReversePt: { x: -374.0, z: wb.z },
+        exitPath: [
+          { x: -374.0, z: -20.0, spd: 4.4 },
+          { x: -366.5, z: -13.0, spd: 4.8 },
+          { x: -368.5, z: -6.0,  spd: 6.8 }
+        ],
+        exitRoadNode: "west_s_n",
+        pedExitNode: "park_w_gate",
+        occupant: null
+      });
+    });
+
     return bays;
   }
 
   // ============================================================================
-  // 3. REDE PEDONAL DE PASSEIOS EXATA (PARQUE SUL -> PASSADIÇO -> PINK STREET -> BARES)
+  // 3. REDE PEDONAL DE PASSEIOS EXATA (2 PARQUES -> PASSADIÇO -> PINK STREET -> CASA DE NERO -> BARES)
   // ============================================================================
   const PED_NODES = {
     park_s_gate:  { x: 78.65,  z: 118.4, links: ["passadico_c", "trav_s_e"] },
+    park_w_gate:  { x: -372.0, z: -13.0, links: ["alecrim_n", "carv_ped_w"] },
+    alecrim_n:    { x: -371.4, z: 22.0,  links: ["park_w_gate", "alecrim_home"], poi: "Rua do Alecrim Norte" },
+    alecrim_home: { x: -371.4, z: 54.0,  links: ["alecrim_n", "passadico_w"], poi: "Rua do Alecrim · Casa de Nero" },
+    carv_ped_w:   { x: -245.0, z: 6.5,   links: ["park_w_gate", "ps_w"], poi: "Rua Nova do Carvalho Oeste" },
     passadico_c:  { x: 78.65,  z: 150.0, links: ["park_s_gate", "passadico_w", "passadico_e"], poi: "Passadiço do Tejo" },
-    passadico_w:  { x: -120.0, z: 150.0, links: ["passadico_c"], poi: "Barracas Ribeirinhas Oeste" },
+    passadico_w:  { x: -120.0, z: 150.0, links: ["passadico_c", "alecrim_home"], poi: "Barracas Ribeirinhas Oeste" },
     passadico_e:  { x: 185.0,  z: 150.0, links: ["passadico_c", "tasca_front"], poi: "Barracas Ribeirinhas Este" },
     tasca_front:  { x: 193.9,  z: 112.0, links: ["passadico_e"], poi: "Tasca do Cais" },
     trav_s_e:     { x: 32.54,  z: 88.0,  links: ["park_s_gate", "cs_ped_mid"] },
     cs_ped_mid:   { x: 32.54,  z: 28.0,  links: ["trav_s_e", "ps_mid", "ps_w"] },
-    ps_w:         { x: -19.0,  z: -1.35, links: ["cs_ped_mid", "ps_mid"], poi: "Esplanada Music Box" },
+    ps_w:         { x: -19.0,  z: -1.35, links: ["cs_ped_mid", "ps_mid", "carv_ped_w"], poi: "Esplanada Music Box" },
     ps_mid:       { x: 78.0,   z: -1.35, links: ["cs_ped_mid", "ps_w", "ps_e"], poi: "Pink Street" },
     ps_e:         { x: 196.0,  z: -1.35, links: ["ps_mid"], poi: "Entrada Elecuente" }
   };
@@ -261,6 +297,119 @@ window.NPCTrafficAI = (() => {
     const bays = createParkingBays();
     const agents = [];
     let trafficClock = 0;
+    let recycleTimer = 0;
+    const MAX_PER_LOT = 2;
+    const PARKING_STATES = new Set(["parking_in", "exiting_car", "walking_city", "lingering", "returning_to_car", "unparking"]);
+
+    // Índice pré-calculado de nós de estrada com direção exata da faixa (usado pelo Anel de Tráfego GTA!)
+    const NODE_LIST = Object.keys(ROAD_NODES).map(key => {
+      const n = ROAD_NODES[key];
+      const nextKey = (n.next && n.next[0]) ? n.next[0] : key;
+      const nn = ROAD_NODES[nextKey] || n;
+      const yaw = (nn !== n) ? Math.atan2(nn.x - n.x, nn.z - n.z) : 0;
+      return { key, x: n.x, z: n.z, spd: n.spd || 10.5, nextKey, yaw };
+    });
+
+    function countAgentsInLot(lotName) {
+      let c = 0;
+      for (let i = 0; i < agents.length; i++) {
+        const a = agents[i];
+        if (a.bay && a.bay.lot === lotName && PARKING_STATES.has(a.state)) c++;
+      }
+      return c;
+    }
+
+    function isNodeSpotFree(nx, nz, ignoreCar, minVehGap = 16.0) {
+      for (let i = 0; i < vehicles.length; i++) {
+        const v = vehicles[i];
+        if (!v || v === ignoreCar || !v.pos) continue;
+        if (Math.hypot(v.pos.x - nx, v.pos.z - nz) < minVehGap) return false;
+      }
+      return true;
+    }
+
+    function getCameraForwardXZ(camera) {
+      if (!camera || !camera.getWorldDirection || !THREE?.Vector3) return null;
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      const len = Math.hypot(dir.x, dir.z);
+      if (len < 0.05) return null;
+      return { x: dir.x / len, z: dir.z / len };
+    }
+
+    function placeAgentAtRingNode(ag, refPos, camFwd, minR, maxR, preferOffscreen = true) {
+      const car = ag.car;
+      if (!car || !refPos) return false;
+      let bestNode = null;
+      let bestScore = -1e9;
+      for (let i = 0; i < NODE_LIST.length; i++) {
+        const nd = NODE_LIST[i];
+        const dx = nd.x - refPos.x, dz = nd.z - refPos.z;
+        const d = Math.hypot(dx, dz);
+        if (d < minR || d > maxR) continue;
+        if (!isNodeSpotFree(nd.x, nd.z, car, 16.0)) continue;
+        let score = 100 - Math.abs(d - ((minR + maxR) * 0.5)) + (Math.random() * 22);
+        if (preferOffscreen && camFwd) {
+          const dot = (dx * camFwd.x + dz * camFwd.z) / Math.max(1, d);
+          if (dot > 0.55) score -= 55; // prefere entrar fora do centro da câmara
+        }
+        if (score > bestScore) { bestScore = score; bestNode = nd; }
+      }
+      if (!bestNode) return false;
+      const gy = getCarGroundY(bestNode.x, bestNode.z);
+      car.pos.set(bestNode.x, gy, bestNode.z);
+      car.yaw = bestNode.yaw;
+      car.speed = bestNode.spd * 0.88;
+      car.vx = Math.sin(car.yaw) * car.speed;
+      car.vz = Math.cos(car.yaw) * car.speed;
+      if (car.group) {
+        car.group.position.copy(car.pos);
+        car.group.rotation.y = car.yaw;
+        car.group.visible = !car._trafficCulled;
+      }
+      ag.nodeKey = bestNode.nextKey;
+      ag.plannedNextKey = pickPlannedNext(bestNode.nextKey);
+      ag.forcedBlinker = null;
+      ag.waitBlockedTimer = 0;
+      ag.pedYieldTimer = 0;
+      setCarLights(car, true, false);
+      if (ag.npc) {
+        ag.npc.inCar = true;
+        poseNPCInCar(ag.npc, car, "driving", 1, 1, 0);
+      }
+      return true;
+    }
+
+    function recycleDistantTraffic(refPos, camera = null) {
+      if (!refPos) return;
+      const camFwd = getCameraForwardXZ(camera);
+      for (let i = 0; i < agents.length; i++) {
+        const ag = agents[i];
+        const car = ag.car;
+        if (!car || ag.state !== "cruising" || car.policePursuit || car._trafficCulled) continue;
+        if (car.knockVelTimer > 0) continue;
+        const d = Math.hypot(car.pos.x - refPos.x, car.pos.z - refPos.z);
+        const stuckFar = ag.waitBlockedTimer > 7.5 && d > 48;
+        if (d > 135 || stuckFar) {
+          placeAgentAtRingNode(ag, refPos, camFwd, 46, 112, true);
+        }
+      }
+    }
+
+    function seedAroundPlayer(refPos, camera = null) {
+      if (!refPos) return;
+      const camFwd = getCameraForwardXZ(camera);
+      let moved = 0;
+      for (let i = 0; i < agents.length && moved < 9; i++) {
+        const ag = agents[i];
+        const car = ag.car;
+        if (!car || ag.state !== "cruising" || car.policePursuit || car._trafficCulled) continue;
+        const d = Math.hypot(car.pos.x - refPos.x, car.pos.z - refPos.z);
+        if (d > 115) {
+          if (placeAgentAtRingNode(ag, refPos, camFwd, 38, 108, false)) moved++;
+        }
+      }
+    }
 
     // Semáforos e prioridades nos 4 cruzamentos principais (Av. Ribeira das Naus x Rua da Boavista)
     const INTERSECTIONS = [
@@ -309,6 +458,7 @@ window.NPCTrafficAI = (() => {
       if (candidates.length === 0) return null;
 
       candidates = candidates.filter(b => {
+        if (b.lot && countAgentsInLot(b.lot) >= MAX_PER_LOT) return false;
         for (let i = 0; i < vehicles.length; i++) {
           const v = vehicles[i];
           if (Math.hypot(v.pos.x - b.x, v.pos.z - b.z) < 3.2) return false;
@@ -317,10 +467,10 @@ window.NPCTrafficAI = (() => {
       });
       if (candidates.length === 0) return null;
 
-      const lotBays = candidates.filter(b => b.lot === "south_park");
+      const lotBays = candidates.filter(b => b.lot === "south_park" || b.lot === "west_park");
       const streetBays = candidates.filter(b => b.lot === "street");
 
-      if (preferParkingLot && lotBays.length > 0 && (streetBays.length === 0 || Math.random() < 0.80)) {
+      if (preferParkingLot && lotBays.length > 0 && (streetBays.length === 0 || Math.random() < 0.85)) {
         return lotBays[Math.floor(Math.random() * lotBays.length)];
       }
       if (streetBays.length > 0 && Math.random() < 0.35) {
@@ -738,9 +888,14 @@ window.NPCTrafficAI = (() => {
       return false;
     }
 
-    function update(dt, elapsedSec = null) {
+    function update(dt, elapsedSec = null, camera = null) {
       const safeDt = Math.min(dt, 0.05);
       trafficClock = (elapsedSec !== null && isFinite(elapsedSec)) ? elapsedSec : (trafficClock + safeDt);
+      recycleTimer += safeDt;
+      if (recycleTimer >= 0.65) {
+        recycleTimer = 0;
+        if (player && player.pos) recycleDistantTraffic(player.pos, camera);
+      }
 
       for (let i = 0; i < agents.length; i++) {
         const ag = agents[i];
@@ -858,6 +1013,9 @@ window.NPCTrafficAI = (() => {
             if (ag.bay && ag.bay.lot === "south_park") {
               path.push({ x: ag.bay.x, z: 111.2, key: "bay_aisle" });
               path.push({ x: 83.4, z: 111.2, key: "park_inside_gate" });
+            } else if (ag.bay && ag.bay.lot === "west_park") {
+              path.push({ x: -374.0, z: ag.bay.z, key: "park_w_aisle" });
+              path.push({ x: -372.0, z: -13.0, key: "park_w_gate" });
             }
             ag.pedPath = path.concat(findPedPath(startPedKey, destPoi));
             ag.pedIdx = 0;
@@ -887,6 +1045,9 @@ window.NPCTrafficAI = (() => {
               if (ag.bay.lot === "south_park") {
                 backPath.push({ x: 83.4, z: 111.2, key: "park_inside_gate" });
                 backPath.push({ x: ag.bay.x, z: 111.2, key: "bay_aisle" });
+              } else if (ag.bay.lot === "west_park") {
+                backPath.push({ x: -372.0, z: -13.0, key: "park_w_gate" });
+                backPath.push({ x: -374.0, z: ag.bay.z, key: "park_w_aisle" });
               }
               const doorPt = window.PlayerLocomotion.vehicleLocalToWorld(car, 1.48, 0, -0.10);
               backPath.push({ x: doorPt.x, z: doorPt.z, key: "car_door" });
@@ -983,16 +1144,23 @@ window.NPCTrafficAI = (() => {
       }
     }
 
-    function getStats() {
+    function getStats(refPos = null) {
       const counts = {};
+      let cruising = 0, parked = 0, nearby120m = 0;
+      const pRef = refPos || (player && player.pos ? player.pos : null);
       for (let i = 0; i < agents.length; i++) {
-        const s = agents[i].state;
-        counts[s] = (counts[s] || 0) + 1;
+        const a = agents[i];
+        counts[a.state] = (counts[a.state] || 0) + 1;
+        if (a.state === "cruising" && a.car && !a.car._trafficCulled) cruising++;
+        if (PARKING_STATES.has(a.state)) parked++;
+        if (pRef && a.car && !a.car._trafficCulled && Math.hypot(a.car.pos.x - pRef.x, a.car.pos.z - pRef.z) <= 120) {
+          nearby120m++;
+        }
       }
-      return { totalAgents: agents.length, counts };
+      return { totalAgents: agents.length, cruising, parked, nearby120m, counts };
     }
 
-    return { ROAD_NODES, PED_NODES, INTERSECTIONS, bays, agents, registerDriverCar, onPlayerTakeCar, getTrafficLightState, update, getStats };
+    return { ROAD_NODES, PED_NODES, INTERSECTIONS, bays, agents, registerDriverCar, onPlayerTakeCar, getTrafficLightState, seedAroundPlayer, update, getStats };
   }
 
   return { createManager };
