@@ -477,7 +477,7 @@ window.GameStoryExpansion = (() => {
       syncState(ctx);
       return;
     }
-    const { THREE, scene, refs, locationGroups, getNPCGroundY, elToWorld } = ctx;
+    const { THREE, scene, state, refs, locationGroups, getNPCGroundY, elToWorld } = ctx;
     if (!THREE || !scene) return;
     rt.initialized = true;
 
@@ -587,7 +587,7 @@ window.GameStoryExpansion = (() => {
         );
         wallRing.rotation.x = -Math.PI / 2;
         wallRing.position.set(sq.wallInspectPos.x, 60.22, sq.wallInspectPos.z);
-        wallRing.visible = (state.sideBeggarPhase === "done");
+        wallRing.visible = (state?.sideBeggarPhase === "done");
         locationGroups.beggar_house.add(wallRing);
         rt.wallRing = wallRing;
 
@@ -1121,6 +1121,7 @@ window.GameStoryExpansion = (() => {
       if (rt.chaseCar) rt.chaseCar.visible = false;
       window.UIShell?.openVideoclipCut?.(() => {
         ctx.completeCurrentMission?.();
+        ctx.seedTrafficNearPlayer?.();
       });
     });
   }

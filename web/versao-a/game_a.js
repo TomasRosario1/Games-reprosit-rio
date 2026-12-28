@@ -829,9 +829,9 @@
     getNPCGroundY,
     addWanted: (delta = 1, reason = "") => window.GameWorldNPCs?.addWanted?.(gameCtx, delta, reason),
     saveGame: (reason = "auto") => window.GameMissionRuntime?.saveGame?.(gameCtx, reason),
+    seedTrafficNearPlayer: () => ensureVehiclesPopulatedAndSeeded(true),
     onLocationChanged: (targetLoc, prevLoc, entering) => {
-      if (!entering && prevLoc === "hero_house" && targetLoc === "exterior") ensureHomeDoorCar();
-      if (targetLoc === "exterior") trafficAI?.seedAroundPlayer?.(player.pos, camera);
+      ensureVehiclesPopulatedAndSeeded(targetLoc === "exterior");
       window.GameMissionRuntime?.saveGame?.(gameCtx, entering ? ("enter_" + targetLoc) : ("exit_" + prevLoc));
     },
     refs: {
@@ -1412,11 +1412,11 @@
     if (carS) templates.carSedan = smoothMaterialsAndNormalize(carS.scene, 1.4, true, 4.2, 0);
     if (carH) templates.carHatch = smoothMaterialsAndNormalize(carH.scene, 1.4, true, 3.95, 0);
 
-    spawnPlayer(state.protagonist);
-    spawnWorldNPCs();
-    window.GameStoryExpansion?.initWorld?.(gameCtx);
-    populateVehicles();
-    setActiveLocation("hero_house");
+    try { spawnPlayer(state.protagonist); } catch (err) { console.error("[spawnPlayer]", err); }
+    try { spawnWorldNPCs(); } catch (err) { console.error("[spawnWorldNPCs]", err); }
+    try { window.GameStoryExpansion?.initWorld?.(gameCtx); } catch (err) { console.error("[StoryExpansion.initWorld]", err); }
+    try { populateVehicles(); } catch (err) { console.error("[populateVehicles]", err); }
+    try { setActiveLocation("hero_house"); } catch (err) { console.error("[setActiveLocation]", err); }
     UIShell.setLoading(null);
 
     // Carregar silenciosamente os restantes 14 modelos humanos reais (person_02..19.glb) para máxima diversidade na rua!
@@ -1737,7 +1737,18 @@
     return homeCar;
   }
 
+  function ensureVehiclesPopulatedAndSeeded(seedNow = false) {
+    if (vehicles.length <= 1) {
+      try { populateVehicles(); } catch (err) { console.error("[populateVehicles recovery]", err); }
+    }
+    try { ensureHomeDoorCar(); } catch (err) { console.warn("[ensureHomeDoorCar]", err); }
+    if (seedNow && activeLocation === "exterior") {
+      trafficAI?.seedAroundPlayer?.(player.pos, camera);
+    }
+  }
+
   function populateVehicles() {
+    if (vehicles.length > 5 && trafficAI) return;
     // 1. 6 Carros Livres Estacionados Conduzíveis ([F]) na Casa de Nero, Parques e Pátio NE (0 carros a tapar faixas!)
     const hatchGar = garToWorld(42.0, -16.69);
     [
@@ -2862,9 +2873,8 @@
         if (!sp) return;
         if (state.drivingVehicle) handleVehicleToggleF();
         setActiveLocation(dest === "casa" ? "hero_house" : "exterior");
-        if (dest === "rua_casa") ensureHomeDoorCar();
-        if (dest !== "casa") trafficAI?.seedAroundPlayer?.(player.pos, camera);
         player.pos.set(sp.x, sp.y, sp.z); player.vel.set(0, 0, 0);
+        if (dest !== "casa") ensureVehiclesPopulatedAndSeeded(true);
         if (sp.yaw !== undefined) { player.yaw = sp.yaw; player.loco.yaw = sp.yaw; }
         player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0;
         if (sp.camYaw !== undefined) camYaw = sp.camYaw;
@@ -2909,9 +2919,8 @@
           return;
         }
         setActiveLocation(loc);
-        if (key === "m1" || key === "m3") ensureHomeDoorCar();
-        if (loc === "exterior") trafficAI?.seedAroundPlayer?.(player.pos, camera);
         player.pos.set(tx, ty, tz); player.vel.set(0, 0, 0);
+        if (loc === "exterior" || key === "m1" || key === "m3") ensureVehiclesPopulatedAndSeeded(loc === "exterior");
         player.yaw = yaw; player.loco.yaw = yaw;
         player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0;
         camYaw = cYaw;
@@ -2957,6 +2966,7 @@
         state.started = true;
         spawnPlayer(p);
         tryRestoreSavedGame();
+        ensureVehiclesPopulatedAndSeeded(activeLocation === "exterior");
         window.GameMissionRuntime?.syncEquippedHUD?.(gameCtx);
         UIShell.refreshBriefing(state.missionId <= 3 ? state.missionId : 0);
         requestGamePointerLock();
@@ -3313,6 +3323,7 @@
         state.protagonist = window.MissionsData.PROTAGONISTS[0];
         spawnPlayer(state.protagonist);
         tryRestoreSavedGame();
+        ensureVehiclesPopulatedAndSeeded(activeLocation === "exterior");
         window.GameMissionRuntime?.syncEquippedHUD?.(gameCtx);
         UIShell.refreshBriefing(state.missionId <= 3 ? state.missionId : 0);
         try {
