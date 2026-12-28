@@ -247,28 +247,24 @@ window.GameMissionRuntime = (function () {
       state.foundQrIds = Array.isArray(data.foundQrIds) ? data.foundQrIds.slice() : [];
       state.radioEasterFound = !!data.radioEasterFound;
 
-      if (data.playerPos && Number.isFinite(data.playerPos.x) && Number.isFinite(data.playerPos.z)) {
-        const py = Number.isFinite(data.playerPos.y) ? data.playerPos.y : 0.14;
-        player.pos.set(data.playerPos.x, py, data.playerPos.z);
-        player.vel.set(0, 0, 0);
-        if (Number.isFinite(data.playerYaw)) {
-          player.yaw = data.playerYaw;
-          if (player.loco) player.loco.yaw = data.playerYaw;
-        }
-        refs.camYaw = window.PlayerLocomotion.wrapAngle(player.yaw + Math.PI);
-        refs.camPitch = 0.16;
-        state.elevatorFloor = (data.activeLocation === "hero_house" && py > 2.2) ? 1 : 0;
-        state.elevatorY = state.elevatorFloor ? 4.2 : 0;
-        if (refs.elevatorCabin) refs.elevatorCabin.position.y = state.elevatorY;
-        if (player.group) {
-          player.group.position.copy(player.pos);
-          player.group.rotation.y = player.yaw;
-        }
+      const homeX = -24.8 + (ctx.HOME_OX ?? -350.62);
+      const homeY = 4.2;
+      const homeZ = 6.4 + (ctx.HOME_OZ ?? 50.0);
+      const homeYaw = 0.4;
+      player.pos.set(homeX, homeY, homeZ);
+      player.vel.set(0, 0, 0);
+      player.yaw = homeYaw;
+      if (player.loco) player.loco.yaw = homeYaw;
+      refs.camYaw = window.PlayerLocomotion.wrapAngle(homeYaw + Math.PI);
+      refs.camPitch = 0.16;
+      state.elevatorFloor = 1;
+      state.elevatorY = 4.2;
+      if (refs.elevatorCabin) refs.elevatorCabin.position.y = 4.2;
+      if (player.group) {
+        player.group.position.copy(player.pos);
+        player.group.rotation.y = player.yaw;
       }
-
-      if (typeof data.activeLocation === "string" && ctx.setActiveLocation) {
-        ctx.setActiveLocation(data.activeLocation);
-      }
+      ctx.setActiveLocation?.("hero_house");
       if (data.editorMode === true && window.UIShell?.setEditorMode) {
         let edPref = null;
         try { edPref = localStorage.getItem("album_exp_editor_saved_v1"); } catch (_) {}
