@@ -2491,8 +2491,26 @@ window.UIShell = (() => {
         if (!rows.length) return;
         let curIdx = rows.findIndex(r => r.classList.contains("selected"));
         if (curIdx === -1) curIdx = 0;
-        if (e.code === "ArrowUp" || e.code === "ArrowDown") {
+        const activeSubpane = activePauseTab === "jogo"
+          ? pane.querySelector(".jogo-subpane.active .pm-tp-grid")
+          : null;
+        const tpBtns = activeSubpane
+          ? Array.from(activeSubpane.querySelectorAll(".ui-btn")).filter(b => b.offsetParent !== null)
+          : [];
+        if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+          if (tpBtns.length) {
+            e.preventDefault();
+            let bi = tpBtns.findIndex(b => b.classList.contains("selected"));
+            if (bi === -1) bi = e.code === "ArrowRight" ? 0 : tpBtns.length - 1;
+            else bi = (bi + (e.code === "ArrowRight" ? 1 : -1) + tpBtns.length) % tpBtns.length;
+            tpBtns.forEach(b => b.classList.remove("selected"));
+            tpBtns[bi].classList.add("selected");
+            try { tpBtns[bi].scrollIntoView({ block: "nearest" }); } catch (_) {}
+            window.AudioEngine?.playUiClick?.();
+          }
+        } else if (e.code === "ArrowUp" || e.code === "ArrowDown") {
           e.preventDefault();
+          tpBtns.forEach(b => b.classList.remove("selected"));
           rows.forEach(r => r.classList.remove("selected"));
           curIdx = (curIdx + (e.code === "ArrowDown" ? 1 : -1) + rows.length) % rows.length;
           rows[curIdx].classList.add("selected");
@@ -2502,7 +2520,9 @@ window.UIShell = (() => {
           if (activePauseTab === "jogo") updateJogoDesc(rows[curIdx]);
         } else if (e.code === "Enter" || e.code === "Space") {
           e.preventDefault();
-          rows[curIdx].click();
+          const selTp = tpBtns.find(b => b.classList.contains("selected"));
+          if (selTp) selTp.click();
+          else rows[curIdx].click();
         }
         return;
       }
@@ -3814,7 +3834,67 @@ window.UIShell = (() => {
     if (el) el.textContent = text ? `📻 ${text} · [R]` : "📻 RÁDIO DESLIGADO · [R]";
   }
 
-  const shopState = { open: false, items: [], onBuy: null, onClose: null, listenerBound: false };
+  const shopState = { open: false, items: [], selectedIdx: 0, onBuy: null, onClose: null, listenerBound: false };
+
+  function syncShopSelection() {
+    const listEl = document.getElementById("shop-items-list");
+    if (!listEl) return;
+    const rows = Array.from(listEl.querySelectorAll(".shop-item-row"));
+    if (!rows.length) return;
+    shopState.selectedIdx = ((shopState.selectedIdx % rows.length) + rows.length) % rows.length;
+    rows.forEach((btn, i) => {
+      btn.classList.toggle("selected", i === shopState.selectedIdx);
+      if (i === shopState.selectedIdx) {
+        try { btn.scrollIntoView({ block: "nearest" }); } catch (_) {}
+      }
+    });
+  }
+
+  function moveShopSelection(delta) {
+    if (!shopState.open || !shopState.items.length) return;
+    shopState.selectedIdx = (shopState.selectedIdx + delta + shopState.items.length) % shopState.items.length;
+    syncShopSelection();
+    window.AudioEngine?.playUiClick?.();
+  }
+
+  function confirmShopSelection() {
+    if (!shopState.open || !shopState.items.length) return;
+    const it = shopState.items[shopState.selectedIdx];
+    if (it && shopState.onBuy) shopState.onBuy(it);
+  }
+
+  function handleGamepadMenu(action) {
+    if (shopState.open) {
+      if (action === "up") moveShopSelection(-1);
+      else if (action === "down") moveShopSelection(1);
+      else if (action === "confirm") confirmShopSelection();
+      else if (action === "cancel") closeShop();
+      return true;
+    }
+    if (!pauseOpen || liveEditorMode) return false;
+    const pinPage = document.getElementById("editor-pin-page");
+    if (action === "cancel") {
+      if (pinPage && pinPage.classList.contains("open")) closeEditorGate();
+      else setPause(false);
+      return true;
+    }
+    const keyMap = {
+      up: "ArrowUp",
+      down: "ArrowDown",
+      left: "ArrowLeft",
+      right: "ArrowRight",
+      confirm: "Enter",
+      tabPrev: "KeyQ",
+      tabNext: "KeyE",
+      subtab: "Tab"
+    };
+    const code = keyMap[action];
+    if (code) {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code, key: code, bubbles: true, cancelable: true }));
+      return true;
+    }
+    return false;
+  }
 
   function updateShopMoney(amount) {
     const el = document.getElementById("shop-modal-money");
@@ -3854,6 +3934,18 @@ window.UIShell = (() => {
           closeShop();
           return;
         }
+        if (e.code === "ArrowUp" || e.code === "ArrowDown") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          moveShopSelection(e.code === "ArrowDown" ? 1 : -1);
+          return;
+        }
+        if (e.code === "Enter" || e.code === "Space") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          confirmShopSelection();
+          return;
+        }
         if (/^Digit[1-9]$/.test(e.code)) {
           const idx = Number(e.code.slice(-1)) - 1;
           const it = shopState.items[idx];
@@ -3872,6 +3964,7 @@ window.UIShell = (() => {
 
     shopState.open = true;
     shopState.items = Array.isArray(items) ? items.slice() : [];
+    shopState.selectedIdx = 0;
     shopState.onBuy = onBuy;
     shopState.onClose = onClose;
 
@@ -3879,13 +3972,18 @@ window.UIShell = (() => {
     updateShopMoney(money);
     // Mostra o ícone monocromático, o nome do artigo e o preço (€)
     listEl.innerHTML = "";
-    shopState.items.forEach(item => {
+    shopState.items.forEach((item, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "shop-item-row";
+      btn.className = "shop-item-row" + (idx === 0 ? " selected" : "");
       const iconHtml = item.icon ? `<img class="shop-item-icon" src="${escapeHtml(item.icon)}" alt="">` : "";
       btn.innerHTML = `<span class="shop-item-left">${iconHtml}<span class="shop-item-name">${escapeHtml(item.name)}</span></span><span class="shop-item-price">€${Math.round(item.price || 0)}</span>`;
+      btn.addEventListener("mouseenter", () => {
+        shopState.selectedIdx = idx;
+        syncShopSelection();
+      });
       btn.addEventListener("click", () => {
+        shopState.selectedIdx = idx;
         if (shopState.onBuy) shopState.onBuy(item);
       });
       listEl.appendChild(btn);
@@ -4129,6 +4227,7 @@ window.UIShell = (() => {
     updateSpeedoRadio,
     openShop,
     closeShop,
+    handleGamepadMenu,
     isShopOpen: () => shopState.open,
     isOverlayModalOpen: () => !!(shopState.open || keypadState.open || qrState.open || videoclipState.open),
     updateShopMoney,

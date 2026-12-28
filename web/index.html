@@ -242,8 +242,10 @@
       position: absolute;
       inset: 0;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 20px;
       padding: 24px 30px;
       text-align: center;
       background: var(--menu-intro-bg);
@@ -258,7 +260,7 @@
 
     .band-intro-svg {
       width: min(86%, 760px);
-      max-height: 82%;
+      max-height: 74%;
       height: auto;
       overflow: visible;
       display: block;
@@ -268,6 +270,29 @@
 
     #band-intro.show .band-intro-svg {
       transform: scale(1.03);
+    }
+
+    .band-intro-prompt {
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-size: clamp(13px, 1.9vw, 17px);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #f4f4f6;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      animation: introPromptPulse 1.8s ease-in-out infinite;
+      user-select: none;
+    }
+
+    @keyframes introPromptPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.96; }
+    }
+
+    .gp-focus {
+      outline: 2px solid #f2b705 !important;
+      outline-offset: 2px;
+      box-shadow: 0 0 12px rgba(242, 183, 5, 0.45) !important;
     }
 
     .band-intro-word {
@@ -1065,6 +1090,7 @@
         <text class="band-intro-word" x="380" y="295" font-size="138" stroke-width="22" text-anchor="middle">no Meu</text>
         <text class="band-intro-word" x="380" y="450" font-size="138" stroke-width="22" text-anchor="middle">Peito</text>
       </svg>
+      <div class="band-intro-prompt" id="band-intro-prompt">Clica em qualquer botão para continuar</div>
     </section>
 
     <!-- Fase 2: Menu Inicial com Arte de Capa + Barra Preta Inferior -->
@@ -1097,7 +1123,7 @@
 
       <footer class="bottom-bar">
         <nav class="bottom-nav" aria-label="Navegação Principal">
-          <a class="nav-item active" href="./versao-a/index.html?autostart=1&v=99" data-nav="0">Jogar</a>
+          <a class="nav-item active" href="./versao-a/index.html?autostart=1&v=100" data-nav="0">Jogar</a>
           <a class="nav-item" href="#opcoes" id="nav-options" data-nav="1">Opções</a>
           <a class="nav-item" href="#musicas" id="nav-musicas" data-nav="2">Músicas</a>
           <a class="nav-item" href="#editar-menu" id="nav-edit-menu" data-nav="3">Editar Menu</a>
@@ -2190,7 +2216,7 @@
           return;
         }
         if (!transitioned) {
-          if (e.code === "Enter" || e.code === "Space" || e.code === "Escape") {
+          if (!["Shift", "Control", "Alt", "Meta"].includes(e.key)) {
             e.preventDefault();
             clearTimeout(autoTimer);
             showMenu(false);
@@ -2211,6 +2237,132 @@
           activateNav(navItems[activeIdx]);
         }
       });
+
+      // Suporte completo a comando (Xbox / PlayStation / USB / Bluetooth) na abertura e no Menu Principal
+      const gpMenu = { prevBtns: [], navTimer: 0, lastTs: performance.now(), focusIdx: 0, lastModal: "" };
+      function clearGpFocus() {
+        document.querySelectorAll(".gp-focus").forEach(el => el.classList.remove("gp-focus"));
+      }
+      function getModalFocusables(root) {
+        if (!root) return [];
+        return Array.from(root.querySelectorAll("button, a[href], input, select"))
+          .filter(el => !el.disabled && el.offsetParent !== null && el.type !== "file");
+      }
+      function setModalFocus(root, idx) {
+        const els = getModalFocusables(root);
+        clearGpFocus();
+        if (!els.length) { gpMenu.focusIdx = 0; return null; }
+        gpMenu.focusIdx = ((idx % els.length) + els.length) % els.length;
+        const target = els[gpMenu.focusIdx];
+        target.classList.add("gp-focus");
+        try { target.scrollIntoView({ block: "nearest" }); } catch (_) {}
+        return target;
+      }
+      function pollMenuGamepad(ts) {
+        const dt = Math.min(0.1, Math.max(0.001, (ts - gpMenu.lastTs) / 1000));
+        gpMenu.lastTs = ts;
+        if (gpMenu.navTimer > 0) gpMenu.navTimer = Math.max(0, gpMenu.navTimer - dt);
+
+        if (navigator.getGamepads) {
+          let pad = null;
+          try {
+            const pads = navigator.getGamepads();
+            for (let i = 0; i < pads.length; i++) {
+              if (pads[i] && pads[i].connected) { pad = pads[i]; break; }
+            }
+          } catch (_) {}
+
+          if (pad) {
+            const down = (i) => {
+              const b = pad.buttons && pad.buttons[i];
+              return !!(b && (b.pressed || b.value > 0.45));
+            };
+            const pressed = (i) => down(i) && !gpMenu.prevBtns[i];
+            const axX = pad.axes && pad.axes.length > 0 ? pad.axes[0] : 0;
+            const axY = pad.axes && pad.axes.length > 1 ? pad.axes[1] : 0;
+            const dirL = down(14) || axX < -0.38;
+            const dirR = down(15) || axX > 0.38;
+            const dirU = down(12) || axY < -0.38;
+            const dirD = down(13) || axY > 0.38;
+            const anyDir = dirL || dirR || dirU || dirD;
+            const navStep = anyDir && gpMenu.navTimer <= 0;
+            if (navStep) gpMenu.navTimer = 0.24;
+            if (!anyDir) gpMenu.navTimer = 0;
+
+            if (!transitioned) {
+              let anyBtn = false;
+              const bLen = Math.min(17, pad.buttons ? pad.buttons.length : 0);
+              for (let i = 0; i < bLen; i++) {
+                if (pressed(i)) { anyBtn = true; break; }
+              }
+              if (anyBtn) {
+                clearTimeout(autoTimer);
+                showMenu(false);
+              }
+            } else {
+              const exitOpen = exitOverlay.classList.contains("show");
+              const modalKey = exitOpen ? "exit" : (optionsOpen ? "opt" : (musicOpen ? "mus" : ""));
+              if (modalKey !== gpMenu.lastModal) {
+                gpMenu.lastModal = modalKey;
+                gpMenu.focusIdx = 0;
+                if (modalKey === "exit") setModalFocus(exitOverlay, 0);
+                else if (modalKey === "opt") setModalFocus(document.getElementById("options-overlay"), 0);
+                else if (modalKey === "mus") setModalFocus(document.getElementById("music-overlay"), 0);
+                else clearGpFocus();
+              }
+
+              if (exitOpen) {
+                if (navStep && (dirL || dirR || dirU || dirD)) {
+                  setModalFocus(exitOverlay, gpMenu.focusIdx + (dirR || dirD ? 1 : -1));
+                } else if (pressed(0) || pressed(9)) {
+                  const el = getModalFocusables(exitOverlay)[gpMenu.focusIdx];
+                  if (el) el.click();
+                } else if (pressed(1)) {
+                  closeExitDialog();
+                  clearGpFocus();
+                }
+              } else if (optionsOpen || musicOpen) {
+                const root = document.getElementById(optionsOpen ? "options-overlay" : "music-overlay");
+                const els = getModalFocusables(root);
+                if (navStep && (dirU || dirD)) {
+                  setModalFocus(root, gpMenu.focusIdx + (dirD ? 1 : -1));
+                } else if (navStep && (dirL || dirR)) {
+                  const cur = els[gpMenu.focusIdx];
+                  if (cur && cur.tagName === "INPUT" && cur.type === "range") {
+                    const step = Number(cur.step) || ((Number(cur.max) - Number(cur.min)) / 20) || 1;
+                    const nextV = Math.max(Number(cur.min || 0), Math.min(Number(cur.max || 100), Number(cur.value || 0) + (dirR ? step : -step)));
+                    cur.value = String(nextV);
+                    cur.dispatchEvent(new Event("input", { bubbles: true }));
+                    cur.dispatchEvent(new Event("change", { bubbles: true }));
+                  } else {
+                    setModalFocus(root, gpMenu.focusIdx + (dirR ? 1 : -1));
+                  }
+                } else if (pressed(0) || pressed(9)) {
+                  const cur = els[gpMenu.focusIdx];
+                  if (cur) cur.click();
+                } else if (pressed(1)) {
+                  if (optionsOpen) toggleOptions(false);
+                  if (musicOpen) toggleMusic(false);
+                  clearGpFocus();
+                }
+              } else {
+                if (navStep && (dirL || dirR)) {
+                  setActive(activeIdx + (dirR ? 1 : -1));
+                } else if (pressed(0) || pressed(9)) {
+                  activateNav(navItems[activeIdx]);
+                } else if (pressed(1)) {
+                  replayIntro();
+                }
+              }
+            }
+
+            const len = pad.buttons ? pad.buttons.length : 0;
+            for (let i = 0; i < len; i++) gpMenu.prevBtns[i] = down(i);
+          }
+        }
+        requestAnimationFrame(pollMenuGamepad);
+      }
+      requestAnimationFrame(pollMenuGamepad);
     })();
   </script>
 </body>

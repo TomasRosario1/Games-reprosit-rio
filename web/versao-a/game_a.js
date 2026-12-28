@@ -3629,6 +3629,7 @@
     connected: false,
     prevBtns: [],
     activeAxes: false,
+    navCooldown: 0,
     held: { Space: false, ShiftLeft: false, KeyW: false, KeyS: false }
   };
 
@@ -3684,13 +3685,67 @@
       for (let i = 0; i < len; i++) gpState.prevBtns[i] = btnDown(i);
     };
 
+    if (gpState.navCooldown > 0) gpState.navCooldown = Math.max(0, gpState.navCooldown - dt);
+
+    const shopOpenNow = !!UIShell.isShopOpen?.();
+    const pausedNow = !!UIShell.isPaused();
+    const rhythmSetupNow = !!(window.Rhythm5Lane?.isActive?.() && !window.Rhythm5Lane?.isPlaying?.());
+
     if (justPressed(9) && state.started) {
-      UIShell.setPause(!UIShell.isPaused());
+      if (shopOpenNow) UIShell.closeShop?.();
+      else if (rhythmSetupNow) window.Rhythm5Lane.handleKeyDown("Enter");
+      else UIShell.setPause(!pausedNow);
       saveBtns();
       return;
     }
 
-    const paused = UIShell.isPaused() || !!UIShell.isOverlayModalOpen?.();
+    if (shopOpenNow || pausedNow || rhythmSetupNow) {
+      const axX = pad.axes && pad.axes.length > 0 ? pad.axes[0] : 0;
+      const axY = pad.axes && pad.axes.length > 1 ? pad.axes[1] : 0;
+      const dUp = btnDown(12) || axY < -0.4;
+      const dDown = btnDown(13) || axY > 0.4;
+      const dLeft = btnDown(14) || axX < -0.4;
+      const dRight = btnDown(15) || axX > 0.4;
+      const anyDir = dUp || dDown || dLeft || dRight;
+      const fireDir = anyDir && gpState.navCooldown <= 0;
+      if (fireDir) gpState.navCooldown = 0.22;
+      if (!anyDir) gpState.navCooldown = 0;
+
+      if (rhythmSetupNow) {
+        if (fireDir) {
+          if (dUp) window.Rhythm5Lane.handleKeyDown("ArrowUp");
+          else if (dDown) window.Rhythm5Lane.handleKeyDown("ArrowDown");
+          else if (dLeft) window.Rhythm5Lane.handleKeyDown("ArrowLeft");
+          else if (dRight) window.Rhythm5Lane.handleKeyDown("ArrowRight");
+        } else if (justPressed(0)) {
+          window.Rhythm5Lane.handleKeyDown("Enter");
+        } else if (justPressed(1)) {
+          window.Rhythm5Lane.handleKeyDown("Backspace");
+        }
+      } else if (UIShell.handleGamepadMenu) {
+        if (fireDir) {
+          if (dUp) UIShell.handleGamepadMenu("up");
+          else if (dDown) UIShell.handleGamepadMenu("down");
+          else if (dLeft) UIShell.handleGamepadMenu("left");
+          else if (dRight) UIShell.handleGamepadMenu("right");
+        } else if (justPressed(4)) {
+          UIShell.handleGamepadMenu("tabPrev");
+        } else if (justPressed(5)) {
+          UIShell.handleGamepadMenu("tabNext");
+        } else if (justPressed(3)) {
+          UIShell.handleGamepadMenu("subtab");
+        } else if (justPressed(0)) {
+          UIShell.handleGamepadMenu("confirm");
+        } else if (justPressed(1)) {
+          UIShell.handleGamepadMenu("cancel");
+        }
+      }
+      releaseGamepadHeld();
+      saveBtns();
+      return;
+    }
+
+    const paused = !!UIShell.isOverlayModalOpen?.();
     if (!state.started || paused) {
       releaseGamepadHeld();
       saveBtns();

@@ -4370,3 +4370,11 @@ body.shop-active #hud-radio-bar {
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* Destaque visual para navegação por comando (Gamepad) e teclado nas Lojas e Viagem Rápida/Missões */
+.shop-item-row.selected,
+.pm-tp-grid .ui-btn.selected {
+  border-color: #f2b705 !important;
+  background: rgba(242, 183, 5, 0.16) !important;
+  box-shadow: 0 0 10px rgba(242, 183, 5, 0.35);
+}

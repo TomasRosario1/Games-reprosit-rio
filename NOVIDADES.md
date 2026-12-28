@@ -5,6 +5,19 @@
 
 ---
 
+## 🗓️ 28 de Dezembro de 2026 — Controlo 100% por Comando nos Menus + Aviso na Abertura
+
+### 🎮 Gamepad Completo (Xbox / PlayStation / USB / Bluetooth) (`web/index.html`, `ui_shell.js`, `rhythm_5lane.js`, `game_a.js`, `game_ui.css`)
+- **Abertura com aviso claro:** adicionado *"Clica em qualquer botão para continuar"* por baixo de **«Ódio Puro no Meu Peito»** com pulso suave; qualquer tecla do teclado, clique ou botão do comando avança imediatamente para o Menu Principal.
+- **Menu Principal 100% navegável por comando:** `D-Pad`/`Analógico Esq.` navega na barra e nos modais (`Opções`, `Músicas`, `Sair`), ajusta sliders `range`, `A/✕` (ou `Start/Options`) confirma e `B/◯` volta/fecha — com contorno dourado `.gp-focus`.
+- **Pausa, Lojas e Setlist/Dificuldade da Música:**
+  - **Pausa:** `LB/RB` (`L1/R1`) muda de separador, `D-Pad`/Analógico navega nas listas e botões de Viagem Rápida/Missões, `Y/△` alterna PC/Comando/Telefone em Controlos, `A/✕` confirma e `B/◯` fecha.
+  - **Lojas/Bares/Roulottes:** `Cima/Baixo` escolhe o artigo (`.shop-item-row.selected`), `A/✕` compra e `B/◯` fecha.
+  - **Setlist da Música:** `Cima/Baixo/Esq/Dir` escolhe faixa/dificuldade com scroll automático, `A/✕` confirma e `B/◯` volta/fecha.
+- **Cache-busting atualizado:** `versao-a/index.html` (`game_a.js?v=99`, `ui_shell.js?v=79`, `rhythm_5lane.js?v=33`, `game_ui.css?v=67`) e botão `Jogar` (`?autostart=1&v=100`).
+
+---
+
 ## 🗓️ 27 de Dezembro de 2026 — Indicativos Únicos, Zero Sobreposição de Menus & Música 40s na Discoteca
 
 ### 🎯 Missões, Interface & Música (`mission_runtime.js`, `game_a.js`, `rhythm_5lane.js`, `audio_engine.js`, `ui_shell.js`, `game_ui.css`)

@@ -385,6 +385,9 @@ window.Rhythm5Lane = (() => {
       const isSel = Number(row.dataset.idx) === idx;
       row.classList.toggle("selected", isSel);
       row.setAttribute("aria-selected", isSel ? "true" : "false");
+      if (isSel) {
+        try { row.scrollIntoView({ block: "nearest" }); } catch (_) {}
+      }
     });
     const trackMeta = list[idx];
     const diffTrackEl = document.getElementById("rhythm-diff-track-name");
@@ -837,6 +840,7 @@ window.Rhythm5Lane = (() => {
           }
           return true;
         }
+        if (code === "Backspace") { close(true); return true; }
         if (code === "Enter") { goToDifficultyStep(); return true; }
       } else if (setupStep === "diff") {
         const order = ["facil", "medio", "extrime"];
