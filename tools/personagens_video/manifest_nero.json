@@ -1,0 +1,54 @@
+{
+  "id": "nero_real",
+  "name": "Nero",
+  "video_primary": "T:/video odio no peito/Nerovideo2.mp4",
+  "video_secondary": "T:/video odio no peito/Nerovideo1.mp4",
+  "rotation": "none",
+  "base_glb": "T:/Games-reprosit-rio/web/assets/characters/base/personagem_m_andar.glb",
+  "base_texture_fallback": "C:/Users/Tomas/.gemini/antigravity/brain/cda5d2f1-2c31-4b55-af27-cb7d4439ed4f/scratch/personagem_base_tex.png",
+  "out_dir": "T:/Games-reprosit-rio/tools/personagens_video/out/nero_real",
+  "artifact_dir": "C:/Users/Tomas/.gemini/antigravity/brain/cda5d2f1-2c31-4b55-af27-cb7d4439ed4f",
+  "atlas_size": 1024,
+  "jpeg_quality": 88,
+  "angle_windows_sec": {
+    "frente": [0.1, 1.5],
+    "tres_quartos": [2.0, 3.6],
+    "perfil": [4.5, 6.8],
+    "costas": [12.0, 14.0]
+  },
+  "face_closeup_source": {
+    "video": "T:/video odio no peito/Nerovideo1.mp4",
+    "rotation": "none",
+    "window_sec": [77.5, 79.4]
+  },
+  "night_color_correction": {
+    "amber_strength": 0.25,
+    "shadow_lift_gamma": 0.96,
+    "max_wb_gain": 1.10,
+    "white_balance_target_rgb": [228, 226, 224],
+    "skin_saturation_scale": 0.98,
+    "leather_min_luma": 18,
+    "leather_max_luma": 92,
+    "pants_min_luma": 16,
+    "pants_max_luma": 58
+  },
+  "uv_islands_notes": {
+    "jacket_torso": "upper-left (U 0..0.72, V 0.51..1.0 in GL bottom-up)",
+    "pants": "upper-right (U 0.73..1.0, V 0.57..1.0)",
+    "hands": "mid-left (U 0..0.25, V 0.24..0.57)",
+    "shoes": "center (U 0.25..0.50, V 0.26..0.52)",
+    "sleeves": "lower-left (U 0..0.54, V 0..0.28)",
+    "face_mirrored_and_neck": "lower-right (U 0.50..1.0, V 0.12..0.50)",
+    "cap_old": "bottom-right corner (U 0.67..0.93, V 0..0.17)"
+  },
+  "hybrid_3d": {
+    "remove_cap": true,
+    "hair": "dreadlocks_shoulder",
+    "jacket": "open_leather_lapels",
+    "scarf": {
+      "enabled": true,
+      "color": "#18191c",
+      "patch_color": "#8f949a"
+    }
+  }
+}
