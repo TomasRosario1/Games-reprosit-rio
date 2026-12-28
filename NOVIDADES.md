@@ -14,8 +14,8 @@
   - **Pausa:** `LB/RB` (`L1/R1`) muda de separador, `D-Pad`/Analógico navega nas listas e botões de Viagem Rápida/Missões, `Y/△` alterna PC/Comando/Telefone em Controlos, `A/✕` confirma e `B/◯` fecha.
   - **Lojas/Bares/Roulottes:** `Cima/Baixo` escolhe o artigo (`.shop-item-row.selected`), `A/✕` compra e `B/◯` fecha.
   - **Setlist da Música:** `Cima/Baixo/Esq/Dir` escolhe faixa/dificuldade com scroll automático, `A/✕` confirma e `B/◯` volta/fecha.
-- **Prompts dinâmicos para comando (`Xbox` / `PlayStation`):** assim que um comando é detetado, o jogo troca automaticamente os símbolos nos carros (`Y` / `△` Entrar), interações (`X` / `□` Interagir), condução (`RT/LT` / `R2/L2`, `LB` / `L1` Rádio, `RB` / `R1` Buzina) e nas 5 pistas 3D da música (`LB·LT·A·RT·RB` ou `L1·L2·✕·R2·R1`), voltando a teclado assim que o comando é desligado (`ui_shell.js?v=80`, `rhythm_5lane.js?v=34`, `game_a.js?v=100`, `game_ui.css?v=68`).
-- **Cache-busting atualizado:** `versao-a/index.html` (`game_a.js?v=100`, `ui_shell.js?v=80`, `rhythm_5lane.js?v=34`, `game_ui.css?v=68`) e botão `Jogar` (`?autostart=1&v=101`).
+- **Prompts dinâmicos para comando (`Xbox` / `PlayStation`):** deteção imediata com *handoff* entre Menu Principal e jogo 3D (`sessionStorage`), filtro contra dispositivos fantasma (`buttons >= 4`), indicador no Menu (`Comando Xbox` / `Comando PlayStation`) e troca instantânea entre botões do comando (`X`/`□` Interagir, `Y`/`△` Entrar, condução, rádio e pistas 3D) e teclado assim que usas qualquer um (`ui_shell.js?v=81`, `game_a.js?v=101`, `rhythm_5lane.js?v=35`).
+- **Cache-busting atualizado:** `versao-a/index.html` (`game_a.js?v=101`, `ui_shell.js?v=81`, `rhythm_5lane.js?v=35`, `game_ui.css?v=68`) e botão `Jogar` (`?autostart=1&v=102`).
 
 ---
 

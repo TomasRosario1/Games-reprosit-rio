@@ -3520,8 +3520,9 @@
       }
       if (e.code === "KeyM" && state.started && !UIShell.isPaused()) { UIShell.setPause(true, "musicas", false); return; }
       if (UIShell.isPaused() || UIShell.isOverlayModalOpen?.()) return;
-      if (state.started && !UIShell.isPaused() && !UIShell.isOverlayModalOpen?.() && !state.cutscene && !window.Rhythm5Lane.isActive() && ["KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) {
-        lockPointer();
+      if (state.started && !UIShell.isPaused() && !UIShell.isOverlayModalOpen?.() && !state.cutscene && !window.Rhythm5Lane.isActive() && ["KeyW", "KeyA", "KeyS", "KeyD", "KeyE", "KeyF"].includes(e.code)) {
+        UIShell.setKeyboardActive?.();
+        if (["KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) lockPointer();
       }
       if (e.code === "KeyE" || (state.pcLayout === "arrows" && e.code === "Enter")) {
         if (window.AudioEngine?.ensureInit) window.AudioEngine.ensureInit();
@@ -3658,25 +3659,30 @@
 
   function pollGamepadInput(dt) {
     if (!navigator.getGamepads) return;
-    let pad = null;
-    try {
-      const pads = navigator.getGamepads();
-      for (let i = 0; i < pads.length; i++) {
-        if (pads[i] && pads[i].connected) { pad = pads[i]; break; }
-      }
-    } catch (_) { return; }
+    let pad = UIShell.findActiveGamepad ? UIShell.findActiveGamepad() : null;
+    if (!pad) {
+      try {
+        const pads = navigator.getGamepads();
+        for (let i = 0; i < pads.length; i++) {
+          if (pads[i] && pads[i].connected && (pads[i].buttons?.length || 0) >= 4) { pad = pads[i]; break; }
+        }
+      } catch (_) { return; }
+    }
 
     if (!pad) {
       if (gpState.connected) {
         releaseGamepadHeld();
         gpState.prevBtns = [];
         gpState.connected = false;
-        UIShell.setGamepadActive?.(false, "", state.padLayout || "std");
+        UIShell.setGamepadActive?.(false, "", state.padLayout || "std", false);
       }
       return;
     }
+    const wasConnected = gpState.connected;
     gpState.connected = true;
-    UIShell.setGamepadActive?.(true, pad.id || "", state.padLayout || "std");
+    const anyPadActivity = (pad.buttons || []).some(b => b && (b.pressed || b.value > 0.3)) ||
+      (pad.axes || []).some(a => Math.abs(a || 0) > 0.25);
+    UIShell.setGamepadActive?.(true, pad.id || "", state.padLayout || "std", anyPadActivity || !wasConnected);
 
     const btnDown = (idx) => {
       const b = pad.buttons && pad.buttons[idx];

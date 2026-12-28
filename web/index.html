@@ -295,6 +295,25 @@
       box-shadow: 0 0 12px rgba(242, 183, 5, 0.45) !important;
     }
 
+    #menu-pad-badge {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      z-index: 25;
+      display: none;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(12, 15, 22, 0.82);
+      border: 1px solid rgba(242, 183, 5, 0.55);
+      color: #f8fafc;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+    }
+    #menu-pad-badge.show { display: inline-flex; align-items: center; gap: 6px; }
+
     .band-intro-word {
       font-family: var(--menu-title-font);
       font-weight: 400;
@@ -1083,6 +1102,7 @@
     })();
   </script>
   <main id="stage-4x3">
+    <div id="menu-pad-badge" aria-live="polite"></div>
     <!-- Fase 1: Abertura limpa com o nome da banda em grande escala (8s) -->
     <section id="band-intro" aria-label="Ódio Puro no Meu Peito">
       <svg class="band-intro-svg" id="band-intro-svg" viewBox="0 0 760 520" role="img" aria-label="Ódio Puro no Meu Peito">
@@ -1123,7 +1143,7 @@
 
       <footer class="bottom-bar">
         <nav class="bottom-nav" aria-label="Navegação Principal">
-          <a class="nav-item active" href="./versao-a/index.html?autostart=1&v=101" data-nav="0">Jogar</a>
+          <a class="nav-item active" href="./versao-a/index.html?autostart=1&v=102" data-nav="0">Jogar</a>
           <a class="nav-item" href="#opcoes" id="nav-options" data-nav="1">Opções</a>
           <a class="nav-item" href="#musicas" id="nav-musicas" data-nav="2">Músicas</a>
           <a class="nav-item" href="#editar-menu" id="nav-edit-menu" data-nav="3">Editar Menu</a>
@@ -2239,7 +2259,38 @@
       });
 
       // Suporte completo a comando (Xbox / PlayStation / USB / Bluetooth) na abertura e no Menu Principal
-      const gpMenu = { prevBtns: [], navTimer: 0, lastTs: performance.now(), focusIdx: 0, lastModal: "" };
+      const gpMenu = { prevBtns: [], navTimer: 0, lastTs: performance.now(), focusIdx: 0, lastModal: "", activeId: "" };
+      const padBadgeEl = document.getElementById("menu-pad-badge");
+      function detectMenuPadFamily(id) {
+        return /dualshock|dualsense|playstation|sony|054c|wireless controller|ps3|ps4|ps5|sixaxis/i.test(String(id || "")) ? "ps" : "xbox";
+      }
+      function findActiveMenuGamepad() {
+        if (!navigator.getGamepads) return null;
+        let list = [];
+        try { list = Array.from(navigator.getGamepads()).filter(p => p && p.connected !== false && (p.buttons?.length || 0) >= 4); } catch (_) { return null; }
+        if (!list.length) return null;
+        const active = list.find(p => (p.buttons || []).some(b => b && (b.pressed || b.value > 0.3)) || (p.axes || []).some(a => Math.abs(a || 0) > 0.35));
+        if (active) return active;
+        return list.find(p => p.mapping === "standard") || list[0];
+      }
+      function syncMenuPadBadge(pad) {
+        try {
+          if (pad) {
+            sessionStorage.setItem("album_exp_gamepad_active", "1");
+            sessionStorage.setItem("album_exp_gamepad_id", String(pad.id || "xbox"));
+          } else {
+            sessionStorage.removeItem("album_exp_gamepad_active");
+          }
+        } catch (_) {}
+        if (!padBadgeEl) return;
+        if (pad) {
+          const fam = detectMenuPadFamily(pad.id);
+          padBadgeEl.textContent = fam === "ps" ? "Comando PlayStation" : "Comando Xbox";
+          padBadgeEl.classList.add("show");
+        } else {
+          padBadgeEl.classList.remove("show");
+        }
+      }
       function clearGpFocus() {
         document.querySelectorAll(".gp-focus").forEach(el => el.classList.remove("gp-focus"));
       }
@@ -2264,13 +2315,8 @@
         if (gpMenu.navTimer > 0) gpMenu.navTimer = Math.max(0, gpMenu.navTimer - dt);
 
         if (navigator.getGamepads) {
-          let pad = null;
-          try {
-            const pads = navigator.getGamepads();
-            for (let i = 0; i < pads.length; i++) {
-              if (pads[i] && pads[i].connected) { pad = pads[i]; break; }
-            }
-          } catch (_) {}
+          const pad = findActiveMenuGamepad();
+          syncMenuPadBadge(pad);
 
           if (pad) {
             const down = (i) => {

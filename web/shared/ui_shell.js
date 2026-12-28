@@ -1501,16 +1501,21 @@ window.UIShell = (() => {
     });
     document.addEventListener("fullscreenchange", () => syncExtraOptionLabels());
     window.addEventListener("gamepadconnected", (e) => {
-      setGamepadActive(true, e?.gamepad?.id || "", gamepadMeta.layout);
+      setGamepadActive(true, e?.gamepad?.id || "", gamepadMeta.layout, true);
     });
     window.addEventListener("gamepaddisconnected", () => {
-      let stillPad = null;
-      try {
-        const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(p => p && p.connected) : [];
-        stillPad = pads[0] || null;
-      } catch (_) {}
-      setGamepadActive(!!stillPad, stillPad ? (stillPad.id || "") : "", gamepadMeta.layout);
+      const stillPad = findActiveGamepad();
+      setGamepadActive(!!stillPad, stillPad ? (stillPad.id || "") : "", gamepadMeta.layout, false);
     });
+    // Deteção imediata no arranque (incluindo handoff do Menu Principal via sessionStorage)
+    try {
+      const initPad = findActiveGamepad();
+      if (initPad) {
+        setGamepadActive(true, initPad.id || "", gamepadMeta.layout, true);
+      } else if (sessionStorage.getItem("album_exp_gamepad_active") === "1") {
+        setGamepadActive(true, sessionStorage.getItem("album_exp_gamepad_id") || "xbox", gamepadMeta.layout, true);
+      }
+    } catch (_) {}
 
     const setRangeFromPointer = (track, clientX) => {
       const targetId = track.dataset.barTarget;
@@ -2627,10 +2632,25 @@ window.UIShell = (() => {
 
   let lastPromptText = "";
   let lastRadioText = "";
-  const gamepadMeta = { connected: false, family: "kbm", layout: "std", id: "" };
+  const gamepadMeta = { connected: false, usePadPrompts: false, lastPadInputTs: 0, family: "kbm", layout: "std", id: "" };
 
   function detectGamepadFamily(id) {
-    return /dualshock|dualsense|playstation|sony|054c|wireless controller/i.test(String(id || "")) ? "ps" : "xbox";
+    return /dualshock|dualsense|playstation|sony|054c|wireless controller|ps3|ps4|ps5|sixaxis/i.test(String(id || "")) ? "ps" : "xbox";
+  }
+
+  function findActiveGamepad() {
+    if (!navigator.getGamepads) return null;
+    let list = [];
+    try {
+      list = Array.from(navigator.getGamepads()).filter(p => p && p.connected !== false && (p.buttons?.length || 0) >= 4);
+    } catch (_) { return null; }
+    if (!list.length) return null;
+    const active = list.find(p =>
+      (p.buttons || []).some(b => b && (b.pressed || b.value > 0.3)) ||
+      (p.axes || []).some(a => Math.abs(a || 0) > 0.3)
+    );
+    if (active) return active;
+    return list.find(p => p.mapping === "standard") || list[0];
   }
 
   function getPadButtonMap() {
@@ -2664,8 +2684,12 @@ window.UIShell = (() => {
     };
   }
 
+  function isPadPromptActive() {
+    return !!(gamepadMeta.connected && gamepadMeta.usePadPrompts);
+  }
+
   function formatPromptForInput(text) {
-    if (!gamepadMeta.connected || !text) return text;
+    if (!isPadPromptActive() || !text) return text;
     const m = getPadButtonMap();
     return String(text)
       .replace(/\(Tecla F\)/gi, `(${m.vehicle})`)
@@ -2678,22 +2702,46 @@ window.UIShell = (() => {
       .replace(/\[R\]/g, `[${m.radio}]`);
   }
 
-  function setGamepadActive(connected, padId = "", layout = "std") {
+  function setGamepadActive(connected, padId = "", layout = "std", fromPadInput = false) {
     const on = !!connected;
     const nextFamily = on ? detectGamepadFamily(padId) : "kbm";
     const nextLayout = layout === "alt" ? "alt" : (layout === "southpaw" ? "southpaw" : "std");
     const nextId = on ? String(padId || "") : "";
-    const changed = (gamepadMeta.connected !== on) || (gamepadMeta.family !== nextFamily) || (gamepadMeta.layout !== nextLayout) || (gamepadMeta.id !== nextId);
+    const prevShow = isPadPromptActive();
+    if (on && fromPadInput) {
+      gamepadMeta.usePadPrompts = true;
+      gamepadMeta.lastPadInputTs = performance.now();
+    } else if (!on) {
+      gamepadMeta.usePadPrompts = false;
+    }
+    const changed = (gamepadMeta.connected !== on) || (gamepadMeta.family !== nextFamily) || (gamepadMeta.layout !== nextLayout) || (gamepadMeta.id !== nextId) || (prevShow !== isPadPromptActive());
     gamepadMeta.connected = on;
     gamepadMeta.family = nextFamily;
     gamepadMeta.layout = nextLayout;
     gamepadMeta.id = nextId;
+    try {
+      if (on) {
+        sessionStorage.setItem("album_exp_gamepad_active", "1");
+        sessionStorage.setItem("album_exp_gamepad_id", nextId || nextFamily);
+      } else {
+        sessionStorage.removeItem("album_exp_gamepad_active");
+      }
+    } catch (_) {}
     if (changed) {
       lastPromptText = "";
       updateSpeedoRadio(lastRadioText);
       updateGamepadStatus();
       window.Rhythm5Lane?.syncInputLabels?.();
     }
+  }
+
+  function setKeyboardActive() {
+    if (!gamepadMeta.usePadPrompts) return;
+    if ((performance.now() - (gamepadMeta.lastPadInputTs || 0)) < 2000) return;
+    gamepadMeta.usePadPrompts = false;
+    lastPromptText = "";
+    updateSpeedoRadio(lastRadioText);
+    window.Rhythm5Lane?.syncInputLabels?.();
   }
 
   function escapeHtml(str) {
@@ -2717,11 +2765,15 @@ window.UIShell = (() => {
   function setPrompt(text, anchor = null) {
     const el = document.getElementById("interaction-prompt");
     if (!el) return;
+    if (!gamepadMeta.connected) {
+      const livePad = findActiveGamepad();
+      if (livePad) setGamepadActive(true, livePad.id || "", gamepadMeta.layout, true);
+    }
     const nextText = text || "";
     el.dataset.rawPrompt = nextText;
     const parent = el.offsetParent || el.parentElement;
     const isWorld = !!(nextText && anchor && Number.isFinite(anchor.nx) && Number.isFinite(anchor.ny) && parent);
-    const padOn = !!gamepadMeta.connected;
+    const padOn = isPadPromptActive();
     const padMap = padOn ? getPadButtonMap() : null;
     let displayKey = `${padOn ? gamepadMeta.family + ":" + gamepadMeta.layout : "kbm"}|${nextText}`;
     let keyChar = "E";
@@ -3921,7 +3973,7 @@ window.UIShell = (() => {
   function updateSpeedoRadio(text) {
     lastRadioText = text || "";
     const el = document.getElementById("speedo-radio");
-    const radioKey = gamepadMeta.connected ? getPadButtonMap().radio : "R";
+    const radioKey = isPadPromptActive() ? getPadButtonMap().radio : "R";
     if (el) el.textContent = text ? `📻 ${text} · [${radioKey}]` : `📻 RÁDIO DESLIGADO · [${radioKey}]`;
   }
 
@@ -4320,7 +4372,9 @@ window.UIShell = (() => {
     closeShop,
     handleGamepadMenu,
     setGamepadActive,
-    getGamepadState: () => ({ ...gamepadMeta, map: getPadButtonMap() }),
+    setKeyboardActive,
+    findActiveGamepad,
+    getGamepadState: () => ({ ...gamepadMeta, connected: isPadPromptActive(), rawConnected: gamepadMeta.connected, map: getPadButtonMap() }),
     isShopOpen: () => shopState.open,
     isOverlayModalOpen: () => !!(shopState.open || keypadState.open || qrState.open || videoclipState.open),
     updateShopMoney,
