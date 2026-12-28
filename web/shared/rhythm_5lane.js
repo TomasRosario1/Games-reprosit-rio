@@ -145,9 +145,10 @@ window.Rhythm5Lane = (() => {
     ctx.beginPath(); ctx.arc(48, 48, 36, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = hex; ctx.lineWidth = 6; ctx.stroke();
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 44px Helvetica, Arial, sans-serif";
+    const s = String(letter || "");
+    ctx.font = s.length > 1 ? "bold 30px Helvetica, Arial, sans-serif" : "bold 44px Helvetica, Arial, sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(letter, 48, 50);
+    ctx.fillText(s, 48, 50);
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
     return tex;
@@ -252,8 +253,10 @@ window.Rhythm5Lane = (() => {
       lbl.position.y = 0.075;
       recGroup.add(lbl);
       hwScene.add(recGroup);
-      hwReceptors.push({ group: recGroup, outer, coreMat });
+      hwReceptors.push({ group: recGroup, outer, coreMat, lblMesh: lbl });
     }
+    hwLastLabelMode = "";
+    syncInputLabels();
 
     // Pool de 64 notas 3D em disco chanfrado com tampo branco (zero GC durante a música!)
     const baseGeo = new THREE.CylinderGeometry(0.45, 0.48, 0.06, 18);
@@ -271,6 +274,26 @@ window.Rhythm5Lane = (() => {
       const c = new THREE.Mesh(capGeo, capMat); c.position.y = 0.22; ng.add(c);
       hwScene.add(ng);
       hwNotePool.push({ group: ng, body: m });
+    }
+  }
+
+  let hwLastLabelMode = "";
+  function syncInputLabels() {
+    if (!hwReceptors.length || !window.THREE) return;
+    const gs = window.UIShell?.getGamepadState?.();
+    const modeKey = (gs && gs.connected) ? `${gs.family}:${gs.layout}` : "kbm";
+    if (modeKey === hwLastLabelMode) return;
+    hwLastLabelMode = modeKey;
+    const labels = (gs && gs.connected && gs.map && Array.isArray(gs.map.lanes) && gs.map.lanes.length === 5)
+      ? gs.map.lanes
+      : LANES.map(l => l.label);
+    for (let i = 0; i < hwReceptors.length && i < 5; i++) {
+      const m = hwReceptors[i].lblMesh;
+      if (!m || !m.material) continue;
+      const oldMap = m.material.map;
+      m.material.map = makeKeyCapTex(window.THREE, labels[i], LANES[i].color);
+      m.material.needsUpdate = true;
+      if (oldMap && typeof oldMap.dispose === "function") oldMap.dispose();
     }
   }
 
@@ -804,6 +827,7 @@ window.Rhythm5Lane = (() => {
     feedbackTimer = 2.4;
     if (onCrowdChange) onCrowdChange(crowdCount);
     ensureHighway3D();
+    syncInputLabels();
 
     document.getElementById("rhythm-overlay")?.classList.add("active");
     document.getElementById("rhythm-setup").style.display = "none";
@@ -1063,6 +1087,7 @@ window.Rhythm5Lane = (() => {
     setDifficulty,
     previewTrack,
     handleKeyDown,
+    syncInputLabels,
     renderHighway3D,
     isActive: () => active,
     isPlaying: () => active && playing,

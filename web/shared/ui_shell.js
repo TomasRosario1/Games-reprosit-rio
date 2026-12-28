@@ -1500,8 +1500,17 @@ window.UIShell = (() => {
       document.getElementById(id)?.addEventListener("change", () => emitGraphics());
     });
     document.addEventListener("fullscreenchange", () => syncExtraOptionLabels());
-    window.addEventListener("gamepadconnected", () => updateGamepadStatus());
-    window.addEventListener("gamepaddisconnected", () => updateGamepadStatus());
+    window.addEventListener("gamepadconnected", (e) => {
+      setGamepadActive(true, e?.gamepad?.id || "", gamepadMeta.layout);
+    });
+    window.addEventListener("gamepaddisconnected", () => {
+      let stillPad = null;
+      try {
+        const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(p => p && p.connected) : [];
+        stillPad = pads[0] || null;
+      } catch (_) {}
+      setGamepadActive(!!stillPad, stillPad ? (stillPad.id || "") : "", gamepadMeta.layout);
+    });
 
     const setRangeFromPointer = (track, clientX) => {
       const targetId = track.dataset.barTarget;
@@ -2617,6 +2626,76 @@ window.UIShell = (() => {
   }
 
   let lastPromptText = "";
+  let lastRadioText = "";
+  const gamepadMeta = { connected: false, family: "kbm", layout: "std", id: "" };
+
+  function detectGamepadFamily(id) {
+    return /dualshock|dualsense|playstation|sony|054c|wireless controller/i.test(String(id || "")) ? "ps" : "xbox";
+  }
+
+  function getPadButtonMap() {
+    const isPS = gamepadMeta.family === "ps";
+    const alt = gamepadMeta.layout === "alt";
+    if (isPS) {
+      return {
+        interact: alt ? "△" : "□",
+        vehicle:  alt ? "□" : "△",
+        jump:     alt ? "◯" : "✕",
+        crouch:   alt ? "✕" : "◯",
+        horn:     alt ? "R2" : "R1",
+        radio:    alt ? "L2" : "L1",
+        gasBrake: alt ? "R1/L1" : "R2/L2",
+        steer:    "L",
+        pause:    "OPTIONS",
+        lanes:    ["L1", "L2", "✕", "R2", "R1"]
+      };
+    }
+    return {
+      interact: alt ? "Y" : "X",
+      vehicle:  alt ? "X" : "Y",
+      jump:     alt ? "B" : "A",
+      crouch:   alt ? "A" : "B",
+      horn:     alt ? "RT" : "RB",
+      radio:    alt ? "LT" : "LB",
+      gasBrake: alt ? "RB/LB" : "RT/LT",
+      steer:    "LS",
+      pause:    "☰",
+      lanes:    ["LB", "LT", "A", "RT", "RB"]
+    };
+  }
+
+  function formatPromptForInput(text) {
+    if (!gamepadMeta.connected || !text) return text;
+    const m = getPadButtonMap();
+    return String(text)
+      .replace(/\(Tecla F\)/gi, `(${m.vehicle})`)
+      .replace(/\[W\/S\]/g, `[${m.gasBrake}]`)
+      .replace(/\[A\/D\]/g, `[${m.steer}]`)
+      .replace(/\[Espaço\]/gi, `[${m.jump}]`)
+      .replace(/\[E\]/g, `[${m.interact}]`)
+      .replace(/\[F\]/g, `[${m.vehicle}]`)
+      .replace(/\[H\]/g, `[${m.horn}]`)
+      .replace(/\[R\]/g, `[${m.radio}]`);
+  }
+
+  function setGamepadActive(connected, padId = "", layout = "std") {
+    const on = !!connected;
+    const nextFamily = on ? detectGamepadFamily(padId) : "kbm";
+    const nextLayout = layout === "alt" ? "alt" : (layout === "southpaw" ? "southpaw" : "std");
+    const nextId = on ? String(padId || "") : "";
+    const changed = (gamepadMeta.connected !== on) || (gamepadMeta.family !== nextFamily) || (gamepadMeta.layout !== nextLayout) || (gamepadMeta.id !== nextId);
+    gamepadMeta.connected = on;
+    gamepadMeta.family = nextFamily;
+    gamepadMeta.layout = nextLayout;
+    gamepadMeta.id = nextId;
+    if (changed) {
+      lastPromptText = "";
+      updateSpeedoRadio(lastRadioText);
+      updateGamepadStatus();
+      window.Rhythm5Lane?.syncInputLabels?.();
+    }
+  }
+
   function escapeHtml(str) {
     return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
@@ -2639,22 +2718,32 @@ window.UIShell = (() => {
     const el = document.getElementById("interaction-prompt");
     if (!el) return;
     const nextText = text || "";
+    el.dataset.rawPrompt = nextText;
     const parent = el.offsetParent || el.parentElement;
     const isWorld = !!(nextText && anchor && Number.isFinite(anchor.nx) && Number.isFinite(anchor.ny) && parent);
-    let displayKey = nextText;
+    const padOn = !!gamepadMeta.connected;
+    const padMap = padOn ? getPadButtonMap() : null;
+    let displayKey = `${padOn ? gamepadMeta.family + ":" + gamepadMeta.layout : "kbm"}|${nextText}`;
     let keyChar = "E";
     let labelTxt = "Interagir";
     if (isWorld) {
-      if (nextText.includes("[F]")) { keyChar = "F"; labelTxt = "Entrar"; }
-      displayKey = `${keyChar}:${labelTxt}`;
+      if (nextText.includes("[F]")) {
+        keyChar = padMap ? padMap.vehicle : "F";
+        labelTxt = "Entrar";
+      } else {
+        keyChar = padMap ? padMap.interact : "E";
+        labelTxt = "Interagir";
+      }
+      displayKey = `${padOn ? gamepadMeta.family : "kbm"}:${keyChar}:${labelTxt}`;
     }
     if (displayKey !== lastPromptText) {
       lastPromptText = displayKey;
       if (isWorld) {
-        el.innerHTML = `<kbd class="prompt-key-minimal">${keyChar}</kbd> <span class="prompt-lbl-minimal">${labelTxt}</span>`;
+        el.innerHTML = `<kbd class="prompt-key-minimal${padOn ? " pad-btn" : ""}">${keyChar}</kbd> <span class="prompt-lbl-minimal">${labelTxt}</span>`;
       } else if (nextText) {
         const icon = inferPromptIcon(nextText);
-        const formatted = escapeHtml(nextText).replace(/\[([A-Za-z0-9\/\s]+)\]/g, (_, k) => `<kbd class="keycap">${k.trim()}</kbd>`);
+        const adaptedText = formatPromptForInput(nextText);
+        const formatted = escapeHtml(adaptedText).replace(/\[([^\]]+)\]/g, (_, k) => `<kbd class="keycap">${k.trim()}</kbd>`);
         el.innerHTML = `<span class="prompt-icon">${icon}</span><span>${formatted}</span>`;
       }
     }
@@ -3830,8 +3919,10 @@ window.UIShell = (() => {
   }
 
   function updateSpeedoRadio(text) {
+    lastRadioText = text || "";
     const el = document.getElementById("speedo-radio");
-    if (el) el.textContent = text ? `📻 ${text} · [R]` : "📻 RÁDIO DESLIGADO · [R]";
+    const radioKey = gamepadMeta.connected ? getPadButtonMap().radio : "R";
+    if (el) el.textContent = text ? `📻 ${text} · [${radioKey}]` : `📻 RÁDIO DESLIGADO · [${radioKey}]`;
   }
 
   const shopState = { open: false, items: [], selectedIdx: 0, onBuy: null, onClose: null, listenerBound: false };
@@ -4228,6 +4319,8 @@ window.UIShell = (() => {
     openShop,
     closeShop,
     handleGamepadMenu,
+    setGamepadActive,
+    getGamepadState: () => ({ ...gamepadMeta, map: getPadButtonMap() }),
     isShopOpen: () => shopState.open,
     isOverlayModalOpen: () => !!(shopState.open || keypadState.open || qrState.open || videoclipState.open),
     updateShopMoney,

@@ -4378,3 +4378,16 @@ body.shop-active #hud-radio-bar {
   background: rgba(242, 183, 5, 0.16) !important;
   box-shadow: 0 0 10px rgba(242, 183, 5, 0.35);
 }
+
+/* Botões de comando (Xbox / PlayStation) nos prompts flutuantes */
+.prompt-key-minimal.pad-btn {
+  border-radius: 50%;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+}

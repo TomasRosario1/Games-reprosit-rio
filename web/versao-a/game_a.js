@@ -3433,7 +3433,8 @@
       hasInteractPrompt: () => {
         const el = document.getElementById("interaction-prompt");
         if (!el || !el.classList.contains("visible")) return false;
-        return (el.textContent || "").includes("[E]") || (el.textContent || "").includes("E ");
+        const raw = el.dataset.rawPrompt || el.textContent || "";
+        return raw.includes("[E]") || raw.includes("Interagir") || raw.includes("E ");
       },
       hasNearCar: () => !state.drivingVehicle && !!findNearestDrivableVehicle(4.2),
       isCrouching: () => !!(player.loco && player.loco.crouching),
@@ -3670,10 +3671,12 @@
         releaseGamepadHeld();
         gpState.prevBtns = [];
         gpState.connected = false;
+        UIShell.setGamepadActive?.(false, "", state.padLayout || "std");
       }
       return;
     }
     gpState.connected = true;
+    UIShell.setGamepadActive?.(true, pad.id || "", state.padLayout || "std");
 
     const btnDown = (idx) => {
       const b = pad.buttons && pad.buttons[idx];
