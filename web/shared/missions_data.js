@@ -287,14 +287,17 @@ window.MissionsData = (() => {
       // Palco do 2.º Piso VIP dentro do Elocuente (elToWorld(1.2, -1.0) a Y = 5.10)
       targetPos: { x: 222.55, y: 5.10, z: -16.15 },
       targetLabel: "Palco VIP · 2.º Piso do «Elocuente»",
+      cctvDoorPos: { x: 203.90, y: 4.65, z: -17.60 },
+      cctvDeskPos: { x: 222.0, y: 80.16, z: -15.3 },
       briefing: {
-        resumo: "Para desbloquear o concerto no «Elocuente», precisas primeiro da Pulseira VIP do Mendigo (marca ? ciano). Com a pulseira no pulso, volta ao Manager na Tasca do Cais, passa pelo Segurança à porta do «Elocuente» e sobe ao 2.º andar para a festa a sério!",
+        resumo: "Para desbloquear o concerto no «Elocuente», precisas primeiro da Pulseira VIP do Mendigo (marca ? ciano). Com a pulseira no pulso, canta com o grupo no 2.º Piso VIP — depois entra pela porta «VIGILÂNCIA · CÂMARAS» no fundo da sala e descobre os vídeos de vigilância!",
         passos: [
           "1. (Obrigatório) Encontra o Mendigo na Pink Street (? ciano) e ajuda-o para receberes a Pulseira VIP.",
           "2. Vai falar outra vez com o Manager dentro da Tasca do Cais (letra T no radar · Tecla E).",
-          "3. Segue até à entrada do «Elocuente» (letra E), fala com o Segurança à porta, sobe ao 2.º Piso VIP e toca no palco com atenção aos relâmpagos!"
+          "3. Entra no «Elocuente» (letra E), sobe ao 2.º Piso VIP e toca com o grupo no palco.",
+          "4. Após o concerto, abre a porta «VIGILÂNCIA · CÂMARAS» no fundo do 2.º Piso VIP e examina a secretária cheia de TVs."
         ],
-        dica: "No 1.º piso do Elocuente tens a entrada; a festa VIP a sério (com bebidas €0) é lá em cima pelas escadas luminosas!"
+        dica: "No 1.º piso do Elocuente tens a entrada; a festa VIP (bebidas €0) e a porta das câmaras ficam lá em cima no 2.º Piso VIP!"
       },
       cutsceneStart: {
         id: "m2_cs1",
@@ -358,6 +361,42 @@ window.MissionsData = (() => {
             text: "Espera... No clarão daquela luz no canto do 2.º piso... aquele gajo tinha uma CABEÇA DE PORCO?! Agora já não está lá... Vamos tocar!",
             camPos: { x: 215.5, y: 6.2, z: -15.5 },
             lookPos: { x: 201.5, y: 6.1, z: -10.5 }
+          }
+        ]
+      },
+      cutsceneCctvReveal: {
+        id: "m2_cs4_cctv_reveal",
+        shots: [
+          {
+            style: "ref4_high_wide",
+            dur: 3.6,
+            speaker: "Nero Dancho (Sala de Vigilância)",
+            text: "Que sala é esta?! Cheia de televisões antigas a gravar a cidade inteira... musicas, bares, a minha casa!",
+            camPos: { x: 222.0, y: 81.95, z: -11.0 },
+            lookPos: { x: 222.0, y: 81.75, z: -17.5 }
+          },
+          {
+            style: "ref1_low_sky",
+            dur: 3.8,
+            pigFlash: true,
+            pigFlashMs: 480,
+            speaker: "Nero Dancho · Relâmpago!",
+            text: "Nos ecrãs... aquele gajo de Cabeça de Porco esteve a vigiar-nos o tempo todo! Vou ver o que está em cima da secretária.",
+            camPos: { x: 224.2, y: 81.85, z: -14.1 },
+            lookPos: { x: 222.0, y: 81.65, z: -17.5 }
+          }
+        ]
+      },
+      cutsceneCctvDesk: {
+        id: "m2_cs5_cctv_desk",
+        shots: [
+          {
+            style: "ref5_fg_depth",
+            dur: 4.2,
+            speaker: "Nero Dancho (Secretária de Vigilância)",
+            text: "Cassetes, horários do grupo, gravações das câmaras... Tudo assinado pelo Manager da Noite! Vou juntar o pessoal à porta de casa e apanhá-lo na Tasca do Cais!",
+            camPos: { x: 220.6, y: 81.65, z: -14.2 },
+            lookPos: { x: 222.0, y: 81.05, z: -15.6 }
           }
         ]
       }

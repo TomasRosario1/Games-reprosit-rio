@@ -1242,15 +1242,17 @@ window.GameStoryExpansion = (() => {
       });
     }
 
-    // Relâmpago da Máscara de Porco (M2 2.º Piso VIP + M3 Bar Vazio / Mata)
+    // Relâmpago da Máscara de Porco (M2 2.º Piso VIP + Sala CCTV + M3 Bar Vazio / Mata)
     if (rt.pigFlashTimer > 0) {
       rt.pigFlashTimer = Math.max(0, rt.pigFlashTimer - dt);
       const flashOn = rt.pigFlashTimer > 0;
       if (rt.pigStalkerVip) rt.pigStalkerVip.group.visible = flashOn && (loc === "elecuente");
       if (rt.pigMaskVip) rt.pigMaskVip.visible = flashOn;
+      refs?.cctvVideoController?.triggerPigFlash?.(flashOn && loc === "cctv_room");
     } else {
       if (rt.pigStalkerVip && rt.pigStalkerVip.group.visible) rt.pigStalkerVip.group.visible = false;
       if (rt.pigMaskVip && rt.pigMaskVip.visible) rt.pigMaskVip.visible = false;
+      refs?.cctvVideoController?.triggerPigFlash?.(false);
     }
 
     // Luzes pulsantes da Festa VIP no 2.º Piso do «Elocuente»

@@ -854,6 +854,7 @@ window.UIShell = (() => {
                     <button class="ui-btn" data-tp="musicbox">Bar Music Box</button>
                     <button class="ui-btn" data-tp="pensao">Pensão Amor</button>
                     <button class="ui-btn" data-tp="elecuente">Discoteca Elocuente (2.º Piso VIP)</button>
+                    <button class="ui-btn" data-tp="cctv" style="border-color:#ef4444; color:#fca5a5;">Sala de Vigilância (CCTV)</button>
                     <button class="ui-btn" data-tp="tasca">Tasca do Cais</button>
                     <button class="ui-btn" data-tp="parque" style="border-color:#3b82f6; color:#93c5fd;">Parque Estacionamento</button>
                     <button class="ui-btn" data-tp="garagem">Garagem Videoclip</button>
@@ -3671,6 +3672,14 @@ window.UIShell = (() => {
           const [bx, bz] = elW(-12.0, -10.0); drawLbl(bx, bz, "BAR", "#e9d5ff");
           const [ex, ez] = elW(-22.5, 0); drawLbl(ex, ez, "SAÍDA", "#facc15");
         }
+      } else if (activeLocation === "cctv_room") {
+        drawRect(217.0, -18.0, 227.0, -10.0, "#141820", "#ef4444", 2.0);
+        drawRect(218.5, -17.6, 225.5, -16.8, "#1e293b", "#38bdf8", 1.2); // 8 TVs CRT
+        drawRect(220.6, -16.0, 223.4, -14.9, "#3a2a1e", "#f2b705", 1.2); // Secretária
+        drawDoorDot(222.0, -10.35, "#facc15");
+        drawLbl(222.0, -17.2, "TVs CRT", "#7dd3fc");
+        drawLbl(222.0, -15.4, "MESA", "#facc15");
+        drawLbl(222.0, -11.4, "SAÍDA", "#facc15");
       } else {
         // Fallback genérico centrado (Pensão Amor)
         const rHalf = 9;

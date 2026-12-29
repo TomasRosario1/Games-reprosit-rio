@@ -975,6 +975,19 @@ window.GameInteriors = (function () {
 
     addRotBox(elIntGroup, elToWorld, 5.2, 0.44, 13.0, new THREE.MeshStandardMaterial({ color: 0x1a1626, roughness: 0.5 }), 1.2, 4.88, -1.0, false, "Palco VIP Elocuente");
     addRotBox(elIntGroup, elToWorld, 1.0, 1.1, 3.4, new THREE.MeshStandardMaterial({ color: 0x0d0e14, emissive: 0xec4899, emissiveIntensity: 0.78 }), -0.2, 5.65, -1.0, true, "Mesa DJ VIP Elocuente");
+    // Porta Metálica «VIGILÂNCIA · CÂMARAS» no fundo do 2.º Piso VIP (leva ao interior isolado cctv_room!)
+    const cctvDoorFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.55, metalness: 0.65 });
+    const cctvDoorSteelMat = new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: 0.45, metalness: 0.72 });
+    const cctvRedGlowMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+    addRotBox(elIntGroup, elToWorld, 1.88, 2.70, 0.16, cctvDoorFrameMat, -13.5, 6.00, -13.66, false);
+    addRotBox(elIntGroup, elToWorld, 1.60, 2.52, 0.10, cctvDoorSteelMat, -13.5, 5.91, -13.60, false, "Porta Vigilância Elocuente");
+    addRotBox(elIntGroup, elToWorld, 0.12, 0.30, 0.08, cctvDoorFrameMat, -12.88, 5.82, -13.52, false);
+    const cctvSign = makeNeonSign("VIGILÂNCIA · CÂMARAS", "#140808", "#ef4444", 2.55, 0.50);
+    cctvSign.position.set(-13.5, 7.62, -13.56);
+    elIntGroup.add(cctvSign);
+    const cctvDoorLed = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.09, 0.08), cctvRedGlowMat);
+    cctvDoorLed.position.set(-13.5, 7.26, -13.56);
+    elIntGroup.add(cctvDoorLed);
     const djWorld = elToWorld(1.2, -1.0);
 
     [0xc850ff, 0xec4899, 0x38bdf8].forEach((col, i) => {
@@ -1232,6 +1245,7 @@ window.GameInteriors = (function () {
     ];
 
     buildBeggarHouse(ctx);
+    buildCctvRoom(ctx);
 
     Object.keys(locationGroups).forEach(locId => {
       locationGroups[locId].traverse(ch => {
@@ -2158,6 +2172,334 @@ window.GameInteriors = (function () {
     });
   }
 
+  // ============================================================================
+  // SALA DE VIGILÂNCIA (CCTV) — 9 Televisões Antigas de Tubo CRT (Anos 2000)
+  // Cada TV carrega automaticamente ../assets/videos/cctv/cam_01..09.mp4
+  // com fallback animado CCTV + efeito subtil de tubo CRT (pouco efeito).
+  // ============================================================================
+  function buildCctvRoom(ctx) {
+    const { THREE, refs, makeBox, addCollider, locationGroups } = ctx;
+    if (!locationGroups.cctv_room) return;
+    const grp = locationGroups.cctv_room;
+    refs.defaultAddTarget = grp;
+    refs.activeColliderLocId = "cctv_room";
+
+    const CX = 222.0, CY = 80.0, CZ = -14.0;
+    const floorY = CY + 0.16;
+
+    // Estrutura isolada (10 × 8 × 3.4 m)
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x1b1e24, roughness: 0.90 });
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.78 });
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.95 });
+    const rackMat = new THREE.MeshStandardMaterial({ color: 0x20242c, roughness: 0.55, metalness: 0.58 });
+    const deskMat = new THREE.MeshStandardMaterial({ color: 0x2b211a, roughness: 0.62 });
+    const crtCaseMat = new THREE.MeshStandardMaterial({ color: 0x272b30, roughness: 0.68, metalness: 0.12 });
+    const crtBezelMat = new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.60, metalness: 0.15 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x383e47, roughness: 0.42, metalness: 0.72 });
+    const paperMat = new THREE.MeshStandardMaterial({ color: 0xe6e0d2, roughness: 0.92 });
+    const ledGreenMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+    const ledRedMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+    const ledAmberMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+
+    makeBox(10.0, 0.16, 8.0, floorMat, CX, CY + 0.08, CZ, false);
+    makeBox(10.2, 0.22, 8.2, ceilMat, CX, CY + 3.48, CZ, false, null, true);
+    makeBox(10.0, 3.4, 0.30, wallMat, CX, CY + 1.80, CZ - 4.0, true, null, true); // Norte (TVs)
+    makeBox(10.0, 3.4, 0.30, wallMat, CX, CY + 1.80, CZ + 4.0, true, null, true); // Sul (Saída)
+    makeBox(0.30, 3.4, 8.0, wallMat, CX - 5.0, CY + 1.80, CZ, true, null, true);  // Oeste
+    makeBox(0.30, 3.4, 8.0, wallMat, CX + 5.0, CY + 1.80, CZ, true, null, true);  // Este
+
+    // Condutas e calhas de cabos no teto
+    makeBox(9.2, 0.10, 0.26, rackMat, CX, CY + 3.28, CZ - 2.6, false);
+    makeBox(0.24, 0.10, 6.2, rackMat, CX - 2.8, CY + 3.28, CZ - 0.5, false);
+    makeBox(0.24, 0.10, 6.2, rackMat, CX + 2.8, CY + 3.28, CZ - 0.5, false);
+
+    // Porta metálica de saída na parede Sul
+    makeBox(1.78, 2.62, 0.16, rackMat, CX, floorY + 1.31, CZ + 3.84, false);
+    makeBox(1.52, 2.46, 0.10, steelMat, CX, floorY + 1.23, CZ + 3.80, false);
+    makeBox(0.10, 0.28, 0.08, rackMat, CX + 0.58, floorY + 1.15, CZ + 3.72, false);
+
+    // Iluminação leve (apenas 2 PointLights para orçamento mobile)
+    const coolLight = new THREE.PointLight(0x88b4ff, 1.35, 11.0, 1.8);
+    coolLight.position.set(CX, CY + 2.85, CZ - 2.0);
+    grp.add(coolLight);
+    const deskLampLight = new THREE.PointLight(0xffcb80, 1.20, 6.5, 2.0);
+    deskLampLight.position.set(CX + 0.85, CY + 1.55, CZ - 1.35);
+    grp.add(deskLampLight);
+
+    // Estante metálica da parede Norte (2 prateleiras para as 8 TVs CRT) + Racks DVR laterais
+    makeBox(6.8, 0.08, 0.92, rackMat, CX, floorY + 0.72, CZ - 3.30, true);
+    makeBox(6.8, 0.08, 0.92, rackMat, CX, floorY + 1.66, CZ - 3.30, false);
+    makeBox(6.8, 0.08, 0.92, rackMat, CX, floorY + 2.52, CZ - 3.30, false);
+    [-3.32, -1.66, 0.0, 1.66, 3.32].forEach(px => {
+      makeBox(0.08, 2.60, 0.08, steelMat, CX + px, floorY + 1.30, CZ - 3.68, false);
+      makeBox(0.08, 2.60, 0.08, steelMat, CX + px, floorY + 1.30, CZ - 2.92, false);
+    });
+    // Racks DVR / gravadores VHS nas pontas
+    [-4.05, 4.05].forEach((rx) => {
+      makeBox(0.95, 2.25, 0.76, rackMat, CX + rx, floorY + 1.12, CZ - 3.30, true);
+      for (let li = 0; li < 5; li++) {
+        makeBox(0.76, 0.14, 0.04, steelMat, CX + rx, floorY + 0.45 + li * 0.36, CZ - 2.91, false);
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.035, 0.03), li % 2 === 0 ? ledGreenMat : ledRedMat);
+        led.position.set(CX + rx - 0.28, floorY + 0.45 + li * 0.36, CZ - 2.88);
+        grp.add(led);
+      }
+    });
+
+    // Textura partilhada de efeito SUBTIL de TV de tubo (CRT anos 2000 — pouco efeito!)
+    const crtOverlayCv = document.createElement("canvas");
+    crtOverlayCv.width = 256; crtOverlayCv.height = 192;
+    const og = crtOverlayCv.getContext("2d");
+    og.clearRect(0, 0, 256, 192);
+    // Scanlines horizontais muito finas e suaves
+    og.fillStyle = "rgba(0,0,0,0.16)";
+    for (let y = 0; y < 192; y += 3) og.fillRect(0, y, 256, 1);
+    // Vinheta ligeira de ecrã curvo de tubo
+    const vig = og.createRadialGradient(128, 96, 68, 128, 96, 154);
+    vig.addColorStop(0, "rgba(0,0,0,0)");
+    vig.addColorStop(0.82, "rgba(0,0,0,0.08)");
+    vig.addColorStop(1, "rgba(0,0,0,0.34)");
+    og.fillStyle = vig;
+    og.fillRect(0, 0, 256, 192);
+    // Pequeno reflexo suave de vidro no canto superior esquerdo
+    const gl = og.createLinearGradient(0, 0, 140, 110);
+    gl.addColorStop(0, "rgba(255,255,255,0.10)");
+    gl.addColorStop(0.5, "rgba(255,255,255,0.02)");
+    gl.addColorStop(1, "rgba(255,255,255,0)");
+    og.fillStyle = gl;
+    og.fillRect(0, 0, 256, 192);
+    const crtOverlayTex = new THREE.CanvasTexture(crtOverlayCv);
+    const crtOverlayMat = new THREE.MeshBasicMaterial({
+      map: crtOverlayTex,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false
+    });
+
+    // Fallback de ecrã CCTV (mostrado até o utilizador colocar cam_0X.mp4 na pasta assets/videos/cctv/)
+    const camLabels = [
+      "PINK STREET", "CASA DE NERO", "MUSIC BOX", "PENSÃO AMOR",
+      "ELOCUENTE R/C", "ELOCUENTE VIP", "TASCA DO CAIS", "GARAGEM NE",
+      "ARQUIVO CENTRAL"
+    ];
+    const makeFallbackCanvas = (camIdx, label) => {
+      const cv = document.createElement("canvas");
+      cv.width = 320; cv.height = 240;
+      const g = cv.getContext("2d");
+      const bg = g.createLinearGradient(0, 0, 0, 240);
+      bg.addColorStop(0, "#101820"); bg.addColorStop(1, "#0b1116");
+      g.fillStyle = bg; g.fillRect(0, 0, 320, 240);
+      // Grelha subtil de câmara antiga
+      g.strokeStyle = "rgba(120,190,170,0.08)"; g.lineWidth = 1;
+      for (let x = 32; x < 320; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 240); g.stroke(); }
+      for (let y = 32; y < 240; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(320, y); g.stroke(); }
+      // Ligeiro ruído de vídeo analógico
+      for (let i = 0; i < 180; i++) {
+        const rx = (i * 47 + camIdx * 19) % 320;
+        const ry = (i * 73 + camIdx * 29) % 240;
+        g.fillStyle = `rgba(190,220,210,${0.03 + (i % 4) * 0.015})`;
+        g.fillRect(rx, ry, 2 + (i % 3), 1);
+      }
+      // Moldura de mira CCTV
+      g.strokeStyle = "rgba(180,240,210,0.35)"; g.lineWidth = 2;
+      g.strokeRect(14, 14, 292, 212);
+      const code = `CAM 0${camIdx}`;
+      const fname = `cam_0${camIdx}.mp4`;
+      g.fillStyle = "#e2f5ec"; g.font = "bold 20px monospace"; g.textAlign = "left";
+      g.fillText(code, 24, 42);
+      g.fillStyle = "#9ec4b5"; g.font = "bold 14px monospace";
+      g.fillText(label, 24, 212);
+      g.fillStyle = "rgba(210,235,225,0.58)"; g.font = "13px monospace"; g.textAlign = "center";
+      g.fillText("SEM VÍDEO · COLOCAR", 160, 114);
+      g.fillStyle = "#facc15"; g.font = "bold 15px monospace";
+      g.fillText(fname, 160, 138);
+      return cv;
+    };
+
+    // Textura de silhueta do Cabeça de Porco para o relâmpago na revelação
+    const pigCv = document.createElement("canvas");
+    pigCv.width = 256; pigCv.height = 192;
+    const pg = pigCv.getContext("2d");
+    pg.fillStyle = "rgba(90,10,14,0.86)"; pg.fillRect(0, 0, 256, 192);
+    pg.fillStyle = "#0b080a";
+    pg.beginPath(); pg.arc(128, 150, 56, Math.PI, 0); pg.fill();
+    pg.fillStyle = "#d99b96";
+    pg.beginPath(); pg.ellipse(128, 88, 34, 30, 0, 0, Math.PI * 2); pg.fill();
+    pg.beginPath(); pg.moveTo(96, 70); pg.lineTo(84, 44); pg.lineTo(112, 58); pg.closePath(); pg.fill();
+    pg.beginPath(); pg.moveTo(160, 70); pg.lineTo(172, 44); pg.lineTo(144, 58); pg.closePath(); pg.fill();
+    pg.fillStyle = "#140808";
+    pg.beginPath(); pg.arc(116, 80, 5, 0, Math.PI * 2); pg.arc(140, 80, 5, 0, Math.PI * 2); pg.fill();
+    pg.fillStyle = "#c07d78";
+    pg.beginPath(); pg.ellipse(128, 96, 14, 10, 0, 0, Math.PI * 2); pg.fill();
+    pg.fillStyle = "#240a0a";
+    pg.beginPath(); pg.arc(122, 96, 3, 0, Math.PI * 2); pg.arc(134, 96, 3, 0, Math.PI * 2); pg.fill();
+    const pigOverlayTex = new THREE.CanvasTexture(pigCv);
+    pigOverlayTex.encoding = THREE.sRGBEncoding;
+
+    const crtEntries = [];
+    const createCrtTvUnit = ({ camIdx, x, y, z, rotY = 0, scale = 1.0 }) => {
+      const unit = new THREE.Group();
+      // Carcaça frontal de TV de tubo (anos 2000)
+      const frontBox = new THREE.Mesh(new THREE.BoxGeometry(0.88 * scale, 0.68 * scale, 0.34 * scale), crtCaseMat);
+      unit.add(frontBox);
+      // Traseira afunilada mais profunda (silhueta clássica de tubo CRT!)
+      const rearBox = new THREE.Mesh(new THREE.BoxGeometry(0.56 * scale, 0.44 * scale, 0.30 * scale), crtCaseMat);
+      rearBox.position.set(0, 0.02 * scale, -0.30 * scale);
+      unit.add(rearBox);
+      // Moldura frontal escura funda em volta do ecrã 4:3
+      const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.76 * scale, 0.56 * scale, 0.04 * scale), crtBezelMat);
+      bezel.position.set(0, 0.03 * scale, 0.165 * scale);
+      unit.add(bezel);
+      // Botões + LED de alimentação em baixo
+      for (let bi = 0; bi < 4; bi++) {
+        const btn = new THREE.Mesh(new THREE.BoxGeometry(0.045 * scale, 0.022 * scale, 0.025 * scale), steelMat);
+        btn.position.set((-0.18 + bi * 0.08) * scale, -0.285 * scale, 0.175 * scale);
+        unit.add(btn);
+      }
+      const pwrLed = new THREE.Mesh(new THREE.BoxGeometry(0.032 * scale, 0.022 * scale, 0.02 * scale), camIdx % 2 === 0 ? ledGreenMat : ledRedMat);
+      pwrLed.position.set(0.30 * scale, -0.285 * scale, 0.175 * scale);
+      unit.add(pwrLed);
+
+      // Ecrã 4:3 (não fundido para poder trocar por VideoTexture quando o .mp4 carrega!)
+      const fbCv = makeFallbackCanvas(camIdx, camLabels[camIdx - 1] || `CÂMARA ${camIdx}`);
+      const fbTex = new THREE.CanvasTexture(fbCv);
+      fbTex.encoding = THREE.sRGBEncoding;
+      const screenMat = new THREE.MeshBasicMaterial({ map: fbTex });
+      const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.68 * scale, 0.51 * scale), screenMat);
+      screenPlane.position.set(0, 0.03 * scale, 0.188 * scale);
+      screenPlane.userData.noMerge = true;
+      unit.add(screenPlane);
+
+      // Efeito subtil de tubo CRT (scanlines finas + vinheta ligeira)
+      const ovPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.69 * scale, 0.52 * scale), crtOverlayMat);
+      ovPlane.position.set(0, 0.03 * scale, 0.193 * scale);
+      ovPlane.userData.noMerge = true;
+      unit.add(ovPlane);
+
+      // Ponto REC ● a piscar sobre o ecrã
+      const recDot = new THREE.Mesh(new THREE.CircleGeometry(0.020 * scale, 8), ledRedMat);
+      recDot.position.set(0.285 * scale, 0.245 * scale, 0.196 * scale);
+      recDot.userData.noMerge = true;
+      unit.add(recDot);
+
+      // Overlay de flash do Cabeça de Porco nos 2 ecrãs centrais
+      let pigFlashPlane = null;
+      if (camIdx === 2 || camIdx === 6) {
+        pigFlashPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.68 * scale, 0.51 * scale),
+          new THREE.MeshBasicMaterial({ map: pigOverlayTex })
+        );
+        pigFlashPlane.position.set(0, 0.03 * scale, 0.198 * scale);
+        pigFlashPlane.visible = false;
+        pigFlashPlane.userData.noMerge = true;
+        unit.add(pigFlashPlane);
+      }
+
+      unit.position.set(x, y, z);
+      unit.rotation.y = rotY;
+      grp.add(unit);
+
+      // Vídeo HTML5 lazy — só carrega ao entrar na Sala de Vigilância!
+      const fileUrl = `../assets/videos/cctv/cam_0${camIdx}.mp4`;
+      const video = document.createElement("video");
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.preload = "none";
+      video.setAttribute("muted", "");
+      video.setAttribute("playsinline", "");
+      video.setAttribute("webkit-playsinline", "");
+      const entry = { camIdx, fileUrl, video, screenMat, fbTex, vidTex: null, loaded: false, startedLoad: false, failed: false, recDot, pigFlashPlane };
+      video.addEventListener("loadeddata", () => {
+        if (entry.vidTex || entry.failed) return;
+        const vt = new THREE.VideoTexture(video);
+        vt.minFilter = THREE.LinearFilter;
+        vt.magFilter = THREE.LinearFilter;
+        vt.encoding = THREE.sRGBEncoding;
+        entry.vidTex = vt;
+        entry.loaded = true;
+        entry.screenMat.map = vt;
+        entry.screenMat.needsUpdate = true;
+        if (refs.activeLocation === "cctv_room") {
+          video.play().catch(() => {});
+        }
+      });
+      video.addEventListener("error", () => {
+        entry.failed = true;
+      });
+      crtEntries.push(entry);
+    };
+
+    // 8 Televisões de Tubo CRT na parede Norte (2 filas × 4 colunas)
+    const colsX = [-2.25, -0.75, 0.75, 2.25];
+    colsX.forEach((dx, ci) => {
+      const ang = -dx * 0.06;
+      createCrtTvUnit({ camIdx: ci + 1, x: CX + dx, y: floorY + 1.12, z: CZ - 3.22, rotY: ang, scale: 1.0 });
+      createCrtTvUnit({ camIdx: ci + 5, x: CX + dx, y: floorY + 2.06, z: CZ - 3.22, rotY: ang, scale: 1.0 });
+    });
+
+    // Secretária de Vigilância (centro-norte, virada para a parede de ecrãs)
+    const deskX = CX, deskZ = CZ - 1.48;
+    makeBox(2.65, 0.08, 1.05, deskMat, deskX, floorY + 0.76, deskZ, true, "Secretária de Vigilância");
+    makeBox(0.56, 0.74, 0.96, rackMat, deskX + 0.96, floorY + 0.37, deskZ, false);
+    makeBox(0.08, 0.74, 0.92, steelMat, deskX - 1.22, floorY + 0.37, deskZ, false);
+    // 9.ª TV de Tubo CRT principal em cima da secretária
+    createCrtTvUnit({ camIdx: 9, x: deskX - 0.62, y: floorY + 1.08, z: deskZ - 0.14, rotY: 0.18, scale: 0.78 });
+    // Consola de controlo de câmaras + joystick + teclado + papéis/dossiers
+    makeBox(0.58, 0.07, 0.28, rackMat, deskX + 0.08, floorY + 0.83, deskZ + 0.12, false);
+    const joyBase = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.12, 8), steelMat);
+    joyBase.position.set(deskX + 0.28, floorY + 0.90, deskZ + 0.10); grp.add(joyBase);
+    makeBox(0.46, 0.04, 0.18, crtCaseMat, deskX - 0.18, floorY + 0.82, deskZ + 0.26, false);
+    makeBox(0.32, 0.03, 0.24, paperMat, deskX + 0.72, floorY + 0.815, deskZ + 0.16, false);
+    makeBox(0.28, 0.03, 0.22, paperMat, deskX + 0.86, floorY + 0.835, deskZ - 0.08, false);
+    // Candeeiro de secretária quente
+    makeBox(0.16, 0.04, 0.16, steelMat, deskX + 1.08, floorY + 0.82, deskZ - 0.24, false);
+    makeBox(0.04, 0.42, 0.04, steelMat, deskX + 1.08, floorY + 1.04, deskZ - 0.24, false);
+    const lampHead = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.18, 10), ledAmberMat);
+    lampHead.position.set(deskX + 0.98, floorY + 1.24, deskZ - 0.18);
+    lampHead.rotation.z = 0.55;
+    grp.add(lampHead);
+
+    // Cadeira giratória atrás da secretária
+    const chairX = deskX + 0.15, chairZ = deskZ + 0.96;
+    const chPed = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.46, 8), steelMat);
+    chPed.position.set(chairX, floorY + 0.23, chairZ); grp.add(chPed);
+    makeBox(0.54, 0.09, 0.52, crtCaseMat, chairX, floorY + 0.48, chairZ, true);
+    makeBox(0.52, 0.58, 0.09, crtCaseMat, chairX, floorY + 0.80, chairZ + 0.24, false);
+
+    // Arquivo metálico e caixas de cassetes na parede Oeste
+    makeBox(0.68, 1.85, 1.65, rackMat, CX - 4.46, floorY + 0.92, CZ - 0.5, true);
+    makeBox(0.65, 0.55, 0.85, deskMat, CX + 4.42, floorY + 0.28, CZ + 0.6, true);
+
+    refs.cctvVideoController = {
+      setActive(isInRoom) {
+        for (let i = 0; i < crtEntries.length; i++) {
+          const e = crtEntries[i];
+          if (isInRoom) {
+            if (!e.startedLoad && !e.failed) {
+              e.startedLoad = true;
+              e.video.src = e.fileUrl;
+              e.video.load();
+            }
+            if (!e.failed && e.video.src) e.video.play().catch(() => {});
+          } else {
+            if (e.startedLoad) e.video.pause();
+          }
+        }
+      },
+      update(elapsed) {
+        const blink = Math.floor(elapsed * 2.0) % 2 === 0;
+        for (let i = 0; i < crtEntries.length; i++) {
+          if (crtEntries[i].recDot) crtEntries[i].recDot.visible = blink;
+        }
+      },
+      triggerPigFlash(on) {
+        for (let i = 0; i < crtEntries.length; i++) {
+          if (crtEntries[i].pigFlashPlane) crtEntries[i].pigFlashPlane.visible = !!on;
+        }
+      }
+    };
+  }
+
   function buildDoorPortals(ctx) {
     const {
       THREE, scene, doorPortals,
@@ -2193,6 +2535,8 @@ window.GameInteriors = (function () {
     const elEnt = elToWorld(-20.4, 0);
     const elInt = elToWorld(-22.5, 0);
     const elExit = elToWorld(-27.8, 0);
+    const elCctvExt = elToWorld(-13.5, -12.55);
+    const elCctvExit = elToWorld(-13.5, -11.4);
 
     const defs = [
       {
@@ -2242,6 +2586,15 @@ window.GameInteriors = (function () {
         enterDest: { x: 155.41, y: 60.16, z: 115.6, yaw: Math.PI },
         int: { x: 155.41, y: 60.22, z: 116.1, doorYaw: 0 },
         exitDest: { x: 155.41, y: 0.14, z: 118.9, yaw: 0.0 }
+      },
+      {
+        id: "cctv_room",
+        parentLoc: "elecuente",
+        label: "Sala de Vigilância (Câmaras)",
+        ext: { x: elCctvExt.x, y: 4.65, z: elCctvExt.z, doorYaw: SLANT_YAW + Math.PI },
+        enterDest: { x: 222.0, y: 80.16, z: -10.8, yaw: Math.PI },
+        int: { x: 222.0, y: 80.22, z: -10.35, doorYaw: 0 },
+        exitDest: { x: elCctvExit.x, y: 4.65, z: elCctvExit.z, yaw: SLANT_YAW }
       }
     ];
 
@@ -2295,12 +2648,22 @@ window.GameInteriors = (function () {
 
     doorPortals.forEach(p => {
       if (p.extCone) {
-        p.extCone.visible = p.id === "beggar_house"
-          ? isExt && (state.sideBeggarPhase === "unlocked_house" || state.sideBeggarPhase === "done")
-          : isExt;
+        if (p.id === "beggar_house") {
+          p.extCone.visible = isExt && (state.sideBeggarPhase === "unlocked_house" || state.sideBeggarPhase === "done");
+        } else if (p.id === "cctv_room") {
+          p.extCone.visible = (active === "elecuente") && (
+            !!state.elecuenteCompleted ||
+            (state.missionId === 2 && state.missionPhase === "inspect_cctv") ||
+            state.missionId >= 3
+          );
+        } else {
+          p.extCone.visible = ((p.parentLoc || "exterior") === active);
+        }
       }
       if (p.intCone) p.intCone.visible = (p.id === active);
     });
+
+    refs.cctvVideoController?.setActive?.(active === "cctv_room");
 
     redArrows.forEach(a => {
       a.visible = ((a.userData.locId || "exterior") === active);
@@ -2317,7 +2680,7 @@ window.GameInteriors = (function () {
     if (state.doorTransition) return;
     const src = entering ? portal.ext : portal.int;
     const dest = entering ? portal.enterDest : portal.exitDest;
-    const targetLoc = entering ? portal.id : "exterior";
+    const targetLoc = entering ? portal.id : (portal.parentLoc || "exterior");
     state.doorTransition = {
       portal,
       entering,
@@ -2387,7 +2750,8 @@ window.GameInteriors = (function () {
           state.elevatorY = state.elevatorFloor ? 4.2 : 0;
           if (refs.elevatorCabin) refs.elevatorCabin.position.y = state.elevatorY;
         }
-        window.UIShell.showFeedback(tr.entering ? `A entrar em ${tr.portal.label}` : "Saíste para a rua", "info", false);
+        const exitLabel = tr.targetLoc === "exterior" ? "Saíste para a rua" : "Regressaste ao 2.º Piso VIP";
+        window.UIShell.showFeedback(tr.entering ? `A entrar em ${tr.portal.label}` : exitLabel, "info", false);
         ctx.onLocationChanged?.(tr.targetLoc, tr.prevLoc, tr.entering);
       }
     } else {
@@ -2402,8 +2766,16 @@ window.GameInteriors = (function () {
 
     if (u >= 1) {
       if (curtain) curtain.classList.remove("active");
+      const enteredLoc = tr.targetLoc;
       state.doorTransition = null;
       refs.doorCooldown = 1.65;
+      if (enteredLoc === "cctv_room" && state.missionId === 2 && state.missionPhase === "inspect_cctv" && !state.cctvRevealSeen) {
+        state.cctvRevealSeen = true;
+        const m2 = window.MissionsData?.MISSIONS?.find(m => m.id === 2);
+        if (m2?.cutsceneCctvReveal) {
+          ctx.startCutscene?.(m2.cutsceneCctvReveal, { x: 222.0, y: 80.16, z: -15.3 });
+        }
+      }
     }
     return true;
   }

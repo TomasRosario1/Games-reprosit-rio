@@ -103,6 +103,8 @@
     wantedDecayTimer: 0,
     bustTimer: 0,
     elecuenteCompleted: false,
+    cctvRevealSeen: false,
+    cctvDiscovered: false,
     sideBeggarPhase: "idle",
     sideGaragePhase: "idle",
     hasVipBracelet: false,
@@ -241,6 +243,7 @@
   let bedroomLampLight = null;
   let bedroomLights = [];
   let heroDoors = [];
+  let cctvVideoController = null;
   const redArrows = [];
   const signifierRings = [];
 
@@ -863,6 +866,8 @@
       set heroDoors(v) { heroDoors = v; },
       get bedroomLights() { return bedroomLights; },
       set bedroomLights(v) { bedroomLights = v; },
+      get cctvVideoController() { return cctvVideoController; },
+      set cctvVideoController(v) { cctvVideoController = v; },
       get exteriorRoot() { return exteriorRoot; },
       set exteriorRoot(v) { exteriorRoot = v; },
       get exteriorShellGroup() { return exteriorShellGroup; },
@@ -1010,7 +1015,7 @@
       exteriorRoot = mp.root || null;
       exteriorShellGroup = new THREE.Group();
       scene.add(exteriorShellGroup);
-      ["hero_house", "musicbox", "pensao", "elecuente", "tasca", "beggar_house"].forEach(id => {
+      ["hero_house", "musicbox", "pensao", "elecuente", "tasca", "beggar_house", "cctv_room"].forEach(id => {
         const grp = new THREE.Group();
         scene.add(grp);
         locationGroups[id] = grp;
@@ -1129,6 +1134,7 @@
     createSignifierRing(-12.8,           0.555, -12.2,          0x38bdf8, 0.92, "musicbox");   // Palco Music Box (M1 -> azul após missão)
     const djRingW = elToWorld(1.2, -1.0);
     createSignifierRing(djRingW.x,       5.12,  djRingW.z,      0x38bdf8, 0.95, "elecuente");  // Palco VIP 2.º Piso (Elocuente -> azul após missão)
+    createSignifierRing(222.0,           80.20, -14.1,          0x38bdf8, 0.82, "cctv_room");  // Secretária de Vigilância (azul após descoberta)
   }
 
   // ---------- CARREGAMENTO DOS 20 MODELOS HUMANOS REAIS (person_00..19.glb) + FROTA 3D ----------
@@ -2111,6 +2117,7 @@
 
   function getFloorHeightAt(x, z, currentY) {
     if (activeLocation === "beggar_house") return 60.16;
+    if (activeLocation === "cctv_room") return 80.16;
     // Interiores elevados da Casa de Nero (R/C + 1.º Direito T4 + 2.º Andar + Elevador 3 Pisos + Escada Quadrada)
     const lx = x - HOME_OX;
     const lz = z - HOME_OZ;
@@ -2251,6 +2258,7 @@
       pos.y = 7.55;
     }
     if (activeLocation === "beggar_house" && pos.y > 63.4) pos.y = 63.4;
+    if (activeLocation === "cctv_room" && pos.y > 83.1) pos.y = 83.1;
     if (activeLocation === "elecuente") {
       if (player.pos.y < 3.0 && pos.y > 4.25) pos.y = 4.25;
       else if (player.pos.y >= 3.0 && pos.y > 8.95) pos.y = 8.95;
@@ -2317,7 +2325,7 @@
     if (doorCooldown <= 0 && !state.doorTransition && !state.cutscene && !window.Rhythm5Lane.isActive()) {
       for (let i = 0; i < doorPortals.length; i++) {
         const dp = doorPortals[i];
-        if (activeLocation === "exterior" && dp.extCone?.visible) {
+        if (activeLocation === (dp.parentLoc || "exterior") && dp.extCone?.visible) {
           if (Math.hypot(player.pos.x - dp.ext.x, player.pos.z - dp.ext.z) < 1.32 && Math.abs(player.pos.y - dp.ext.y) < 1.8) {
             startDoorTransition(dp, true);
             return;
@@ -2913,6 +2921,7 @@
         const paTP = paToWorld(0, 11.2);
         const spots = {
           casa:        { x: -24.30 + HOME_OX, y: 4.2,  z: 8.30 + HOME_OZ, yaw: Math.PI, camYaw: 0.0 },
+          cctv:        { x: 222.0,           y: 80.16, z: -11.4,          yaw: Math.PI, camYaw: 0.0 },
           rua_casa:    { x: -374.8,          y: 0.14, z: 48.0,          yaw: 1.57,  camYaw: -1.57 },
           pink_street: { x: 42.0,            y: 0.08, z: 0.0,           yaw: 1.57,  camYaw: -1.57 },
           musicbox:    { x: -19.0,           y: 0.08, z: -0.5,          yaw: Math.PI, camYaw: 0.0 },
@@ -2926,9 +2935,9 @@
         const sp = spots[dest];
         if (!sp) return;
         if (state.drivingVehicle) handleVehicleToggleF();
-        setActiveLocation(dest === "casa" ? "hero_house" : "exterior");
+        setActiveLocation(dest === "casa" ? "hero_house" : (dest === "cctv" ? "cctv_room" : "exterior"));
         player.pos.set(sp.x, sp.y, sp.z); player.vel.set(0, 0, 0);
-        if (dest !== "casa") ensureVehiclesPopulatedAndSeeded(true);
+        if (dest !== "casa" && dest !== "cctv") ensureVehiclesPopulatedAndSeeded(true);
         if (sp.yaw !== undefined) { player.yaw = sp.yaw; player.loco.yaw = sp.yaw; }
         player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0;
         if (sp.camYaw !== undefined) camYaw = sp.camYaw;
@@ -4125,6 +4134,9 @@
           hd.pivot.rotation.y += (targetRot - hd.pivot.rotation.y) * Math.min(1, dt * 8.5);
         }
       }
+      if (activeLocation === "cctv_room" && cctvVideoController?.update) {
+        cctvVideoController.update(elapsed);
+      }
       updateEnvironmentAndTriggers(dt, elapsed);
       window.GameStoryExpansion?.update?.(gameCtx, dt, elapsed);
       updatePrompts();
@@ -4163,6 +4175,7 @@
         const cpPa = worldToPa(cp.x, cp.z);
         let locName = "Pink Street · Lisboa";
         if (activeLocation === "beggar_house") locName = "Casa do Mendigo · N.º 31";
+        else if (activeLocation === "cctv_room") locName = "Sala de Vigilância · Câmaras";
         else if (activeLocation === "hero_house") locName = cp.y >= 6.8 ? "2.º Andar (Prédio de Nero)" : (cp.y > 2.8 ? "1.º Direito · T4 (Casa de Nero)" : "Átrio R/C (Prédio de Nero)");
         else if (cp.x > -28.5 && cp.x < -9.5 && cp.z > -21.8 && cp.z < -5.6) locName = "Bar Music Box (R/C)";
         else if (Math.abs(cpPa.x) < 8.8 && Math.abs(cpPa.z) < 6.8) locName = "Pensão Amor (Bar)";
