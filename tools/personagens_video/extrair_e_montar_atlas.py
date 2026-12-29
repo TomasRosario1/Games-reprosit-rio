@@ -416,6 +416,22 @@ def main():
         + warped_face.astype(np.float32) * f_alpha[:, :, None]
     ).astype(np.uint8)
 
+    # Garantir limpeza suave sob o queixo/mandíbula (onde transparecia a sombra do cavanhaque antigo)
+    chin_y0, chin_y1 = 550, 628
+    chin_x0, chin_x1 = 760, 1024
+    chin_patch = atlas[chin_y0:chin_y1, chin_x0:chin_x1].astype(np.float32)
+    ch_lum = 0.299 * chin_patch[:, :, 0] + 0.587 * chin_patch[:, :, 1] + 0.114 * chin_patch[:, :, 2]
+    # Apenas suavizar manchas excessivamente escuras fora da barba central estreita do Nero (x < 945 ou y < 582)
+    _yy_c, _xx_c = np.mgrid[chin_y0:chin_y1, chin_x0:chin_x1]
+    clean_zone = ((_xx_c < 948) | (_yy_c < 582)) & (ch_lum < 95.0)
+    if clean_zone.any():
+        target_ch = np.clip(skin_rgb[None, None, :] * np.array([0.86, 0.85, 0.85])[None, None, :], 0, 255)
+        w_c = np.clip((95.0 - ch_lum) / 50.0, 0.0, 1.0) * 0.72
+        w_c[~clean_zone] = 0.0
+        atlas[chin_y0:chin_y1, chin_x0:chin_x1] = np.clip(
+            chin_patch * (1.0 - w_c[:, :, None]) + target_ch * w_c[:, :, None], 0, 255
+        ).astype(np.uint8)
+
     # Barba/pescoço lateral: remover grisalho residual da textura original com pele limpa + sombra de barba escura natural
     neck_clean_y0, neck_clean_y1 = 640, 800
     neck_clean_x0, neck_clean_x1 = 512, 745
