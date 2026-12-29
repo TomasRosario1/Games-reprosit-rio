@@ -4071,9 +4071,9 @@ window.UIShell = (() => {
 
   const elevatorState = { open: false, currentFloor: 1, selectedIdx: 1, onPick: null, listenerBound: false };
   const ELEVATOR_FLOORS = [
-    { floor: 0, label: "R/C" },
+    { floor: 2, label: "2.º" },
     { floor: 1, label: "1.º" },
-    { floor: 2, label: "2.º" }
+    { floor: 0, label: "R/C" }
   ];
 
   function ensureElevatorModal() {
@@ -4082,7 +4082,7 @@ window.UIShell = (() => {
     modal = document.createElement("div");
     modal.id = "elevator-modal";
     modal.style.cssText = "position:fixed;inset:0;z-index:940;display:none;align-items:center;justify-content:center;background:rgba(8,10,14,0.48);font-family:Helvetica,Arial,sans-serif;";
-    modal.innerHTML = `<div style="min-width:130px;background:#101318;border:2px solid #f2b705;border-radius:10px;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,0.65);color:#f8fafc;">
+    modal.innerHTML = `<div style="min-width:130px;background:#101318;border:1.5px solid #2f3542;border-radius:10px;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,0.65);color:#f8fafc;">
       <div id="elevator-floors-list" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>`;
     document.body.appendChild(modal);
@@ -4093,11 +4093,12 @@ window.UIShell = (() => {
     const list = document.getElementById("elevator-floors-list");
     if (!list) return;
     Array.from(list.children).forEach((btn, idx) => {
-      const sel = idx === elevatorState.selectedIdx;
-      const cur = idx === elevatorState.currentFloor;
-      btn.style.borderColor = sel ? "#f2b705" : (cur ? "#38bdf8" : "#2f3542");
-      btn.style.background = sel ? "rgba(242,183,5,0.22)" : "#171c24";
-      btn.style.color = sel ? "#f2b705" : (cur ? "#38bdf8" : "#f8fafc");
+      const f = ELEVATOR_FLOORS[idx];
+      const isSel = idx === elevatorState.selectedIdx;
+      const isCur = f && f.floor === elevatorState.currentFloor;
+      btn.style.borderColor = isSel ? "#f2b705" : "#2f3542";
+      btn.style.background = isCur ? "#f2b705" : "#171c24";
+      btn.style.color = isCur ? "#0b0e14" : "#f8fafc";
     });
   }
 
@@ -4131,7 +4132,7 @@ window.UIShell = (() => {
     }
     elevatorState.open = true;
     elevatorState.currentFloor = Math.max(0, Math.min(2, currentFloor | 0));
-    elevatorState.selectedIdx = elevatorState.currentFloor;
+    elevatorState.selectedIdx = Math.max(0, ELEVATOR_FLOORS.findIndex(f => f.floor === elevatorState.currentFloor));
     elevatorState.onPick = onPick;
 
     if (!elevatorState.listenerBound) {
@@ -4152,8 +4153,9 @@ window.UIShell = (() => {
           e.preventDefault(); e.stopImmediatePropagation(); confirmElevatorSelection(); return;
         }
         if (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3") {
-          const idx = Number(e.code.slice(-1)) - 1;
-          elevatorState.selectedIdx = idx;
+          const targetFloor = Number(e.code.slice(-1)) - 1;
+          const idx = ELEVATOR_FLOORS.findIndex(f => f.floor === targetFloor);
+          if (idx >= 0) elevatorState.selectedIdx = idx;
           e.preventDefault(); e.stopImmediatePropagation(); confirmElevatorSelection();
         }
       }, true);
