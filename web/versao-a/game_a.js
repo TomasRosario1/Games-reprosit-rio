@@ -1369,11 +1369,12 @@
       if (ch.isMesh) {
         ch.castShadow = true; ch.receiveShadow = true;
         if (ch.material) {
-          ch.material = toLambertMaterial(ch.material.clone(), ch.isSkinnedMesh);
+          ch.material = toLambertMaterial(ch.material.clone(), ch.isSkinnedMesh, ch.name);
           if (ch.material.map) {
+            const maxAniso = renderer?.capabilities?.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4;
             ch.material.map.magFilter = THREE.LinearFilter;
             ch.material.map.minFilter = THREE.LinearMipmapLinearFilter;
-            ch.material.map.anisotropy = 1;
+            ch.material.map.anisotropy = Math.min(4, maxAniso || 4);
             ch.material.map.needsUpdate = true;
           }
         }
@@ -1400,7 +1401,8 @@
   async function preloadAllRealModels() {
     const track = (p, label) => p.then(r => { window.LoadingScreen?.step(`A carregar ${label}...`); return r; });
     // Prioridade máxima: garantir o protagonista humano real (nunca cilindro)
-    let protag = await track(loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_andar.glb", 4), "Nero Dancho 3D");
+    let protag = await track(loadGLTFAsync(BASE_CHAR_DIR + "nero_real.glb?v=1", 4), "Nero Dancho 3D");
+    if (!protag) protag = await loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_andar.glb", 3);
     if (!protag) protag = await loadGLTFAsync(BASE_CHAR_DIR + "personagem_m_rigged.glb", 3);
     if (!protag) protag = await loadGLTFAsync(HUMAN_CHAR_DIR + "person_00.glb", 3);
     if (protag) templates.protag = { scene: protag.scene, clips: protag.animations || [] };

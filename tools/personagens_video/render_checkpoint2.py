@@ -132,7 +132,7 @@ def main():
         draw.rectangle([x0, y0, x0 + tw, y0 + 28], fill=(28, 32, 40))
         draw.text((x0 + 12, y0 + 5), title, fill=(242, 245, 248), font=font_sm)
         sheet.paste(Image.open(fp).convert("RGB"), (x0, y0 + 28))
-    cp2_path = os.path.join(OUT_DIR, "checkpoint2_nero_3d.jpg")
+    cp2_path = os.path.join(OUT_DIR, "checkpoint2_v2_nero_3d.jpg")
     sheet.save(cp2_path, quality=92)
     print(f"Saved: {cp2_path}")
 
@@ -169,13 +169,15 @@ def main():
         draw_r.rectangle([x0, y0, x0 + tw, y0 + 28], fill=(28, 32, 40))
         draw_r.text((x0 + 12, y0 + 5), title, fill=(242, 245, 248), font=font_sm)
         sheet_r.paste(Image.open(fp).convert("RGB"), (x0, y0 + 28))
-    cp2_rot_path = os.path.join(OUT_DIR, "checkpoint2_teste_rotacao.jpg")
+    cp2_rot_path = os.path.join(OUT_DIR, "checkpoint2_v2_teste_rotacao.jpg")
     sheet_r.save(cp2_rot_path, quality=92)
     print(f"Saved: {cp2_rot_path}")
 
     if os.path.isdir(ART_DIR):
-        shutil.copy2(cp2_path, os.path.join(ART_DIR, "checkpoint2_nero_3d.jpg"))
-        shutil.copy2(cp2_rot_path, os.path.join(ART_DIR, "checkpoint2_teste_rotacao.jpg"))
+        shutil.copy2(cp2_path, os.path.join(ART_DIR, "checkpoint2_v2_nero_3d.jpg"))
+        shutil.copy2(cp2_rot_path, os.path.join(ART_DIR, "checkpoint2_v2_teste_rotacao.jpg"))
+        if os.path.exists(os.path.join(OUT_DIR, "nero_head_1024.jpg")):
+            shutil.copy2(os.path.join(OUT_DIR, "nero_head_1024.jpg"), os.path.join(ART_DIR, "nero_head_1024.jpg"))
 
 
 if __name__ == "__main__":

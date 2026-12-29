@@ -12,6 +12,7 @@
 > **Resumo da fase atual (18 de Dezembro de 2026 · Parte 2):** **Reestruturação Completa da História (M1–M3), «Elocuente» em 2 Pisos VIP, Formação Real (`Santana, Nero Dancho, Delyk Desosa, DJ Samuka + YuriNR5`), Instagrams Reais c/ QR Patrocinado, Perseguição em Tempo Real à Mata c/ Corte Videoclip & Side Quest da Garagem (`web/` & `android/`).**
 
 ### 🎮 O que aconteceu dentro do jogo
+- **Novo Protagonista 3D Real — Nero (`nero_real.glb`, `game_a.js?v=106`):** criado a partir dos vídeos reais `Nerovideo1.mp4` + `Nerovideo2.mp4` (`483,1 KB`, `3.626` triângulos, `21` ossos + animação `01_andar`), com cabeça completa fechada e projeção fotográfica 3D `1024×1024`, 36 rastas 3D rígidas no osso `head` (sem touca na testa), casaco de cabedal preto, T-shirt branca, cachecol preto com etiqueta cinzenta e fallback automático para `personagem_m_andar.glb`. Pipeline reutilizável em `tools/personagens_video/`.
 - **Instagrams Reais nos Cartazes QR (10 pontos):** **6× `@odiopuronomeupeito`** (patrocinado/dourado), **2× `@nerodancho`**, **1× `@delykdesosa`** e **1× `@santanaslimane`**.
 - **História Principal (M1 → M2 → M3):** **M1** vai falar com o Manager na **Tasca do Cais** e estreia no **palco novo do «Music Box»** em **Modo Fácil** (`5` pistas); **M2** exige a Pulseira VIP do **Mendigo (?)**, volta ao Manager e passa pelo Segurança para tocar na festa a sério no **2.º Piso VIP do «Elocuente»** após um clarão revelar a **Cabeça de Porco**; **M3** leva o grupo todo de carro desde casa até à Tasca do Cais vazia, seguindo em **perseguição automóvel em tempo real** ao Manager com Cabeça de Porco até à **Mata Nordeste** com corrida final e **corte para o Videoclip**.
 - **Casa do Mendigo (`4 + 1 YuriNR5` & Relíquias) + Side Quest da Garagem:** parede de investigação atualizada com **Santana, Nero Dancho, Delyk Desosa, DJ Samuka e YuriNR5**, notas de `100€ NR5`, vinil *«Pele & Osso» / G-$TAR* e placa *«São Paulo · Covilhã»*; missão da Garagem preservada como Side Quest (`+€400`) mantendo a reparação automóvel.
@@ -68,22 +69,22 @@
 <summary><strong>📜 Ver últimos registos técnicos no GitHub (gerado automaticamente · clica para abrir)</strong></summary>
 
 <!-- AUTO-NOVIDADES:START -->
-_Atualizado em: **19/12/2026 17:05** (branch `main`)_
+_Atualizado em: **29/12/2026 01:59** (branch `main`)_
 
 | Data | Registo | Zona | Resumo da Alteração |
 | :--- | :--- | :--- | :--- |
-| 18/12 20:10 | `b0c0dc7` | Código / Docs | Docs: estimativa real de duracao do jogo (historia principal vs 100%) |
-| 18/12 20:05 | `5fe45c1` | Jogo + Código | Feat(story): M1-M3, Elocuente 2 pisos VIP, QR patrocinado, YuriNR5 e perseguição à Mata |
-| 18/12 20:01 | `d48358d` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-18 20:01) — `web/shared/missions_data.js, web/shared/rhythm_5lane.js, web/versao-a/interiors.js (+2)` |
-| 18/12 16:59 | `ad30915` | Jogo + Código | Feat(story): expandir historia M1-M5, Side Quest Casa do Mendigo, Mascara de Porco, Radio 107.9 FM e Cartazes QR |
-| 18/12 16:56 | `845edde` | Jogo + Código | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-18 16:56) — `web/shared/game_ui.css, web/shared/ui_shell.js, web/versao-a/cutscenes.js (+3)` |
-| 18/12 16:51 | `b878897` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-18 16:51) — `web/shared/audio_engine.js, web/shared/missions_data.js` |
-| 17/12 17:52 | `aee5e97` | Código / Docs | Docs: plano completo de otimizacao de FPS e carregamento para telemovel por departamento |
-| 16/12 20:33 | `2f3b393` | Código / Docs | Docs: auditoria detalhada de MB por cena, VRAM, tempos e tabela antes/depois |
-| 16/12 20:26 | `35326a7` | Código / Docs | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 20:26) — `NOVIDADES.md, README.md` |
-| 16/12 20:21 | `e62d242` | Jogo + Código | Feat(mobile): adicionar capa panoramica menu_hero_lisboa_wide.jpg para telefones sem cortar a cabeca |
-| 16/12 20:16 | `ddac687` | Jogo / Visual | Sync automatico (LAPTOP-JJD9PM6T - 2026-12-16 20:16) — `web/assets/textures/menu_hero_lisboa_wide.jpg` |
-| 16/12 20:13 | `deeed16` | Código / Docs | Feat(mobile): adaptar HUD e todos os menus a ecrans Android e iPhone sem moldura 4:3 |
+| 29/12 01:10 | `846d620` | Jogo + Código | fix(elevator): inverter ordem (2o, 1o, R/C), borda amarela so no selecionado e interior amarelo no andar atual |
+| 29/12 01:03 | `e643210` | Jogo + Código | fix(controls): comando 100% em todos os overlays/menus/musica + inventario D-Pad + elevador minimalista (R/C, 1o, 2o) + QR apenas decorativos |
+| 29/12 00:42 | `1d3a433` | Jogo + Código | feat(interiors): 3D blueprints — Casa de Nero T4 + escada quadrada + 2o andar + portas [E] + bares em L + mesas com cadeiras + mendigo + garagem |
+| 29/12 00:29 | `2d12000` | Código / Docs | Sync automatico (DESKTOP-PD7LLOA - 2026-12-29 00:29) — `tools/personagens_video/construir_personagem_blender.py, tools/personagens_video/extrair_e_montar_atlas.py, tools/personagens_video/gerar_texturas_acessorios.py (+19)` |
+| 28/12 23:59 | `7f67d29` | Código / Docs | Sync automatico (DESKTOP-PD7LLOA - 2026-12-28 23:59) — `tools/personagens_video/extrair_e_montar_atlas.py, tools/personagens_video/extrair_frames.py, tools/personagens_video/out/nero_real/_cp1_costas.png (+20)` |
+| 28/12 23:29 | `6469b08` | Código / Docs | Sync automatico (DESKTOP-PD7LLOA - 2026-12-28 23:29) — `tools/personagens_video/extrair_frames.py, tools/personagens_video/inspect_glb_uv.py, tools/personagens_video/manifest_nero.json (+14)` |
+| 28/12 20:53 | `a991386` | Jogo + Código | Iniciar sempre em casa (1.º Direito) ao reiniciar ou retomar o jogo |
+| 28/12 20:47 | `cab7916` | Jogo + Código | Corrigir crash ReferenceError em story_expansion que impedia os carros de nascer e blindar frota no inicio/fim/save |
+| 28/12 20:27 | `14dc56d` | Jogo + Código | Feat: anel de trafego GTA SA, 2 parques vivos (Sul/Oeste), mais carros nas casas e alarmes PSP |
+| 28/12 19:51 | `6d050e4` | Jogo + Código | Fix: detecao fiavel de comando (sessionStorage + filtro fantasma) e troca instantanea nos prompts |
+| 28/12 19:43 | `5d69403` | Jogo + Código | Feat: adaptar automaticamente botoes de interacao, conducao, radio e pistas ao comando |
+| 28/12 19:33 | `f5812f0` | Jogo + Código | Feat: controlo 100% por comando na abertura, Menu Principal, Pausa, Lojas e Setlist |
 <!-- AUTO-NOVIDADES:END -->
 
 > Queres o histórico completo detalhado por data? Abre **[NOVIDADES.md](NOVIDADES.md)** (ou corre `tools/atualizar_novidades.ps1` para refrescar esta tabela).

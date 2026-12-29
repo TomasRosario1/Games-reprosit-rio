@@ -5,6 +5,17 @@
 
 ---
 
+## 🗓️ 29 de Dezembro de 2026 — Novo Protagonista 3D Real: Nero (`nero_real.glb`)
+
+### 🧍 Personagem Real a partir de Vídeo (`web/assets/characters/base/nero_real.glb`, `game_a.js`, `tools/personagens_video/`)
+- **Novo modelo 3D oficial do Nero (`483,1 KB` | `3.626` triângulos | `21` ossos + animação `01_andar`):** criado no Blender a partir de `Nerovideo1.mp4` + `Nerovideo2.mp4`, preservando `personagem_m_andar.glb` como fallback automático.
+- **Cabeça completa fechada + projeção fotográfica 3D `1024×1024`:** aproveita a cabeça completa contínua de `personagem_f_base.glb` (sem rabo-de-cavalo, nuca fechada, seam central soldada e mandíbula ajustada), projetando frente + orelha/brinco num único atlas homogéneo com hairline reta natural.
+- **Rastas 3D orgânicas + roupa fiel ao vídeo:** 36 rastas individuais em curvas suaves (`Nero_Hair_Dreadlocks`, 100% rígidas no osso `head`, sem touca na testa), casaco de cabedal preto com lapelas 3D, T-shirt branca limpa, cachecol preto com etiqueta cinzenta (`Nero_Scarf`), calças e botas pretas, e nitidez anisotrópica `4×` no `MeshLambertMaterial`.
+- **Pipeline reutilizável:** scripts Python/Blender em `tools/personagens_video/` prontos para replicar nos restantes membros da banda (`Samuka`, `Yuri`, `Santana`, `Delyk Desosa`).
+- **Cache-busting atualizado:** `versao-a/index.html` (`game_a.js?v=106`) e carregamento `nero_real.glb?v=1`.
+
+---
+
 ## 🗓️ 28 de Dezembro de 2026 (Parte 2) — Tráfego Vivo Estilo GTA SA, 2 Parques & Alarmes
 
 ### 🚗 Anel de Tráfego Dinâmico & 2 Parques Vivos (`npc_traffic_ai.js`, `game_a.js`, `audio_engine.js`, `ui_shell.js`)
