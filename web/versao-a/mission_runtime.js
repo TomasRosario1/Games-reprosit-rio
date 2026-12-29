@@ -104,7 +104,7 @@ window.GameMissionRuntime = (function () {
     return entry;
   }
 
-  function cycleEquippedItem(ctx) {
+  function cycleEquippedItem(ctx, dir = 1) {
     ensureInventoryState(ctx);
     const st = ctx.state;
     const activeInv = st.inventory.filter(x => x && x.qty > 0);
@@ -115,7 +115,8 @@ window.GameMissionRuntime = (function () {
     }
     const slots = [PUNHO_ITEM, ...activeInv];
     const curIdx = Math.max(0, slots.findIndex(s => s.id === st.equippedItemId));
-    const next = slots[(curIdx + 1) % slots.length];
+    const step = dir < 0 ? -1 : 1;
+    const next = slots[(curIdx + step + slots.length) % slots.length];
     st.equippedItemId = next.id;
     syncEquippedHUD(ctx);
     window.AudioEngine?.playToggle?.(true);

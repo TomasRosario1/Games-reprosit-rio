@@ -3804,19 +3804,22 @@
 
     if (gpState.navCooldown > 0) gpState.navCooldown = Math.max(0, gpState.navCooldown - dt);
 
-    const shopOpenNow = !!UIShell.isShopOpen?.();
+    const overlayOpenNow = !!UIShell.isOverlayModalOpen?.();
     const pausedNow = !!UIShell.isPaused();
-    const rhythmSetupNow = !!(window.Rhythm5Lane?.isActive?.() && !window.Rhythm5Lane?.isPlaying?.());
+    const rhythmActiveNow = !!window.Rhythm5Lane?.isActive?.();
+    const rhythmPlayingNow = !!window.Rhythm5Lane?.isPlaying?.();
+    const rhythmSetupNow = rhythmActiveNow && !rhythmPlayingNow;
 
     if (justPressed(9) && state.started) {
-      if (shopOpenNow) UIShell.closeShop?.();
+      if (rhythmPlayingNow) window.Rhythm5Lane.close(true);
+      else if (overlayOpenNow) UIShell.handleGamepadMenu?.("cancel");
       else if (rhythmSetupNow) window.Rhythm5Lane.handleKeyDown("Enter");
       else UIShell.setPause(!pausedNow);
       saveBtns();
       return;
     }
 
-    if (shopOpenNow || pausedNow || rhythmSetupNow) {
+    if (overlayOpenNow || pausedNow || rhythmSetupNow) {
       const axX = pad.axes && pad.axes.length > 0 ? pad.axes[0] : 0;
       const axY = pad.axes && pad.axes.length > 1 ? pad.axes[1] : 0;
       const dUp = btnDown(12) || axY < -0.4;
@@ -3876,7 +3879,13 @@
       return;
     }
 
-    if (window.Rhythm5Lane && window.Rhythm5Lane.isPlaying && window.Rhythm5Lane.isPlaying()) {
+    if (rhythmPlayingNow) {
+      if (justPressed(1)) {
+        window.Rhythm5Lane.close(true);
+        releaseGamepadHeld();
+        saveBtns();
+        return;
+      }
       const laneBtns = [
         [4, "KeyF"],
         [6, "KeyG"],
@@ -3997,6 +4006,10 @@
           try { pad.vibrationActuator.playEffect("dual-rumble", { duration: 75, weakMagnitude: 0.25, strongMagnitude: 0.15 }); } catch (_) {}
         }
       }
+      // Inventário a pé nas setas ◄ / ► do comando (D-Pad) + usar/beber (▲ ou LB/L1)
+      if (justPressed(14)) window.GameMissionRuntime?.cycleEquippedItem?.(gameCtx, -1);
+      if (justPressed(15)) window.GameMissionRuntime?.cycleEquippedItem?.(gameCtx, 1);
+      if (justPressed(12) || justPressed(idxRadio)) window.GameMissionRuntime?.useEquippedItem?.(gameCtx);
     }
 
     saveBtns();

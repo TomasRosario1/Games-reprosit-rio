@@ -533,16 +533,8 @@ window.GameStoryExpansion = (() => {
       faceB.rotation.y = Math.PI;
       g.add(faceF, faceB);
 
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: 0x38bdf8, transparent: true, opacity: 0.56, side: THREE.DoubleSide, depthWrite: false
-      });
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.64, 22), ringMat);
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.06;
-      g.add(ring);
-
       extParent.add(g);
-      return { ...sp, acc, index: idx + 1, y: gy, group: g, ring, ringMat };
+      return { ...sp, acc, index: idx + 1, y: gy, group: g };
     });
 
     // 2. NPC do Mendigo + Papel 4105 + Portal N.º 31
@@ -786,13 +778,6 @@ window.GameStoryExpansion = (() => {
     if (!state || !rt.initialized) return;
     const sq = getSideQuestData();
     const phase = state.sideBeggarPhase || "idle";
-    const foundSet = new Set(state.foundQrIds || []);
-
-    rt.posters.forEach(p => {
-      if (p.ringMat) {
-        p.ringMat.color.setHex(foundSet.has(p.id) ? 0x2ed573 : (p.acc?.sponsored ? 0xf2b705 : 0x38bdf8));
-      }
-    });
 
     if (rt.beggarNpc && sq) {
       if (phase === "idle") {
@@ -922,14 +907,6 @@ window.GameStoryExpansion = (() => {
       }
     }
 
-    if (loc === "exterior" && !state.drivingVehicle) {
-      for (const sp of rt.posters) {
-        if (Math.hypot(px - sp.x, pz - sp.z) < 3.0) {
-          return { text: `[E] Ver Cartaz QR · ${sp.acc.handle} (${sp.index}/${rt.posters.length})`, pos: { x: sp.x, y: (sp.y || 0.14) + 1.5, z: sp.z } };
-        }
-      }
-    }
-
     if (loc === "beggar_house" && sq && !state.drivingVehicle) {
       if (Math.hypot(px - sq.wallInspectPos.x, pz - sq.wallInspectPos.z) < 3.4) {
         return {
@@ -1019,28 +996,6 @@ window.GameStoryExpansion = (() => {
           ctx.saveGame?.();
         });
         return true;
-      }
-
-      for (const sp of rt.posters) {
-        if (Math.hypot(px - sp.x, pz - sp.z) < 3.0) {
-          if (!Array.isArray(state.foundQrIds)) state.foundQrIds = [];
-          const isNew = !state.foundQrIds.includes(sp.id);
-          if (isNew) state.foundQrIds.push(sp.id);
-          syncState(ctx);
-          window.AudioEngine?.playUiClick?.();
-          const acc = sp.acc;
-          const qrCanvas = makeQrCanvas(acc.url, acc.handle, acc.caption, acc.badge, !!acc.sponsored);
-          window.UIShell?.openQrPoster?.({
-            dataUrl: qrCanvas.toDataURL("image/png"),
-            handle: acc.handle,
-            url: acc.url,
-            spotName: sp.name,
-            foundCount: state.foundQrIds.length,
-            totalCount: rt.posters.length
-          });
-          if (isNew) ctx.saveGame?.();
-          return true;
-        }
       }
     }
 

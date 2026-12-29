@@ -76,6 +76,13 @@ window.UIShell = (() => {
     const root = document.getElementById("viewport-4x3");
     if (!root) return;
 
+    // Aplicar destaque claro na navegação por comando em grelhas de Pausa (Viagem Rápida / Missões)
+    try {
+      let gpSt = document.getElementById("album-gamepad-nav-style");
+      if (!gpSt) { gpSt = document.createElement("style"); gpSt.id = "album-gamepad-nav-style"; document.head.appendChild(gpSt); }
+      gpSt.textContent = `#pause-modal .pm-tp-grid .ui-btn.selected { outline: 2px solid #f2b705; background: rgba(242,183,5,0.22) !important; color: #fff !important; border-color: #f2b705 !important; }`;
+    } catch (_) {}
+
     // Aplicar personalização visual guardada no Editor de Menus (se o utilizador definiu cores próprias)
     try {
       const savedTheme = JSON.parse(localStorage.getItem("album_menu_theme_v1") || "null");
@@ -4064,9 +4071,9 @@ window.UIShell = (() => {
 
   const elevatorState = { open: false, currentFloor: 1, selectedIdx: 1, onPick: null, listenerBound: false };
   const ELEVATOR_FLOORS = [
-    { floor: 0, label: "R/C · Átrio & Saída para a Rua" },
-    { floor: 1, label: "1.º Direito · Casa de Nero (T4)" },
-    { floor: 2, label: "2.º Andar" }
+    { floor: 0, label: "R/C" },
+    { floor: 1, label: "1.º" },
+    { floor: 2, label: "2.º" }
   ];
 
   function ensureElevatorModal() {
@@ -4074,12 +4081,9 @@ window.UIShell = (() => {
     if (modal) return modal;
     modal = document.createElement("div");
     modal.id = "elevator-modal";
-    modal.style.cssText = "position:fixed;inset:0;z-index:940;display:none;align-items:center;justify-content:center;background:rgba(8,10,14,0.62);font-family:Helvetica,Arial,sans-serif;";
-    modal.innerHTML = `<div style="min-width:300px;max-width:92vw;background:#101318;border:2px solid #f2b705;border-radius:10px;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,0.65);color:#f8fafc;">
-      <div style="font-size:15px;font-weight:700;color:#f2b705;margin-bottom:4px;letter-spacing:0.03em;">ELEVADOR · CASA DE NERO</div>
-      <div style="font-size:12px;color:#94a3b8;margin-bottom:12px;">Escolhe o piso para onde queres ir:</div>
+    modal.style.cssText = "position:fixed;inset:0;z-index:940;display:none;align-items:center;justify-content:center;background:rgba(8,10,14,0.48);font-family:Helvetica,Arial,sans-serif;";
+    modal.innerHTML = `<div style="min-width:130px;background:#101318;border:2px solid #f2b705;border-radius:10px;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,0.65);color:#f8fafc;">
       <div id="elevator-floors-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-      <button id="elevator-close-btn" type="button" style="margin-top:12px;width:100%;padding:8px 12px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;font-size:12px;font-weight:600;cursor:pointer;">Cancelar (Esc)</button>
     </div>`;
     document.body.appendChild(modal);
     return modal;
@@ -4092,7 +4096,8 @@ window.UIShell = (() => {
       const sel = idx === elevatorState.selectedIdx;
       const cur = idx === elevatorState.currentFloor;
       btn.style.borderColor = sel ? "#f2b705" : (cur ? "#38bdf8" : "#2f3542");
-      btn.style.background = sel ? "rgba(242,183,5,0.18)" : "#171c24";
+      btn.style.background = sel ? "rgba(242,183,5,0.22)" : "#171c24";
+      btn.style.color = sel ? "#f2b705" : (cur ? "#38bdf8" : "#f8fafc");
     });
   }
 
@@ -4131,17 +4136,16 @@ window.UIShell = (() => {
 
     if (!elevatorState.listenerBound) {
       elevatorState.listenerBound = true;
-      document.getElementById("elevator-close-btn")?.addEventListener("click", () => closeElevatorMenu());
       modal.addEventListener("click", (e) => { if (e.target === modal) closeElevatorMenu(); });
       window.addEventListener("keydown", (e) => {
         if (!elevatorState.open) return;
         if (e.code === "Escape" || e.code === "KeyE") {
           e.preventDefault(); e.stopImmediatePropagation(); closeElevatorMenu(); return;
         }
-        if (e.code === "ArrowUp" || e.code === "KeyW") {
+        if (e.code === "ArrowUp" || e.code === "ArrowLeft" || e.code === "KeyW") {
           e.preventDefault(); e.stopImmediatePropagation(); moveElevatorSelection(-1); return;
         }
-        if (e.code === "ArrowDown" || e.code === "KeyS") {
+        if (e.code === "ArrowDown" || e.code === "ArrowRight" || e.code === "KeyS") {
           e.preventDefault(); e.stopImmediatePropagation(); moveElevatorSelection(1); return;
         }
         if (e.code === "Enter" || e.code === "Space") {
@@ -4160,9 +4164,8 @@ window.UIShell = (() => {
     ELEVATOR_FLOORS.forEach((f, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      const isCur = idx === elevatorState.currentFloor;
-      btn.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 14px;border-radius:7px;border:1.5px solid #2f3542;background:#171c24;color:#f8fafc;font-size:13px;font-weight:600;cursor:pointer;text-align:left;";
-      btn.innerHTML = `<span>${escapeHtml(f.label)}</span>${isCur ? '<span style="font-size:10px;color:#38bdf8;font-weight:700;">ATUAL</span>' : ''}`;
+      btn.style.cssText = "width:100%;padding:10px 26px;border-radius:7px;border:2px solid #2f3542;background:#171c24;color:#f8fafc;font-size:18px;font-weight:800;cursor:pointer;text-align:center;";
+      btn.textContent = f.label;
       btn.addEventListener("mouseenter", () => { elevatorState.selectedIdx = idx; syncElevatorSelection(); });
       btn.addEventListener("click", () => { elevatorState.selectedIdx = idx; confirmElevatorSelection(); });
       list.appendChild(btn);
@@ -4173,10 +4176,28 @@ window.UIShell = (() => {
 
   function handleGamepadMenu(action) {
     if (elevatorState.open) {
-      if (action === "up") moveElevatorSelection(-1);
-      else if (action === "down") moveElevatorSelection(1);
+      if (action === "up" || action === "left") moveElevatorSelection(-1);
+      else if (action === "down" || action === "right") moveElevatorSelection(1);
       else if (action === "confirm") confirmElevatorSelection();
       else if (action === "cancel") closeElevatorMenu();
+      return true;
+    }
+    if (keypadState.open) {
+      if (action === "up") moveKeypadSelection(0, -1);
+      else if (action === "down") moveKeypadSelection(0, 1);
+      else if (action === "left") moveKeypadSelection(-1, 0);
+      else if (action === "right") moveKeypadSelection(1, 0);
+      else if (action === "confirm") {
+        const btns = Array.from(document.querySelectorAll("#keypad-grid button[data-kp]"));
+        const btn = btns[keypadState.selectedIdx];
+        if (btn) submitKeypadKey(btn.getAttribute("data-kp"));
+      } else if (action === "cancel") closeKeypad();
+      return true;
+    }
+    if (videoclipState.open) {
+      if (action === "confirm" || action === "cancel") {
+        document.getElementById("videoclip-continue-btn")?.click();
+      }
       return true;
     }
     if (shopState.open) {
@@ -4338,7 +4359,27 @@ window.UIShell = (() => {
     box.classList.add("visible");
   }
 
-  const keypadState = { open: false, expected: "4105", entered: "", onSuccess: null, listenerBound: false };
+  const keypadState = { open: false, expected: "4105", entered: "", selectedIdx: 0, onSuccess: null, listenerBound: false };
+
+  function syncKeypadSelection() {
+    const btns = Array.from(document.querySelectorAll("#keypad-grid button[data-kp]"));
+    btns.forEach((btn, idx) => {
+      const sel = idx === keypadState.selectedIdx;
+      btn.style.borderColor = sel ? "#f2b705" : "";
+      btn.style.background = sel ? "rgba(242,183,5,0.25)" : "";
+      btn.style.outline = sel ? "2px solid #f2b705" : "";
+    });
+  }
+
+  function moveKeypadSelection(dx, dy) {
+    if (!keypadState.open) return;
+    let col = keypadState.selectedIdx % 3;
+    let row = Math.floor(keypadState.selectedIdx / 3);
+    col = (col + dx + 3) % 3;
+    row = (row + dy + 4) % 4;
+    keypadState.selectedIdx = row * 3 + col;
+    syncKeypadSelection();
+  }
 
   function updateKeypadDisplay() {
     const disp = document.getElementById("keypad-display");
@@ -4427,6 +4468,7 @@ window.UIShell = (() => {
     keypadState.open = true;
     keypadState.expected = String(expected || "4105");
     keypadState.entered = "";
+    keypadState.selectedIdx = 0;
     keypadState.onSuccess = onSuccess;
     const tEl = document.getElementById("keypad-title");
     const hEl = document.getElementById("keypad-hint");
@@ -4435,6 +4477,7 @@ window.UIShell = (() => {
     if (hEl) hEl.textContent = hint;
     if (stEl) stEl.textContent = "";
     updateKeypadDisplay();
+    syncKeypadSelection();
     modal.classList.add("visible");
   }
 
