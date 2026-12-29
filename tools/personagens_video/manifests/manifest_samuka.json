@@ -1,0 +1,26 @@
+{
+  "id": "samuka",
+  "name": "DJ Samuka",
+  "mesh_prefix": "Samuka",
+  "skin_rgb_override": [172, 132, 110],
+  "face_mirror_side": "left",
+  "face": {
+    "cx": 250, "half_w": 64, "half_face_w": 56, "y0": 342, "y1": 506,
+    "hairline_y": 356, "brow_y": 374, "eye_y": 390, "nose_y": 424,
+    "lips_y": 444, "chin_y": 476, "neck_y": 498,
+    "cheek_box": [398, 428, 206, 232]
+  },
+  "hair_root_rgb": [20, 22, 26],
+  "outfit": {
+    "jacket_style": "black_leather",
+    "jacket_rgb": [34, 36, 40],
+    "jacket_min": 18, "jacket_max": 78,
+    "shirt_style": "striped_graphic",
+    "shirt_rgb": [26, 27, 30],
+    "pants_style": "charcoal_jeans_belt",
+    "pants_rgb": [54, 56, 62],
+    "shoes_rgb": [26, 27, 30],
+    "shoes_range": [16, 58]
+  },
+  "accessories": ["hood_up_black", "glasses_rect"]
+}

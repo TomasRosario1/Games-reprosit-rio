@@ -1,0 +1,26 @@
+{
+  "id": "yuri",
+  "name": "YuriNR5",
+  "mesh_prefix": "Yuri",
+  "skin_rgb_override": [182, 132, 106],
+  "face_mirror_side": "left",
+  "face": {
+    "cx": 254, "half_w": 38, "half_face_w": 36, "y0": 96, "y1": 190,
+    "hairline_y": 106, "brow_y": 114, "eye_y": 124, "nose_y": 138,
+    "lips_y": 150, "chin_y": 168, "neck_y": 184,
+    "cheek_box": [126, 142, 226, 240]
+  },
+  "hair_root_rgb": [36, 40, 30],
+  "outfit": {
+    "jacket_style": "olive_tracksuit",
+    "jacket_rgb": [62, 66, 48],
+    "jacket_min": 36, "jacket_max": 92,
+    "shirt_style": "tracksuit_zip",
+    "shirt_rgb": [62, 66, 48],
+    "pants_style": "olive_track_pants",
+    "pants_rgb": [56, 60, 44],
+    "shoes_rgb": [226, 226, 224],
+    "shoes_range": [172, 242]
+  },
+  "accessories": ["hood_up_olive", "crossbody_bag"]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "santana",
+  "label": "SANTANA",
+  "video_size": [
+    576,
+    1024
+  ],
+  "face_time_s": 0.0,
+  "angles": {
+    "frente": {
+      "time_s": 0.0,
+      "sharpness": 113.74622418134139
+    },
+    "perfil": {
+      "time_s": 4.767414183655689,
+      "sharpness": 281.4029953206288
+    },
+    "costas": {
+      "time_s": 7.901238891792995,
+      "sharpness": 223.3891997245908
+    }
+  }
+}

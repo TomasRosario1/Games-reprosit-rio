@@ -1,0 +1,23 @@
+{
+  "id": "delyk",
+  "label": "DELYK DESOSA",
+  "video_size": [
+    576,
+    1024
+  ],
+  "face_time_s": 9.233856468366383,
+  "angles": {
+    "frente": {
+      "time_s": 9.567208687440983,
+      "sharpness": 294.838243668113
+    },
+    "perfil": {
+      "time_s": 1.9334428706326725,
+      "sharpness": 349.83650702318056
+    },
+    "costas": {
+      "time_s": 17.73433805476865,
+      "sharpness": 321.19086257705646
+    }
+  }
+}

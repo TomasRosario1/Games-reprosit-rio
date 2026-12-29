@@ -1,0 +1,25 @@
+{
+  "id": "santana",
+  "name": "Santana",
+  "mesh_prefix": "Santana",
+  "face_mirror_side": "left",
+  "face": {
+    "cx": 278, "half_w": 50, "half_face_w": 46, "y0": 40, "y1": 228,
+    "hairline_y": 70, "brow_y": 89, "eye_y": 104, "nose_y": 132,
+    "lips_y": 152, "chin_y": 188, "neck_y": 216,
+    "cheek_box": [118, 148, 236, 260]
+  },
+  "hair_root_rgb": [24, 21, 22],
+  "outfit": {
+    "jacket_style": "navy_sample",
+    "jacket_rgb": [28, 36, 54],
+    "jacket_min": 20, "jacket_max": 78,
+    "shirt_style": "solid",
+    "shirt_rgb": [26, 27, 31],
+    "pants_style": "blue_jeans",
+    "pants_rgb": [62, 82, 114],
+    "shoes_rgb": [28, 28, 31],
+    "shoes_range": [18, 62]
+  },
+  "accessories": ["curls_short", "hood_down_navy"]
+}

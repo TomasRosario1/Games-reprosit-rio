@@ -1,0 +1,23 @@
+{
+  "id": "samuka",
+  "label": "DJ SAMUKA",
+  "video_size": [
+    576,
+    1024
+  ],
+  "face_time_s": 0.48321690847214754,
+  "angles": {
+    "frente": {
+      "time_s": 0.0,
+      "sharpness": 423.5456073769922
+    },
+    "perfil": {
+      "time_s": 4.025740842996503,
+      "sharpness": 212.86430117642908
+    },
+    "costas": {
+      "time_s": 7.9464623596539665,
+      "sharpness": 187.88121393517446
+    }
+  }
+}

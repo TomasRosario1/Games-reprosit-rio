@@ -1,0 +1,26 @@
+{
+  "id": "delyk",
+  "name": "Delyk Desosa",
+  "mesh_prefix": "Delyk",
+  "skin_rgb_override": [178, 134, 108],
+  "face_mirror_side": "left",
+  "face": {
+    "cx": 294, "half_w": 42, "half_face_w": 38, "y0": 236, "y1": 356,
+    "hairline_y": 250, "brow_y": 260, "eye_y": 270, "nose_y": 287,
+    "lips_y": 301, "chin_y": 324, "neck_y": 348,
+    "cheek_box": [278, 298, 260, 276]
+  },
+  "hair_root_rgb": [22, 22, 25],
+  "outfit": {
+    "jacket_style": "white_hoodie",
+    "jacket_rgb": [220, 218, 212],
+    "jacket_min": 168, "jacket_max": 236,
+    "shirt_style": "solid",
+    "shirt_rgb": [24, 25, 29],
+    "pants_style": "dark_cargo",
+    "pants_rgb": [36, 37, 41],
+    "shoes_rgb": [216, 214, 208],
+    "shoes_range": [155, 234]
+  },
+  "accessories": ["beanie_black", "back_locks", "hood_down_white", "silver_chain"]
+}
