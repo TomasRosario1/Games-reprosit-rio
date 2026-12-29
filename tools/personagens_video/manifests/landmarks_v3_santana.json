@@ -1,0 +1,28 @@
+{
+  "id": "santana",
+  "skin_rgb_target": [186, 138, 104],
+  "hair_root_rgb": [24, 21, 22],
+  "has_hood_up": false,
+  "use_profile_blend": true,
+  "mesh_sculpt": { "jaw_scale": 0.07, "brow_push": 0.0026, "chin_push": 0.0030, "nose_push": 0.0034 },
+  "front_landmarks": {
+    "brow_R_out": [134, 84], "brow_R_arch": [145, 79], "brow_R_in": [157, 81],
+    "brow_L_in": [173, 81], "brow_L_arch": [184, 82], "brow_L_out": [194, 87],
+    "eye_R_out": [137, 94], "eye_R_pupil": [146, 94], "eye_R_in": [155, 95],
+    "eye_L_in": [171, 95], "eye_L_pupil": [179, 95], "eye_L_out": [187, 97],
+    "nose_bridge": [164, 98], "nose_tip": [165, 114], "nostril_R": [156, 119], "nostril_L": [173, 119],
+    "mouth_R": [148, 134], "lip_top": [165, 129], "lip_bot": [165, 139], "mouth_L": [180, 135],
+    "chin_center": [164, 168], "jaw_R": [125, 148], "jaw_L": [196, 148],
+    "cheek_R": [132, 120], "cheek_L": [190, 120],
+    "temple_R": [126, 78], "temple_L": [196, 80], "forehead_c": [164, 66], "forehead_center": [164, 66],
+    "hairline_R": [130, 56], "hairline_c": [164, 54], "hairline_L": [196, 60],
+    "neck_c": [164, 192], "neck_R": [134, 186], "neck_L": [190, 186]
+  },
+  "profile_landmarks": {
+    "facing": "right",
+    "nose_tip": [238, 126], "eye": [216, 96], "lips": [228, 148], "chin": [226, 174],
+    "cheek": [194, 126], "jaw_corner": [176, 152],
+    "ear_center": [158, 114], "ear_top": [156, 94], "ear_bottom": [161, 133],
+    "temple": [172, 82], "neck": [164, 174]
+  }
+}

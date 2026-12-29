@@ -609,8 +609,8 @@ def add_accessory_glasses(arm_obj, body_obj, lm, prefix):
     bm = bmesh.new()
     uv_l = bm.loops.layers.uv.verify()
     cx = lm["cx"]
-    ez = lm["eye_z"] + 0.008
-    fy = lm["cy"] - 0.097
+    ez = lm["eye_z"] + 0.006
+    fy = lm["cy"] - 0.100
     ear_y = lm["ear_y"] + 0.006
 
     for side in (-1.0, 1.0):
@@ -732,7 +732,12 @@ def build_member(manifest_path):
     body_obj.data.materials.append(make_mat(f"Mat_{prefix}_Body", body_png, roughness=0.92, spec=0.08))
 
     prepare_body_mesh(body_obj)
-    head_obj, lm = build_head(arm_obj, body_obj, m, manifest_path)
+
+    # 2. Cabeça completa v3 (Subsurf ~620 tris + masculinização + UV 65% frontal + multi-ângulo!)
+    if SCRIPT_DIR not in sys.path:
+        sys.path.insert(0, SCRIPT_DIR)
+    from build_head_v3 import build_head_v3
+    head_obj, lm = build_head_v3(arm_obj, body_obj, mid, prefix)
 
     # 3. Acessórios 3D específicos
     for acc in m.get("accessories", []):

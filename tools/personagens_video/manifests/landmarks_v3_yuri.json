@@ -1,0 +1,28 @@
+{
+  "id": "yuri",
+  "skin_rgb_target": [182, 134, 108],
+  "hair_root_rgb": [36, 40, 30],
+  "has_hood_up": true,
+  "use_profile_blend": false,
+  "mesh_sculpt": { "jaw_scale": 0.06, "brow_push": 0.0024, "chin_push": 0.0028, "nose_push": 0.0032 },
+  "front_landmarks": {
+    "brow_R_out": [98, 42], "brow_R_arch": [107, 39], "brow_R_in": [116, 40],
+    "brow_L_in": [130, 41], "brow_L_arch": [140, 39], "brow_L_out": [148, 42],
+    "eye_R_out": [100, 47], "eye_R_pupil": [108, 47], "eye_R_in": [116, 48],
+    "eye_L_in": [130, 48], "eye_L_pupil": [138, 48], "eye_L_out": [146, 47],
+    "nose_bridge": [123, 52], "nose_tip": [125, 67], "nostril_R": [117, 68], "nostril_L": [133, 68],
+    "mouth_R": [112, 82], "lip_top": [125, 78], "lip_bot": [125, 86], "mouth_L": [138, 82],
+    "chin_center": [126, 102], "jaw_R": [100, 88], "jaw_L": [150, 88],
+    "cheek_R": [104, 68], "cheek_L": [146, 68],
+    "temple_R": [96, 36], "temple_L": [152, 36], "forehead_c": [124, 34], "forehead_center": [124, 34],
+    "hairline_R": [100, 32], "hairline_c": [124, 31], "hairline_L": [148, 32],
+    "neck_c": [126, 114], "neck_R": [106, 110], "neck_L": [146, 110]
+  },
+  "profile_landmarks": {
+    "facing": "left",
+    "nose_tip": [70, 80], "eye": [84, 68], "lips": [78, 98], "chin": [86, 116],
+    "cheek": [96, 84], "jaw_corner": [110, 104],
+    "ear_center": [118, 78], "ear_top": [118, 66], "ear_bottom": [116, 92],
+    "temple": [108, 56], "neck": [114, 120]
+  }
+}

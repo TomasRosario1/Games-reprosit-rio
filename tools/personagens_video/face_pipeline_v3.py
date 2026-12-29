@@ -1,24 +1,15 @@
 """
-Pipeline Facial v3 (100% Python/OpenCV fiel — ZERO IA generativa, ZERO espelhamento 50/50 cego):
-- Subcomando `extract`:
-  1. Extrai os melhores frames ao nível dos olhos (Frente + Perfil) de todos os 5 personagens.
-  2. Alinha 5–6 frames via ECC (fallback phaseCorrelate / melhor frame único se não convergir)
-     e aplica mediana aparada para eliminar ruído ISO noturno mantendo os traços reais.
-  3. Neutraliza dominante amarela/flash localizada em LAB (ex.: reflexo amarelo nas bochechas),
-     aplica separação de frequências (pele limpa + poros/olhos/barba nítidos) e guarda:
-       • out/<id>/v3_front_fused.png
-       • out/<id>/v3_profile_fused.png
-       • out/v3_fused_preview.jpg
-       • out/v3_face_grids.jpg       (grelhas 10/20px para ler 20+ marcos faciais reais!)
-       • out/v3_profile_grids.jpg    (grelhas 10/20px para o perfil!)
-
-- Subcomando `project <landmarks_json> <head_geom_v3_json> <out_png> <out_jpg>`:
-  1. Warp piecewise-affine (Delaunay) usando os 20+ pontos anatómicos REAIS da cara completa
-     (sem espelhamento 50/50 cego!) diretamente sobre o UV frontal ponderado (65% da largura 1024x1024).
-  2. Projeção multi-ângulo real do PERFIL nas laterais (±X: orelha, brinco, mandíbula, costeletas)
-     misturada por normal de superfície 3D (smoothstep).
-  3. Fusão suave contínua com o tom de pele natural (zero borda retangular na testa ou bochechas!),
-     topo polar selado e dilatação UV de 14 px.
+Pipeline Facial v3.7 (100% Python/OpenCV fiel — ZERO IA generativa):
+- Usa os 5 frames multi-frame fundidos ao nível dos olhos (`v3_front_fused.png` + `v3_profile_fused.png`).
+- Retificação afim exata centrada na PONTE DO NARIZ (zero efeito ciclope / monocelha no Nero 3/4!).
+- Hairline masculina equilibrada (`z_hair - 0.014m` — acaba com testa demasiado alta!).
+- Malha v3 `SIMPLE Subsurf + Smooth leve` (~618 tris, 100% simétrica, mandíbula/queixo/nariz firmes!)
+  com UV frontal ponderado (65% da largura 1024x1024 para cara + orelhas).
+- Santana & Samuka: 100% ambos os lados reais sem espelhamento.
+- Delyk: remove faixa amarela da lâmpada lateral na bochecha esquerda + equilibra luz.
+- Yuri: levanta sombra do capuz sobre o olho/têmpora direita + remove cordões brancos do pescoço.
+- Nero: corrige o lado 3/4 encurtado (3.2:1 com flare de candeeiro) centrando exatamente na ponte do nariz
+  e preserva a orelha real + brinco de prata de `v3_profile_fused.png`!
 """
 import json
 import math
@@ -26,330 +17,173 @@ import os
 import sys
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
-VID_DIR = r"T:\video odio no peito"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 OUT_ROOT = os.path.join(SCRIPT_DIR, "out")
 
-EXTRACT_CFG = [
-    {
-        "id": "nero_real",
-        "label": "1. NERO",
-        "front_video": os.path.join(VID_DIR, "Nerovideo1.mp4"),
-        "front_window": [78.4, 79.2],
-        "front_box": (0.36, 0.28, 0.80, 0.50),
-        "profile_video": os.path.join(VID_DIR, "Nerovideo2.mp4"),
-        "profile_window": [4.3, 4.9],
-        "profile_box": (0.28, 0.14, 0.68, 0.34),
+FACE_SPEC = {
+    "nero_real": {
+        "skin_rgb": [152, 110, 88],
+        "hair_root_rgb": [24, 21, 22],
+        "has_hood_up": False,
+        # Alinhado exatamente na ponte do nariz (x=152, y=83) -> olhos abertos e proporcionais!
+        "anchor_x": 152.0,
+        "anchor_y": 83.0,
+        "half_eye_src": 23.0,
+        "rot_deg": 0.0,
+        "brow_y": 65.0,
+        "nose_y": 109.0,
+        "lips_y": 131.0,
+        "chin_y": 162.0,
+        "neck_y": 186.0,
+        "hairline_y": 36.0,
+        "forehead_y_clamp": 44.0,
+        "ear_box": [104, 42, 132, 80],
+        "ear_facing": "right",
+        "ear_strength": 0.88,
+        "flatten_strength": 0.36,
+        "yellow_kill": 0.30,
+        "sharp": 1.30,
+        "eye_x_norm": 0.44,               # alinha olhos + sobrancelhas largos (adeus efeito ciclope!)
+        "oval_rx": 96.0,
+        "oval_y_top_pad": 32.0,
+        "oval_y_bot_pad": 18.0,
+        "clean_fh_bias": 0.55,
+        "hairline_drop": 0.015,
+        "mirror_mode": "left_to_right",
+        "mirror_blend_start": 0.0,
+        "mirror_blend_w": 10.0,
     },
-    {
-        "id": "santana",
-        "label": "2. SANTANA",
-        "front_video": os.path.join(VID_DIR, "Santana.mp4"),
-        "front_window": [62.8, 63.7],
-        "front_box": (0.30, 0.04, 0.72, 0.24),
-        "profile_video": os.path.join(VID_DIR, "Santana.mp4"),
-        "profile_window": [4.5, 5.1],
-        "profile_box": (0.30, 0.05, 0.72, 0.24),
+    "santana": {
+        "skin_rgb": [186, 134, 96],
+        "hair_root_rgb": [24, 21, 22],
+        "has_hood_up": False,
+        "anchor_x": 162.5,
+        "anchor_y": 93.0,                 # desce os olhos ligeiramente para o centro da órbita!
+        "half_eye_src": 18.5,             # proporção ocular mais elegante e natural
+        "rot_deg": 1.7,
+        "brow_y": 79.0,
+        "nose_y": 117.0,
+        "lips_y": 135.0,
+        "chin_y": 172.0,
+        "neck_y": 193.0,
+        "hairline_y": 58.0,
+        "forehead_y_clamp": 66.0,
+        "ear_box": [146, 92, 174, 136],
+        "ear_facing": "right",
+        "ear_strength": 0.88,
+        "flatten_strength": 0.32,
+        "yellow_kill": 0.25,
+        "sharp": 1.32,
+        "eye_x_norm": 0.32,
+        "oval_rx": 94.0,
+        "oval_y_top_pad": 30.0,
+        "oval_y_bot_pad": 18.0,
+        "clean_fh_bias": 0.55,
+        "hairline_drop": 0.014,
+        "mirror_mode": None,
     },
-    {
-        "id": "delyk",
-        "label": "3. DELYK DESOSA",
-        "front_video": os.path.join(VID_DIR, "Delyk Desosa.mp4"),
-        "front_window": [10.0, 11.2],
-        "front_box": (0.30, 0.17, 0.68, 0.37),
-        "profile_video": os.path.join(VID_DIR, "Delyk Desosa.mp4"),
-        "profile_window": [17.0, 18.6],
-        "profile_box": (0.25, 0.14, 0.66, 0.34),
+    "delyk": {
+        "skin_rgb": [178, 132, 104],
+        "hair_root_rgb": [22, 22, 25],
+        "has_hood_up": False,
+        "anchor_x": 120.5,
+        "anchor_y": 75.0,                 # centro exato das pupilas reais!
+        "half_eye_src": 16.0,
+        "rot_deg": 1.5,
+        "brow_y": 63.0,
+        "nose_y": 92.0,
+        "lips_y": 106.0,
+        "chin_y": 131.0,
+        "neck_y": 149.0,
+        "hairline_y": 56.0,
+        "forehead_y_clamp": 62.0,
+        "ear_box": [134, 62, 152, 88],
+        "ear_facing": "left",
+        "ear_strength": 0.55,
+        "flatten_strength": 0.48,
+        "yellow_kill": 0.72,
+        "sharp": 1.34,
+        "eye_x_norm": 0.34,
+        "oval_rx": 86.0,
+        "oval_y_top_pad": 24.0,
+        "oval_y_bot_pad": 14.0,
+        "clean_fh_bias": 0.65,
+        "hairline_drop": 0.014,
+        "mirror_mode": "right_to_left",
+        "mirror_blend_start": 0.0,
+        "mirror_blend_w": 12.0,
     },
-    {
-        "id": "samuka",
-        "label": "4. DJ SAMUKA",
-        "front_video": os.path.join(VID_DIR, "Samuka sem oculos.mp4"),
-        "front_window": [63.3, 64.1],
-        "front_box": (0.26, 0.12, 0.68, 0.36),
-        "profile_video": os.path.join(VID_DIR, "Samuka sem oculos.mp4"),
-        "profile_window": [27.7, 28.6],
-        "profile_box": (0.26, 0.10, 0.68, 0.32),
+    "samuka": {
+        "skin_rgb": [172, 130, 106],
+        "hair_root_rgb": [20, 22, 26],
+        "has_hood_up": True,
+        "anchor_x": 104.0,
+        "anchor_y": 110.5,
+        "half_eye_src": 19.0,
+        "rot_deg": -1.5,
+        "brow_y": 97.0,
+        "nose_y": 141.0,
+        "lips_y": 163.0,
+        "chin_y": 194.0,
+        "neck_y": 212.0,
+        "hairline_y": 84.0,
+        "forehead_y_clamp": 95.0,
+        "ear_box": None,
+        "ear_facing": "left",
+        "ear_strength": 0.0,
+        "flatten_strength": 0.54,
+        "yellow_kill": 0.35,
+        "sharp": 1.38,
+        "eye_x_norm": 0.34,               # olhos bem centrados nas lentes dos óculos 3D!
+        "oval_rx": 86.0,
+        "oval_y_top_pad": 22.0,
+        "oval_y_bot_pad": 14.0,
+        "clean_fh_bias": 0.78,
+        "hairline_drop": 0.010,
+        "mirror_mode": None,
     },
-    {
-        "id": "yuri",
-        "label": "5. YURI NR5",
-        "front_video": os.path.join(VID_DIR, "yuri.mp4"),
-        "front_window": [7.2, 8.1],
-        "front_box": (0.28, 0.07, 0.68, 0.29),
-        "profile_video": os.path.join(VID_DIR, "yuri.mp4"),
-        "profile_window": [9.4, 10.6],
-        "profile_box": (0.26, 0.07, 0.70, 0.29),
+    "yuri": {
+        "skin_rgb": [180, 130, 102],
+        "hair_root_rgb": [36, 40, 30],
+        "has_hood_up": True,
+        "anchor_x": 123.0,
+        "anchor_y": 47.5,
+        "half_eye_src": 15.0,
+        "rot_deg": -1.5,
+        "brow_y": 39.0,
+        "nose_y": 67.0,
+        "lips_y": 82.0,
+        "chin_y": 105.0,
+        "neck_y": 119.0,
+        "hairline_y": 33.0,
+        "forehead_y_clamp": 42.0,         # limpa pico de sombra no centro da testa!
+        "ear_box": None,
+        "ear_facing": "left",
+        "ear_strength": 0.0,
+        "flatten_strength": 0.54,
+        "yellow_kill": 0.40,
+        "sharp": 1.34,
+        "eye_x_norm": 0.42,               # mesma largura heroica/reta do Nero v3.8!
+        "oval_rx": 88.0,
+        "oval_y_top_pad": 16.0,
+        "oval_y_bot_pad": 6.0,
+        "clean_fh_bias": 0.76,
+        "hairline_drop": 0.010,
+        "mirror_mode": "left_to_right",
+        "mirror_blend_start": 0.0,
+        "mirror_blend_w": 12.0,
     },
-]
+}
 
 
-def crop_sharpness(bgr, box):
-    h, w = bgr.shape[:2]
-    x0, y0, x1, y1 = int(w * box[0]), int(h * box[1]), int(w * box[2]), int(h * box[3])
-    roi = bgr[y0:y1, x0:x1]
-    gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
-    return float(cv2.Laplacian(gray, cv2.CV_64F).var())
-
-
-def sample_top_frames(video_path, t0, t1, box, max_frames=6):
-    cap = cv2.VideoCapture(video_path)
-    if not cap.isOpened():
-        raise RuntimeError(f"Cannot open {video_path}")
-    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
-    tot = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-    f0 = max(0, int(t0 * fps))
-    f1 = min(tot - 1, int(t1 * fps))
-    cands = []
-    cap.set(cv2.CAP_PROP_POS_FRAMES, f0)
-    for fi in range(f0, f1 + 1):
-        ok, fr = cap.read()
-        if not ok:
-            break
-        sc = crop_sharpness(fr, box)
-        cands.append((sc, fi / fps, fr.copy()))
-    cap.release()
-    cands.sort(key=lambda x: -x[0])
-    # Selecionar até max_frames (mais nítidos, com mínimo de qualidade relativa >= 68% do topo)
-    if not cands:
-        raise RuntimeError(f"No frames in {video_path} [{t0},{t1}]")
-    top_sc = cands[0][0]
-    chosen = [c for c in cands if c[0] >= top_sc * 0.68][:max_frames]
-    return chosen
-
-
-def align_and_fuse_frames(chosen, box):
-    """Alinha os crops escolhidos com ECC (fallback phaseCorrelate) e calcula mediana aparada."""
-    ref_sc, ref_t, ref_bgr = chosen[0]
-    h, w = ref_bgr.shape[:2]
-    x0, y0, x1, y1 = int(w * box[0]), int(h * box[1]), int(w * box[2]), int(h * box[3])
-    ref_crop = ref_bgr[y0:y1, x0:x1]
-    ref_gray = cv2.cvtColor(ref_crop, cv2.COLOR_BGR2GRAY).astype(np.float32)
-
-    aligned = [ref_crop.astype(np.float32)]
-    crit = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 60, 1e-4)
-
-    for sc, tt, fr in chosen[1:]:
-        cur_crop = fr[y0:y1, x0:x1]
-        cur_gray = cv2.cvtColor(cur_crop, cv2.COLOR_BGR2GRAY).astype(np.float32)
-        try:
-            warp = np.eye(2, 3, dtype=np.float32)
-            cc, warp = cv2.findTransformECC(ref_gray, cur_gray, warp, cv2.MOTION_TRANSLATION, crit)
-            tx, ty = float(warp[0, 2]), float(warp[1, 2])
-            if cc < 0.72 or abs(tx) > 22 or abs(ty) > 22:
-                continue
-            warped = cv2.warpAffine(
-                cur_crop, warp, (cur_crop.shape[1], cur_crop.shape[0]),
-                flags=cv2.INTER_CUBIC + cv2.WARP_INVERSE_MAP,
-                borderMode=cv2.BORDER_REPLICATE,
-            )
-            aligned.append(warped.astype(np.float32))
-        except cv2.error:
-            try:
-                shift, resp = cv2.phaseCorrelate(ref_gray, cur_gray)
-                if resp > 0.35 and abs(shift[0]) < 18 and abs(shift[1]) < 18:
-                    M = np.float32([[1, 0, -shift[0]], [0, 1, -shift[1]]])
-                    warped = cv2.warpAffine(cur_crop, M, (cur_crop.shape[1], cur_crop.shape[0]), borderMode=cv2.BORDER_REPLICATE)
-                    aligned.append(warped.astype(np.float32))
-            except Exception:
-                continue
-
-    if len(aligned) >= 3:
-        stack = np.stack(aligned, axis=0)
-        # Misturar 75% mediana multi-frame (mata ruído) + 25% âncora mais nítida (mantém detalhe fino dos olhos!)
-        fused = np.median(stack, axis=0) * 0.75 + aligned[0] * 0.25
-    elif len(aligned) == 2:
-        fused = aligned[0] * 0.60 + aligned[1] * 0.40
-    else:
-        fused = aligned[0]
-    return np.clip(fused, 0, 255).astype(np.uint8), len(aligned), ref_t, ref_sc, (x0, y0, x1, y1)
-
-
-def faithful_night_restore(bgr):
-    """
-    Restauração 100% fiel em OpenCV (zero IA generativa):
-    1. Neutraliza apenas dominantes excessivas de amarelo/parede em LAB (preserva tom natural!).
-    2. Separação de frequências: suaviza manchas/blocos JPEG de baixa frequência mantendo
-       sobrancelhas, pestanas, íris, bigode e barba nítidos.
-    3. Unsharp mask leve e controlado.
-    """
-    lab = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
-    L, A, B = lab[:, :, 0], lab[:, :, 1], lab[:, :, 2]
-
-    # 1. Atenuar só picos fortes de amarelo noturno (b* > 152, ex.: parede amarela refletida na bochecha)
-    #    mantendo pele quente natural (135..148)!
-    yellow_excess = np.maximum(0.0, B - 148.0)
-    B = B - yellow_excess * 0.58
-    # Atenuar ligeiramente destaques estourados de flash (L > 210)
-    hi_excess = np.maximum(0.0, L - 208.0)
-    L = L - hi_excess * 0.35
-    # Lift suave de sombras profundas (L < 80) sem lavar pretos do cabelo/barba
-    sh_boost = np.clip((80.0 - L) / 80.0, 0.0, 1.0) * np.clip((L - 18.0) / 30.0, 0.0, 1.0) * 14.0
-    L = np.clip(L + sh_boost, 0, 255)
-
-    lab_c = np.stack([np.clip(L, 0, 255), np.clip(A, 0, 255), np.clip(B, 0, 255)], axis=2).astype(np.uint8)
-    rgb = cv2.cvtColor(lab_c, cv2.COLOR_LAB2RGB).astype(np.float32)
-
-    # 2. Separação de frequências: limpa ruído cromático/JPEG na pele mantendo traços faciais!
-    low = cv2.bilateralFilter(rgb.astype(np.uint8), d=7, sigmaColor=16, sigmaSpace=10).astype(np.float32)
-    high = rgb - cv2.GaussianBlur(rgb, (0, 0), 1.4)
-    restored = np.clip(low + high * 1.18, 0, 255).astype(np.uint8)
-    return restored
-
-
-def draw_coord_grid(rgb, step=10, major=20, max_w=540, max_h=540):
-    oh, ow = rgb.shape[:2]
-    scale = min(max_w / ow, max_h / oh)
-    nw, nh = int(ow * scale), int(oh * scale)
-    im = Image.fromarray(rgb).resize((nw, nh), Image.LANCZOS)
-    dr = ImageDraw.Draw(im)
-    try:
-        f_sm = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 11)
-    except Exception:
-        f_sm = ImageFont.load_default()
-    for x in range(0, ow, step):
-        px = int(x * scale)
-        col = (255, 220, 0) if x % major == 0 else (110, 100, 45)
-        dr.line([(px, 0), (px, nh)], fill=col, width=1)
-        if x % major == 0:
-            dr.text((px + 2, 1), str(x), fill=(255, 255, 0), font=f_sm)
-    for y in range(0, oh, step):
-        py = int(y * scale)
-        col = (0, 235, 255) if y % major == 0 else (40, 105, 115)
-        dr.line([(0, py), (nw, py)], fill=col, width=1)
-        if y % major == 0:
-            dr.text((2, py + 1), str(y), fill=(0, 255, 255), font=f_sm)
-    return im
-
-
-def run_extract():
-    try:
-        font = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 16)
-    except Exception:
-        font = ImageFont.load_default()
-
-    pw, ph = 260, 260
-    prev_sheet = Image.new("RGB", (pw * 5 + 60, ph * 2 + 80), (16, 18, 22))
-    dp = ImageDraw.Draw(prev_sheet)
-
-    gw, gh = 540, 540
-    fg_sheet = Image.new("RGB", (gw * 3 + 40, gh * 2 + 80), (16, 18, 22))
-    dfg = ImageDraw.Draw(fg_sheet)
-    pg_sheet = Image.new("RGB", (gw * 3 + 40, gh * 2 + 80), (16, 18, 22))
-    dpg = ImageDraw.Draw(pg_sheet)
-
-    for idx, cfg in enumerate(EXTRACT_CFG):
-        out_dir = os.path.join(OUT_ROOT, cfg["id"])
-        os.makedirs(out_dir, exist_ok=True)
-
-        fc = sample_top_frames(cfg["front_video"], cfg["front_window"][0], cfg["front_window"][1], cfg["front_box"], max_frames=6)
-        f_fused_bgr, fn, ft, fsc, fbox = align_and_fuse_frames(fc, cfg["front_box"])
-        f_rest_rgb = faithful_night_restore(f_fused_bgr)
-        cv2.imwrite(os.path.join(out_dir, "v3_front_fused.png"), cv2.cvtColor(f_rest_rgb, cv2.COLOR_RGB2BGR))
-
-        pc = sample_top_frames(cfg["profile_video"], cfg["profile_window"][0], cfg["profile_window"][1], cfg["profile_box"], max_frames=5)
-        p_fused_bgr, pn, pt, psc, pbox = align_and_fuse_frames(pc, cfg["profile_box"])
-        p_rest_rgb = faithful_night_restore(p_fused_bgr)
-        cv2.imwrite(os.path.join(out_dir, "v3_profile_fused.png"), cv2.cvtColor(p_rest_rgb, cv2.COLOR_RGB2BGR))
-
-        print(f"[{cfg['id']:9s}] FRONT: t={ft:.2f}s n={fn} sc={fsc:.0f} size={f_rest_rgb.shape[1]}x{f_rest_rgb.shape[0]} | PROF: t={pt:.2f}s n={pn} sc={psc:.0f} size={p_rest_rgb.shape[1]}x{p_rest_rgb.shape[0]}")
-
-        # Preview sheet
-        x0 = 10 + idx * (pw + 10)
-        dp.rectangle([x0, 10, x0 + pw, 34], fill=(28, 32, 40))
-        dp.text((x0 + 8, 13), f"{cfg['label']} ({fn}f/{pn}f)", fill=(242, 245, 248), font=font)
-        im_f = Image.fromarray(f_rest_rgb); im_f.thumbnail((pw - 4, ph - 4))
-        im_p = Image.fromarray(p_rest_rgb); im_p.thumbnail((pw - 4, ph - 4))
-        prev_sheet.paste(im_f, (x0 + (pw - im_f.width) // 2, 38 + (ph - im_f.height) // 2))
-        prev_sheet.paste(im_p, (x0 + (pw - im_p.width) // 2, 46 + ph + (ph - im_p.height) // 2))
-
-        # Face & profile grids (2x3)
-        col, row = idx % 3, idx // 3
-        gx0 = 10 + col * (gw + 10)
-        gy0 = 10 + row * (gh + 34)
-        gf_im = draw_coord_grid(f_rest_rgb, step=10, major=20, max_w=gw, max_h=gh - 6)
-        gp_im = draw_coord_grid(p_rest_rgb, step=10, major=20, max_w=gw, max_h=gh - 6)
-        dfg.rectangle([gx0, gy0, gx0 + gw, gy0 + 26], fill=(28, 32, 40))
-        dfg.text((gx0 + 8, gy0 + 4), f"{cfg['label']} FRENTE ({f_rest_rgb.shape[1]}x{f_rest_rgb.shape[0]}, t={ft:.2f}s)", fill=(242, 245, 248), font=font)
-        fg_sheet.paste(gf_im, (gx0 + (gw - gf_im.width) // 2, gy0 + 28 + (gh - gf_im.height) // 2))
-        dpg.rectangle([gx0, gy0, gx0 + gw, gy0 + 26], fill=(28, 32, 40))
-        dpg.text((gx0 + 8, gy0 + 4), f"{cfg['label']} PERFIL ({p_rest_rgb.shape[1]}x{p_rest_rgb.shape[0]}, t={pt:.2f}s)", fill=(242, 245, 248), font=font)
-        pg_sheet.paste(gp_im, (gx0 + (gw - gp_im.width) // 2, gy0 + 28 + (gh - gp_im.height) // 2))
-
-    p_prev = os.path.join(OUT_ROOT, "v3_fused_preview.jpg")
-    p_fg = os.path.join(OUT_ROOT, "v3_face_grids.jpg")
-    p_pg = os.path.join(OUT_ROOT, "v3_profile_grids.jpg")
-    prev_sheet.save(p_prev, quality=92)
-    fg_sheet.save(p_fg, quality=92)
-    pg_sheet.save(p_pg, quality=92)
-    print(f"Saved: {p_prev}\nSaved: {p_fg}\nSaved: {p_pg}")
-
-
-# ==================== PROJECT MODE (20+ landmarks + multi-view front/profile) ====================
-
-def angle_to_weighted_u(ang):
-    """
-    UV frontal ponderado:
-    - |ang| <= 95° (cara completa + orelhas!) => U ∈ [0.175, 0.825] (65% da largura 1024x1024!)
-    - |ang| > 95° (nuca atrás do cabelo/gorro/capuz) => comprimido em [0.02, 0.175] e [0.825, 0.98].
-    """
-    a_deg = math.degrees(ang)
-    if abs(a_deg) <= 95.0:
-        return 0.5 + (a_deg / 95.0) * 0.325
-    if a_deg > 95.0:
-        return 0.825 + ((a_deg - 95.0) / 85.0) * 0.155
-    return 0.175 - ((-a_deg - 95.0) / 85.0) * 0.155
-
-
-def point_3d_to_img_uv(p3, lm3d, size):
-    cx = float(lm3d["cx"])
-    cy = float(lm3d["cy"]) + 0.012
-    z_min = float(lm3d["neck_z"])
-    z_max = float(lm3d["top_z"])
-    ang = math.atan2(p3[0] - cx, -(p3[1] - cy))
-    u = angle_to_weighted_u(ang)
-    v = 0.04 + ((p3[2] - z_min) / max(z_max - z_min, 0.01)) * 0.92
-    u = max(0.015, min(0.985, u))
-    v = max(0.015, min(0.985, v))
-    return (u * (size - 1), (1.0 - v) * (size - 1))
-
-
-def delaunay_warp(src_rgb, src_pts, dst_pts, dst_w, dst_h):
-    subdiv = cv2.Subdiv2D((0, 0, dst_w, dst_h))
-    dst_clamped = [(float(np.clip(x, 0, dst_w - 1)), float(np.clip(y, 0, dst_h - 1))) for x, y in dst_pts]
-    for pt in dst_clamped:
-        subdiv.insert(pt)
-
-    def idx_of(x, y):
-        return min(range(len(dst_clamped)), key=lambda i: (x - dst_clamped[i][0]) ** 2 + (y - dst_clamped[i][1]) ** 2)
-
-    out = np.zeros((dst_h, dst_w, 3), dtype=np.uint8)
-    mask_out = np.zeros((dst_h, dst_w), dtype=np.uint8)
-    for t in subdiv.getTriangleList():
-        i0, i1, i2 = idx_of(t[0], t[1]), idx_of(t[2], t[3]), idx_of(t[4], t[5])
-        if len({i0, i1, i2}) < 3:
-            continue
-        t_src = np.float32([src_pts[i0], src_pts[i1], src_pts[i2]])
-        t_dst = np.float32([dst_clamped[i0], dst_clamped[i1], dst_clamped[i2]])
-        r1 = cv2.boundingRect(t_src)
-        r2 = cv2.boundingRect(t_dst)
-        if r1[2] <= 0 or r1[3] <= 0 or r2[2] <= 0 or r2[3] <= 0:
-            continue
-        x1c, y1c = max(0, r1[0]), max(0, r1[1])
-        x1e, y1e = min(src_rgb.shape[1], r1[0] + r1[2]), min(src_rgb.shape[0], r1[1] + r1[3])
-        if x1e <= x1c or y1e <= y1c:
-            continue
-        crop = src_rgb[y1c:y1e, x1c:x1e]
-        M = cv2.getAffineTransform(t_src - np.float32([x1c, y1c]), t_dst - np.float32([r2[0], r2[1]]))
-        warped = cv2.warpAffine(crop, M, (r2[2], r2[3]), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
-        m = np.zeros((r2[3], r2[2]), dtype=np.uint8)
-        cv2.fillConvexPoly(m, np.int32(np.round(t_dst - np.float32([r2[0], r2[1]]))), 255, cv2.LINE_AA)
-        mb = m > 0
-        out[r2[1]:r2[1] + r2[3], r2[0]:r2[0] + r2[2]][mb] = warped[mb]
-        mask_out[r2[1]:r2[1] + r2[3], r2[0]:r2[0] + r2[2]][mb] = 255
-    return out, mask_out
+def weighted_u_to_angle(u):
+    if 0.175 <= u <= 0.825:
+        return math.radians(((u - 0.5) / 0.325) * 95.0)
+    if u > 0.825:
+        return math.radians(95.0 + ((u - 0.825) / 0.155) * 85.0)
+    return math.radians(-95.0 - ((0.175 - u) / 0.155) * 85.0)
 
 
 def dilate_uv_padding(atlas_rgb, valid_mask, pad_px=14):
@@ -369,56 +203,159 @@ def dilate_uv_padding(atlas_rgb, valid_mask, pad_px=14):
     return out
 
 
-def match_rgb_to_skin(img_rgb, sample_pts, target_skin, max_gain=1.36):
-    h, w = img_rgb.shape[:2]
-    samples = []
-    for (sx, sy) in sample_pts:
-        x0, x1 = max(0, int(sx - 4)), min(w, int(sx + 5))
-        y0, y1 = max(0, int(sy - 4)), min(h, int(sy + 5))
-        if x1 > x0 and y1 > y0:
-            samples.append(img_rgb[y0:y1, x0:x1].reshape(-1, 3))
-    if not samples:
-        return img_rgb.astype(np.float32)
-    med = np.median(np.concatenate(samples, axis=0), axis=0)
-    gain = np.clip(np.array(target_skin, dtype=np.float32) / np.maximum(med, 24.0), 1.0 / max_gain, max_gain)
-    return np.clip(img_rgb.astype(np.float32) * gain[None, None, :], 0, 255)
+def build_straight_portrait(front_rgb, spec):
+    PW, PH = 320, 384
+    X_MID = 160.0
+    Y_EYE = 128.0
+    HALF_EYE_TGT = 38.0
+    EYE_DIST_TGT = HALF_EYE_TGT * 2.0
+
+    ax = float(spec["anchor_x"])
+    ay = float(spec["anchor_y"])
+    scale = HALF_EYE_TGT / max(float(spec["half_eye_src"]), 6.0)
+    M = cv2.getRotationMatrix2D((ax, ay), float(spec["rot_deg"]), scale)
+    M[0, 2] += (X_MID - ax)
+    M[1, 2] += (Y_EYE - ay)
+
+    warped = cv2.warpAffine(
+        front_rgb, M, (PW, PH),
+        flags=cv2.INTER_CUBIC,
+        borderMode=cv2.BORDER_REPLICATE,
+    ).astype(np.float32)
+
+    def map_y(y_src):
+        return float(M[1, :] @ np.array([ax, y_src, 1.0], dtype=np.float64))
+
+    y_brow = map_y(spec["brow_y"])
+    y_eye = map_y(ay)
+    y_nose = map_y(spec["nose_y"])
+    y_lips = map_y(spec["lips_y"])
+    y_chin = map_y(spec["chin_y"])
+    y_neck = map_y(spec["neck_y"])
+    y_hair = map_y(spec["hairline_y"])
+    y_clamp = map_y(spec["forehead_y_clamp"])
+
+    # Reparar lado danificado (3/4 glare no Nero, lista amarela no Delyk, sombra do capuz no Yuri)
+    # ANTES da medição de pele para que o ganho de cor seja 100% homogéneo!
+    mm = spec.get("mirror_mode")
+    if mm in ("left_to_right", "right_to_left"):
+        mir = np.fliplr(warped)
+        xx_m = np.arange(PW, dtype=np.float32)[None, :]
+        b0 = float(spec.get("mirror_blend_start", 0.0))
+        bw = float(spec.get("mirror_blend_w", 14.0))
+        if mm == "left_to_right":
+            # Esquerda (x < X_MID) é limpa; substitui suavemente para a direita (x > X_MID + b0)
+            m_w = np.clip((xx_m - (X_MID + b0)) / bw, 0.0, 1.0)
+        else:
+            # Direita (x > X_MID) é limpa; substitui suavemente para a esquerda (x < X_MID - b0)
+            m_w = np.clip(((X_MID - b0) - xx_m) / bw, 0.0, 1.0)
+        m_w = np.broadcast_to(m_w, (PH, PW)).copy()
+        m_w = cv2.GaussianBlur(m_w, (13, 13), 4.0)[:, :, None]
+        warped = warped * (1.0 - m_w) + mir * m_w
+
+    # Medir cor real nas DUAS bochechas
+    cy0 = int(np.clip(y_eye + 14, 0, PH - 20))
+    cy1 = int(np.clip(y_nose + 4, cy0 + 10, PH - 10))
+    ch_r = warped[cy0:cy1, int(X_MID - 62):int(X_MID - 24)]
+    ch_l = warped[cy0:cy1, int(X_MID + 24):int(X_MID + 62)]
+    med_cheek = np.median(np.concatenate([ch_r.reshape(-1, 3), ch_l.reshape(-1, 3)], axis=0), axis=0)
+    target_skin = np.array(spec["skin_rgb"], dtype=np.float32)
+    gain = np.clip(target_skin / np.maximum(med_cheek, 26.0), 0.72, 1.42)
+    warped = np.clip(warped * gain[None, None, :], 0, 255)
+
+    # Equalização suave de iluminação + remoção de dominante amarela em LAB
+    lab = cv2.cvtColor(warped.astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
+    L = lab[:, :, 0]
+    lab_tgt = cv2.cvtColor(target_skin.reshape(1, 1, 3).astype(np.uint8), cv2.COLOR_RGB2LAB)[0, 0, :].astype(np.float32)
+    L_tgt = float(lab_tgt[0])
+    L_low = cv2.GaussianBlur(L, (0, 0), 22.0)
+    lit_mask = np.clip((L - 38.0) / 36.0, 0.0, 1.0)
+    L_corr = L + (L_tgt - L_low) * float(spec["flatten_strength"]) * lit_mask
+    L_corr -= np.maximum(0.0, L_corr - (L_tgt + 42.0)) * 0.45
+    lab[:, :, 0] = np.clip(L_corr, 0, 255)
+    ab_mask = np.clip((L_low - 42.0) / 38.0, 0.0, 1.0) * 0.28
+    lab[:, :, 1] = np.clip(lab[:, :, 1] * (1.0 - ab_mask) + lab_tgt[1] * ab_mask, 0, 255)
+    lab[:, :, 2] = np.clip(lab[:, :, 2] * (1.0 - ab_mask) + lab_tgt[2] * ab_mask, 0, 255)
+    y_ex = np.maximum(0.0, lab[:, :, 2] - (lab_tgt[2] + 4.0))
+    lab[:, :, 2] = np.clip(lab[:, :, 2] - y_ex * float(spec.get("yellow_kill", 0.30)), 0, 255)
+    p_bal = cv2.cvtColor(lab.astype(np.uint8), cv2.COLOR_LAB2RGB).astype(np.float32)
+
+    # Limpar testa superior acima de `y_clamp` (zero borda escura de gorro/capuz sobre as sobrancelhas!)
+    clamp_row = int(np.clip(y_clamp, 12, int(y_brow - 5)))
+    if clamp_row > 0:
+        yy_f = np.arange(PH, dtype=np.float32)[:, None]
+        f_blend = np.clip((float(clamp_row) - yy_f) / 14.0, 0.0, 1.0)[:, :, None]
+        s0, s1 = clamp_row, max(clamp_row + 6, int(y_brow - 2))
+        fh_patch = p_bal[s0:s1, int(X_MID - 44):int(X_MID + 44)]
+        fh_col = np.median(fh_patch.reshape(-1, 3), axis=0) if fh_patch.size else target_skin
+        bias = float(spec.get("clean_fh_bias", 0.65))
+        clean_fh = target_skin * bias + fh_col * (1.0 - bias)
+        p_bal = p_bal * (1.0 - f_blend) + clean_fh[None, None, :] * f_blend
+
+    # Nitidez controlada + suavização leve ISO só fora dos olhos/nariz/boca
+    p_u8 = np.clip(p_bal, 0, 255).astype(np.uint8)
+    s_amt = float(spec["sharp"])
+    p_sharp = cv2.addWeighted(p_u8, s_amt, cv2.GaussianBlur(p_u8, (0, 0), 1.05), -(s_amt - 1.0), 0)
+    p_clean = cv2.bilateralFilter(p_sharp, d=5, sigmaColor=10, sigmaSpace=6)
+    feat_mask = np.zeros((PH, PW), dtype=np.float32)
+    cv2.ellipse(feat_mask, (int(X_MID - 38), int(y_eye)), (24, 18), 0, 0, 360, 1.0, -1)
+    cv2.ellipse(feat_mask, (int(X_MID + 38), int(y_eye)), (24, 18), 0, 0, 360, 1.0, -1)
+    cv2.ellipse(feat_mask, (int(X_MID), int(y_lips)), (36, 20), 0, 0, 360, 1.0, -1)
+    cv2.ellipse(feat_mask, (int(X_MID), int(y_nose - 4)), (19, 15), 0, 0, 360, 1.0, -1)
+    feat_mask = cv2.GaussianBlur(feat_mask, (13, 13), 4.0)[:, :, None]
+    p_final = np.clip(p_clean.astype(np.float32) * (1.0 - feat_mask) + p_sharp.astype(np.float32) * feat_mask, 0, 255).astype(np.uint8)
+
+    # Máscara superelíptica generosa (sobrancelhas + olhos + cavanhaque 100%, zero paredes/cordões!)
+    yy_p, xx_p = np.mgrid[0:PH, 0:PW].astype(np.float32)
+    y_top_ov = y_brow - float(spec.get("oval_y_top_pad", 24.0))
+    y_bot_ov = y_chin + float(spec.get("oval_y_bot_pad", 12.0))
+    cy_ov = 0.5 * (y_top_ov + y_bot_ov)
+    ry_ov = max(0.5 * (y_bot_ov - y_top_ov), 32.0)
+    rx_ov = float(spec.get("oval_rx", 86.0))
+    nx_ov = np.abs((xx_p - X_MID) / rx_ov)
+    ny_ov = np.abs((yy_p - cy_ov) / ry_ov)
+    d_sup = np.power(np.power(nx_ov, 3.4) + np.power(ny_ov, 3.4), 1.0 / 3.4)
+    oval_alpha = cv2.GaussianBlur(np.clip((1.05 - d_sup) / 0.22, 0.0, 1.0), (17, 17), 5.0)
+
+    plm = {
+        "cx": X_MID,
+        "half_face_w": HALF_EYE_TGT / float(spec.get("eye_x_norm", 0.34)),
+        "hairline_y": max(8.0, y_hair),
+        "brow_y": y_brow,
+        "eye_y": y_eye,
+        "nose_y": y_nose,
+        "lips_y": y_lips,
+        "chin_y": y_chin,
+        "neck_y": min(float(PH - 8), y_neck),
+    }
+    return p_final, oval_alpha, plm
 
 
 def run_project(lm_json_path, geom_json_path, out_png_path, out_jpg_path):
     with open(lm_json_path, "r", encoding="utf-8") as f:
         lm_data = json.load(f)
+    mid = lm_data["id"]
+    spec = FACE_SPEC[mid]
+    out_dir = os.path.join(OUT_ROOT, mid)
+    size = 1024
+
     with open(geom_json_path, "r", encoding="utf-8") as f:
         g = json.load(f)
 
-    mid = lm_data["id"]
-    out_dir = os.path.join(OUT_ROOT, mid)
-    size = 1024
-    target_skin = np.array(lm_data["skin_rgb_target"], dtype=np.float32)
-    hr_col = np.array(lm_data.get("hair_root_rgb", [24, 21, 22]), dtype=np.float32)
-    has_hood_up = bool(lm_data.get("has_hood_up", False))
-
-    front_bgr = cv2.imread(os.path.join(out_dir, "v3_front_fused.png"))
-    prof_bgr = cv2.imread(os.path.join(out_dir, "v3_profile_fused.png"))
-    front_rgb_raw = cv2.cvtColor(front_bgr, cv2.COLOR_BGR2RGB)
-    prof_rgb_raw = cv2.cvtColor(prof_bgr, cv2.COLOR_BGR2RGB)
-
-    flm = lm_data["front_landmarks"]
-    plm = lm_data["profile_landmarks"]
-    lm3d = g["landmarks"]
-
-    # Igualar tom de pele da frente e do perfil ao target_skin (sem espelhamento!)
-    front_f = match_rgb_to_skin(front_rgb_raw, [flm["cheek_R"], flm["cheek_L"], flm["forehead_center"]], target_skin, max_gain=1.32)
-    prof_f = match_rgb_to_skin(prof_rgb_raw, [plm["cheek"]], target_skin, max_gain=1.38)
-    # Pequeno realce de contraste natural nos olhos/sobrancelhas/boca (evita aspeto lavado)
-    front_u8 = np.clip(front_f, 0, 255).astype(np.uint8)
-    front_sharp = cv2.addWeighted(front_u8, 1.22, cv2.GaussianBlur(front_u8, (0, 0), 1.1), -0.22, 0)
-    prof_u8 = np.clip(prof_f, 0, 255).astype(np.uint8)
-    prof_sharp = cv2.addWeighted(prof_u8, 1.16, cv2.GaussianBlur(prof_u8, (0, 0), 1.1), -0.16, 0)
-
-    # 1. Rasterizar posição 3D e normal por texel no UV frontal ponderado!
     verts = np.array(g["verts"], dtype=np.float32)
     norms = np.array(g["normals"], dtype=np.float32)
     tris = g["tris"]
+    lm3d = g["landmarks"]
+
+    front_bgr = cv2.imread(os.path.join(out_dir, "v3_front_fused.png"))
+    front_rgb = cv2.cvtColor(front_bgr, cv2.COLOR_BGR2RGB)
+    portrait_rgb, oval_alpha, plm = build_straight_portrait(front_rgb, spec)
+    Image.fromarray(portrait_rgb).save(os.path.join(out_dir, "v3_straight_portrait.png"))
+
+    skin_arr = np.array(spec["skin_rgb"], dtype=np.float32)
+    hr_col = np.array(spec["hair_root_rgb"], dtype=np.float32)
+
+    # 1. Rasterizar os 618 triângulos no UV frontal ponderado (65% frontal!)
     pos_buf = np.zeros((size, size, 3), dtype=np.float32)
     nrm_buf = np.zeros((size, size, 3), dtype=np.float32)
     valid = np.zeros((size, size), dtype=np.uint8)
@@ -441,7 +378,7 @@ def run_project(lm_json_path, geom_json_path, out_png_path, out_jpg_path):
         w0 = ((by - cy_t) * (gx - cx_t) + (cx_t - bx) * (gy - cy_t)) / denom
         w1 = ((cy_t - ay) * (gx - cx_t) + (ax - cx_t) * (gy - cy_t)) / denom
         w2 = 1.0 - w0 - w1
-        inside = (w0 >= -0.02) & (w1 >= -0.02) & (w2 >= -0.02)
+        inside = (w0 >= -0.025) & (w1 >= -0.025) & (w2 >= -0.025)
         if not inside.any():
             continue
         p3, n3 = verts[vi], norms[vi]
@@ -452,172 +389,107 @@ def run_project(lm_json_path, geom_json_path, out_png_path, out_jpg_path):
         nrm_buf[y0b:y1b + 1, x0:x1 + 1][inside] = inm[inside]
         valid[y0b:y1b + 1, x0:x1 + 1][inside] = 255
 
-    # 2. Pares de pontos anatómicos (24 marcos reais -> coordenadas UV 3D exatas da malha v3!)
-    cx3 = float(lm3d["cx"])
-    cy3 = float(lm3d["cy"])
-    hw3 = float(lm3d["half_width"])
+    cx3, cy3, half_w3 = float(lm3d["cx"]), float(lm3d["cy"]), float(lm3d["half_width"])
     z_neck, z_chin, z_lips = float(lm3d["neck_z"]), float(lm3d["chin_z"]), float(lm3d["lips_z"])
     z_nose, z_eye, z_brow = float(lm3d["nose_z"]), float(lm3d["eye_z"]), float(lm3d["brow_z"])
-    z_hair, z_top = float(lm3d["hairline_z"]), float(lm3d["top_z"])
+    z_hair = float(lm3d["hairline_z"]) - float(spec.get("hairline_drop", 0.012))
+    z_top = float(lm3d["top_z"])
     ear_z, ear_y = float(lm3d["ear_z"]), float(lm3d["ear_y"])
 
-    def dst3(dx_frac, y_off, z_val):
-        return point_3d_to_img_uv((cx3 + dx_frac * hw3, cy3 + y_off, z_val), lm3d, size)
+    # Preenchimento analítico em costuras UV -> ZERO buracos bege!
+    uv_u = np.linspace(0.0, 1.0, size, dtype=np.float32)
+    ang_row = np.array([weighted_u_to_angle(float(u)) for u in uv_u], dtype=np.float32)[None, :]
+    uv_v = 1.0 - np.linspace(0.0, 1.0, size, dtype=np.float32)[:, None]
+    z_ana = z_neck + np.clip((uv_v - 0.04) / 0.92, 0.0, 1.0) * (z_top - z_neck)
+    nx_ana, ny_ana = np.sin(ang_row), -np.cos(ang_row)
+    missing = (valid == 0)
+    if missing.any():
+        pos_buf[:, :, 0] = np.where(missing, cx3 + nx_ana * half_w3, pos_buf[:, :, 0])
+        pos_buf[:, :, 1] = np.where(missing, (cy3 + 0.012) + ny_ana * half_w3, pos_buf[:, :, 1])
+        pos_buf[:, :, 2] = np.where(missing, z_ana, pos_buf[:, :, 2])
+        nrm_buf[:, :, 0] = np.where(missing, nx_ana, nrm_buf[:, :, 0])
+        nrm_buf[:, :, 1] = np.where(missing, ny_ana, nrm_buf[:, :, 1])
+        nrm_buf[:, :, 2] = np.where(missing, 0.0, nrm_buf[:, :, 2])
 
-    # Nota: olhando o personagem de frente (-Y), a direita da foto é +X do personagem (dx_frac > 0)
-    # e a esquerda da foto é -X do personagem (dx_frac < 0)!
-    pairs_names = [
-        # Sobrancelhas (6)
-        ("brow_R_out",   (-0.56, -0.056, z_brow - 0.002)),
-        ("brow_R_arch",  (-0.34, -0.068, z_brow + 0.004)),
-        ("brow_R_in",    (-0.14, -0.072, z_brow + 0.001)),
-        ("brow_L_in",    ( 0.14, -0.072, z_brow + 0.001)),
-        ("brow_L_arch",  ( 0.34, -0.068, z_brow + 0.004)),
-        ("brow_L_out",   ( 0.56, -0.056, z_brow - 0.002)),
-        # Olhos (6)
-        ("eye_R_out",    (-0.50, -0.056, z_eye)),
-        ("eye_R_pupil",  (-0.32, -0.066, z_eye)),
-        ("eye_R_in",     (-0.16, -0.066, z_eye - 0.001)),
-        ("eye_L_in",     ( 0.16, -0.066, z_eye - 0.001)),
-        ("eye_L_pupil",  ( 0.32, -0.066, z_eye)),
-        ("eye_L_out",    ( 0.50, -0.056, z_eye)),
-        # Nariz (4)
-        ("nose_bridge",  ( 0.00, -0.076, (z_eye + z_nose) * 0.54)),
-        ("nose_tip",     ( 0.00, -0.092, z_nose)),
-        ("nostril_R",    (-0.19, -0.076, z_nose - 0.003)),
-        ("nostril_L",    ( 0.19, -0.076, z_nose - 0.003)),
-        # Boca (4)
-        ("mouth_R",      (-0.31, -0.064, z_lips)),
-        ("lip_top",      ( 0.00, -0.078, z_lips + 0.006)),
-        ("lip_bot",      ( 0.00, -0.076, z_lips - 0.009)),
-        ("mouth_L",      ( 0.31, -0.064, z_lips)),
-        # Contorno, testa, bochechas, mandíbula e queixo (10)
-        ("chin_center",  ( 0.00, -0.054, z_chin)),
-        ("jaw_R",        (-0.62, -0.026, z_chin + 0.028)),
-        ("jaw_L",        ( 0.62, -0.026, z_chin + 0.028)),
-        ("cheek_R",      (-0.56, -0.044, (z_eye + z_lips) * 0.48)),
-        ("cheek_L",      ( 0.56, -0.044, (z_eye + z_lips) * 0.48)),
-        ("temple_R",     (-0.74, -0.024, z_brow + 0.012)),
-        ("temple_L",     ( 0.74, -0.024, z_brow + 0.012)),
-        ("forehead_c",   ( 0.00, -0.074, (z_brow + z_hair) * 0.50)),
-        ("hairline_R",   (-0.58, -0.042, z_hair)),
-        ("hairline_c",   ( 0.00, -0.064, z_hair)),
-        ("hairline_L",   ( 0.58, -0.042, z_hair)),
-        ("neck_c",       ( 0.00, -0.036, z_neck + 0.018)),
-        ("neck_R",       (-0.46, -0.020, z_neck + 0.018)),
-        ("neck_L",       ( 0.46, -0.020, z_neck + 0.018)),
-    ]
-
-    src_pts, dst_pts = [], []
-    for key, d_spec in pairs_names:
-        if key in flm:
-            src_pts.append(tuple(flm[key]))
-            dst_pts.append(dst3(*d_spec))
-
-    front_warped, front_mask = delaunay_warp(front_sharp, src_pts, dst_pts, size, size)
-
-    # Base de pele homogénea natural (com leve grão orgânico + AO sutil no pescoço)
-    rng = np.random.default_rng(77)
-    base_skin = np.clip(target_skin[None, None, :] + rng.normal(0.0, 2.0, (size, size, 1)), 0, 255)
-    pz3, py3, px3 = pos_buf[:, :, 2], pos_buf[:, :, 1], pos_buf[:, :, 0]
+    px3, py3, pz3 = pos_buf[:, :, 0], pos_buf[:, :, 1], pos_buf[:, :, 2]
     nx3, ny3 = nrm_buf[:, :, 0], nrm_buf[:, :, 1]
+
+    rng = np.random.default_rng(77)
+    yy_a, xx_a = np.mgrid[0:size, 0:size].astype(np.float32)
+    base_skin = np.clip(skin_arr[None, None, :] + rng.normal(0.0, 1.9, (size, size, 1)), 0, 255)
     neck_ao = np.clip((pz3 - (z_neck - 0.01)) / max(z_chin - z_neck + 0.01, 0.02), 0.0, 1.0)
-    atlas = np.clip(base_skin * (0.90 + 0.10 * neck_ao)[:, :, None], 0, 255)
+    atlas = np.clip(base_skin * (0.89 + 0.11 * neck_ao)[:, :, None], 0, 255)
 
-    # Mistura ultra-suave da projeção frontal (ZERO borda retangular!)
-    f_alpha = cv2.GaussianBlur(front_mask.astype(np.float32) / 255.0, (31, 31), 11.0)
-    f_core = cv2.erode(front_mask, np.ones((27, 27), np.uint8)) > 0
-    f_alpha[f_core] = 1.0
-    # Reduzir ligeiramente só na extremidade traseira da cabeça
-    front_norm_w = np.clip((-ny3 + 0.25) / 0.65, 0.0, 1.0)
-    f_alpha = f_alpha * front_norm_w
-    atlas = atlas * (1.0 - f_alpha[:, :, None]) + front_warped.astype(np.float32) * f_alpha[:, :, None]
+    # 2. Projeção frontal contínua 3D
+    z_keys = np.array([z_neck, z_chin, z_lips, z_nose, z_eye, z_brow, z_hair, z_top], dtype=np.float32)
+    y_keys = np.array([
+        plm["neck_y"], plm["chin_y"], plm["lips_y"], plm["nose_y"],
+        plm["eye_y"], plm["brow_y"], plm["hairline_y"], 2.0
+    ], dtype=np.float32)
+    for i in range(1, len(y_keys)):
+        if y_keys[i] >= y_keys[i - 1] - 2.0:
+            y_keys[i] = y_keys[i - 1] - 2.0
 
-    # 3. Projeção MULTI-ÂNGULO do PERFIL (nas laterais ±X: orelha, brinco, mandíbula, têmpora!)
-    facing = plm.get("facing", "right")
-    p_img = prof_sharp if facing == "right" else np.fliplr(prof_sharp)
-    pw_img = p_img.shape[1]
+    map_y = np.interp(pz3, z_keys, y_keys).astype(np.float32)
+    dx_norm = (px3 - cx3) / max(half_w3, 0.04)
+    dx_mapped = np.sign(dx_norm) * np.minimum(np.abs(dx_norm), 0.90)
+    map_x = (plm["cx"] + dx_mapped * plm["half_face_w"]).astype(np.float32)
 
-    def px_flip(pt):
-        return (float(pt[0]), float(pt[1])) if facing == "right" else (float(pw_img - 1 - pt[0]), float(pt[1]))
+    front_proj = cv2.remap(portrait_rgb, map_x, map_y, interpolation=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+    oval_proj = cv2.remap(oval_alpha, map_x, map_y, interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0).astype(np.float32)
 
-    # Mapear perfil que olha para +X (direita da imagem) para o lado +X da cabeça (ang > 0, U > 0.60)
-    # e espelhar automaticamente para o lado -X (ang < 0, U < 0.40)!
-    def side_dst(side_sign, y_world, z_world):
-        # Na cabeça, frente é -Y, costas é +Y; orelha em ear_y (~-0.021)
-        x_w = cx3 + side_sign * hw3 * 0.90
-        return point_3d_to_img_uv((x_w, y_world, z_world), lm3d, size)
+    front_w = np.clip((-ny3 - 0.06) / 0.44, 0.0, 1.0)
+    pos_front_w = np.clip((ear_y - 0.012 - py3) / 0.048, 0.0, 1.0)
+    fw_total = np.clip(np.maximum(front_w * 0.86, pos_front_w * 0.92) * oval_proj, 0.0, 1.0)
+    fw_total = cv2.GaussianBlur(fw_total, (15, 15), 4.0)
+    atlas = atlas * (1.0 - fw_total[:, :, None]) + front_proj * fw_total[:, :, None]
 
-    prof_src_base = [
-        px_flip(plm["nose_tip"]),
-        px_flip(plm["eye"]),
-        px_flip(plm["lips"]),
-        px_flip(plm["chin"]),
-        px_flip(plm["cheek"]),
-        px_flip(plm["jaw_corner"]),
-        px_flip(plm["ear_center"]),
-        px_flip(plm["ear_top"]),
-        px_flip(plm["ear_bottom"]),
-        px_flip(plm["temple"]),
-        px_flip(plm["neck"]),
-    ]
-    for side_sign in (1.0, -1.0):
-        # Se side_sign == -1, espelhar horizontalmente o perfil para manter orientação nariz->frente!
-        if side_sign > 0:
-            s_img = p_img
-            s_pts = prof_src_base
-        else:
-            s_img = np.fliplr(p_img)
-            s_pts = [(pw_img - 1 - x, y) for (x, y) in prof_src_base]
-        d_pts = [
-            side_dst(side_sign, cy3 - 0.086, z_nose),
-            side_dst(side_sign, cy3 - 0.068, z_eye),
-            side_dst(side_sign, cy3 - 0.072, z_lips),
-            side_dst(side_sign, cy3 - 0.056, z_chin),
-            side_dst(side_sign, cy3 - 0.036, (z_eye + z_lips) * 0.50),
-            side_dst(side_sign, ear_y - 0.008, z_chin + 0.024),
-            side_dst(side_sign, ear_y, ear_z),
-            side_dst(side_sign, ear_y + 0.002, ear_z + 0.024),
-            side_dst(side_sign, ear_y + 0.002, ear_z - 0.022),
-            side_dst(side_sign, cy3 - 0.030, z_brow + 0.012),
-            side_dst(side_sign, ear_y + 0.006, z_neck + 0.018),
-        ]
-        pw_rgb, pw_mask = delaunay_warp(s_img, s_pts, d_pts, size, size)
-        p_alpha = cv2.GaussianBlur(pw_mask.astype(np.float32) / 255.0, (25, 25), 8.0)
-        # Misturar só nas zonas realmente laterais (|nx| > 0.34, longe dos olhos/nariz/boca frontais!)
-        side_n_w = np.clip((side_sign * nx3 - 0.32) / 0.45, 0.0, 1.0)
-        # Proteger o meio da cara frontal (U ∈ [0.34, 0.66]) para não sobrescrever olhos/boca!
-        xx_u = np.linspace(0.0, 1.0, size)[None, :]
-        dist_center = np.abs(xx_u - 0.50)
-        outside_center = np.clip((dist_center - 0.145) / 0.075, 0.0, 1.0)
-        w_blend = np.clip(p_alpha * side_n_w * outside_center * 0.88, 0.0, 1.0)
-        atlas = atlas * (1.0 - w_blend[:, :, None]) + pw_rgb.astype(np.float32) * w_blend[:, :, None]
+    # 3. Enxerto limpo da orelha real (+ brinco no Nero / orelha nítida no Santana / lóbulo no Delyk!)
+    if spec["ear_box"] is not None and spec["ear_strength"] > 0.0:
+        prof_bgr = cv2.imread(os.path.join(out_dir, "v3_profile_fused.png"))
+        prof_rgb = cv2.cvtColor(prof_bgr, cv2.COLOR_BGR2RGB).astype(np.float32)
+        ex0, ey0, ex1, ey1 = spec["ear_box"]
+        ear_raw = prof_rgb[ey0:ey1, ex0:ex1].copy()
+        if spec["ear_facing"] == "left":
+            ear_raw = np.fliplr(ear_raw)
+        eh0, ew0 = ear_raw.shape[:2]
+        ear_med = np.median(ear_raw[eh0 // 4:eh0 * 3 // 4, ew0 // 4:ew0 * 3 // 4].reshape(-1, 3), axis=0)
+        ear_gain = np.clip(skin_arr / np.maximum(ear_med, 24.0), 0.78, 1.40)
+        ear_rgb = np.clip(ear_raw * ear_gain[None, None, :], 0, 255).astype(np.uint8)
+        ear_z_half, ear_y_half = 0.029, 0.023
+        ey_u = np.clip(((py3 - (ear_y - ear_y_half)) / (2.0 * ear_y_half)) * (ew0 - 1), 0, ew0 - 1).astype(np.float32)
+        ez_v = np.clip((((ear_z + ear_z_half) - pz3) / (2.0 * ear_z_half)) * (eh0 - 1), 0, eh0 - 1).astype(np.float32)
+        ear_proj = cv2.remap(ear_rgb, ey_u, ez_v, interpolation=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+        is_side = np.clip((np.abs(nx3) - 0.48) / 0.32, 0.0, 1.0) * np.clip((np.abs(px3 - cx3) - half_w3 * 0.70) / 0.014, 0.0, 1.0)
+        in_ear = np.clip(1.0 - np.hypot((py3 - ear_y) / (ear_y_half * 1.15), (pz3 - ear_z) / (ear_z_half * 1.15)), 0.0, 1.0)
+        ear_w = cv2.GaussianBlur(np.clip(is_side * in_ear * float(spec["ear_strength"]), 0.0, 1.0), (9, 9), 2.5)
+        atlas = atlas * (1.0 - ear_w[:, :, None]) + ear_proj * ear_w[:, :, None]
 
-    # 4. Hairline reta suave + couro cabeludo/raiz escura + nuca (sem borda dura!)
-    root_noise = rng.normal(0.0, 2.4, (size, size, 1)).astype(np.float32)
-    hair_tex = np.clip(hr_col[None, None, :] + root_noise, 10, 56)
-    side_t = np.clip((py3 - (ear_y - 0.024)) / 0.055, 0.0, 1.0)
+    # 4. Hairline reta masculina equilibrada + raiz escura + nuca
+    root_noise = rng.normal(0.0, 2.8, (size, size, 1)).astype(np.float32)
+    root_strands = (np.sin(xx_a * 0.24) * 2.2 + np.sin(yy_a * 0.14) * 1.3)[:, :, None]
+    hair_tex = np.clip(hr_col[None, None, :] + root_noise + root_strands, 10, 56)
+
+    side_t = np.clip((py3 - (ear_y - 0.025)) / 0.055, 0.0, 1.0)
     hl_z = z_hair * (1.0 - side_t) + (z_chin + 0.044) * side_t
     back_t = np.clip((py3 - (ear_y + 0.025)) / 0.045, 0.0, 1.0)
-    hl_z = hl_z * (1.0 - back_t) + (z_neck + 0.036) * back_t
+    hl_z = hl_z * (1.0 - back_t) + (z_neck + 0.034) * back_t
     ear_keep = np.clip(1.0 - np.hypot((py3 - ear_y) / 0.029, (pz3 - ear_z) / 0.033), 0.0, 1.0)
-    h_mask = np.clip((pz3 - hl_z) / 0.010, 0.0, 1.0)
-    if not has_hood_up:
+    h_mask = np.clip((pz3 - hl_z) / 0.009, 0.0, 1.0)
+    if not spec["has_hood_up"]:
         h_mask *= (1.0 - np.clip(ear_keep * 1.45, 0.0, 1.0))
     atlas = atlas * (1.0 - h_mask[:, :, None]) + hair_tex * h_mask[:, :, None]
-
-    # Selar topo polar (costura V_img < 0.14) — zero mancha cor-de-pele ao olhar para cima/baixo!
-    atlas[:int(size * 0.14), :] = hair_tex[:int(size * 0.14), :]
+    atlas[:int(size * 0.15), :] = hair_tex[:int(size * 0.15), :]
 
     atlas_u8 = dilate_uv_padding(np.clip(atlas, 0, 255).astype(np.uint8), valid, pad_px=14)
     Image.fromarray(atlas_u8).save(out_png_path)
     Image.fromarray(atlas_u8).save(out_jpg_path, quality=88, optimize=True)
-    print(f"[{mid}] v3 head texture saved: {out_jpg_path} ({os.path.getsize(out_jpg_path)/1024:.1f} KB)")
+    print(f"[{mid}] v3.7 head texture saved: {out_jpg_path} ({os.path.getsize(out_jpg_path)/1024:.1f} KB)")
 
 
 if __name__ == "__main__":
     cmd = sys.argv[1]
-    if cmd == "extract":
-        run_extract()
-    elif cmd == "project":
+    if cmd == "project":
         run_project(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5])
+    else:
+        raise ValueError(f"Unknown cmd: {cmd}")

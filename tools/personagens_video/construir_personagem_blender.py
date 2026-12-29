@@ -709,8 +709,12 @@ def main():
     # 1. Preparar corpo (remover cabeça antiga cortada + suavizar gola no perfil)
     prepare_body_mesh(body_obj)
 
-    # 2. Transplantar cabeça completa de personagem_f_base.glb + projeção fotográfica 3D real
-    head_obj, landmarks = build_transplanted_head(arm_obj, body_obj)
+    # 2. Transplantar cabeça completa v3 (Subsurf ~620 tris + masculinização + UV 65% frontal + multi-ângulo!)
+    import sys as _sys
+    if SCRIPT_DIR not in _sys.path:
+        _sys.path.insert(0, SCRIPT_DIR)
+    from build_head_v3 import build_head_v3
+    head_obj, landmarks = build_head_v3(arm_obj, body_obj, "nero_real", "Nero")
 
     # 3. Rastas 3D direto do couro cabeludo (SEM touca/capacete!)
     build_hair_dreadlocks(arm_obj, body_obj, hair_mat, landmarks)
