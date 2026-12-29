@@ -105,7 +105,7 @@ def prepare_body_mesh(body_obj):
     body_obj.data.update()
 
 
-def build_head(arm_obj, body_obj, manifest, manifest_path):
+def build_head(arm_obj, body_obj, manifest, manifest_path, reuse_existing_tex=False):
     mid = manifest["id"]
     prefix = manifest["mesh_prefix"]
     out_dir = os.path.join(OUT_ROOT, mid)
@@ -209,7 +209,10 @@ def build_head(arm_obj, body_obj, manifest, manifest_path):
             "tris": geom_tris, "landmarks": lm,
         }, f)
 
-    subprocess.run([BLENDER_PY, ASSETS_PY, "head", manifest_path, geom_json], check=True)
+    if not reuse_existing_tex:
+        subprocess.run([BLENDER_PY, ASSETS_PY, "head", manifest_path, geom_json], check=True)
+    else:
+        print(f"[{mid}] Reusing frozen v2 head texture: {head_png}")
 
     mw = body_obj.matrix_world
     mw_inv = mw.inverted()
@@ -704,17 +707,20 @@ def add_accessory_crossbody_bag(arm_obj, body_obj, prefix):
     transfer_body_weights(strap_obj, body_obj, arm_obj, mw)
 
 
-def build_member(manifest_path):
+def build_member(manifest_path, head_mode="v3"):
     with open(manifest_path, "r", encoding="utf-8") as f:
         m = json.load(f)
     mid = m["id"]
     prefix = m["mesh_prefix"]
     out_dir = os.path.join(OUT_ROOT, mid)
     os.makedirs(out_dir, exist_ok=True)
-    print(f"\n================ BUILDING {m['name'].upper()} ({mid}) ================")
+    print(f"\n================ BUILDING {m['name'].upper()} ({mid}, head_mode={head_mode}) ================")
 
-    # 1. Gerar body atlas 1024x1024 primeiro
-    subprocess.run([BLENDER_PY, ASSETS_PY, "body", manifest_path], check=True)
+    # 1. Gerar body atlas 1024x1024 (ou reutilizar congelado em v2-frozen)
+    if head_mode != "v2-frozen":
+        subprocess.run([BLENDER_PY, ASSETS_PY, "body", manifest_path], check=True)
+    else:
+        print(f"[{mid}] Reusing frozen v2 body atlas.")
 
     # 2. Preparar cena Blender em REST POSE
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -733,11 +739,17 @@ def build_member(manifest_path):
 
     prepare_body_mesh(body_obj)
 
-    # 2. Cabeça completa v3 (Subsurf ~620 tris + masculinização + UV 65% frontal + multi-ângulo!)
+    # 2. Selecionar construtor da cabeça (v2-frozen / v3 / v4)
     if SCRIPT_DIR not in sys.path:
         sys.path.insert(0, SCRIPT_DIR)
-    from build_head_v3 import build_head_v3
-    head_obj, lm = build_head_v3(arm_obj, body_obj, mid, prefix)
+    if head_mode == "v2-frozen":
+        head_obj, lm = build_head(arm_obj, body_obj, m, manifest_path, reuse_existing_tex=True)
+    elif head_mode == "v4":
+        from build_head_v4 import build_head_v4
+        head_obj, lm = build_head_v4(arm_obj, body_obj, mid, prefix)
+    else:
+        from build_head_v3 import build_head_v3
+        head_obj, lm = build_head_v3(arm_obj, body_obj, mid, prefix)
 
     # 3. Acessórios 3D específicos
     for acc in m.get("accessories", []):
@@ -778,15 +790,25 @@ def build_member(manifest_path):
 
 def main():
     argv = sys.argv
+    head_mode = "v3"
+    targets = []
     if "--" in argv:
-        targets = argv[argv.index("--") + 1:]
-    else:
+        extra = argv[argv.index("--") + 1:]
+        i = 0
+        while i < len(extra):
+            if extra[i] == "--head-mode" and i + 1 < len(extra):
+                head_mode = extra[i + 1]
+                i += 2
+            else:
+                targets.append(extra[i])
+                i += 1
+    if not targets:
         targets = [
             os.path.join(SCRIPT_DIR, "manifests", f"manifest_{x}.json")
             for x in ("santana", "delyk", "samuka", "yuri")
         ]
     for mp in targets:
-        build_member(mp)
+        build_member(mp, head_mode=head_mode)
 
 
 if __name__ == "__main__":
