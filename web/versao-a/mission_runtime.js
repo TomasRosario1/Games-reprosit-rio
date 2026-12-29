@@ -657,8 +657,8 @@ window.GameMissionRuntime = (function () {
       return;
     }
 
-    // 4b. Conjunto de Monitores CRT da Sala de Vigilância (CCTV) — revela o plano do Manager e desbloqueia M3!
-    if (refs.activeLocation === "cctv_room" && (state.cctvViewMode || Math.hypot(p.x - 222.0, p.z - (-16.05)) < 2.8)) {
+    // 4b. Conjunto de 6 Monitores Modernos da Sala de Vigilância (CCTV) — revela o plano do Manager e desbloqueia M3!
+    if (refs.activeLocation === "cctv_room" && (state.cctvViewMode || Math.hypot(p.x - 222.0, p.z - (-14.70)) < 2.6)) {
       if (state.cctvViewMode) {
         state.cctvViewMode = false;
         window.AudioEngine?.playUiClick?.();
@@ -668,7 +668,7 @@ window.GameMissionRuntime = (function () {
       if (m2 && m2.id === 2 && state.missionPhase === "inspect_cctv") {
         state.cctvDiscovered = true;
         if (m2.cutsceneCctvDesk) {
-          ctx.startCutscene(m2.cutsceneCctvDesk, { x: 222.0, y: 80.16, z: -17.22 }, () => completeCurrentMission(ctx));
+          ctx.startCutscene(m2.cutsceneCctvDesk, { x: 222.0, y: 80.16, z: -16.07 }, () => completeCurrentMission(ctx));
         } else {
           completeCurrentMission(ctx);
         }
@@ -847,10 +847,10 @@ window.GameMissionRuntime = (function () {
       window.UIShell.setPrompt("[E] Voltar", null);
       return;
     }
-    if (refs.activeLocation === "cctv_room" && Math.hypot(p.x - 222.0, p.z - (-16.05)) < 2.8) {
+    if (refs.activeLocation === "cctv_room" && Math.hypot(p.x - 222.0, p.z - (-14.70)) < 2.6) {
       window.UIShell.setPrompt(
         "[E] Ver Conjunto de Monitores",
-        projectWorldPrompt(ctx, { x: 222.0, y: 81.65, z: -17.15 })
+        projectWorldPrompt(ctx, { x: 222.0, y: 81.52, z: -16.00 })
       );
       return;
     }

@@ -1,18 +1,15 @@
-SALA DE VIGILÂNCIA (CCTV) — VÍDEOS DAS TELEVISÕES DE TUBO (CRT · ANOS 2000)
+SALA DE VIGILÂNCIA (CCTV) — 6 MONITORES MODERNOS COLADOS (2×3)
 
 Coloca aqui os teus vídeos em formato .mp4 com exatamente estes nomes:
 
-  cam_01.mp4  ->  Parede Norte · Fila de baixo, 1.ª TV (esquerda)
-  cam_02.mp4  ->  Parede Norte · Fila de baixo, 2.ª TV
-  cam_03.mp4  ->  Parede Norte · Fila de baixo, 3.ª TV
-  cam_04.mp4  ->  Parede Norte · Fila de baixo, 4.ª TV (direita)
-  cam_05.mp4  ->  Parede Norte · Fila de cima,  1.ª TV (esquerda)
-  cam_06.mp4  ->  Parede Norte · Fila de cima,  2.ª TV
-  cam_07.mp4  ->  Parede Norte · Fila de cima,  3.ª TV
-  cam_08.mp4  ->  Parede Norte · Fila de cima,  4.ª TV (direita)
-  cam_09.mp4  ->  TV de tubo principal em cima da secretária
+  cam_01.mp4  ->  Fila de cima,  monitor esquerdo
+  cam_02.mp4  ->  Fila de cima,  monitor central
+  cam_03.mp4  ->  Fila de cima,  monitor direito
+  cam_04.mp4  ->  Fila de baixo, monitor esquerdo
+  cam_05.mp4  ->  Fila de baixo, monitor central
+  cam_06.mp4  ->  Fila de baixo, monitor direito
 
 Notas:
-- Recomendado: formato 4:3 (ex.: 640×480 ou 480×360), H.264 (.mp4), sem som ou curto em loop.
-- Enquanto algum ficheiro cam_XX.mp4 ainda não estiver nesta pasta, a TV mostra automaticamente um sinal CCTV animado de reserva a indicar o nome do ficheiro esperado.
+- Recomendado: formato 16:9 widescreen (ex.: 640×360 ou 854×480), H.264 (.mp4), sem som ou curto em loop.
+- Enquanto algum ficheiro cam_XX.mp4 ainda não estiver nesta pasta, o monitor mostra automaticamente um sinal CCTV digital de reserva a indicar o nome do ficheiro esperado.
 - Os vídeos só carregam e tocam quando entras na Sala de Vigilância (pausam ao sair para não pesar nos FPS).

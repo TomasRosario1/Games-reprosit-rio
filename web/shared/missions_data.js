@@ -288,8 +288,8 @@ window.MissionsData = (() => {
       targetPos: { x: 222.55, y: 5.10, z: -16.15 },
       targetLabel: "Palco VIP · 2.º Piso do «Elocuente»",
       cctvDoorPos: { x: 203.90, y: 4.65, z: -17.60 },
-      cctvMonitorsPos: { x: 222.0, y: 80.16, z: -16.05 },
-      cctvDeskPos: { x: 222.0, y: 80.16, z: -16.05 },
+      cctvMonitorsPos: { x: 222.0, y: 80.16, z: -14.70 },
+      cctvDeskPos: { x: 222.0, y: 80.16, z: -14.70 },
       briefing: {
         resumo: "Para desbloquear o concerto no «Elocuente», precisas primeiro da Pulseira VIP do Mendigo (marca ? ciano). Com a pulseira no pulso, canta com o grupo no 2.º Piso VIP — depois entra pela porta «VIGILÂNCIA · CÂMARAS» no fundo da sala e vê o conjunto de monitores!",
         passos: [
@@ -372,9 +372,9 @@ window.MissionsData = (() => {
             style: "ref4_high_wide",
             dur: 3.6,
             speaker: "Nero Dancho (Sala de Vigilância)",
-            text: "Que sala é esta?! Cheia de televisões antigas a gravar a cidade inteira... musicas, bares, a minha casa!",
-            camPos: { x: 222.0, y: 81.95, z: -11.0 },
-            lookPos: { x: 222.0, y: 81.75, z: -17.5 }
+            text: "Que sala é esta?! Uma secretária cheia de monitores a gravar a cidade inteira... músicas, bares, a minha casa!",
+            camPos: { x: 222.0, y: 81.82, z: -11.9 },
+            lookPos: { x: 222.0, y: 81.52, z: -16.07 }
           },
           {
             style: "ref1_low_sky",
@@ -383,8 +383,8 @@ window.MissionsData = (() => {
             pigFlashMs: 480,
             speaker: "Nero Dancho · Relâmpago!",
             text: "Nos ecrãs... aquele gajo de Cabeça de Porco esteve a vigiar-nos o tempo todo! Vou ver o conjunto de monitores de perto.",
-            camPos: { x: 224.2, y: 81.85, z: -14.1 },
-            lookPos: { x: 222.0, y: 81.65, z: -17.5 }
+            camPos: { x: 223.8, y: 81.75, z: -13.6 },
+            lookPos: { x: 222.0, y: 81.52, z: -16.07 }
           }
         ]
       },
@@ -396,8 +396,8 @@ window.MissionsData = (() => {
             dur: 4.2,
             speaker: "Nero Dancho (Conjunto de Monitores CCTV)",
             text: "Todos estes ecrãs a gravar os nossos passos... foi o Manager da Noite que montou isto tudo! Vou juntar o pessoal à porta de casa e apanhá-lo na Tasca do Cais!",
-            camPos: { x: 222.0, y: 81.72, z: -13.95 },
-            lookPos: { x: 222.0, y: 81.68, z: -17.22 }
+            camPos: { x: 222.0, y: 81.56, z: -13.82 },
+            lookPos: { x: 222.0, y: 81.52, z: -16.07 }
           }
         ]
       }

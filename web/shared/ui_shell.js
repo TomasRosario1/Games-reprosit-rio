@@ -3673,13 +3673,13 @@ window.UIShell = (() => {
           const [ex, ez] = elW(-22.5, 0); drawLbl(ex, ez, "SAÍDA", "#facc15");
         }
       } else if (activeLocation === "cctv_room") {
-        drawRect(217.0, -18.0, 227.0, -10.0, "#141820", "#ef4444", 2.0);
-        drawRect(218.5, -17.6, 225.5, -16.8, "#1e293b", "#38bdf8", 1.2); // 8 TVs CRT
-        drawRect(220.6, -15.1, 223.4, -14.0, "#3a2a1e", "#f2b705", 1.2); // Secretária
-        drawDoorDot(222.0, -10.35, "#facc15");
-        drawLbl(222.0, -17.2, "TVs CRT", "#7dd3fc");
-        drawLbl(222.0, -14.55, "MESA", "#facc15");
-        drawLbl(222.0, -11.4, "SAÍDA", "#facc15");
+        drawRect(218.0, -17.5, 226.0, -10.5, "#1d2128", "#64748b", 2.0);
+        drawRect(220.6, -16.45, 223.4, -15.48, "#2a231e", "#f2b705", 1.2); // Secretária + 6 monitores
+        drawRect(220.8, -16.20, 223.2, -15.95, "#0f172a", "#38bdf8", 1.0);
+        drawRect(218.25, -17.1, 218.85, -16.2, "#323740", "#94a3b8", 1.0); // Armário
+        drawDoorDot(222.0, -11.15, "#facc15");
+        drawLbl(222.0, -16.0, "MONITORES", "#7dd3fc");
+        drawLbl(222.0, -12.0, "SAÍDA", "#facc15");
       } else {
         // Fallback genérico centrado (Pensão Amor)
         const rHalf = 9;

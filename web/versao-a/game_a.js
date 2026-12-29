@@ -1135,7 +1135,7 @@
     createSignifierRing(-12.8,           0.555, -12.2,          0x38bdf8, 0.92, "musicbox");   // Palco Music Box (M1 -> azul após missão)
     const djRingW = elToWorld(1.2, -1.0);
     createSignifierRing(djRingW.x,       5.12,  djRingW.z,      0x38bdf8, 0.95, "elecuente");  // Palco VIP 2.º Piso (Elocuente -> azul após missão)
-    createSignifierRing(222.0,           80.20, -16.05,         0x38bdf8, 0.90, "cctv_room");  // Conjunto de monitores CCTV (azul após descoberta)
+    createSignifierRing(222.0,           80.20, -14.70,         0x38bdf8, 0.85, "cctv_room");  // Conjunto de monitores CCTV (azul após descoberta)
   }
 
   // ---------- CARREGAMENTO DOS 20 MODELOS HUMANOS REAIS (person_00..19.glb) + FROTA 3D ----------
@@ -2259,7 +2259,7 @@
       pos.y = 7.55;
     }
     if (activeLocation === "beggar_house" && pos.y > 63.4) pos.y = 63.4;
-    if (activeLocation === "cctv_room" && pos.y > 83.1) pos.y = 83.1;
+    if (activeLocation === "cctv_room" && pos.y > 82.9) pos.y = 82.9;
     if (activeLocation === "elecuente") {
       if (player.pos.y < 3.0 && pos.y > 4.25) pos.y = 4.25;
       else if (player.pos.y >= 3.0 && pos.y > 8.95) pos.y = 8.95;
@@ -2922,7 +2922,7 @@
         const paTP = paToWorld(0, 11.2);
         const spots = {
           casa:        { x: -24.30 + HOME_OX, y: 4.2,  z: 8.30 + HOME_OZ, yaw: Math.PI, camYaw: 0.0 },
-          cctv:        { x: 222.0,           y: 80.16, z: -11.4,          yaw: Math.PI, camYaw: 0.0 },
+          cctv:        { x: 222.0,           y: 80.16, z: -12.1,          yaw: Math.PI, camYaw: 0.0 },
           rua_casa:    { x: -374.8,          y: 0.14, z: 48.0,          yaw: 1.57,  camYaw: -1.57 },
           pink_street: { x: 42.0,            y: 0.08, z: 0.0,           yaw: 1.57,  camYaw: -1.57 },
           musicbox:    { x: -19.0,           y: 0.08, z: -0.5,          yaw: Math.PI, camYaw: 0.0 },
@@ -4129,9 +4129,9 @@
         camera.position.set(cx, cy, cz);
         camera.lookAt(lx, ly, lz);
       } else if (activeLocation === "cctv_room" && state.cctvViewMode) {
-        // Vista fixa apenas do conjunto de monitores CRT (8 TVs na parede Norte)
-        camera.position.set(222.0, 81.72, -13.95);
-        camera.lookAt(222.0, 81.68, -17.22);
+        // Vista fixa apenas do conjunto de 6 monitores modernos widescreen (2×3) colados na secretária
+        camera.position.set(222.0, 81.56, -13.82);
+        camera.lookAt(222.0, 81.52, -16.07);
       } else if (!window.Rhythm5Lane.isActive()) {
         if (!UIShell.isLiveEditor()) {
           const physSteps = Math.max(1, Math.min(5, Math.ceil(realDt / 0.033)));
