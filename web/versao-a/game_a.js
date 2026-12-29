@@ -1135,7 +1135,7 @@
     createSignifierRing(-12.8,           0.555, -12.2,          0x38bdf8, 0.92, "musicbox");   // Palco Music Box (M1 -> azul após missão)
     const djRingW = elToWorld(1.2, -1.0);
     createSignifierRing(djRingW.x,       5.12,  djRingW.z,      0x38bdf8, 0.95, "elecuente");  // Palco VIP 2.º Piso (Elocuente -> azul após missão)
-    createSignifierRing(222.0,           80.20, -14.70,         0x38bdf8, 0.85, "cctv_room");  // Conjunto de monitores CCTV (azul após descoberta)
+    createSignifierRing(222.0,           80.20, -15.20,         0x38bdf8, 0.85, "cctv_room");  // Conjunto de monitores CCTV (azul após descoberta)
   }
 
   // ---------- CARREGAMENTO DOS 20 MODELOS HUMANOS REAIS (person_00..19.glb) + FROTA 3D ----------
@@ -2922,7 +2922,7 @@
         const paTP = paToWorld(0, 11.2);
         const spots = {
           casa:        { x: -24.30 + HOME_OX, y: 4.2,  z: 8.30 + HOME_OZ, yaw: Math.PI, camYaw: 0.0 },
-          cctv:        { x: 222.0,           y: 80.16, z: -12.1,          yaw: Math.PI, camYaw: 0.0 },
+          cctv:        { x: 222.0,           y: 80.16, z: -11.80,         yaw: Math.PI, camYaw: 0.0 },
           rua_casa:    { x: -374.8,          y: 0.14, z: 48.0,          yaw: 1.57,  camYaw: -1.57 },
           pink_street: { x: 42.0,            y: 0.08, z: 0.0,           yaw: 1.57,  camYaw: -1.57 },
           musicbox:    { x: -19.0,           y: 0.08, z: -0.5,          yaw: Math.PI, camYaw: 0.0 },
@@ -4130,8 +4130,8 @@
         camera.lookAt(lx, ly, lz);
       } else if (activeLocation === "cctv_room" && state.cctvViewMode) {
         // Vista fixa apenas do conjunto de 6 monitores modernos widescreen (2×3) colados na secretária
-        camera.position.set(222.0, 81.56, -13.82);
-        camera.lookAt(222.0, 81.52, -16.07);
+        camera.position.set(222.0, 81.56, -14.32);
+        camera.lookAt(222.0, 81.52, -16.57);
       } else if (!window.Rhythm5Lane.isActive()) {
         if (!UIShell.isLiveEditor()) {
           const physSteps = Math.max(1, Math.min(5, Math.ceil(realDt / 0.033)));

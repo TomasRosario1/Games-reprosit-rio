@@ -3673,13 +3673,22 @@ window.UIShell = (() => {
           const [ex, ez] = elW(-22.5, 0); drawLbl(ex, ez, "SAÍDA", "#facc15");
         }
       } else if (activeLocation === "cctv_room") {
-        drawRect(218.0, -17.5, 226.0, -10.5, "#1d2128", "#64748b", 2.0);
-        drawRect(220.6, -16.45, 223.4, -15.48, "#2a231e", "#f2b705", 1.2); // Secretária + 6 monitores
-        drawRect(220.8, -16.20, 223.2, -15.95, "#0f172a", "#38bdf8", 1.0);
-        drawRect(218.25, -17.1, 218.85, -16.2, "#323740", "#94a3b8", 1.0); // Armário
-        drawDoorDot(222.0, -11.15, "#facc15");
-        drawLbl(222.0, -16.0, "MONITORES", "#7dd3fc");
-        drawLbl(222.0, -12.0, "SAÍDA", "#facc15");
+        drawRect(217.0, -18.0, 227.0, -10.0, "#1d2128", "#64748b", 2.0);
+        drawRect(220.6, -16.95, 223.4, -15.98, "#2a231e", "#f2b705", 1.2); // Secretária principal
+        drawRect(220.8, -16.70, 223.2, -16.45, "#0f172a", "#38bdf8", 1.0); // 6 monitores
+        drawRect(217.65, -17.35, 218.85, -16.15, "#111827", "#22c55e", 1.2); // Servidor quadrado NW
+        drawRect(217.4, -15.0, 218.3, -12.9, "#2a231e", "#94a3b8", 1.0); // Posto Oeste
+        drawRect(225.7, -15.2, 226.6, -13.1, "#2a231e", "#94a3b8", 1.0); // Posto Este
+        drawRect(217.4, -12.2, 218.1, -10.6, "#323740", "#94a3b8", 1.0); // Bancada café
+        drawRect(218.95, -11.85, 220.35, -11.05, "#2b2119", "#fbbf24", 1.0); // Mesa de pausa
+        drawRect(224.87, -17.58, 226.67, -16.46, "#323740", "#94a3b8", 1.0); // Arquivo + estante NE
+        drawRect(226.17, -11.88, 226.67, -10.82, "#323740", "#94a3b8", 1.0); // Cacifos SE
+        drawRect(224.45, -10.90, 225.25, -10.34, "#323740", "#94a3b8", 1.0); // Impressora SE
+        drawDoorDot(222.0, -10.65, "#facc15");
+        drawLbl(222.0, -16.5, "MONITORES", "#7dd3fc");
+        drawLbl(218.25, -16.75, "SRV", "#4ade80");
+        drawLbl(219.65, -11.45, "CAFÉ", "#fcd34d");
+        drawLbl(222.0, -11.5, "SAÍDA", "#facc15");
       } else {
         // Fallback genérico centrado (Pensão Amor)
         const rHalf = 9;

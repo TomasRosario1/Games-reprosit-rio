@@ -2188,66 +2188,451 @@ window.GameInteriors = (function () {
     const CX = 222.0, CY = 80.0, CZ = -14.0;
     const floorY = CY + 0.16;
 
-    // Escritório discreto e limpo (8.0 × 7.0 × 3.2 m)
+    // Sala de operações média da equipa (10.0 × 8.0 × 3.2 m) — turno abandonado há pouco + meia-luz noturna
     const wallMat = new THREE.MeshStandardMaterial({ color: 0x262a31, roughness: 0.90 });
     const baseboardMat = new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.72 });
     const floorMat = new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.76 });
+    const rugMat = new THREE.MeshStandardMaterial({ color: 0x15181e, roughness: 0.96 });
     const ceilMat = new THREE.MeshStandardMaterial({ color: 0x2d323a, roughness: 0.94 });
-    const panelLightMat = new THREE.MeshBasicMaterial({ color: 0xe6f0ff });
+    const panelLightMat = new THREE.MeshBasicMaterial({ color: 0xc8dcfa });
     const deskMat = new THREE.MeshStandardMaterial({ color: 0x2a231e, roughness: 0.56 });
+    const breakWoodMat = new THREE.MeshStandardMaterial({ color: 0x3b2f24, roughness: 0.62 });
     const metalMat = new THREE.MeshStandardMaterial({ color: 0x1a1d22, roughness: 0.42, metalness: 0.65 });
+    const serverMat = new THREE.MeshStandardMaterial({ color: 0x14171c, roughness: 0.45, metalness: 0.72 });
     const cabinetMat = new THREE.MeshStandardMaterial({ color: 0x323740, roughness: 0.58, metalness: 0.42 });
     const bezelMat = new THREE.MeshStandardMaterial({ color: 0x0e1013, roughness: 0.48, metalness: 0.35 });
     const steelMat = new THREE.MeshStandardMaterial({ color: 0x3f454f, roughness: 0.42, metalness: 0.70 });
+    const fabricMat = new THREE.MeshStandardMaterial({ color: 0x1c1f26, roughness: 0.88 });
+    const mugDarkMat = new THREE.MeshStandardMaterial({ color: 0x242830, roughness: 0.38 });
+    const mugWhiteMat = new THREE.MeshStandardMaterial({ color: 0xd9dde2, roughness: 0.36 });
+    const mugWarmMat = new THREE.MeshStandardMaterial({ color: 0x8b4531, roughness: 0.44 });
+    const paperMat = new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.90 });
+    const folderMat = new THREE.MeshStandardMaterial({ color: 0xc5a56d, roughness: 0.82 });
+    const folderBlueMat = new THREE.MeshStandardMaterial({ color: 0x365278, roughness: 0.78 });
+    const folderGreenMat = new THREE.MeshStandardMaterial({ color: 0x355c47, roughness: 0.78 });
+    const bottleMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.25, transparent: true, opacity: 0.62 });
+    const capBlueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.42 });
+    const penMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.40 });
+    const plasticWhiteMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.50 });
+    const waterJugMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.22, transparent: true, opacity: 0.56 });
     const ledRedMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+    const ledGreenMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+    const ledCyanMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    const ledAmberMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
 
-    makeBox(8.0, 0.16, 7.0, floorMat, CX, CY + 0.08, CZ, false);
-    makeBox(8.2, 0.22, 7.2, ceilMat, CX, CY + 3.28, CZ, false, null, true);
-    makeBox(8.0, 3.2, 0.26, wallMat, CX, CY + 1.70, CZ - 3.5, true, null, true); // Norte
-    makeBox(8.0, 3.2, 0.26, wallMat, CX, CY + 1.70, CZ + 3.5, true, null, true); // Sul (Saída)
-    makeBox(0.26, 3.2, 7.0, wallMat, CX - 4.0, CY + 1.70, CZ, true, null, true); // Oeste
-    makeBox(0.26, 3.2, 7.0, wallMat, CX + 4.0, CY + 1.70, CZ, true, null, true); // Este
+    // Casca da sala (10.0 × 8.0 × 3.2 m)
+    makeBox(10.0, 0.16, 8.0, floorMat, CX, CY + 0.08, CZ, false);
+    makeBox(10.2, 0.22, 8.2, ceilMat, CX, CY + 3.28, CZ, false, null, true);
+    makeBox(10.0, 3.2, 0.26, wallMat, CX, CY + 1.70, CZ - 4.0, true, null, true); // Norte (-18.0)
+    makeBox(10.0, 3.2, 0.26, wallMat, CX, CY + 1.70, CZ + 4.0, true, null, true); // Sul (-10.0, Saída)
+    makeBox(0.26, 3.2, 8.0, wallMat, CX - 5.0, CY + 1.70, CZ, true, null, true); // Oeste (217.0)
+    makeBox(0.26, 3.2, 8.0, wallMat, CX + 5.0, CY + 1.70, CZ, true, null, true); // Este (227.0)
 
     // Rodapés discretos
-    makeBox(7.8, 0.12, 0.04, baseboardMat, CX, floorY + 0.06, CZ - 3.35, false);
-    makeBox(7.8, 0.12, 0.04, baseboardMat, CX, floorY + 0.06, CZ + 3.35, false);
-    makeBox(0.04, 0.12, 6.8, baseboardMat, CX - 3.85, floorY + 0.06, CZ, false);
-    makeBox(0.04, 0.12, 6.8, baseboardMat, CX + 3.85, floorY + 0.06, CZ, false);
+    makeBox(9.8, 0.12, 0.04, baseboardMat, CX, floorY + 0.06, CZ - 3.85, false);
+    makeBox(9.8, 0.12, 0.04, baseboardMat, CX, floorY + 0.06, CZ + 3.85, false);
+    makeBox(0.04, 0.12, 7.8, baseboardMat, CX - 4.85, floorY + 0.06, CZ, false);
+    makeBox(0.04, 0.12, 7.8, baseboardMat, CX + 4.85, floorY + 0.06, CZ, false);
 
-    // Painel LED de escritório frio no teto (1 única PointLight limpa!)
-    makeBox(1.80, 0.05, 0.48, panelLightMat, CX, CY + 3.14, CZ - 0.85, false);
-    const coolLight = new THREE.PointLight(0xdbeafe, 1.38, 12.0, 1.6);
-    coolLight.position.set(CX, CY + 2.85, CZ - 0.85);
-    grp.add(coolLight);
+    // Tapetes mate escuros para definir zona de operações e zona de café
+    makeBox(3.8, 0.016, 2.5, rugMat, CX, floorY + 0.008, CZ - 2.0, false);
+    makeBox(2.5, 0.016, 2.1, rugMat, CX - 2.35, floorY + 0.008, CZ + 2.55, false);
+
+    // Iluminação de meia-luz noturna: 2 painéis LED no teto + 2 PointLights (teto frio + canto café quente)
+    makeBox(1.80, 0.05, 0.46, panelLightMat, CX, CY + 3.14, CZ - 1.3, false);
+    makeBox(1.50, 0.05, 0.42, panelLightMat, CX, CY + 3.14, CZ + 1.7, false);
+    const coolMainLight = new THREE.PointLight(0xbfd8ff, 1.02, 13.5, 1.65);
+    coolMainLight.position.set(CX, CY + 2.86, CZ - 1.0);
+    grp.add(coolMainLight);
+    const warmBreakLight = new THREE.PointLight(0xffdfb8, 0.55, 8.0, 1.75);
+    warmBreakLight.position.set(CX - 2.5, CY + 2.65, CZ + 2.4);
+    grp.add(warmBreakLight);
 
     // Porta metálica de saída na parede Sul
-    makeBox(1.66, 2.52, 0.14, metalMat, CX, floorY + 1.26, CZ + 3.36, false);
-    makeBox(1.42, 2.38, 0.09, steelMat, CX, floorY + 1.19, CZ + 3.33, false);
-    makeBox(0.08, 0.24, 0.07, metalMat, CX + 0.54, floorY + 1.12, CZ + 3.26, false);
+    makeBox(1.66, 2.52, 0.14, metalMat, CX, floorY + 1.26, CZ + 3.86, false);
+    makeBox(1.42, 2.38, 0.09, steelMat, CX, floorY + 1.19, CZ + 3.83, false);
+    makeBox(0.08, 0.24, 0.07, metalMat, CX + 0.54, floorY + 1.12, CZ + 3.76, false);
 
-    // Secretária moderna (único móvel principal) + Cadeira giratória + 1 Armário de arquivo discreto no canto
-    const deskX = CX, deskZ = CZ - 1.95; // -15.95
+    // Helpers compactos para cadeiras e pequenos props de equipa (materiais partilhados!)
+    const addSwivelChair = (x, z, yaw = 0, hasCollider = false) => {
+      const ch = new THREE.Group();
+      ch.position.set(x, floorY, z);
+      ch.rotation.y = yaw;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.30, 0.05, 5), metalMat);
+      base.position.y = 0.05; ch.add(base);
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.042, 0.42, 8), metalMat);
+      ped.position.y = 0.26; ch.add(ped);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.07, 0.48), fabricMat);
+      seat.position.y = 0.47; ch.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.56, 0.065), fabricMat);
+      back.position.set(0, 0.78, 0.22); back.rotation.x = -0.09; ch.add(back);
+      [-0.24, 0.24].forEach(ax => {
+        const armStem = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.18, 0.04), metalMat);
+        armStem.position.set(ax, 0.58, 0.03); ch.add(armStem);
+        const armPad = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.28), bezelMat);
+        armPad.position.set(ax, 0.67, 0.02); ch.add(armPad);
+      });
+      grp.add(ch);
+      if (hasCollider) addCollider(x - 0.26, x + 0.26, z - 0.26, z + 0.26, floorY + 1.0);
+    };
+
+    const addBreakChair = (x, z, yaw = 0) => {
+      const ch = new THREE.Group();
+      ch.position.set(x, floorY, z);
+      ch.rotation.y = yaw;
+      [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.45, 0.032), metalMat);
+        leg.position.set(lx, 0.225, lz); ch.add(leg);
+      });
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.045, 0.42), fabricMat);
+      seat.position.y = 0.45; ch.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.34, 0.04), fabricMat);
+      back.position.set(0, 0.69, 0.19); ch.add(back);
+      grp.add(ch);
+    };
+
+    const addMug = (x, y, z, mat = mugDarkMat) => {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.095, 10), mat);
+      cup.position.set(x, y + 0.0475, z); grp.add(cup);
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.055, 0.014), mat);
+      rim.position.set(x + 0.046, y + 0.05, z); grp.add(rim);
+    };
+
+    const addTakeawayCup = (x, y, z) => {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.030, 0.115, 10), mugWhiteMat);
+      cup.position.set(x, y + 0.0575, z); grp.add(cup);
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.047, 0.018, 10), bezelMat);
+      lid.position.set(x, y + 0.122, z); grp.add(lid);
+    };
+
+    const addBottle = (x, y, z) => {
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.19, 10), bottleMat);
+      body.position.set(x, y + 0.095, z); grp.add(body);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.022, 8), capBlueMat);
+      cap.position.set(x, y + 0.20, z); grp.add(cap);
+    };
+
+    const addNotepad = (x, y, z, rotY = 0) => {
+      const g = new THREE.Group();
+      g.position.set(x, y, z); g.rotation.y = rotY;
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.012, 0.26), paperMat);
+      pad.position.y = 0.006; g.add(pad);
+      const spine = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.015, 0.018), bezelMat);
+      spine.position.set(0, 0.008, -0.125); g.add(spine);
+      const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.15, 6), penMat);
+      pen.rotation.set(0, 0.35, Math.PI * 0.5); pen.position.set(0.04, 0.017, 0.02); g.add(pen);
+      grp.add(g);
+    };
+
+    const addFolder = (x, y, z, rotY = 0, mat = folderMat, open = false) => {
+      const g = new THREE.Group();
+      g.position.set(x, y, z); g.rotation.y = rotY;
+      const cov = new THREE.Mesh(new THREE.BoxGeometry(open ? 0.42 : 0.23, 0.012, 0.31), mat);
+      cov.position.y = 0.006; g.add(cov);
+      const sh1 = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.005, 0.27), paperMat);
+      sh1.position.set(open ? -0.10 : 0.004, 0.014, 0.004); g.add(sh1);
+      if (open) {
+        const sh2 = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.006, 0.27), paperMat);
+        sh2.position.set(0.10, 0.015, -0.005); g.add(sh2);
+      }
+      grp.add(g);
+    };
+
+    const addLaptop = (x, y, z, rotY = 0) => {
+      const g = new THREE.Group();
+      g.position.set(x, y, z); g.rotation.y = rotY;
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.016, 0.24), steelMat);
+      base.position.y = 0.008; g.add(base);
+      const kb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.004, 0.12), bezelMat);
+      kb.position.set(0, 0.018, -0.02); g.add(kb);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.012), steelMat);
+      lid.position.set(0, 0.115, -0.135); lid.rotation.x = -0.24; g.add(lid);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.19), new THREE.MeshBasicMaterial({ color: 0x0e2a3a }));
+      scr.position.set(0, 0.115, -0.127); scr.rotation.x = -0.24; g.add(scr);
+      grp.add(g);
+    };
+
+    const addRadio = (x, y, z, rotY = 0) => {
+      const g = new THREE.Group();
+      g.position.set(x, y, z); g.rotation.y = rotY;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.036, 0.14), bezelMat);
+      body.position.y = 0.018; g.add(body);
+      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.006, 0.11, 6), metalMat);
+      ant.rotation.x = Math.PI * 0.5; ant.position.set(-0.02, 0.024, -0.125); g.add(ant);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 0.012), ledGreenMat);
+      led.position.set(0.02, 0.038, -0.04); g.add(led);
+      grp.add(g);
+    };
+
+    const addHeadset = (x, y, z, rotY = 0) => {
+      const g = new THREE.Group();
+      g.position.set(x, y, z); g.rotation.y = rotY;
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.018, 0.024), bezelMat);
+      band.position.set(0, 0.028, -0.06); g.add(band);
+      [-0.08, 0.08].forEach(ex => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.09), metalMat);
+        arm.position.set(ex, 0.028, -0.015); g.add(arm);
+        const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.032, 10), fabricMat);
+        ear.rotation.z = Math.PI * 0.5; ear.position.set(ex, 0.042, 0.035); g.add(ear);
+      });
+      grp.add(g);
+    };
+
+    const makeStandbyScreenTex = (title, lines) => {
+      const cv = document.createElement("canvas");
+      cv.width = 256; cv.height = 144;
+      const g = cv.getContext("2d");
+      g.fillStyle = "#08131d"; g.fillRect(0, 0, 256, 144);
+      g.strokeStyle = "rgba(56,189,248,0.28)"; g.lineWidth = 2; g.strokeRect(8, 8, 240, 128);
+      g.fillStyle = "#38bdf8"; g.font = "bold 12px monospace"; g.fillText(title, 18, 28);
+      g.fillStyle = "rgba(226,232,240,0.72)"; g.font = "11px monospace";
+      lines.forEach((ln, idx) => g.fillText(ln, 18, 52 + idx * 20));
+      const t = new THREE.CanvasTexture(cv);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    };
+
+    // Secretária principal (foco nos 6 monitores atuais, deslocada -0.50m p/ Norte)
+    const deskX = CX, deskZ = CZ - 2.45; // -16.45
+    const deskTopY = floorY + 0.78;
     makeBox(2.85, 0.06, 0.96, deskMat, deskX, floorY + 0.75, deskZ, true, "Secretária de Vigilância");
     makeBox(0.06, 0.74, 0.88, metalMat, deskX - 1.34, floorY + 0.37, deskZ, false);
     makeBox(0.06, 0.74, 0.88, metalMat, deskX + 1.34, floorY + 0.37, deskZ, false);
-    makeBox(2.60, 0.38, 0.04, metalMat, deskX, floorY + 0.52, deskZ - 0.42, false); // painel traseiro
+    makeBox(2.60, 0.38, 0.04, metalMat, deskX, floorY + 0.52, deskZ - 0.42, false);
 
-    // Apenas teclado e rato discretos em cima da secretária
+    // Secretária principal mantém-se limpa: teclado, rato + 1 bloco/caneta discreto e 1 chávena no canto direito
     makeBox(0.46, 0.025, 0.16, bezelMat, deskX - 0.06, floorY + 0.793, deskZ + 0.24, false);
     makeBox(0.065, 0.022, 0.10, bezelMat, deskX + 0.28, floorY + 0.791, deskZ + 0.24, false);
+    addNotepad(deskX - 1.02, deskTopY, deskZ + 0.22, 0.18);
+    addMug(deskX + 1.08, deskTopY, deskZ + 0.20, mugDarkMat);
 
-    // Cadeira giratória preta discreta
-    const chairX = deskX, chairZ = deskZ + 1.05;
-    const chPed = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.45, 8), metalMat);
-    chPed.position.set(chairX, floorY + 0.225, chairZ); grp.add(chPed);
-    makeBox(0.52, 0.08, 0.50, bezelMat, chairX, floorY + 0.47, chairZ, true);
-    makeBox(0.50, 0.58, 0.07, bezelMat, chairX, floorY + 0.80, chairZ + 0.23, false);
+    // Cadeira principal ligeiramente afastada para a direita (não bloqueia a vista nem o jogador!)
+    addSwivelChair(deskX + 0.68, deskZ + 1.18, -0.38, false);
 
-    // 1 Armário de arquivo discreto no canto Noroeste
-    makeBox(0.58, 1.55, 0.88, cabinetMat, CX - 3.45, floorY + 0.775, CZ - 2.65, true);
+    // CANTO NW: Servidor quadrado a piscar + cubo UPS + calha de cabos
+    const srvX = 218.25, srvZ = -16.75;
+    makeBox(1.12, 1.88, 1.12, serverMat, srvX, floorY + 0.94, srvZ, true, "Servidor CCTV");
+    makeBox(1.16, 0.05, 1.16, metalMat, srvX, floorY + 1.89, srvZ, false);
+    const srvCv = document.createElement("canvas");
+    srvCv.width = 256; srvCv.height = 384;
+    const sg = srvCv.getContext("2d");
+    sg.fillStyle = "#10141a"; sg.fillRect(0, 0, 256, 384);
+    sg.strokeStyle = "#2b323d"; sg.lineWidth = 4; sg.strokeRect(8, 8, 240, 368);
+    sg.fillStyle = "#38bdf8"; sg.font = "bold 16px monospace"; sg.fillText("SRV-01 // CCTV-REC", 24, 34);
+    for (let bi = 0; bi < 6; bi++) {
+      const by = 52 + bi * 52;
+      sg.fillStyle = "#181d25"; sg.fillRect(20, by, 216, 42);
+      sg.strokeStyle = "#303744"; sg.lineWidth = 2; sg.strokeRect(20, by, 216, 42);
+      sg.fillStyle = "#0b0d12";
+      for (let vx = 32; vx < 158; vx += 10) sg.fillRect(vx, by + 10, 5, 22);
+      sg.fillStyle = "#64748b"; sg.font = "11px monospace";
+      sg.fillText(`BAY 0${bi + 1}`, 168, by + 16);
+    }
+    const srvTex = new THREE.CanvasTexture(srvCv);
+    srvTex.encoding = THREE.sRGBEncoding;
+    const srvFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.06, 1.78),
+      new THREE.MeshBasicMaterial({ map: srvTex })
+    );
+    srvFace.position.set(srvX, floorY + 0.94, srvZ + 0.566);
+    grp.add(srvFace);
+
+    // 18 LEDs animados no servidor quadrado (3 por cada uma das 6 blades)
+    const serverLeds = [];
+    const ledGeo = new THREE.BoxGeometry(0.032, 0.018, 0.014);
+    const ledPal = [ledGreenMat, ledCyanMat, ledAmberMat, ledRedMat];
+    for (let bi = 0; bi < 6; bi++) {
+      const ly = floorY + 1.44 - bi * 0.242;
+      for (let li = 0; li < 3; li++) {
+        const lx = srvX + 0.16 + li * 0.085;
+        const mIdx = (bi === 2 && li === 2) || (bi === 5 && li === 1) ? 3 : ((bi + li) % 3);
+        const led = new THREE.Mesh(ledGeo, ledPal[mIdx]);
+        led.position.set(lx, ly, srvZ + 0.573);
+        led.userData.noMerge = true;
+        grp.add(led);
+        serverLeds.push({
+          mesh: led,
+          phase: bi * 1.13 + li * 2.07,
+          speed: 2.2 + ((bi * 3 + li) % 5) * 1.05,
+          duty: mIdx === 3 ? 0.28 : (mIdx === 2 ? 0.42 : 0.62)
+        });
+      }
+    }
+    // Cubo UPS ao lado do servidor + calha baixa de cabos até à secretária principal
+    makeBox(0.42, 0.45, 0.42, metalMat, 219.15, floorY + 0.225, -17.05, true);
+    const upsLed = new THREE.Mesh(ledGeo, ledGreenMat);
+    upsLed.position.set(219.26, floorY + 0.36, -16.834);
+    upsLed.userData.noMerge = true;
+    grp.add(upsLed);
+    makeBox(1.55, 0.04, 0.12, bezelMat, 219.90, floorY + 0.02, -16.78, false);
+
+    // CANTO NE: Arquivo metálico + estante aberta com dossiers e caixas
+    makeBox(0.58, 1.55, 0.88, cabinetMat, 226.38, floorY + 0.775, -16.90, true);
     [0.32, 0.72, 1.12].forEach(hy => {
-      makeBox(0.03, 0.05, 0.22, steelMat, CX - 3.15, floorY + hy, CZ - 2.65, false);
+      makeBox(0.03, 0.05, 0.22, steelMat, 226.08, floorY + hy, -16.90, false);
     });
+    const shX = 225.45, shZ = -17.35;
+    [[-0.54, -0.20], [0.54, -0.20], [-0.54, 0.20], [0.54, 0.20]].forEach(([dx, dz]) => {
+      makeBox(0.04, 1.75, 0.04, metalMat, shX + dx, floorY + 0.875, shZ + dz, false);
+    });
+    [0.12, 0.62, 1.14, 1.66].forEach(sy => {
+      makeBox(1.12, 0.03, 0.44, steelMat, shX, floorY + sy, shZ, false);
+    });
+    addCollider(shX - 0.58, shX + 0.58, shZ - 0.24, shZ + 0.24, floorY + 1.8);
+    // Dossiers coloridos + 2 caixas de arquivo
+    const binderMats = [folderBlueMat, folderGreenMat, folderMat, bezelMat];
+    for (let i = 0; i < 6; i++) {
+      makeBox(0.075, 0.30, 0.26, binderMats[i % binderMats.length], shX - 0.38 + i * 0.09, floorY + 0.785, shZ, false);
+      makeBox(0.075, 0.30, 0.26, binderMats[(i + 2) % binderMats.length], shX - 0.30 + i * 0.10, floorY + 1.305, shZ, false);
+    }
+    makeBox(0.38, 0.28, 0.34, folderMat, shX - 0.24, floorY + 0.275, shZ, false);
+    makeBox(0.38, 0.28, 0.34, paperMat, shX + 0.24, floorY + 0.275, shZ, false);
+
+    // POSTO LATERAL #1 (Parede Oeste — apoio operacional)
+    const wDeskX = 217.85, wDeskZ = -13.95;
+    makeBox(0.84, 0.06, 2.05, deskMat, wDeskX, floorY + 0.75, wDeskZ, true, "Posto de Apoio Oeste");
+    makeBox(0.76, 0.74, 0.06, metalMat, wDeskX, floorY + 0.37, wDeskZ - 0.96, false);
+    makeBox(0.76, 0.74, 0.06, metalMat, wDeskX, floorY + 0.37, wDeskZ + 0.96, false);
+    makeBox(0.26, 0.32, 0.26, metalMat, wDeskX + 0.10, floorY + 0.16, wDeskZ + 0.65, false); // caixote do lixo
+    // Monitor standby + portátil + detalhes em cima da secretária Oeste
+    makeBox(0.04, 0.34, 0.56, bezelMat, wDeskX - 0.24, deskTopY + 0.25, wDeskZ - 0.42, false);
+    makeBox(0.14, 0.02, 0.20, metalMat, wDeskX - 0.24, deskTopY + 0.01, wDeskZ - 0.42, false);
+    makeBox(0.03, 0.10, 0.05, metalMat, wDeskX - 0.26, deskTopY + 0.06, wDeskZ - 0.42, false);
+    const wMonScr = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.52, 0.30),
+      new THREE.MeshBasicMaterial({ map: makeStandbyScreenTex("TURNO NOITE // STANDBY", ["SYS: ONLINE", "CAM 01-06: OK", "LOG: 03:18 UTC"]) })
+    );
+    wMonScr.rotation.y = Math.PI * 0.5;
+    wMonScr.position.set(wDeskX - 0.218, deskTopY + 0.25, wDeskZ - 0.42);
+    grp.add(wMonScr);
+    makeBox(0.15, 0.022, 0.42, bezelMat, wDeskX + 0.10, deskTopY + 0.011, wDeskZ - 0.40, false); // teclado
+    makeBox(0.09, 0.020, 0.06, bezelMat, wDeskX + 0.12, deskTopY + 0.010, wDeskZ - 0.08, false); // rato
+    addLaptop(wDeskX - 0.02, deskTopY, wDeskZ + 0.34, -Math.PI * 0.5 + 0.22);
+    addFolder(wDeskX + 0.12, deskTopY, wDeskZ + 0.72, 0.35, folderMat, true);
+    addNotepad(wDeskX + 0.18, deskTopY, wDeskZ - 0.80, -0.25);
+    addMug(wDeskX + 0.22, deskTopY, wDeskZ + 0.08, mugWhiteMat);
+    addBottle(wDeskX - 0.24, deskTopY, wDeskZ + 0.78);
+    addHeadset(wDeskX + 0.20, deskTopY, wDeskZ - 0.16, 0.65);
+    addSwivelChair(218.88, -13.65, Math.PI * 0.5 + 0.38, false);
+
+    // POSTO LATERAL #2 (Parede Este — logística + quadro branco na parede)
+    const eDeskX = 226.15, eDeskZ = -14.15;
+    makeBox(0.84, 0.06, 2.05, deskMat, eDeskX, floorY + 0.75, eDeskZ, true, "Posto de Apoio Este");
+    makeBox(0.76, 0.74, 0.06, metalMat, eDeskX, floorY + 0.37, eDeskZ - 0.96, false);
+    makeBox(0.76, 0.74, 0.06, metalMat, eDeskX, floorY + 0.37, eDeskZ + 0.96, false);
+    makeBox(0.26, 0.32, 0.26, metalMat, eDeskX - 0.10, floorY + 0.16, eDeskZ - 0.66, false);
+    makeBox(0.04, 0.34, 0.56, bezelMat, eDeskX + 0.24, deskTopY + 0.25, eDeskZ + 0.42, false);
+    makeBox(0.14, 0.02, 0.20, metalMat, eDeskX + 0.24, deskTopY + 0.01, eDeskZ + 0.42, false);
+    makeBox(0.03, 0.10, 0.05, metalMat, eDeskX + 0.26, deskTopY + 0.06, eDeskZ + 0.42, false);
+    const eMonScr = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.52, 0.30),
+      new THREE.MeshBasicMaterial({ map: makeStandbyScreenTex("DIAGNÓSTICO REDE", ["PING: 4 ms", "SRV-01: GRAVAR", "ALERTAS: 0"]) })
+    );
+    eMonScr.rotation.y = -Math.PI * 0.5;
+    eMonScr.position.set(eDeskX + 0.218, deskTopY + 0.25, eDeskZ + 0.42);
+    grp.add(eMonScr);
+    makeBox(0.15, 0.022, 0.42, bezelMat, eDeskX - 0.10, deskTopY + 0.011, eDeskZ + 0.40, false);
+    makeBox(0.09, 0.020, 0.06, bezelMat, eDeskX - 0.12, deskTopY + 0.010, eDeskZ + 0.08, false);
+    addLaptop(eDeskX + 0.04, deskTopY, eDeskZ - 0.36, Math.PI * 0.5 - 0.20);
+    addRadio(eDeskX - 0.22, deskTopY, eDeskZ - 0.72, 0.42);
+    addFolder(eDeskX + 0.10, deskTopY, eDeskZ - 0.78, -0.18, folderBlueMat, false);
+    addFolder(eDeskX + 0.11, deskTopY + 0.018, eDeskZ - 0.77, 0.08, folderGreenMat, false);
+    addFolder(eDeskX - 0.16, deskTopY, eDeskZ - 0.04, -0.35, folderMat, false);
+    addMug(eDeskX - 0.20, deskTopY, eDeskZ + 0.74, mugWarmMat);
+    addBottle(eDeskX + 0.22, deskTopY, eDeskZ - 0.86);
+    addNotepad(eDeskX - 0.16, deskTopY, eDeskZ + 0.80, 0.22);
+    addSwivelChair(225.12, -14.40, -Math.PI * 0.5 - 0.38, false);
+
+    // Quadro branco na parede Este acima do posto #2
+    const wbCv = document.createElement("canvas");
+    wbCv.width = 512; wbCv.height = 256;
+    const wg = wbCv.getContext("2d");
+    wg.fillStyle = "#e6eaef"; wg.fillRect(0, 0, 512, 256);
+    wg.strokeStyle = "#475569"; wg.lineWidth = 6; wg.strokeRect(4, 4, 504, 248);
+    wg.fillStyle = "#0f172a"; wg.font = "bold 22px monospace"; wg.fillText("TURNO 22h-06h // EQUIPA B", 24, 38);
+    wg.fillStyle = "#334155"; wg.font = "15px monospace";
+    wg.fillText("• CAM 01-03: Pink St / Nero / MBox", 24, 72);
+    wg.fillText("• CAM 04-06: VIP / Tasca / Garagem", 24, 96);
+    wg.fillText("• Backup SRV-01 -> OK 03:00", 24, 120);
+    // Esboço simples de rota Pink Street
+    wg.strokeStyle = "#ef4444"; wg.lineWidth = 3;
+    wg.beginPath(); wg.moveTo(40, 200); wg.lineTo(170, 185); wg.lineTo(295, 210); wg.lineTo(420, 175); wg.stroke();
+    [[40, 200], [170, 185], [295, 210], [420, 175]].forEach(([px, py]) => {
+      wg.fillStyle = "#ef4444"; wg.beginPath(); wg.arc(px, py, 6, 0, Math.PI * 2); wg.fill();
+    });
+    // 3 post-its coloridos
+    [["#fde047", 365, 48], ["#93c5fd", 422, 54], ["#fca5a5", 392, 108]].forEach(([col, nx, ny]) => {
+      wg.fillStyle = col; wg.fillRect(nx, ny, 48, 44);
+      wg.fillStyle = "rgba(15,23,42,0.5)"; wg.fillRect(nx + 8, ny + 12, 30, 4); wg.fillRect(nx + 8, ny + 22, 22, 4);
+    });
+    const wbTex = new THREE.CanvasTexture(wbCv);
+    wbTex.encoding = THREE.sRGBEncoding;
+    makeBox(0.04, 0.99, 1.89, metalMat, 226.84, floorY + 1.72, -14.15, false);
+    const wbPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 0.95), new THREE.MeshBasicMaterial({ map: wbTex }));
+    wbPlane.rotation.y = -Math.PI * 0.5;
+    wbPlane.position.set(226.815, floorY + 1.72, -14.15);
+    grp.add(wbPlane);
+
+    // QUADRANTE SW: Bancada de café + dispensador de água + mesa de pausa com 3 cadeiras e detalhes
+    const cfX = 217.75, cfZ = -11.45;
+    makeBox(0.64, 0.84, 1.55, cabinetMat, cfX, floorY + 0.42, cfZ, true, "Bancada de Café");
+    makeBox(0.68, 0.04, 1.60, breakWoodMat, cfX, floorY + 0.86, cfZ, false);
+    const cfTopY = floorY + 0.88;
+    // Máquina de café expresso
+    makeBox(0.32, 0.34, 0.28, bezelMat, cfX - 0.08, cfTopY + 0.17, cfZ - 0.36, false);
+    makeBox(0.14, 0.03, 0.22, steelMat, cfX + 0.12, cfTopY + 0.015, cfZ - 0.36, false);
+    const cfLed = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.018), ledGreenMat);
+    cfLed.position.set(cfX + 0.085, cfTopY + 0.27, cfZ - 0.26); grp.add(cfLed);
+    addTakeawayCup(cfX + 0.11, cfTopY + 0.03, cfZ - 0.36);
+    // Pilha de copos brancos + lata de café + dispensador de guardanapos
+    for (let ci = 0; ci < 3; ci++) {
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.030, 0.095, 10), mugWhiteMat);
+      st.position.set(cfX + 0.08, cfTopY + 0.048 + ci * 0.035, cfZ + 0.16); grp.add(st);
+    }
+    const canister = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.17, 10), steelMat);
+    canister.position.set(cfX - 0.10, cfTopY + 0.085, cfZ + 0.42); grp.add(canister);
+    makeBox(0.13, 0.14, 0.10, paperMat, cfX + 0.12, cfTopY + 0.07, cfZ + 0.46, false);
+
+    // Dispensador de água com garrafão azul + caixote pequeno ao lado
+    makeBox(0.36, 0.94, 0.36, plasticWhiteMat, 217.72, floorY + 0.47, -10.42, true);
+    const jug = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.42, 12), waterJugMat);
+    jug.position.set(217.72, floorY + 1.15, -10.42); grp.add(jug);
+    makeBox(0.28, 0.34, 0.28, metalMat, 218.22, floorY + 0.17, -10.42, false);
+
+    // Mesa de pausa de café (mantém corredor central X=220.6..223.8 totalmente livre!)
+    const btX = 219.65, btZ = -11.45, btTopY = floorY + 0.74;
+    makeBox(1.38, 0.05, 0.78, breakWoodMat, btX, floorY + 0.715, btZ, true, "Mesa de Pausa · Café");
+    [[-0.60, -0.30], [0.60, -0.30], [-0.60, 0.30], [0.60, 0.30]].forEach(([lx, lz]) => {
+      makeBox(0.045, 0.70, 0.045, metalMat, btX + lx, floorY + 0.35, btZ + lz, false);
+    });
+    // 3 cadeiras à volta da mesa, ligeiramente rodadas (pausa acabada de deixar!)
+    addBreakChair(219.60, -12.06, Math.PI + 0.18);
+    addBreakChair(220.52, -11.40, Math.PI * 0.5 - 0.24);
+    addBreakChair(219.45, -10.80, -0.22);
+    // Detalhes em cima da mesa de café
+    addMug(btX - 0.42, btTopY, btZ - 0.16, mugWarmMat);
+    addMug(btX + 0.26, btTopY, btZ + 0.18, mugDarkMat);
+    addTakeawayCup(btX + 0.42, btTopY, btZ - 0.14);
+    addBottle(btX - 0.18, btTopY, btZ + 0.22);
+    addBottle(btX + 0.48, btTopY, btZ + 0.06);
+    addFolder(btX - 0.10, btTopY, btZ - 0.08, 0.26, folderMat, true);
+    makeBox(0.24, 0.014, 0.18, paperMat, btX + 0.18, btTopY + 0.007, btZ - 0.18, false); // tabuleiro/guardanapos
+    addNotepad(btX - 0.44, btTopY, btZ + 0.14, -0.35);
+    addRadio(btX + 0.02, btTopY, btZ + 0.22, -0.62);
+
+    // CANTO SE: 2 cacifos metálicos de turno + mesa compacta com impressora
+    makeBox(0.50, 1.80, 1.05, cabinetMat, 226.42, floorY + 0.90, -11.35, true, "Cacifos da Equipa");
+    [-0.26, 0.26].forEach(dz => {
+      makeBox(0.03, 0.18, 0.04, steelMat, 226.16, floorY + 1.00, -11.35 + dz - 0.10, false);
+      makeBox(0.02, 0.16, 0.30, bezelMat, 226.16, floorY + 1.56, -11.35 + dz, false);
+    });
+    makeBox(0.80, 0.04, 0.56, deskMat, 224.85, floorY + 0.70, -10.62, true);
+    [[-0.34, -0.22], [0.34, -0.22], [-0.34, 0.22], [0.34, 0.22]].forEach(([lx, lz]) => {
+      makeBox(0.04, 0.68, 0.04, metalMat, 224.85 + lx, floorY + 0.34, -10.62 + lz, false);
+    });
+    makeBox(0.46, 0.26, 0.38, plasticWhiteMat, 224.75, floorY + 0.85, -10.62, false); // impressora
+    makeBox(0.24, 0.06, 0.30, paperMat, 225.12, floorY + 0.75, -10.62, false); // resma papel A4
+    makeBox(0.26, 0.32, 0.26, metalMat, 224.22, floorY + 0.16, -10.55, false);
 
     // Suporte central fino que segura os 6 monitores colados em cima da secretária
     const monZ = deskZ - 0.12;
@@ -2414,6 +2799,11 @@ window.GameInteriors = (function () {
         for (let i = 0; i < monEntries.length; i++) {
           if (monEntries[i].recDot) monEntries[i].recDot.visible = blink;
         }
+        for (let i = 0; i < serverLeds.length; i++) {
+          const sl = serverLeds[i];
+          const w = (Math.sin(elapsed * sl.speed + sl.phase) * 0.5 + 0.5);
+          sl.mesh.visible = w > (1.0 - sl.duty);
+        }
       },
       triggerPigFlash(on) {
         for (let i = 0; i < monEntries.length; i++) {
@@ -2515,8 +2905,8 @@ window.GameInteriors = (function () {
         parentLoc: "elecuente",
         label: "Sala de Vigilância (Câmaras)",
         ext: { x: elCctvExt.x, y: 4.65, z: elCctvExt.z, doorYaw: SLANT_YAW + Math.PI },
-        enterDest: { x: 222.0, y: 80.16, z: -11.6, yaw: Math.PI },
-        int: { x: 222.0, y: 80.22, z: -11.15, doorYaw: 0 },
+        enterDest: { x: 222.0, y: 80.16, z: -11.20, yaw: Math.PI },
+        int: { x: 222.0, y: 80.22, z: -10.65, doorYaw: 0 },
         exitDest: { x: elCctvExit.x, y: 4.65, z: elCctvExit.z, yaw: SLANT_YAW }
       }
     ];
@@ -2697,7 +3087,7 @@ window.GameInteriors = (function () {
         state.cctvRevealSeen = true;
         const m2 = window.MissionsData?.MISSIONS?.find(m => m.id === 2);
         if (m2?.cutsceneCctvReveal) {
-          ctx.startCutscene?.(m2.cutsceneCctvReveal, { x: 222.0, y: 80.16, z: -15.3 });
+          ctx.startCutscene?.(m2.cutsceneCctvReveal, { x: 222.0, y: 80.16, z: -15.80 });
         }
       }
     }
