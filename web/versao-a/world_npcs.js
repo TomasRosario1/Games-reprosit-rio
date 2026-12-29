@@ -168,39 +168,41 @@ window.GameWorldNPCs = (function () {
 
     // 4. Barmen, Empregados & Seguranças + Clientes nos Interiores
     const elSeg = elToWorld(-26.5, -4.0);
-    const elBarmanPt = elToWorld(-12.0, -13.1);
+    const elBarmanPt = elToWorld(-12.0, -11.5);
+    const elVipBarmanPt = elToWorld(-20.4, -2.0);
     const paBarmanPt = paToWorld(0, -5.5);
 
-    addStreetNPC({ name: "Barman · Music Box",     locId: "musicbox",  role: "staff", modelId: 0,  x: -19.0,        z: -18.6,        y: 0.20, yaw: 0,                         mode: "idle" });
-    addStreetNPC({ name: "Barman · Pensão Amor",   locId: "pensao",    role: "staff", modelId: 2,  x: paBarmanPt.x, z: paBarmanPt.z, y: 0.18, yaw: PA_YAW,                    mode: "idle" });
-    addStreetNPC({ name: "Barman · Elocuente",     locId: "elecuente", role: "staff", modelId: 5,  x: elBarmanPt.x, z: elBarmanPt.z, y: 0.22, yaw: SLANT_YAW,                 mode: "idle" });
-    addStreetNPC({ name: "Taberneiro · Tasca",     locId: "tasca",     role: "staff", modelId: 4,  x: 211.0,        z: 110.2,        y: 0.16, yaw: -Math.PI * 0.5,            mode: "idle" });
-    addStreetNPC({ name: "Segurança · Elocuente",  locId: "exterior",  role: "guard", modelId: 2,  x: elSeg.x,      z: elSeg.z,               yaw: -Math.PI * 0.5 + SLANT_YAW, mode: "idle" });
-    addStreetNPC({ name: "Taberneiro · Tasca Cais",locId: "exterior",  role: "staff", modelId: 7,  x: 193.9,        z: 112.0,                 yaw: -Math.PI * 0.5,            mode: "idle" });
+    addStreetNPC({ name: "Barman · Music Box",     locId: "musicbox",  role: "staff", modelId: 0,  x: -19.0,           z: -18.6,           y: 0.20, yaw: 0,                         mode: "idle" });
+    addStreetNPC({ name: "Barman · Pensão Amor",   locId: "pensao",    role: "staff", modelId: 2,  x: paBarmanPt.x,    z: paBarmanPt.z,    y: 0.18, yaw: PA_YAW,                    mode: "idle" });
+    addStreetNPC({ name: "Barman · Elocuente",     locId: "elecuente", role: "staff", modelId: 5,  x: elBarmanPt.x,    z: elBarmanPt.z,    y: 0.22, yaw: SLANT_YAW,                 mode: "idle" });
+    addStreetNPC({ name: "Barman VIP · Elocuente", locId: "elecuente", role: "staff", modelId: 16, x: elVipBarmanPt.x, z: elVipBarmanPt.z, y: 4.65, yaw: Math.PI * 0.5 + SLANT_YAW, mode: "idle" });
+    addStreetNPC({ name: "Taberneiro · Tasca",     locId: "tasca",     role: "staff", modelId: 4,  x: 211.0,           z: 110.2,           y: 0.16, yaw: -Math.PI * 0.5,            mode: "idle" });
+    addStreetNPC({ name: "Segurança · Elocuente",  locId: "exterior",  role: "guard", modelId: 2,  x: elSeg.x,         z: elSeg.z,                  yaw: -Math.PI * 0.5 + SLANT_YAW, mode: "idle" });
+    addStreetNPC({ name: "Taberneiro · Tasca Cais",locId: "exterior",  role: "staff", modelId: 7,  x: 193.9,           z: 112.0,                    yaw: -Math.PI * 0.5,            mode: "idle" });
 
-    // Clientes dentro do Music Box (3)
+    // Clientes dentro do Music Box (3 — fora das 9 mesas novas)
     [
       { modelId: 8,  x: -15.4, z: -11.4, yaw: -1.1 },
       { modelId: 14, x: -16.6, z: -10.8, yaw: 2.1 },
-      { modelId: 11, x: -22.8, z: -13.2, yaw: 0.5 }
+      { modelId: 11, x: -21.2, z: -13.8, yaw: 0.5 }
     ].forEach(c => addStreetNPC({ locId: "musicbox", role: "client", y: 0.20, mode: "talk", ...c }));
 
-    // Clientes dentro da Pensão Amor (3)
-    const paC1 = paToWorld(-2.4, -3.2);
-    const paC2 = paToWorld( 2.4, -3.2);
-    const paC3 = paToWorld(-4.6,  2.2);
+    // Clientes dentro da Pensão Amor (3 — no corredor/passadeira livre)
+    const paC1 = paToWorld(-2.0, -3.2);
+    const paC2 = paToWorld( 2.0, -3.2);
+    const paC3 = paToWorld(-1.5,  2.2);
     [
       { modelId: 3,  x: paC1.x, z: paC1.z, yaw: PA_YAW + Math.PI },
       { modelId: 13, x: paC2.x, z: paC2.z, yaw: PA_YAW + Math.PI - 0.3 },
       { modelId: 19, x: paC3.x, z: paC3.z, yaw: PA_YAW + 0.6 }
     ].forEach(c => addStreetNPC({ locId: "pensao", role: "client", y: 0.18, mode: "talk", ...c }));
 
-    // Clientes dentro da Tasca do Cais (4)
+    // Clientes dentro da Tasca do Cais (4 — livres das 13 mesas)
     [
       { modelId: 12, x: 207.8, z: 107.8, yaw: Math.PI * 0.5 },
       { modelId: 17, x: 207.8, z: 112.4, yaw: Math.PI * 0.5 },
-      { modelId: 9,  x: 198.8, z: 105.4, yaw: 0.15 },
-      { modelId: 15, x: 203.6, z: 115.0, yaw: Math.PI }
+      { modelId: 9,  x: 201.4, z: 109.2, yaw: 0.15 },
+      { modelId: 15, x: 203.2, z: 111.4, yaw: Math.PI }
     ].forEach(c => addStreetNPC({ locId: "tasca", role: "client", y: 0.16, mode: "talk", ...c }));
 
     // 5. População das Roulottes do Passadiço (1 Empregado ao balcão + 3 Clientes em frente em cada roulotte!)

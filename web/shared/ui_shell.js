@@ -2437,7 +2437,7 @@ window.UIShell = (() => {
     modal.classList.toggle("editor-live", liveEditorMode);
     modal.classList.toggle("is-editor-mode", !!editorMode);
     document.body.classList.toggle("pause-active", !!open && !liveEditorMode);
-    if (open) closeShop(true);
+    if (open) { closeShop(true); closeElevatorMenu(true); }
     const btnInline = document.getElementById("pause-live-toggle-inline");
     const btnTop = document.getElementById("pause-live-toggle");
     if (btnInline) btnInline.textContent = liveEditorMode ? "Ecrã Inteiro" : "Vista 3D Ao Vivo";
@@ -3567,28 +3567,53 @@ window.UIShell = (() => {
       };
 
       if (activeLocation === "hero_house") {
-        // HOME_OX = -350, HOME_OZ = 50
-        if ((playerPos.y || 0) > 2.2) {
-          // 1.º Direito (apartamento completo)
-          drawRect(-387.5, 45.9, -372.0, 74.0, "#1f2937", "#9fb0c4", 2.0);
-          drawRect(-387.5, 45.9, -378.0, 56.8, "#263244", "#5c6e85", 1.2); // Quarto 1
-          drawRect(-378.0, 45.9, -372.0, 56.8, "#2c384b", "#5c6e85", 1.2); // Hall / Elevador
-          drawRect(-378.0, 56.8, -372.0, 68.5, "#332a24", "#7a6354", 1.2); // Sala & Piano
-          drawRect(-387.5, 56.8, -378.0, 66.0, "#24343d", "#5c6e85", 1.2); // Cozinha
-          drawRect(-387.5, 66.0, -378.0, 74.0, "#233042", "#5c6e85", 1.2); // WC
-          drawRect(-374.5, 59.2, -372.3, 62.2, "#4a3320", "#f2b705", 1.2); // Piano
-          drawDoorDot(-378.0, 50.0, "#38bdf8"); // Elevador
-          drawLbl(-375.0, 60.7, "PIANO", "#facc15");
-          drawLbl(-378.0, 48.2, "ELEV.", "#7dd3fc");
-          drawLbl(-382.8, 51.3, "QUARTO");
-          drawLbl(-382.8, 61.4, "COZ.");
+        // HOME_OX = -350.62, HOME_OZ = 50.0 (3 Pisos: R/C · 1.º Direito T4 · 2.º Andar + Escada Quadrada)
+        const OX = -350.62, OZ = 50.0;
+        const py = playerPos.y || 0;
+        if (py >= 6.8) {
+          // 2.º Andar · Patamar PT2 + Escada Quadrada + Elevador + Porta Fechada
+          drawRect(OX - 31.75, OZ - 3.65, OX - 21.95, OZ + 3.80, "#1f2937", "#9fb0c4", 2.0);
+          drawRect(OX - 29.15, OZ - 1.15, OX - 26.85, OZ + 1.15, "#162030", "#38bdf8", 1.2); // Elevador
+          drawRect(OX - 25.95, OZ - 3.65, OX - 22.05, OZ + 3.80, "#263244", "#5c6e85", 1.2); // Patamar 2
+          drawDoorDot(OX - 24.65, OZ + 3.80, "#94a3b8"); // Porta fechada 2.º Andar
+          drawLbl(OX - 28.0, OZ, "ELEV.", "#7dd3fc");
+          drawLbl(OX - 24.0, OZ, "PT2");
+          drawLbl(OX - 24.65, OZ + 2.5, "2.º FECH.", "#cbd5e1");
+        } else if (py >= 2.2) {
+          // 1.º Direito · Novo T4 Expandido (24.6 × 10.7 m) + Escada Quadrada + Elevador
+          drawRect(OX - 46.55, OZ + 0.80, OX - 21.95, OZ + 11.50, "#1f2937", "#9fb0c4", 2.0);
+          drawRect(OX - 31.75, OZ - 3.65, OX - 21.95, OZ + 3.80, "#222c3c", "#9fb0c4", 1.6); // Escadas + Patamar
+          drawRect(OX - 29.15, OZ - 1.15, OX - 26.85, OZ + 1.15, "#162030", "#38bdf8", 1.2); // Elevador
+          drawRect(OX - 46.55, OZ + 0.80, OX - 42.35, OZ + 6.00, "#24343d", "#5c6e85", 1.1); // CZ
+          drawRect(OX - 42.35, OZ + 0.80, OX - 38.75, OZ + 3.80, "#233042", "#5c6e85", 1.1); // WC2
+          drawRect(OX - 38.75, OZ + 0.80, OX - 35.15, OZ + 3.80, "#233042", "#5c6e85", 1.1); // WC1
+          drawRect(OX - 35.15, OZ + 0.80, OX - 31.75, OZ + 3.80, "#2c2f3a", "#5c6e85", 1.1); // Arr.
+          drawRect(OX - 46.55, OZ + 6.00, OX - 40.55, OZ + 11.50, "#332a24", "#7a6354", 1.1); // SL
+          drawRect(OX - 40.55, OZ + 6.00, OX - 35.90, OZ + 11.50, "#263244", "#5c6e85", 1.1); // Q1
+          drawRect(OX - 35.90, OZ + 6.00, OX - 31.25, OZ + 11.50, "#263244", "#5c6e85", 1.1); // Q2
+          drawRect(OX - 31.25, OZ + 6.00, OX - 26.60, OZ + 11.50, "#263244", "#5c6e85", 1.1); // Q3
+          drawRect(OX - 26.60, OZ + 6.00, OX - 21.95, OZ + 11.50, "#2a3044", "#818cf8", 1.2); // Q4 Nero
+          drawRect(OX - 41.55, OZ + 8.70, OX - 40.75, OZ + 10.30, "#4a3320", "#f2b705", 1.1); // Piano
+          drawDoorDot(OX - 28.0, OZ, "#38bdf8");
+          drawLbl(OX - 44.4, OZ + 3.3, "COZ.");
+          drawLbl(OX - 40.5, OZ + 2.2, "WC2");
+          drawLbl(OX - 36.9, OZ + 2.2, "WC1");
+          drawLbl(OX - 33.4, OZ + 2.2, "ARR");
+          drawLbl(OX - 43.8, OZ + 8.8, "SALA");
+          drawLbl(OX - 41.8, OZ + 10.6, "PIANO", "#facc15");
+          drawLbl(OX - 38.2, OZ + 8.8, "Q1");
+          drawLbl(OX - 33.6, OZ + 8.8, "Q2");
+          drawLbl(OX - 28.9, OZ + 8.8, "Q3");
+          drawLbl(OX - 24.3, OZ + 8.8, "Q4", "#c4b5fd");
+          drawLbl(OX - 28.0, OZ - 1.9, "ELEV.", "#7dd3fc");
         } else {
-          // R/C Lobby + Elevador + Saída para a Rua
-          drawRect(-383.8, 45.9, -372.0, 54.1, "#26303d", "#9fb0c4", 2.0);
-          drawDoorDot(-378.0, 50.0, "#38bdf8"); // Elevador
-          drawDoorDot(-373.2, 50.0, "#facc15"); // Saída para a Rua
-          drawLbl(-378.0, 48.0, "ELEV.", "#7dd3fc");
-          drawLbl(-373.2, 52.0, "SAÍDA", "#facc15");
+          // R/C Átrio + Escada Quadrada + Elevador + Saída
+          drawRect(OX - 33.72, OZ - 4.08, OX - 21.95, OZ + 4.08, "#26303d", "#9fb0c4", 2.0);
+          drawRect(OX - 29.15, OZ - 1.15, OX - 26.85, OZ + 1.15, "#162030", "#38bdf8", 1.2);
+          drawDoorDot(OX - 25.8, OZ, "#38bdf8"); // Elevador
+          drawDoorDot(OX - 22.8, OZ, "#facc15"); // Saída para a Rua
+          drawLbl(OX - 28.0, OZ - 1.9, "ELEV.", "#7dd3fc");
+          drawLbl(OX - 23.4, OZ + 1.8, "SAÍDA", "#facc15");
         }
       } else if (activeLocation === "musicbox") {
         drawRect(-27.8, -20.4, -10.2, -5.1, "#241b1a", "#c98b5b", 2.0);
@@ -3609,11 +3634,41 @@ window.UIShell = (() => {
         drawDoorDot(196.2, 110.2, "#facc15");
         drawLbl(207.8, 110.2, "BAR", "#fbbf24");
         drawLbl(198.2, 110.2, "SAÍDA", "#facc15");
+      } else if (activeLocation === "elecuente") {
+        const elYaw = 0.589049, elCos = Math.cos(elYaw), elSin = Math.sin(elYaw);
+        const elW = (lx, lz) => [222.11 + lx * elCos + lz * elSin, -14.65 - lx * elSin + lz * elCos];
+        const drawElPoly = (pts, fill, stroke, lw = 1.4) => {
+          ctx.beginPath();
+          pts.forEach(([lx, lz], i) => {
+            const [wx, wz] = elW(lx, lz);
+            const sx = (wx - playerPos.x) * scale, sy = (wz - playerPos.z) * scale;
+            if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          });
+          ctx.closePath();
+          ctx.fillStyle = fill; ctx.fill();
+          ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke();
+        };
+        drawElPoly([[-23.74, -13.9], [3.95, -13.9], [3.95, 13.9], [-23.74, 13.9]], "#1e1b29", "#c084fc", 2.0);
+        if ((playerPos.y || 0) >= 3.8) {
+          // 2.º Piso VIP + Bar VIP contínuo em L + Palco VIP
+          drawElPoly([[-19.25, -9.25], [-18.25, -9.25], [-18.25, 5.75], [-19.25, 5.75]], "#173049", "#38bdf8", 1.2);
+          drawElPoly([[-22.75, -9.25], [-18.25, -9.25], [-18.25, -8.25], [-22.75, -8.25]], "#173049", "#38bdf8", 1.2);
+          drawElPoly([[-1.4, -7.5], [3.8, -7.5], [3.8, 5.5], [-1.4, 5.5]], "#3b1d2f", "#ec4899", 1.2);
+          const [bx, bz] = elW(-18.7, -1.5); drawLbl(bx, bz, "BAR", "#7dd3fc");
+          const [px, pz] = elW(1.2, -1.0); drawLbl(px, pz, "VIP", "#f472b6");
+        } else {
+          // R/C + Bar R/C contínuo em L + Escada VIP
+          drawElPoly([[-18.35, -10.5], [-5.55, -10.5], [-5.55, -9.5], [-18.35, -9.5]], "#3a1e4d", "#c084fc", 1.2);
+          drawElPoly([[-6.5, -12.5], [-5.55, -12.5], [-5.55, -9.5], [-6.5, -9.5]], "#3a1e4d", "#c084fc", 1.2);
+          drawElPoly([[-15.62, 9.9], [-4.37, 9.9], [-4.37, 12.9], [-15.62, 12.9]], "#301638", "#f472b6", 1.1);
+          const [bx, bz] = elW(-12.0, -10.0); drawLbl(bx, bz, "BAR", "#e9d5ff");
+          const [ex, ez] = elW(-22.5, 0); drawLbl(ex, ez, "SAÍDA", "#facc15");
+        }
       } else {
-        // Fallback genérico centrado (Pensão Amor / Elocuente)
-        const rHalf = activeLocation === "elecuente" ? 13 : 9;
+        // Fallback genérico centrado (Pensão Amor)
+        const rHalf = 9;
         drawRect(playerPos.x - rHalf, playerPos.z - rHalf, playerPos.x + rHalf, playerPos.z + rHalf, "#1e1b29", "#c084fc", 2.0);
-        drawLbl(playerPos.x, playerPos.z - rHalf + 2.5, activeLocation === "elecuente" ? ((playerPos.y || 0) >= 3.8 ? "2.º VIP" : "PISTA") : "BAR", "#e9d5ff");
+        drawLbl(playerPos.x, playerPos.z - rHalf + 2.5, "BAR", "#e9d5ff");
       }
 
       // Rosa do Norte no bordo superior
@@ -4007,7 +4062,123 @@ window.UIShell = (() => {
     if (it && shopState.onBuy) shopState.onBuy(it);
   }
 
+  const elevatorState = { open: false, currentFloor: 1, selectedIdx: 1, onPick: null, listenerBound: false };
+  const ELEVATOR_FLOORS = [
+    { floor: 0, label: "R/C · Átrio & Saída para a Rua" },
+    { floor: 1, label: "1.º Direito · Casa de Nero (T4)" },
+    { floor: 2, label: "2.º Andar" }
+  ];
+
+  function ensureElevatorModal() {
+    let modal = document.getElementById("elevator-modal");
+    if (modal) return modal;
+    modal = document.createElement("div");
+    modal.id = "elevator-modal";
+    modal.style.cssText = "position:fixed;inset:0;z-index:940;display:none;align-items:center;justify-content:center;background:rgba(8,10,14,0.62);font-family:Helvetica,Arial,sans-serif;";
+    modal.innerHTML = `<div style="min-width:300px;max-width:92vw;background:#101318;border:2px solid #f2b705;border-radius:10px;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,0.65);color:#f8fafc;">
+      <div style="font-size:15px;font-weight:700;color:#f2b705;margin-bottom:4px;letter-spacing:0.03em;">ELEVADOR · CASA DE NERO</div>
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:12px;">Escolhe o piso para onde queres ir:</div>
+      <div id="elevator-floors-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <button id="elevator-close-btn" type="button" style="margin-top:12px;width:100%;padding:8px 12px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;font-size:12px;font-weight:600;cursor:pointer;">Cancelar (Esc)</button>
+    </div>`;
+    document.body.appendChild(modal);
+    return modal;
+  }
+
+  function syncElevatorSelection() {
+    const list = document.getElementById("elevator-floors-list");
+    if (!list) return;
+    Array.from(list.children).forEach((btn, idx) => {
+      const sel = idx === elevatorState.selectedIdx;
+      const cur = idx === elevatorState.currentFloor;
+      btn.style.borderColor = sel ? "#f2b705" : (cur ? "#38bdf8" : "#2f3542");
+      btn.style.background = sel ? "rgba(242,183,5,0.18)" : "#171c24";
+    });
+  }
+
+  function moveElevatorSelection(delta) {
+    if (!elevatorState.open) return;
+    elevatorState.selectedIdx = (elevatorState.selectedIdx + delta + ELEVATOR_FLOORS.length) % ELEVATOR_FLOORS.length;
+    syncElevatorSelection();
+  }
+
+  function confirmElevatorSelection() {
+    if (!elevatorState.open) return;
+    const f = ELEVATOR_FLOORS[elevatorState.selectedIdx];
+    const cb = elevatorState.onPick;
+    closeElevatorMenu(true);
+    if (f && cb) cb(f.floor);
+  }
+
+  function closeElevatorMenu(silent = false) {
+    const modal = document.getElementById("elevator-modal");
+    elevatorState.open = false;
+    elevatorState.onPick = null;
+    if (modal) modal.style.display = "none";
+  }
+
+  function openElevatorMenu(currentFloor = 1, onPick = null) {
+    const modal = ensureElevatorModal();
+    if (pauseOpen) setPause(false);
+    closeShop(true);
+    if (document.pointerLockElement) {
+      try { document.exitPointerLock?.(); } catch (_) {}
+    }
+    elevatorState.open = true;
+    elevatorState.currentFloor = Math.max(0, Math.min(2, currentFloor | 0));
+    elevatorState.selectedIdx = elevatorState.currentFloor;
+    elevatorState.onPick = onPick;
+
+    if (!elevatorState.listenerBound) {
+      elevatorState.listenerBound = true;
+      document.getElementById("elevator-close-btn")?.addEventListener("click", () => closeElevatorMenu());
+      modal.addEventListener("click", (e) => { if (e.target === modal) closeElevatorMenu(); });
+      window.addEventListener("keydown", (e) => {
+        if (!elevatorState.open) return;
+        if (e.code === "Escape" || e.code === "KeyE") {
+          e.preventDefault(); e.stopImmediatePropagation(); closeElevatorMenu(); return;
+        }
+        if (e.code === "ArrowUp" || e.code === "KeyW") {
+          e.preventDefault(); e.stopImmediatePropagation(); moveElevatorSelection(-1); return;
+        }
+        if (e.code === "ArrowDown" || e.code === "KeyS") {
+          e.preventDefault(); e.stopImmediatePropagation(); moveElevatorSelection(1); return;
+        }
+        if (e.code === "Enter" || e.code === "Space") {
+          e.preventDefault(); e.stopImmediatePropagation(); confirmElevatorSelection(); return;
+        }
+        if (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3") {
+          const idx = Number(e.code.slice(-1)) - 1;
+          elevatorState.selectedIdx = idx;
+          e.preventDefault(); e.stopImmediatePropagation(); confirmElevatorSelection();
+        }
+      }, true);
+    }
+
+    const list = document.getElementById("elevator-floors-list");
+    list.innerHTML = "";
+    ELEVATOR_FLOORS.forEach((f, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const isCur = idx === elevatorState.currentFloor;
+      btn.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 14px;border-radius:7px;border:1.5px solid #2f3542;background:#171c24;color:#f8fafc;font-size:13px;font-weight:600;cursor:pointer;text-align:left;";
+      btn.innerHTML = `<span>${escapeHtml(f.label)}</span>${isCur ? '<span style="font-size:10px;color:#38bdf8;font-weight:700;">ATUAL</span>' : ''}`;
+      btn.addEventListener("mouseenter", () => { elevatorState.selectedIdx = idx; syncElevatorSelection(); });
+      btn.addEventListener("click", () => { elevatorState.selectedIdx = idx; confirmElevatorSelection(); });
+      list.appendChild(btn);
+    });
+    syncElevatorSelection();
+    modal.style.display = "flex";
+  }
+
   function handleGamepadMenu(action) {
+    if (elevatorState.open) {
+      if (action === "up") moveElevatorSelection(-1);
+      else if (action === "down") moveElevatorSelection(1);
+      else if (action === "confirm") confirmElevatorSelection();
+      else if (action === "cancel") closeElevatorMenu();
+      return true;
+    }
     if (shopState.open) {
       if (action === "up") moveShopSelection(-1);
       else if (action === "down") moveShopSelection(1);
@@ -4371,13 +4542,16 @@ window.UIShell = (() => {
     updateSpeedoRadio,
     openShop,
     closeShop,
+    openElevatorMenu,
+    closeElevatorMenu,
+    isElevatorMenuOpen: () => elevatorState.open,
     handleGamepadMenu,
     setGamepadActive,
     setKeyboardActive,
     findActiveGamepad,
     getGamepadState: () => ({ ...gamepadMeta, connected: isPadPromptActive(), rawConnected: gamepadMeta.connected, map: getPadButtonMap() }),
     isShopOpen: () => shopState.open,
-    isOverlayModalOpen: () => !!(shopState.open || keypadState.open || qrState.open || videoclipState.open),
+    isOverlayModalOpen: () => !!(shopState.open || elevatorState.open || keypadState.open || qrState.open || videoclipState.open),
     updateShopMoney,
     openKeypad,
     closeKeypad,

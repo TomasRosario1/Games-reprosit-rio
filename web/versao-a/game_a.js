@@ -144,8 +144,8 @@
   };
 
   const keys = {};
-  // Câmara inicial dentro da Sala do 1.º Direito olhando para Nero Dancho, Piano e Janela sobre a Pink Street!
-  let camYaw = 2.65;
+  // Câmara inicial dentro do Quarto 4 (Nero) olhando para Norte / porta às escuras
+  let camYaw = 0.0;
   let camPitch = 0.16;
   let camDist = 3.2;
   let smoothCamDist = 3.2;
@@ -166,6 +166,7 @@
   let exteriorRoot = null;
   let exteriorShellGroup = null;
   let defaultAddTarget = null;
+  let activeColliderLocId = "exterior";
   let activeLocation = "hero_house";
   const locationGroups = {};
   const locationLights = {};
@@ -214,10 +215,10 @@
     mixer: null,
     walkAction: null,
     armatureNode: null,
-    loco: window.PlayerLocomotion.createController(0.4),
-    pos: new THREE.Vector3(-24.8 + HOME_OX, 4.2, 6.4 + HOME_OZ),
+    loco: window.PlayerLocomotion.createController(Math.PI),
+    pos: new THREE.Vector3(-24.30 + HOME_OX, 4.2, 8.30 + HOME_OZ),
     vel: new THREE.Vector3(),
-    yaw: 0.4,
+    yaw: Math.PI,
     grounded: true,
     jumpLeg: 1
   };
@@ -238,6 +239,8 @@
   let goldTargetMarker = null;
   let goldNpcArrow = null;
   let bedroomLampLight = null;
+  let bedroomLights = [];
+  let heroDoors = [];
   const redArrows = [];
   const signifierRings = [];
 
@@ -656,8 +659,19 @@
     return diffuseHaloTex;
   }
 
-  function addCollider(minX, maxX, minZ, maxZ, minY = -2, maxY = 30, poly = null) {
-    const c = { minX, maxX, minZ, maxZ, minY, maxY, poly };
+  function resolveLocIdForCollider() {
+    if (activeColliderLocId) return activeColliderLocId;
+    if (defaultAddTarget) {
+      for (const k in locationGroups) {
+        if (locationGroups[k] === defaultAddTarget) return k;
+      }
+    }
+    return "exterior";
+  }
+
+  function addCollider(minX, maxX, minZ, maxZ, minY = -2, maxY = 30, poly = null, explicitLocId = null) {
+    const locId = explicitLocId || resolveLocIdForCollider();
+    const c = { minX, maxX, minZ, maxZ, minY, maxY, poly, locId, disabled: false };
     colliders.push(c);
     const gx0 = Math.floor(minX / COLLIDER_CELL), gx1 = Math.floor(maxX / COLLIDER_CELL);
     const gz0 = Math.floor(minZ / COLLIDER_CELL), gz1 = Math.floor(maxZ / COLLIDER_CELL);
@@ -669,6 +683,7 @@
         arr.push(c);
       }
     }
+    return c;
   }
 
   function queryCollidersNear(x, z, pad = 2.5) {
@@ -842,6 +857,12 @@
       set doorCooldown(v) { doorCooldown = v; },
       get defaultAddTarget() { return defaultAddTarget; },
       set defaultAddTarget(v) { defaultAddTarget = v; },
+      get activeColliderLocId() { return activeColliderLocId; },
+      set activeColliderLocId(v) { activeColliderLocId = v; },
+      get heroDoors() { return heroDoors; },
+      set heroDoors(v) { heroDoors = v; },
+      get bedroomLights() { return bedroomLights; },
+      set bedroomLights(v) { bedroomLights = v; },
       get exteriorRoot() { return exteriorRoot; },
       set exteriorRoot(v) { exteriorRoot = v; },
       get exteriorShellGroup() { return exteriorShellGroup; },
@@ -1101,9 +1122,10 @@
     scene.add(goldNpcArrow);
 
     // Círculos AZUIS no chão para objetos utilizáveis / pós-missão (sem seta; zero z-fighting!)
-    createSignifierRing(-23.6 + HOME_OX, 4.245, 10.4 + HOME_OZ, 0x38bdf8, 0.72, "hero_house"); // Piano (1.º Direito)
-    createSignifierRing(-25.0 + HOME_OX, 4.225, HOME_OZ,        0x38bdf8, 0.78, "hero_house"); // Elevador (1.º Andar)
-    createSignifierRing(-25.8 + HOME_OX, 0.205, HOME_OZ,        0x38bdf8, 0.78, "hero_house"); // Elevador (Átrio R/C)
+    createSignifierRing(-41.90 + HOME_OX, 4.245, 9.50 + HOME_OZ, 0x38bdf8, 0.72, "hero_house"); // Piano (1.º Direito · Sala)
+    createSignifierRing(-25.0 + HOME_OX,  8.425, HOME_OZ,        0x38bdf8, 0.78, "hero_house"); // Elevador (2.º Andar)
+    createSignifierRing(-25.0 + HOME_OX,  4.225, HOME_OZ,        0x38bdf8, 0.78, "hero_house"); // Elevador (1.º Andar)
+    createSignifierRing(-25.8 + HOME_OX,  0.205, HOME_OZ,        0x38bdf8, 0.78, "hero_house"); // Elevador (Átrio R/C)
     createSignifierRing(-12.8,           0.555, -12.2,          0x38bdf8, 0.92, "musicbox");   // Palco Music Box (M1 -> azul após missão)
     const djRingW = elToWorld(1.2, -1.0);
     createSignifierRing(djRingW.x,       5.12,  djRingW.z,      0x38bdf8, 0.95, "elecuente");  // Palco VIP 2.º Piso (Elocuente -> azul após missão)
@@ -2039,6 +2061,8 @@
     const nearCols = queryCollidersNear(pos.x, pos.z, radius + 1.5);
     for (let i = 0; i < nearCols.length; i++) {
       const c = nearCols[i];
+      if (c.disabled) continue;
+      if (c.locId && c.locId !== activeLocation) continue;
       if (pos.y + 1.6 < c.minY || pos.y + 0.25 > c.maxY) continue;
       if (c.poly && window.PinkStreetMasterplan?.resolveCircleAgainstPoly) {
         window.PinkStreetMasterplan.resolveCircleAgainstPoly(pos, radius, c.poly);
@@ -2085,23 +2109,42 @@
 
   function getFloorHeightAt(x, z, currentY) {
     if (activeLocation === "beggar_house") return 60.16;
-    // Interiores elevados da Casa de Nero (1.º Direito + Patamar + Elevador + Escada em Caracol)
+    // Interiores elevados da Casa de Nero (R/C + 1.º Direito T4 + 2.º Andar + Elevador 3 Pisos + Escada Quadrada)
     const lx = x - HOME_OX;
     const lz = z - HOME_OZ;
-    if (lx >= -38.2 && lx <= -22.0 && lz >= 3.6 && lz <= 24.2 && currentY >= 2.8) return 4.2;
-    if (lx >= -26.02 && lx <= -22.0 && lz >= -4.2 && lz <= 4.2 && currentY >= 2.8) return 4.2;
-    if (lx >= -29.1 && lx <= -25.8 && Math.abs(lz) <= 1.25 && currentY >= 2.8 && state.elevatorFloor === 1) return 4.2;
-    const rSpiral = Math.hypot(lx - (-28.0), lz);
-    if (rSpiral >= 1.5 && rSpiral <= 3.7 && lx <= -24.1 && lx >= -32.2 && Math.abs(lz) <= 3.9) {
-      let ang = Math.atan2(lz, lx - (-28.0));
-      if (ang < 0) ang += Math.PI * 2;
-      const t = Math.max(0, Math.min(1, (ang - Math.PI * 0.16) / (Math.PI * 1.66)));
-      const targetH = 0.22 + t * 3.80;
-      if (Math.abs(targetH - currentY) < 1.35) return targetH;
-      return currentY > 2.2 ? 4.2 : 0.18;
+    if (activeLocation === "hero_house") {
+      // Cabine do Elevador Central (-28.0 ± 1.2, ±1.25)
+      if (lx >= -29.2 && lx <= -26.8 && Math.abs(lz) <= 1.25) {
+        if (state.elevatorMoving) return state.elevatorY + 0.16;
+        return state.elevatorFloor === 2 ? 8.4 : (state.elevatorFloor === 1 ? 4.2 : 0.18);
+      }
+      // 2.º Andar · Patamar PT2 (y = 8.4)
+      if (lx >= -26.05 && lx <= -21.9 && lz >= -4.2 && lz <= 4.0 && currentY >= 6.8) return 8.4;
+      // 1.º Direito · Novo T4 Expandido (x = -46.75..-21.85, z = 0.65..11.7, y = 4.2)
+      if (lx >= -46.75 && lx <= -21.85 && lz >= 0.65 && lz <= 11.7 && currentY >= 2.8 && currentY < 7.2) return 4.2;
+      // 1.º Direito · Patamar PT (y = 4.2)
+      if (lx >= -26.05 && lx <= -21.9 && lz >= -4.2 && lz <= 4.0 && currentY >= 2.8 && currentY < 6.8) return 4.2;
+      // Escada Quadrada (7.5×7.3 m à volta do elevador — sentido SE → S → O → N → NE, 2 lances)
+      const inSquareOuter = lx >= -31.85 && lx <= -24.15 && lz >= -3.75 && lz <= 3.75;
+      const inShaft = lx > -29.15 && lx < -26.85 && lz > -1.15 && lz < 1.15;
+      if (inSquareOuter && !inShaft) {
+        let ang = Math.atan2(lz, lx - (-28.0));
+        if (ang < 0) ang += Math.PI * 2;
+        const angStart = Math.PI * 0.22;
+        const angSpan = Math.PI * 1.56;
+        const t = Math.max(0, Math.min(1, (ang - angStart) / angSpan));
+        const h1 = 0.18 + t * 4.02;
+        const h2 = 4.20 + t * 4.20;
+        const d1 = Math.abs(h1 - currentY);
+        const d2 = Math.abs(h2 - currentY);
+        if (d2 <= d1 && d2 < 1.55) return h2;
+        if (d1 < 1.55) return h1;
+        return currentY >= 6.8 ? 8.4 : (currentY >= 2.4 ? 4.2 : 0.18);
+      }
+      // Átrio R/C da Casa de Nero
+      if (lx >= -33.9 && lx <= -21.9 && Math.abs(lz) <= 4.2 && currentY < 2.2) return 0.18;
+      return currentY >= 6.8 ? 8.4 : (currentY >= 2.8 ? 4.2 : 0.18);
     }
-    // Átrio R/C da Casa de Nero
-    if (lx >= -33.8 && lx <= -22.0 && Math.abs(lz) <= 4.2 && currentY < 2.2) return 0.18;
     // Discoteca Elocuente (2 Pisos VIP — R/C 0.22 + Escada Luminosa + 2.º Piso 4.65 + Palco VIP 5.10)
     const el = worldToEl(x, z);
     if (el.x >= -16.2 && el.x <= -3.6 && el.z >= 9.6 && el.z <= 13.4 && (state.hasVipBracelet || currentY > 2.2)) {
@@ -2178,6 +2221,8 @@
     const pad = 0.36;
     const nearCols = queryCollidersNear(pivot.x, pivot.z, maxLen + 4);
     for (let i = 0; i < nearCols.length; i++) {
+      if (nearCols[i].disabled) continue;
+      if (nearCols[i].locId && nearCols[i].locId !== activeLocation) continue;
       if (nearCols[i].poly) continue; // Blocos rodados já são testados com precisão exata em nearMeshes!
       const t = raySegmentBoxDist(pivot.x, pivot.y, pivot.z, dir.x, dir.y, dir.z, best, nearCols[i], pad);
       if (t < best) best = Math.max(0.55, t - 0.08);
@@ -2196,7 +2241,13 @@
 
   function clampCameraBounds(pos, refFloorY, inApt) {
     if (pos.y < refFloorY + 0.35) pos.y = refFloorY + 0.35;
-    if (inApt && pos.y > 7.55) pos.y = 7.55;
+    if (activeLocation === "hero_house") {
+      if (player.pos.y >= 6.8) { if (pos.y > 11.75) pos.y = 11.75; }
+      else if (player.pos.y >= 2.8) { if (pos.y > 7.55) pos.y = 7.55; }
+      else { if (pos.y > 3.65) pos.y = 3.65; }
+    } else if (inApt && pos.y > 7.55) {
+      pos.y = 7.55;
+    }
     if (activeLocation === "beggar_house" && pos.y > 63.4) pos.y = 63.4;
     if (activeLocation === "elecuente") {
       if (player.pos.y < 3.0 && pos.y > 4.25) pos.y = 4.25;
@@ -2306,7 +2357,7 @@
     camera.fov += ((((state.baseFov || 60) + (res.sprinting ? 6 : 0)) + fovBoost) - camera.fov) * dt * 5.2;
     camera.updateProjectionMatrix();
 
-    const inApt = player.pos.y >= 3.2 && player.pos.x < (-21.8 + HOME_OX) && player.pos.z > (HOME_OZ - 5) && player.pos.z < (HOME_OZ + 26);
+    const inApt = activeLocation === "hero_house" && player.pos.y >= 2.8;
     const effDist = inApt ? Math.min(camDist, 2.85) : (camDist + player.loco.camDistExtra);
     const pivot = new THREE.Vector3(
       player.pos.x + (inApt ? player.loco.camTargetOffX * 0.35 : player.loco.camTargetOffX),
@@ -2686,6 +2737,7 @@
     scene.traverse(obj => {
       if (!obj.isPointLight) return;
       if (obj === bedroomLampLight) return;
+      if (bedroomLights.some(bl => bl.light === obj)) return;
       // Ignora luz presa à cabina móvel do elevador (fica no teto da cabina)
       if (elevatorCabin && obj.parent === elevatorCabin) return;
       const wp = new THREE.Vector3();
@@ -2858,7 +2910,7 @@
         const garTP = garToWorld(40.0, -11.35);
         const paTP = paToWorld(0, 11.2);
         const spots = {
-          casa:        { x: -24.8 + HOME_OX, y: 4.2,  z: 6.4 + HOME_OZ, yaw: 0.4,   camYaw: 2.65 },
+          casa:        { x: -24.30 + HOME_OX, y: 4.2,  z: 8.30 + HOME_OZ, yaw: Math.PI, camYaw: 0.0 },
           rua_casa:    { x: -374.8,          y: 0.14, z: 48.0,          yaw: 1.57,  camYaw: -1.57 },
           pink_street: { x: 42.0,            y: 0.08, z: 0.0,           yaw: 1.57,  camYaw: -1.57 },
           musicbox:    { x: -19.0,           y: 0.08, z: -0.5,          yaw: Math.PI, camYaw: 0.0 },
@@ -2879,7 +2931,9 @@
         player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0;
         if (sp.camYaw !== undefined) camYaw = sp.camYaw;
         camIdleTimer = 0;
-        state.elevatorFloor = (sp.y > 2) ? 1 : 0; state.elevatorY = state.elevatorFloor ? 4.2 : 0;
+        state.elevatorFloor = sp.y >= 6.5 ? 2 : ((sp.y > 2) ? 1 : 0);
+        state.elevatorY = state.elevatorFloor === 2 ? 8.4 : (state.elevatorFloor === 1 ? 4.2 : 0.0);
+        if (elevatorCabin) elevatorCabin.position.y = state.elevatorY;
       },
       jumpToMission(key) {
         if (state.drivingVehicle) handleVehicleToggleF();
@@ -2925,8 +2979,9 @@
         player.loco.vx = 0; player.loco.vz = 0; player.loco.speed = 0;
         camYaw = cYaw;
         camIdleTimer = 0;
-        state.elevatorFloor = (loc === "hero_house" && ty > 2) ? 1 : 0;
-        state.elevatorY = state.elevatorFloor ? 4.2 : 0;
+        state.elevatorFloor = (loc === "hero_house" && ty >= 6.5) ? 2 : ((loc === "hero_house" && ty > 2) ? 1 : 0);
+        state.elevatorY = state.elevatorFloor === 2 ? 8.4 : (state.elevatorFloor === 1 ? 4.2 : 0.0);
+        if (elevatorCabin) elevatorCabin.position.y = state.elevatorY;
         window.GameStoryExpansion?.syncState?.(gameCtx);
         UIShell.refreshBriefing(state.missionId <= 3 ? state.missionId : 0);
         UIShell.showMissionToast?.("Viagem entre Missões", `${label} pronta — aproxima-te e carrega [E].`);
@@ -3995,7 +4050,8 @@
       renderer.domElement.classList.toggle("gameplay-cursor-hidden", hideCursor);
     }
 
-    if ((!UIShell.isPaused() && !shopOpen) || UIShell.isLiveEditor()) {
+    const elevOpen = !!(UIShell.isElevatorMenuOpen && UIShell.isElevatorMenuOpen());
+    if ((!UIShell.isPaused() && !shopOpen && !elevOpen) || UIShell.isLiveEditor()) {
       if (state.doorTransition) {
         updateDoorTransition(dt);
       } else if (state.cutscene) {
@@ -4005,7 +4061,7 @@
         const rMode = window.Rhythm5Lane.getMode ? window.Rhythm5Lane.getMode() : "piano";
         const anchor = rMode === "elecuente"
           ? elToWorld(1.2, -1.0)
-          : (rMode === "musicbox" ? { x: -12.8, z: -12.2 } : { x: -23.2 + HOME_OX, z: 10.4 + HOME_OZ });
+          : (rMode === "musicbox" ? { x: -12.8, z: -12.2 } : { x: -41.1 + HOME_OX, z: 9.5 + HOME_OZ });
         const baseY = rMode === "elecuente" ? 5.10 : (rMode === "musicbox" ? 0.54 : 4.2);
         const shotIdx = Math.floor(elapsed / 7.5) % 4;
         const u = (elapsed % 7.5) / 7.5;
@@ -4046,6 +4102,14 @@
         }
         updateNPCs(Math.min(0.12, rawDt), elapsed);
       }
+      if (activeLocation === "hero_house" && heroDoors.length > 0) {
+        for (let i = 0; i < heroDoors.length; i++) {
+          const hd = heroDoors[i];
+          if (!hd.pivot) continue;
+          const targetRot = hd.open ? hd.openAngle : 0;
+          hd.pivot.rotation.y += (targetRot - hd.pivot.rotation.y) * Math.min(1, dt * 8.5);
+        }
+      }
       updateEnvironmentAndTriggers(dt, elapsed);
       window.GameStoryExpansion?.update?.(gameCtx, dt, elapsed);
       updatePrompts();
@@ -4084,7 +4148,7 @@
         const cpPa = worldToPa(cp.x, cp.z);
         let locName = "Pink Street · Lisboa";
         if (activeLocation === "beggar_house") locName = "Casa do Mendigo · N.º 31";
-        else if (activeLocation === "hero_house") locName = cp.y > 2.8 ? "1.º Direito (Casa de Nero)" : "Casa de Nero (R/C)";
+        else if (activeLocation === "hero_house") locName = cp.y >= 6.8 ? "2.º Andar (Prédio de Nero)" : (cp.y > 2.8 ? "1.º Direito · T4 (Casa de Nero)" : "Átrio R/C (Prédio de Nero)");
         else if (cp.x > -28.5 && cp.x < -9.5 && cp.z > -21.8 && cp.z < -5.6) locName = "Bar Music Box (R/C)";
         else if (Math.abs(cpPa.x) < 8.8 && Math.abs(cpPa.z) < 6.8) locName = "Pensão Amor (Bar)";
         else if (cp.x > 194.8 && cp.x < 212.8 && cp.z > 100.2 && cp.z < 120.2) locName = "Tasca do Cais (Bar)";

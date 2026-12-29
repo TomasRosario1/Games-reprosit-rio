@@ -247,15 +247,15 @@ window.GameMissionRuntime = (function () {
       state.foundQrIds = Array.isArray(data.foundQrIds) ? data.foundQrIds.slice() : [];
       state.radioEasterFound = !!data.radioEasterFound;
 
-      const homeX = -24.8 + (ctx.HOME_OX ?? -350.62);
+      const homeX = -24.30 + (ctx.HOME_OX ?? -350.62);
       const homeY = 4.2;
-      const homeZ = 6.4 + (ctx.HOME_OZ ?? 50.0);
-      const homeYaw = 0.4;
+      const homeZ = 8.30 + (ctx.HOME_OZ ?? 50.0);
+      const homeYaw = Math.PI;
       player.pos.set(homeX, homeY, homeZ);
       player.vel.set(0, 0, 0);
       player.yaw = homeYaw;
       if (player.loco) player.loco.yaw = homeYaw;
-      refs.camYaw = window.PlayerLocomotion.wrapAngle(homeYaw + Math.PI);
+      refs.camYaw = 0.0;
       refs.camPitch = 0.16;
       state.elevatorFloor = 1;
       state.elevatorY = 4.2;
@@ -325,6 +325,44 @@ window.GameMissionRuntime = (function () {
     saveGame(ctx, "mission");
   }
 
+  function distPointToSegment2D(px, pz, ax, az, bx, bz) {
+    const abx = bx - ax, abz = bz - az;
+    const len2 = abx * abx + abz * abz;
+    const t = len2 > 1e-6 ? Math.max(0, Math.min(1, ((px - ax) * abx + (pz - az) * abz) / len2)) : 0;
+    const cx = ax + abx * t, cz = az + abz * t;
+    return { dist: Math.hypot(px - cx, pz - cz), x: cx, z: cz };
+  }
+
+  function findNearestHeroDoor(ctx) {
+    const { refs, player } = ctx;
+    if (refs.activeLocation !== "hero_house") return null;
+    const doors = refs.heroDoors || [];
+    const p = player.pos;
+    let best = null, bestD = 2.05;
+    for (let i = 0; i < doors.length; i++) {
+      const d = doors[i];
+      if (Math.abs(p.y - d.y) > 1.6) continue;
+      const dist = Math.hypot(p.x - d.x, p.z - d.z);
+      if (dist < bestD) { bestD = dist; best = { door: d, dist }; }
+    }
+    return best;
+  }
+
+  function findNearestBedroomSwitch(ctx) {
+    const { refs, player } = ctx;
+    if (refs.activeLocation !== "hero_house") return null;
+    const list = refs.bedroomLights || [];
+    const p = player.pos;
+    if (p.y < 2.8 || p.y > 7.2) return null;
+    let best = null, bestD = 1.95;
+    for (let i = 0; i < list.length; i++) {
+      const sw = list[i];
+      const dist = Math.hypot(p.x - sw.x, p.z - sw.z);
+      if (dist < bestD) { bestD = dist; best = { sw, dist }; }
+    }
+    return best;
+  }
+
   function findNearbyShopCounter(ctx) {
     const { player, refs, state } = ctx;
     const p = player.pos;
@@ -340,7 +378,16 @@ window.GameMissionRuntime = (function () {
           const m1 = getActiveMission(ctx);
           if (m1 && Math.hypot(p.x - m1.targetPos.x, p.z - m1.targetPos.z) < 2.5) return null;
         }
-        if (Math.hypot(p.x - b.x, p.z - b.z) < (b.radius || 2.9)) {
+        let dist = Math.hypot(p.x - b.x, p.z - b.z);
+        let ax = b.x, az = b.z;
+        if (Array.isArray(b.segments) && b.segments.length > 0) {
+          for (let si = 0; si < b.segments.length; si++) {
+            const seg = b.segments[si];
+            const res = distPointToSegment2D(p.x, p.z, seg[0].x, seg[0].z, seg[1].x, seg[1].z);
+            if (res.dist < dist) { dist = res.dist; ax = res.x; az = res.z; }
+          }
+        }
+        if (dist < (b.radius || 2.9)) {
           const isVipElocuente = b.id === "elocuente_vip" && !!state.hasVipBracelet;
           return {
             kind: "bar",
@@ -348,7 +395,7 @@ window.GameMissionRuntime = (function () {
             prompt: isVipElocuente
               ? "[E] Bar VIP Elocuente (Bebidas €0 c/ Pulseira)"
               : `[E] Comprar Bebidas (${b.label || "Balcão"})`,
-            pos: { x: b.x, y: (b.y !== undefined ? b.y : p.y) + 1.0, z: b.z },
+            pos: { x: ax, y: (b.y !== undefined ? b.y : p.y) + 1.0, z: az },
             catalog: isVipElocuente ? DRINK_CATALOG.map(d => ({ ...d, price: 0 })) : DRINK_CATALOG
           };
         }
@@ -476,24 +523,36 @@ window.GameMissionRuntime = (function () {
 
     const p = player.pos;
 
-    // 1. Elevador central da Casa de Nero
-    if (Math.hypot(p.x - (-28.0 + HOME_OX), p.z - HOME_OZ) < 3.4 && p.y < 6.5) {
+    // 1. Elevador central da Casa de Nero (Seletor rápido de 3 pisos: R/C · 1.º Direito · 2.º Andar)
+    if (refs.activeLocation === "hero_house" && Math.hypot(p.x - (-28.0 + HOME_OX), p.z - HOME_OZ) < 3.5 && p.y < 10.5) {
       if (state.elevatorMoving) {
         window.UIShell.showFeedback("🛗 Elevador em movimento...", "warn", false);
         return;
       }
-      state.elevatorFloor = state.elevatorFloor === 1 ? 0 : 1;
-      state.elevatorTargetY = state.elevatorFloor === 1 ? 4.2 : 0.0;
-      state.elevatorMoving = true;
-      player.pos.set(-28.0 + HOME_OX, state.elevatorY + 0.16, HOME_OZ);
-      window.AudioEngine?.playElevatorBell?.();
-      window.AudioEngine?.playElevatorHum?.(true);
-      window.UIShell.showFeedback(state.elevatorFloor === 1 ? "🛗 A subir para o 1.º Direito" : "🛗 A descer para a rua", "info", false);
+      const goFloor = (floorIdx) => {
+        if (floorIdx === state.elevatorFloor) {
+          window.UIShell.showFeedback("Já estás neste piso.", "info", false);
+          return;
+        }
+        state.elevatorFloor = floorIdx;
+        state.elevatorTargetY = floorIdx === 2 ? 8.4 : (floorIdx === 1 ? 4.2 : 0.0);
+        state.elevatorMoving = true;
+        player.pos.set(-28.0 + HOME_OX, state.elevatorY + 0.16, HOME_OZ);
+        window.AudioEngine?.playElevatorBell?.();
+        window.AudioEngine?.playElevatorHum?.(true);
+        const fName = floorIdx === 2 ? "2.º Andar" : (floorIdx === 1 ? "1.º Direito · Casa de Nero" : "R/C · Rua");
+        window.UIShell.showFeedback(`🛗 A ir para: ${fName}`, "info", false);
+      };
+      if (window.UIShell?.openElevatorMenu) {
+        window.UIShell.openElevatorMenu(state.elevatorFloor, goFloor);
+      } else {
+        goFloor((state.elevatorFloor + 1) % 3);
+      }
       return;
     }
 
-    // 2. Piano Vertical (1.º Direito)
-    if (p.y > 3.2 && p.x > (-28.0 + HOME_OX) && p.z < 12.4 + HOME_OZ && Math.hypot(p.x - (-23.2 + HOME_OX), p.z - (10.4 + HOME_OZ)) < 2.8) {
+    // 2. Piano Vertical (nova Sala do 1.º Direito · T4)
+    if (refs.activeLocation === "hero_house" && p.y > 3.2 && p.y < 7.0 && Math.hypot(p.x - (-41.6 + HOME_OX), p.z - (9.5 + HOME_OZ)) < 2.8) {
       window.Rhythm5Lane.open({
         mode: "piano",
         onFinish: (res) => {
@@ -506,13 +565,26 @@ window.GameMissionRuntime = (function () {
       return;
     }
 
-    // 3. Candeeiro do Quarto 1
-    if (p.y > 3.2 && p.x < (-28.0 + HOME_OX) && p.z < 6.8 + HOME_OZ && Math.hypot(p.x - (-31.2 + HOME_OX), p.z - (5.2 + HOME_OZ)) < 2.6 && refs.bedroomLampLight) {
-      state.bedroomLightOn = !state.bedroomLightOn;
-      refs.bedroomLampLight.intensity = state.bedroomLightOn ? 1.55 : 0.0;
-      window.AudioEngine?.playToggle?.(state.bedroomLightOn);
-      window.UIShell.showFeedback(state.bedroomLightOn ? "💡 Candeeiro aceso" : "💡 Candeeiro apagado", "info", false);
-      return;
+    // 3. Portas Articuladas & Interruptores de Luz dos 4 Quartos (escolhe o mais próximo!)
+    const nearDoor = findNearestHeroDoor(ctx);
+    const nearSw = findNearestBedroomSwitch(ctx);
+    if (nearDoor || nearSw) {
+      if (nearSw && (!nearDoor || nearSw.dist <= nearDoor.dist)) {
+        const sw = nearSw.sw;
+        sw.on = !sw.on;
+        sw.light.intensity = sw.on ? 1.55 : 0.0;
+        if (sw.led && sw.led.material) sw.led.material.color.setHex(sw.on ? 0x22cc66 : 0x993322);
+        window.AudioEngine?.playToggle?.(sw.on);
+        window.UIShell.showFeedback(sw.on ? `💡 Luz acesa (${sw.roomName})` : `💡 Luz apagada (${sw.roomName})`, "info", false);
+        return;
+      }
+      if (nearDoor) {
+        const d = nearDoor.door;
+        d.open = !d.open;
+        if (d.collider) d.collider.disabled = d.open;
+        window.AudioEngine?.playToggle?.(d.open);
+        return;
+      }
     }
 
     // 4. Palco DJ da Discoteca «Elocuente» (2.º Piso VIP y>=3.8) ou Palco do «Music Box»
@@ -662,7 +734,7 @@ window.GameMissionRuntime = (function () {
 
   function updatePrompts(ctx) {
     const { state, player, refs, HOME_OX, HOME_OZ, elToWorld, npcs } = ctx;
-    if (!state.started || state.cutscene || window.Rhythm5Lane.isActive() || window.UIShell.isPaused() || window.UIShell.isShopOpen?.()) {
+    if (!state.started || state.cutscene || window.Rhythm5Lane.isActive() || window.UIShell.isPaused() || window.UIShell.isShopOpen?.() || window.UIShell.isElevatorMenuOpen?.()) {
       window.UIShell.setPrompt("");
       return;
     }
@@ -680,26 +752,40 @@ window.GameMissionRuntime = (function () {
     }
 
     const p = player.pos;
-    if (Math.hypot(p.x - (-28.0 + HOME_OX), p.z - HOME_OZ) < 3.4 && p.y < 6.5) {
+    if (refs.activeLocation === "hero_house" && Math.hypot(p.x - (-28.0 + HOME_OX), p.z - HOME_OZ) < 3.5 && p.y < 10.5) {
+      const py = state.elevatorFloor === 2 ? 8.4 : (state.elevatorFloor === 1 ? 4.2 : 0.2);
       window.UIShell.setPrompt(
-        state.elevatorFloor === 1 ? "[E] Descer Elevador Central para a Rua (R/C)" : "[E] Subir Elevador Central para o 1.º Direito",
-        projectWorldPrompt(ctx, { x: -25.4 + HOME_OX, y: (state.elevatorFloor === 1 ? 4.2 : 0.2) + 1.35, z: HOME_OZ })
+        "[E] Elevador Central (Escolher Piso)",
+        projectWorldPrompt(ctx, { x: -25.4 + HOME_OX, y: py + 1.35, z: HOME_OZ })
       );
       return;
     }
-    if (p.y > 3.2 && p.x > (-28.0 + HOME_OX) && p.z < 12.4 + HOME_OZ && Math.hypot(p.x - (-23.2 + HOME_OX), p.z - (10.4 + HOME_OZ)) < 2.8) {
+    if (refs.activeLocation === "hero_house" && p.y > 3.2 && p.y < 7.0 && Math.hypot(p.x - (-41.6 + HOME_OX), p.z - (9.5 + HOME_OZ)) < 2.8) {
       window.UIShell.setPrompt(
         "[E] Treinar no Piano Vertical (5 Pistas)",
-        projectWorldPrompt(ctx, { x: -23.2 + HOME_OX, y: 5.15, z: 10.4 + HOME_OZ })
+        projectWorldPrompt(ctx, { x: -41.1 + HOME_OX, y: 5.15, z: 9.5 + HOME_OZ })
       );
       return;
     }
-    if (p.y > 3.2 && p.x < (-28.0 + HOME_OX) && p.z < 6.8 + HOME_OZ && Math.hypot(p.x - (-31.2 + HOME_OX), p.z - (5.2 + HOME_OZ)) < 2.6) {
-      window.UIShell.setPrompt(
-        "[E] Ligar / Desligar Candeeiro do Quarto 1",
-        projectWorldPrompt(ctx, { x: -31.2 + HOME_OX, y: 5.3, z: 5.2 + HOME_OZ })
-      );
-      return;
+    const nearDoor = findNearestHeroDoor(ctx);
+    const nearSw = findNearestBedroomSwitch(ctx);
+    if (nearDoor || nearSw) {
+      if (nearSw && (!nearDoor || nearSw.dist <= nearDoor.dist)) {
+        const sw = nearSw.sw;
+        window.UIShell.setPrompt(
+          sw.on ? `[E] Apagar Luz (${sw.roomName})` : `[E] Acender Luz (${sw.roomName})`,
+          projectWorldPrompt(ctx, { x: sw.x, y: 5.45, z: sw.z })
+        );
+        return;
+      }
+      if (nearDoor) {
+        const d = nearDoor.door;
+        window.UIShell.setPrompt(
+          d.open ? `[E] Fechar ${d.label}` : `[E] Abrir ${d.label}`,
+          projectWorldPrompt(ctx, { x: d.x, y: d.y + 1.15, z: d.z })
+        );
+        return;
+      }
     }
     const djPromptPos = elToWorld(1.2, -1.0);
     if (refs.activeLocation === "elecuente" && p.y >= 3.8 && Math.hypot(p.x - djPromptPos.x, p.z - djPromptPos.z) < 4.5) {

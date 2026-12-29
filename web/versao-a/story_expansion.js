@@ -684,8 +684,8 @@ window.GameStoryExpansion = (() => {
         }));
       });
 
-      // Homem de Cabeça de Porco escondido no canto escuro do 2.º Piso VIP (revelado de relance em M2!)
-      const pCorner = elToWorld(-20.2, -9.8);
+      // Homem de Cabeça de Porco escondido no canto escuro atrás do braço Norte do balcão VIP (revelado de relance em M2!)
+      const pCorner = elToWorld(-21.2, -11.4);
       const pigVip = makeStoryNpc(ctx, {
         x: pCorner.x, y: 4.65, z: pCorner.z, yaw: 0.85,
         modelId: 4, anim: "idle", fallbackColor: 0x090a0f, parent: locationGroups.elecuente
