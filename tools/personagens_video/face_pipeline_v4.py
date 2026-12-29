@@ -191,7 +191,7 @@ def dilate_uv_padding(atlas_rgb, valid_mask, pad_px=14):
     return out
 
 
-def equalize_lab_unmirrored(portrait_rgb, y_eye, y_nose, y_lips, y_brow, y_clamp, target_skin, cfg):
+def equalize_lab_unmirrored(portrait_rgb, y_eye, y_nose, y_lips, y_brow, y_chin, y_clamp, target_skin, cfg):
     """
     Equalização fiel em LAB SEM ESPELHAMENTO:
     - Mantém 100% dos traços reais de cada olho/sobrancelha/bochecha/lábio/barba.
@@ -217,55 +217,50 @@ def equalize_lab_unmirrored(portrait_rgb, y_eye, y_nose, y_lips, y_brow, y_clamp
     L_tgt = float(lab_tgt[0])
 
     # Separação de frequências: baixa frequência de luz vs detalhes reais
-    sigma = float(cfg.get("light_sigma", 20.0))
+    sigma = float(cfg.get("light_sigma", 18.0))
     L_bg = cv2.GaussianBlur(L, (0, 0), sigma)
-    lit_skin = np.clip((L - 34.0) / 34.0, 0.0, 1.0)
-    # Não mexer em zonas muito escuras (cabelo/pupilas/sobrancelhas/barba)
-    L_flat = L + (L_tgt - L_bg) * float(cfg.get("flatten_strength", 0.56)) * lit_skin
-    # Lift dirigido para sombras suaves (ex.: lado direito sob o capuz do Yuri!)
+    # Proteger píxeis escuros reais (sobrancelhas, pestanas, íris, bigode, barbicha)
+    lit_floor = float(cfg.get("lit_skin_floor", 76.0))
+    lit_skin = np.clip((L - lit_floor) / 34.0, 0.0, 1.0)
+    # Reduzir achatamento de luz na faixa olhos/sobrancelhas para preservar volume natural
+    yy_f = np.arange(PH, dtype=np.float32)[:, None]
+    brow_protect = 1.0 - 0.45 * np.exp(-0.5 * ((yy_f - (y_brow + 4.0)) / 10.0) ** 2)
+    L_flat = L + (L_tgt - L_bg) * float(cfg.get("flatten_strength", 0.50)) * lit_skin * brow_protect
+    # Lift dirigido para sombras suaves (ex.: lado direito sob o capuz do Yuri) — nunca em pêlos/sobrancelhas!
     sh_lift = np.clip((L_tgt - 28.0 - L_bg) / 48.0, 0.0, 1.0) * lit_skin
-    L_flat += sh_lift * float(cfg.get("shadow_lift", 12.0))
-    # Rolloff de flash
-    L_flat -= np.maximum(0.0, L_flat - (L_tgt + 34.0)) * 0.55
+    L_flat += sh_lift * float(cfg.get("shadow_lift", 10.0))
+    # Rolloff suave de brilho/flash (sem máscara binária nem cortes bruscos!)
+    L_flat -= np.maximum(0.0, L_flat - (L_tgt + 24.0)) * 0.62
 
-    # Neutralizar dominante amarela/esverdeada só na pele (preserva vermelhos naturais dos lábios!)
-    b_bg = cv2.GaussianBlur(B, (0, 0), 16.0)
-    b_excess = np.maximum(0.0, b_bg - (lab_tgt[2] + 5.0))
+    # Neutralizar dominante amarela/esverdeada só na pele (preserva lábios, olhos e sobrancelhas!)
+    b_bg = cv2.GaussianBlur(B, (0, 0), 14.0)
+    b_excess = np.maximum(0.0, b_bg - (lab_tgt[2] + 4.0))
     B_corr = B - b_excess * float(cfg.get("yellow_kill", 0.72)) * lit_skin
-    ab_pull = float(cfg.get("chroma_harmonize", 0.30)) * np.clip((L_bg - 42.0) / 38.0, 0.0, 1.0)
+    ab_pull = float(cfg.get("chroma_harmonize", 0.28)) * np.clip((L_bg - 62.0) / 40.0, 0.0, 1.0) * lit_skin
     A_corr = A * (1.0 - ab_pull) + lab_tgt[1] * ab_pull
-    B_corr = B_corr * (1.0 - ab_pull * 0.6) + lab_tgt[2] * (ab_pull * 0.6)
+    B_corr = B_corr * (1.0 - ab_pull * 0.65) + lab_tgt[2] * (ab_pull * 0.65)
 
     lab_out = np.stack([np.clip(L_flat, 0, 255), np.clip(A_corr, 0, 255), np.clip(B_corr, 0, 255)], axis=2).astype(np.uint8)
     rgb = cv2.cvtColor(lab_out, cv2.COLOR_LAB2RGB).astype(np.float32)
 
-    # Limpar ACIMA da sobrancelha (sem invadir sobrancelha real — remove gorro preto/capuz verde da testa!)
-    clamp_row = int(np.clip(y_clamp, 8, int(y_brow - 2)))
-    yy_f = np.arange(PH, dtype=np.float32)[:, None]
-    f_blend = np.clip((float(clamp_row) - yy_f) / 10.0, 0.0, 1.0)[:, :, None]
-    s0, s1 = max(0, int(y_brow + 8)), max(10, int(y_eye - 4))
-    fh_patch = rgb[s0:s1, int(X_MID - 40):int(X_MID + 40)]
-    fh_col = np.median(fh_patch.reshape(-1, 3), axis=0) if fh_patch.size else target_skin
-    clean_fh = target_skin * 0.72 + fh_col * 0.28
-    rgb = rgb * (1.0 - f_blend) + clean_fh[None, None, :] * f_blend
+    # Sem retângulo plano de testa, sem glab_band e sem dark_cap binário!
+    # A transição acima das sobrancelhas é feita diretamente pela rampa suave top_fade em oval_alpha
+    # para a base_skin 1024x1024 homogénea (zero barras horizontais e zero chama vertical em V!).
 
-    # Remover também eventuais píxeis muito escuros (borda do gorro/capuz) no topo entre clamp_row e y_brow+2
-    top_band = (yy_f >= clamp_row - 2) & (yy_f <= y_brow - 1)
-    luma_rgb = rgb.mean(axis=2, keepdims=True)
-    dark_cap = top_band[:, :, None] & (luma_rgb < 68.0)
-    if dark_cap.any():
-        rgb = np.where(dark_cap, clean_fh[None, None, :], rgb)
-
-    # Nitidez controlada + bilateral leve só fora de olhos/nariz/boca
+    # Nitidez controlada + bilateral leve apenas em pele lisa (preserva sobrancelhas, olhos, nariz e lábios!)
     u8 = np.clip(rgb, 0, 255).astype(np.uint8)
-    sh = float(cfg.get("sharp", 1.32))
+    sh = float(cfg.get("sharp", 1.24))
     sharp = cv2.addWeighted(u8, sh, cv2.GaussianBlur(u8, (0, 0), 1.05), -(sh - 1.0), 0)
     clean = cv2.bilateralFilter(sharp, d=5, sigmaColor=10, sigmaSpace=6)
     fm = np.zeros((PH, PW), dtype=np.float32)
-    cv2.ellipse(fm, (int(X_MID - 38), int(y_eye)), (26, 18), 0, 0, 360, 1.0, -1)
-    cv2.ellipse(fm, (int(X_MID + 38), int(y_eye)), (26, 18), 0, 0, 360, 1.0, -1)
+    # Incluir sobrancelhas + olhos na mesma elipse de nitidez!
+    ey_mid = int(0.5 * (y_brow + y_eye))
+    ey_ry = max(20, int(0.65 * (y_eye - y_brow) + 14))
+    cv2.ellipse(fm, (int(X_MID - 38), ey_mid), (30, ey_ry), 0, 0, 360, 1.0, -1)
+    cv2.ellipse(fm, (int(X_MID + 38), ey_mid), (30, ey_ry), 0, 0, 360, 1.0, -1)
     cv2.ellipse(fm, (int(X_MID), int(y_lips)), (38, 22), 0, 0, 360, 1.0, -1)
-    cv2.ellipse(fm, (int(X_MID), int(y_nose - 4)), (20, 16), 0, 0, 360, 1.0, -1)
+    cv2.ellipse(fm, (int(X_MID), int(y_nose - 2)), (22, 16), 0, 0, 360, 1.0, -1)
+    cv2.ellipse(fm, (int(X_MID), int(y_chin - 6)), (26, 16), 0, 0, 360, 1.0, -1)
     fm = cv2.GaussianBlur(fm, (13, 13), 4.0)[:, :, None]
     out = np.clip(clean.astype(np.float32) * (1.0 - fm) + sharp.astype(np.float32) * fm, 0, 255).astype(np.uint8)
     return out
@@ -314,24 +309,47 @@ def project_v4(spec_json_path, geom_json_path, out_png_path, out_jpg_path):
     y_hair = my(spec["hairline_y"])
     y_clamp = my(spec["forehead_y_clamp"])
 
-    portrait_rgb = equalize_lab_unmirrored(warped, y_eye, y_nose, y_lips, y_brow, y_clamp, target_skin, spec)
+    portrait_rgb = equalize_lab_unmirrored(warped, y_eye, y_nose, y_lips, y_brow, y_chin, y_clamp, target_skin, spec)
     Image.fromarray(portrait_rgb).save(os.path.join(out_dir, "v4_straight_portrait.png"))
 
-    # 2. Máscara superelíptica suave + proteção contra fundo escuro/cabelo lateral/ilhós metálicos!
+    # 2. Máscara oval anatómica (mais larga na zona sobrancelhas/olhos e mais estreita no queixo!)
+    #    Evita cortar as pontas externas das sobrancelhas e exclui colar/ilhós/sombras laterais no maxilar!
     yy_p, xx_p = np.mgrid[0:PH, 0:PW].astype(np.float32)
-    y_top_ov = y_brow - float(spec.get("oval_y_top_pad", 24.0))
-    y_bot_ov = y_chin + float(spec.get("oval_y_bot_pad", 12.0))
+    y_top_ov = y_brow - float(spec.get("oval_y_top_pad", 26.0))
+    y_bot_ov = y_chin + float(spec.get("oval_y_bot_pad", 6.0))
     cy_ov = 0.5 * (y_top_ov + y_bot_ov)
     ry_ov = max(0.5 * (y_bot_ov - y_top_ov), 32.0)
-    rx_ov = float(spec.get("oval_rx", 88.0))
-    d_sup = np.power(np.power(np.abs((xx_p - X_MID) / rx_ov), 3.2) + np.power(np.abs((yy_p - cy_ov) / ry_ov), 3.2), 1.0 / 3.2)
-    oval_alpha = np.clip((1.04 - d_sup) / 0.24, 0.0, 1.0)
-    # Nas margens laterais exteriores (fora dos olhos), atenuar píxeis de cabelo/capuz/fundo escuro
+    rx_base = float(spec.get("oval_rx", 65.0))
+    upper_mult = float(spec.get("oval_upper_rx_mult", 1.24))
+    t_jaw = np.clip((yy_p - y_eye) / max(y_chin - y_eye, 24.0), 0.0, 1.0)
+    rx_local = rx_base * (upper_mult * (1.0 - t_jaw) + 0.96 * t_jaw)
+    ov_pow = float(spec.get("oval_pow", 2.85))
+    d_sup = np.power(np.power(np.abs((xx_p - X_MID) / rx_local), ov_pow) + np.power(np.abs((yy_p - cy_ov) / ry_ov), ov_pow), 1.0 / ov_pow)
+    oval_fade = float(spec.get("oval_fade", 0.30))
+    t_ov = np.clip((1.03 - d_sup) / oval_fade, 0.0, 1.0)
+    oval_alpha = 0.5 - 0.5 * np.cos(np.pi * t_ov)
+
+    # Rampa superior suave estritamente acima das sobrancelhas reais (preserva sobrancelhas e elimina gorro/capuz!)
+    top_keep_pad = float(spec.get("top_keep_above_brow", 4.0))
+    top_zero_pad = float(spec.get("top_zero_above_brow", 10.5))
+    t_top = np.clip((yy_p - (y_brow - top_zero_pad)) / max(top_zero_pad - top_keep_pad, 2.0), 0.0, 1.0)
+    top_fade = 0.5 - 0.5 * np.cos(np.pi * t_top)
+    oval_alpha = oval_alpha * top_fade
+
+    # Rampa inferior opcional para nunca entrar colar/ilhós abaixo do queixo
+    bot_keep_pad = float(spec.get("bot_keep_below_chin", 1.0))
+    bot_zero_pad = float(spec.get("bot_zero_below_chin", 10.0))
+    t_bot = np.clip(((y_chin + bot_zero_pad) - yy_p) / max(bot_zero_pad - bot_keep_pad, 2.0), 0.0, 1.0)
+    oval_alpha = oval_alpha * (0.5 - 0.5 * np.cos(np.pi * t_bot))
+
+    # Nas margens laterais exteriores (abaixo da linha dos olhos e longe das sobrancelhas!), atenuar cabelo/sombra escura
     p_luma = portrait_rgb.mean(axis=2).astype(np.float32)
-    outer_side = np.clip((np.abs(xx_p - X_MID) - 52.0) / 18.0, 0.0, 1.0)
-    skin_keep = np.clip((p_luma - 56.0) / 28.0, 0.0, 1.0)
-    oval_alpha = oval_alpha * (1.0 - outer_side * (1.0 - skin_keep))
-    oval_alpha = cv2.GaussianBlur(oval_alpha, (17, 17), 5.0)
+    outer_x0 = float(spec.get("outer_fade_x", 56.0))
+    outer_side = np.clip((np.abs(xx_p - X_MID) - outer_x0) / 16.0, 0.0, 1.0)
+    below_brow = np.clip((yy_p - (y_eye + 4.0)) / 10.0, 0.0, 1.0)
+    skin_keep = np.clip((p_luma - 72.0) / 36.0, 0.0, 1.0)
+    oval_alpha = oval_alpha * (1.0 - outer_side * below_brow * (1.0 - skin_keep))
+    oval_alpha = cv2.GaussianBlur(oval_alpha, (9, 9), 2.6)
 
     # 3. Rasterizar geometria 3D v3 (618 tris) no UV frontal ponderado (65%!)
     verts = np.array(g["verts"], dtype=np.float32)
@@ -403,14 +421,21 @@ def project_v4(spec_json_path, geom_json_path, out_png_path, out_jpg_path):
     map_x = (X_MID + ((xx_img - 511.5) / canon_half_span) * HALF_EYE_TGT).astype(np.float32)
 
     # Escala Y (piecewise-linear estritamente monótona nas cotas canónicas!)
+    # ACIMA da sobrancelha usamos escala vertical isotrópica (ZERO esticamento de gorro/capuz/glabela!)
     y_eye_tgt = float(spec.get("canon_eye_y_px", CANON_EYE_Y_PX))
     y_brow_tgt = float(spec.get("canon_brow_y_px", CANON_BROW_Y_PX))
+    src_per_tgt_face = max(
+        (y_eye - y_brow) / max(y_eye_tgt - y_brow_tgt, 28.0),
+        (y_nose - y_eye) / max(CANON_NOSE_Y_PX - y_eye_tgt, 60.0),
+    )
+    y_hair_iso = max(2.0, y_brow - (y_brow_tgt - 290.0) * src_per_tgt_face)
+    y_top_iso = max(0.0, y_brow - (y_brow_tgt - 20.0) * src_per_tgt_face)
     tgt_y_keys = np.array([
         20.0, 290.0, y_brow_tgt, y_eye_tgt,
         CANON_NOSE_Y_PX, CANON_LIPS_Y_PX, CANON_CHIN_Y_PX, CANON_NECK_Y_PX, 1015.0
     ], dtype=np.float32)
     src_y_keys = np.array([
-        2.0, max(8.0, y_hair), y_brow, y_eye, y_nose, y_lips, y_chin, min(float(PH - 6), y_neck), float(PH - 2)
+        y_top_iso, y_hair_iso, y_brow, y_eye, y_nose, y_lips, y_chin, min(float(PH - 6), y_neck), float(PH - 2)
     ], dtype=np.float32)
     # Forçar monotonicidade crescente em src_y_keys
     for i in range(1, len(src_y_keys)):
