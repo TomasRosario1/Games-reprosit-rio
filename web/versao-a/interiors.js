@@ -44,7 +44,9 @@ window.GameInteriors = (function () {
     const kitchenTile = makePBR(PBR_BASE + "Tiles036_Color.jpg", PBR_BASE + "Tiles036_Normal.jpg", 4, 4, { color: 0xd6cab8, roughness: 0.55 });
     const azulejo = makePBR(TEX_BASE + "azulejo_blue.png", TEX_BASE + "azulejo_blue_normal.png", 4, 3, { roughness: 0.38 });
     const glassDoorMat = new THREE.MeshStandardMaterial({ map: createLisbonGlassDoorTexture(), roughness: 0.42 });
-    const brassKnobMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.86, roughness: 0.24 });
+    const brassKnobMat = window.PS2TextureLib
+      ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0xd4af37, repX: 1, repY: 1 })
+      : new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.86, roughness: 0.24 });
 
     const addFramedDoor = (x, yBottom, z, rotY = 0, w = 1.18, h = 2.28) => {
       const dg = new THREE.Group();
@@ -218,7 +220,9 @@ window.GameInteriors = (function () {
     addFramedDoor(-22.18, 0.16, OZ, Math.PI * 0.5, 2.95, 2.90);
 
     // Elevador Central (-28 + OX, y, OZ) estendido até ao 2.º Andar (y = 0.0 -> 4.2 -> 8.4)
-    const ironMat = new THREE.MeshStandardMaterial({ color: 0x261d17, metalness: 0.65, roughness: 0.38 });
+    const ironMat = window.PS2TextureLib
+      ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0x352b25, repX: 1, repY: 3 })
+      : new THREE.MeshStandardMaterial({ color: 0x261d17, metalness: 0.65, roughness: 0.38 });
     [[-1.15, -1.15], [1.15, -1.15], [-1.15, 1.15], [1.15, 1.15]].forEach(([dx, dz]) => {
       hBox(0.14, 12.1, 0.14, ironMat, -28.0 + dx, 6.05, dz + OZ, false);
     });
@@ -423,13 +427,13 @@ window.GameInteriors = (function () {
     });
 
     // ------------------ COZINHA (CZ: -46.55..-42.35, z: 0.8..6.0) ------------------
-    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd0d6de, metalness: 0.88, roughness: 0.20 });
-    const stoveMat = new THREE.MeshStandardMaterial({ color: 0x181a20, roughness: 0.35, metalness: 0.55 });
-    const fridgeMat = new THREE.MeshStandardMaterial({ color: 0xdfe8e2, roughness: 0.32, metalness: 0.16 });
-    const porcMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.18, metalness: 0.06 });
-    const tubInnerMat = new THREE.MeshStandardMaterial({ color: 0xdbe7f2, roughness: 0.22 });
+    const chromeMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0xd0d6de }) : new THREE.MeshStandardMaterial({ color: 0xd0d6de, metalness: 0.88, roughness: 0.20 });
+    const stoveMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0x262932 }) : new THREE.MeshStandardMaterial({ color: 0x181a20, roughness: 0.35, metalness: 0.55 });
+    const fridgeMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_ceramic_gloss", { color: 0xe3ebe6 }) : new THREE.MeshStandardMaterial({ color: 0xdfe8e2, roughness: 0.32, metalness: 0.16 });
+    const porcMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_ceramic_gloss", { color: 0xf4f7fa }) : new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.18, metalness: 0.06 });
+    const tubInnerMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_ceramic_gloss", { color: 0xdbe7f2 }) : new THREE.MeshStandardMaterial({ color: 0xdbe7f2, roughness: 0.22 });
     const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xcfe4f5, roughness: 0.06, metalness: 0.88, emissive: 0x3b5870, emissiveIntensity: 0.25 });
-    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.22 });
+    const brassMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0xd4af37 }) : new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.22 });
 
     hBox(4.15, 0.054, 5.15, kitchenTile, -44.45, Y0 + 0.03, 3.40 + OZ, false);
     // Bancada/Fogão/Lava-loiça na parede Oeste (-46.1, 3.4)
@@ -561,7 +565,7 @@ window.GameInteriors = (function () {
 
     // Piano Vertical Preto na Sala (-41.10, 9.50) virado para Oeste (centro da sala!)
     const pianoGroup = new THREE.Group();
-    const pianoBlack = new THREE.MeshStandardMaterial({ color: 0x101116, roughness: 0.18, metalness: 0.42 });
+    const pianoBlack = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_wood_furniture", { color: 0x1e2028 }) : new THREE.MeshStandardMaterial({ color: 0x101116, roughness: 0.18, metalness: 0.42 });
     const pBody = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.34, 1.58), pianoBlack); pBody.position.set(0, 0.67, 0); pianoGroup.add(pBody);
     const pKeys = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 1.36), new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.25 }));
     pKeys.position.set(-0.36, 0.76, 0); pianoGroup.add(pKeys);
@@ -574,7 +578,7 @@ window.GameInteriors = (function () {
       new THREE.MeshStandardMaterial({ color: 0xb8bdc6, metalness: 0.85, roughness: 0.22, emissive: 0xffdfa8, emissiveIntensity: 0.7 })
     );
     pLamp.position.set(-0.08, 1.62, 0); pianoGroup.add(pLamp);
-    const mintWood = new THREE.MeshStandardMaterial({ color: 0x7cb89a, roughness: 0.58 });
+    const mintWood = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_wood_furniture", { color: 0x8cc6a8 }) : new THREE.MeshStandardMaterial({ color: 0x7cb89a, roughness: 0.58 });
     const pSeat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.88), mintWood); pSeat.position.set(-1.05, 0.46, 0); pianoGroup.add(pSeat);
     [[-1.22, -0.34], [-0.88, -0.34], [-1.22, 0.34], [-0.88, 0.34]].forEach(([lx, lz]) => {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.46, 6), mintWood);
@@ -790,9 +794,9 @@ window.GameInteriors = (function () {
     const woodW = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 2, { color: 0x4d2e1e });
     const floorW = makePBR(PBR_BASE + "Wood026_Color.jpg", PBR_BASE + "Wood026_Normal.jpg", 4, 4, { color: 0x6b4c35 });
     const roofTile = makePBR(PBR_BASE + "RoofingTiles003_Color.jpg", PBR_BASE + "RoofingTiles003_Normal.jpg", 4, 3);
-    const doorDarkMat = new THREE.MeshStandardMaterial({ color: 0x2b1710, roughness: 0.58 });
-    const mbChairMat = new THREE.MeshStandardMaterial({ color: 0x2a1a12, roughness: 0.65 });
-    const mbMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e2126, metalness: 0.6, roughness: 0.42 });
+    const doorDarkMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_wood_furniture", { color: 0x45281c }) : new THREE.MeshStandardMaterial({ color: 0x2b1710, roughness: 0.58 });
+    const mbChairMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_wood_furniture", { color: 0x442d20 }) : new THREE.MeshStandardMaterial({ color: 0x2a1a12, roughness: 0.65 });
+    const mbMetalMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0x31363f }) : new THREE.MeshStandardMaterial({ color: 0x1e2126, metalness: 0.6, roughness: 0.42 });
 
     refs.defaultAddTarget = locationGroups.musicbox;
     refs.activeColliderLocId = "musicbox";
@@ -807,7 +811,7 @@ window.GameInteriors = (function () {
     makeBox(4.7, 3.05, 0.12, doorDarkMat, -19.0, 1.55, -5.1, false);
     makeBox(8.8, 1.15, 1.10, woodW, -19.0, 0.58, -17.1, true, "Balcão Music Box");
     // Novo Palco do Music Box (estreia M1 em Modo Fácil) junto à parede Este
-    const mbStageMat = new THREE.MeshStandardMaterial({ color: 0x261714, roughness: 0.55 });
+    const mbStageMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_wood_furniture", { color: 0x3d2620, repX: 2, repY: 2 }) : new THREE.MeshStandardMaterial({ color: 0x261714, roughness: 0.55 });
     const mbStageTrim = new THREE.MeshStandardMaterial({ color: 0x111218, emissive: 0xff8c42, emissiveIntensity: 0.55 });
     makeBox(3.4, 0.34, 5.8, mbStageMat, -12.6, 0.37, -12.2, false, "Palco Music Box");
     makeBox(3.5, 0.06, 5.9, mbStageTrim, -12.6, 0.52, -12.2, false);
@@ -843,7 +847,7 @@ window.GameInteriors = (function () {
     mbSign.position.set(-19.0, 3.85, -4.75); refs.exteriorShellGroup.add(mbSign);
     const mbExt = new THREE.PointLight(0xff7733, 2.0, 18, 1.8); mbExt.position.set(-19.0, 3.7, -2.0); refs.exteriorShellGroup.add(mbExt);
 
-    const tMat = new THREE.MeshStandardMaterial({ color: 0x22252c, metalness: 0.65, roughness: 0.35 });
+    const tMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0x363b45 }) : new THREE.MeshStandardMaterial({ color: 0x22252c, metalness: 0.65, roughness: 0.35 });
     const uMat = makePBR(PBR_BASE + "Fabric032_Color.jpg", PBR_BASE + "Fabric032_Normal.jpg", 2, 2, { color: 0x8f1d22 });
     const tTopGeo = new THREE.CylinderGeometry(0.58, 0.58, 0.06, 12);
     const tLegGeo = new THREE.CylinderGeometry(0.06, 0.14, 0.78, 8);
@@ -886,7 +890,8 @@ window.GameInteriors = (function () {
     elIntGroup.rotation.y = SLANT_YAW;
     locationGroups.elecuente.add(elIntGroup);
     refs.activeColliderLocId = "elecuente";
-    addRotBox(elIntGroup, elToWorld, 27.8, 0.18, 27.8, new THREE.MeshStandardMaterial({ color: 0x16141f, roughness: 0.4 }), -9.97, 0.11, 0, false);
+    const elRcFloorMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_office_carpet", { color: 0x282236, repX: 7, repY: 7, ground: true }) : new THREE.MeshStandardMaterial({ color: 0x16141f, roughness: 0.4 });
+    addRotBox(elIntGroup, elToWorld, 27.8, 0.18, 27.8, elRcFloorMat, -9.97, 0.11, 0, false);
     addRotBox(elIntGroup, elToWorld, 28.0, 0.28, 28.0, darkClub, -9.97, 9.35, 0, false, null, true);
     addRotBox(elIntGroup, elToWorld, 28.0, 9.2, 0.40, darkClub, -9.97, 4.62, -13.9, false, null, true);
     addRotBox(elIntGroup, elToWorld, 28.0, 9.2, 0.40, darkClub, -9.97, 4.62,  13.9, false, null, true);
@@ -897,7 +902,7 @@ window.GameInteriors = (function () {
     addRotBox(elIntGroup, elToWorld, 0.14, 3.6,  5.5, doorDarkMat, -23.74, 1.82, 0.0, false);
 
     // Balcão R/C CONTÍNUO EM «L» (braço E-O 12.8m + retorno Norte 2.98m unidos sem folgas!)
-    const elRcBarMat = new THREE.MeshStandardMaterial({ color: 0x1e142e, roughness: 0.38 });
+    const elRcBarMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_wood_furniture", { color: 0x382452, repX: 3, repY: 1 }) : new THREE.MeshStandardMaterial({ color: 0x1e142e, roughness: 0.38 });
     const elRcNeonMat = new THREE.MeshStandardMaterial({ color: 0x100c18, emissive: 0xc850ff, emissiveIntensity: 0.58 });
     addRotBox(elIntGroup, elToWorld, 12.80, 1.12, 0.95, elRcBarMat, -11.95, 0.72, -10.00, true, "Balcão R/C Elocuente (L)");
     addRotBox(elIntGroup, elToWorld, 12.90, 0.06, 1.04, elRcNeonMat, -11.95, 1.30, -10.00, false);
@@ -924,8 +929,8 @@ window.GameInteriors = (function () {
     elIntGroup.add(danceFloor);
 
     // 2.º PISO VIP + ESCADA LUMINOSA SUL (Z = 11.4, X = -16.0 -> -4.0)
-    const vipFloorMat = new THREE.MeshStandardMaterial({ color: 0x1a1026, roughness: 0.38, metalness: 0.18 });
-    const vipRailMat = new THREE.MeshStandardMaterial({ color: 0x221633, emissive: 0xec4899, emissiveIntensity: 0.32, roughness: 0.45 });
+    const vipFloorMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_office_carpet", { color: 0x2e1f42, repX: 6, repY: 6, ground: true }) : new THREE.MeshStandardMaterial({ color: 0x1a1026, roughness: 0.38, metalness: 0.18 });
+    const vipRailMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0x34244a, emissive: 0xec4899, emissiveIntensity: 0.32 }) : new THREE.MeshStandardMaterial({ color: 0x221633, emissive: 0xec4899, emissiveIntensity: 0.32, roughness: 0.45 });
     // Laje principal do 2.º Piso (superfície 4.65) + patamar de saída das escadas
     addRotBox(elIntGroup, elToWorld, 27.6, 0.24, 23.0, vipFloorMat, -9.90, 4.53, -2.4, false, "2.º Piso VIP Elocuente", true);
     addRotBox(elIntGroup, elToWorld,  7.9, 0.24,  4.8, vipFloorMat, -0.05, 4.53, 11.5, false, "Patamar VIP Elocuente", true);
@@ -933,7 +938,7 @@ window.GameInteriors = (function () {
     addRotBox(elIntGroup, elToWorld, 19.6, 1.05, 0.22, vipRailMat, -13.9, 5.18, 9.05, true, null, true);
 
     // 16 Degraus iluminados a néon rosa/violeta a subir do R/C (0.22) ao 2.º Piso (4.65)
-    const stepMat = new THREE.MeshStandardMaterial({ color: 0x1f142d, emissive: 0x9333ea, emissiveIntensity: 0.36, roughness: 0.4 });
+    const stepMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0x322248, emissive: 0x9333ea, emissiveIntensity: 0.36 }) : new THREE.MeshStandardMaterial({ color: 0x1f142d, emissive: 0x9333ea, emissiveIntensity: 0.36, roughness: 0.4 });
     for (let si = 0; si < 16; si++) {
       const sx = -15.62 + si * 0.75;
       const sy = 0.22 + (si + 0.5) * (4.43 / 16);
@@ -952,7 +957,7 @@ window.GameInteriors = (function () {
     elIntGroup.add(vipDanceFloor);
 
     // Balcão VIP CONTÍNUO EM «L» (braço N-S 15.0m na lateral Oeste + retorno Oeste 4.47m unidos sem folgas!)
-    const elVipBarMat = new THREE.MeshStandardMaterial({ color: 0x241038, roughness: 0.34 });
+    const elVipBarMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_wood_furniture", { color: 0x3e1e5a, repX: 3, repY: 1 }) : new THREE.MeshStandardMaterial({ color: 0x241038, roughness: 0.34 });
     const elVipNeonMat = new THREE.MeshStandardMaterial({ color: 0x100c18, emissive: 0x38bdf8, emissiveIntensity: 0.75 });
     addRotBox(elIntGroup, elToWorld, 0.95, 1.12, 15.00, elVipBarMat, -18.75, 5.21, -1.75, true, "Balcão VIP 2.º Piso Elocuente (L)");
     addRotBox(elIntGroup, elToWorld, 1.04, 0.06, 15.10, elVipNeonMat, -18.75, 5.79, -1.75, false);
@@ -960,7 +965,7 @@ window.GameInteriors = (function () {
     addRotBox(elIntGroup, elToWorld, 4.54, 0.06, 1.04, elVipNeonMat, -20.51, 5.79, -8.75, false);
 
     // 2 Colunas / Candeeiros Néon de Clube no 2.º Piso VIP ((0.0, 4.25) e (-0.25, -6.5))
-    const neonColBaseMat = new THREE.MeshStandardMaterial({ color: 0x14101c, roughness: 0.45, metalness: 0.6 });
+    const neonColBaseMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_concrete_weathered", { color: 0x282136 }) : new THREE.MeshStandardMaterial({ color: 0x14101c, roughness: 0.45, metalness: 0.6 });
     const neonColGlowA = new THREE.MeshStandardMaterial({ color: 0x241030, emissive: 0xec4899, emissiveIntensity: 1.05 });
     const neonColGlowB = new THREE.MeshStandardMaterial({ color: 0x0c2434, emissive: 0x38bdf8, emissiveIntensity: 1.05 });
     [[0.0, 4.25, neonColGlowA], [-0.25, -6.50, neonColGlowB]].forEach(([cx, cz, gm]) => {
@@ -973,11 +978,12 @@ window.GameInteriors = (function () {
       elIntGroup.add(cap);
     });
 
-    addRotBox(elIntGroup, elToWorld, 5.2, 0.44, 13.0, new THREE.MeshStandardMaterial({ color: 0x1a1626, roughness: 0.5 }), 1.2, 4.88, -1.0, false, "Palco VIP Elocuente");
+    const elVipStageMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_wood_furniture", { color: 0x2c253d, repX: 2, repY: 4 }) : new THREE.MeshStandardMaterial({ color: 0x1a1626, roughness: 0.5 });
+    addRotBox(elIntGroup, elToWorld, 5.2, 0.44, 13.0, elVipStageMat, 1.2, 4.88, -1.0, false, "Palco VIP Elocuente");
     addRotBox(elIntGroup, elToWorld, 1.0, 1.1, 3.4, new THREE.MeshStandardMaterial({ color: 0x0d0e14, emissive: 0xec4899, emissiveIntensity: 0.78 }), -0.2, 5.65, -1.0, true, "Mesa DJ VIP Elocuente");
     // Porta Metálica «VIGILÂNCIA · CÂMARAS» no fundo do 2.º Piso VIP (leva ao interior isolado cctv_room!)
-    const cctvDoorFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.55, metalness: 0.65 });
-    const cctvDoorSteelMat = new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: 0.45, metalness: 0.72 });
+    const cctvDoorFrameMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0x2c323b }) : new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.55, metalness: 0.65 });
+    const cctvDoorSteelMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0x3b434f }) : new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: 0.45, metalness: 0.72 });
     const cctvRedGlowMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
     addRotBox(elIntGroup, elToWorld, 1.88, 2.70, 0.16, cctvDoorFrameMat, -13.5, 6.00, -13.66, false);
     addRotBox(elIntGroup, elToWorld, 1.60, 2.52, 0.10, cctvDoorSteelMat, -13.5, 5.91, -13.60, false, "Porta Vigilância Elocuente");
@@ -1035,14 +1041,14 @@ window.GameInteriors = (function () {
     const halo = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.8, 32), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide }));
     halo.rotation.x = -Math.PI / 2; halo.position.set(garTargetW.x, 0.19, garTargetW.z); refs.exteriorShellGroup.add(halo);
 
-    const camMat = new THREE.MeshStandardMaterial({ color: 0x16171d, metalness: 0.75, roughness: 0.3 });
+    const camMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0x282b34 }) : new THREE.MeshStandardMaterial({ color: 0x16171d, metalness: 0.75, roughness: 0.3 });
     addRotBox(garGroup, garToWorld, 0.65, 0.32, 0.45, camMat, 13.0, 1.55, -5.5, false, "Câmara de Cinema");
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.42, 1.45, 6), camMat);
     tr.position.set(13.0, 0.72, -5.5); garGroup.add(tr);
 
     // Zona Lounge Garagem Videoclip (canto NE: 2 sofás + 2 mesas de apoio sem cadeiras + 1 candeeiro)
-    const garSofaMat = new THREE.MeshStandardMaterial({ color: 0x26282e, roughness: 0.85 });
-    const garTableMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.62 });
+    const garSofaMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_fabric_upholstery", { color: 0x383b44, repX: 2, repY: 1 }) : new THREE.MeshStandardMaterial({ color: 0x26282e, roughness: 0.85 });
+    const garTableMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_wood_furniture", { color: 0x523c2c }) : new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.62 });
     const garLampGlow = new THREE.MeshStandardMaterial({ color: 0xfff0cc, emissive: 0xffb85c, emissiveIntensity: 0.95 });
     [25.0, 27.25].forEach((sx, idx) => {
       addRotBox(garGroup, garToWorld, 2.15, 0.44, 0.88, garSofaMat, sx, 0.38, -21.25, true, `Sofá Garagem ${idx + 1}`);
@@ -1065,13 +1071,13 @@ window.GameInteriors = (function () {
     const addTascaExtBox = (w, h, d, mat, x, y, z) =>
       addRotBox(refs.exteriorShellGroup, (lx, lz) => ({ x: lx, z: lz }), w, h, d, mat, x, y, z, false, null, true);
     const tsExtMat = makePBR(TEX_BASE + "facade_1.png", TEX_BASE + "facade_1_normal.png", 2, 1, { color: 0x0f766e, roughness: 0.78 });
-    const tsWallMat = new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.85 });
-    const tsTileMat = new THREE.MeshStandardMaterial({ color: 0x1e4e68, roughness: 0.55 });
-    const tsFloorMat = new THREE.MeshStandardMaterial({ color: 0x7c4a32, roughness: 0.65 });
-    const tsCeilMat = new THREE.MeshStandardMaterial({ color: 0x2a1d15, roughness: 0.9 });
-    const tsWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c341a, roughness: 0.55 });
-    const tsMarbleMat = new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 0.32 });
-    const tsClothMat = new THREE.MeshStandardMaterial({ color: 0xb8292f, roughness: 0.85 });
+    const tsWallMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_lisbon_plaster", { color: 0xeae0cc, repX: 5, repY: 2 }) : new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.85 });
+    const tsTileMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_azulejo_pombalino", { color: 0x4b89a8, repX: 8, repY: 1 }) : new THREE.MeshStandardMaterial({ color: 0x1e4e68, roughness: 0.55 });
+    const tsFloorMat = window.PS2TextureLib ? window.PS2TextureLib.mat("tiles", { color: 0xb07c62, repX: 6, repY: 6, ground: true }) : new THREE.MeshStandardMaterial({ color: 0x7c4a32, roughness: 0.65 });
+    const tsCeilMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_ceiling_tiles", { color: 0x3d2e24, repX: 5, repY: 5 }) : new THREE.MeshStandardMaterial({ color: 0x2a1d15, roughness: 0.9 });
+    const tsWoodMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_wood_furniture", { color: 0x784828, repX: 2, repY: 1 }) : new THREE.MeshStandardMaterial({ color: 0x5c341a, roughness: 0.55 });
+    const tsMarbleMat = window.PS2TextureLib ? window.PS2TextureLib.mat("marble", { color: 0xf4f0e8, repX: 4, repY: 1 }) : new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 0.32 });
+    const tsClothMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_fabric_upholstery", { color: 0xc4363c }) : new THREE.MeshStandardMaterial({ color: 0xb8292f, roughness: 0.85 });
 
     addTascaIntBox(18.0, 0.16, 20.0, tsFloorMat, 203.82, 0.08, 110.20, false);
     addTascaIntBox(18.0, 0.24, 20.0, tsCeilMat,  203.82, 4.30, 110.20, false, null, true);
@@ -1150,12 +1156,12 @@ window.GameInteriors = (function () {
     refs.exteriorShellGroup.add(paExtGroup);
 
     const paExtMat = makePBR(TEX_BASE + "facade_1.png", TEX_BASE + "facade_1_normal.png", 2, 1, { color: 0x9c2848, roughness: 0.78 });
-    const paVelvetMat = new THREE.MeshStandardMaterial({ color: 0x5c1026, roughness: 0.88 });
-    const paFloorMat = new THREE.MeshStandardMaterial({ color: 0x3b2216, roughness: 0.48 });
-    const paCarpetMat = new THREE.MeshStandardMaterial({ color: 0x7c1430, roughness: 0.92 });
-    const paCeilMat = new THREE.MeshStandardMaterial({ color: 0x1e0e16, roughness: 0.9 });
-    const paGoldMat = new THREE.MeshStandardMaterial({ color: 0xd4a448, roughness: 0.35, metalness: 0.65 });
-    const paDarkWoodMat = new THREE.MeshStandardMaterial({ color: 0x2b1710, roughness: 0.55 });
+    const paVelvetMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_lisbon_plaster", { color: 0x7a1e38, repX: 4, repY: 2 }) : new THREE.MeshStandardMaterial({ color: 0x5c1026, roughness: 0.88 });
+    const paFloorMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_wood_furniture", { color: 0x5a3626, repX: 6, repY: 5, ground: true }) : new THREE.MeshStandardMaterial({ color: 0x3b2216, roughness: 0.48 });
+    const paCarpetMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_fabric_upholstery", { color: 0x8f1d3d, repX: 2, repY: 5 }) : new THREE.MeshStandardMaterial({ color: 0x7c1430, roughness: 0.92 });
+    const paCeilMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_ceiling_tiles", { color: 0x361e2a, repX: 5, repY: 4 }) : new THREE.MeshStandardMaterial({ color: 0x1e0e16, roughness: 0.9 });
+    const paGoldMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0xd4a448 }) : new THREE.MeshStandardMaterial({ color: 0xd4a448, roughness: 0.35, metalness: 0.65 });
+    const paDarkWoodMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_wood_furniture", { color: 0x45261c }) : new THREE.MeshStandardMaterial({ color: 0x2b1710, roughness: 0.55 });
 
     addRotBox(paGroup, paToWorld, 18.0, 0.16, 14.0, paFloorMat, 0, 0.08, 0, false);
     addRotBox(paGroup, paToWorld, 4.4, 0.03, 12.6, paCarpetMat, 0, 0.175, 0.8, false);
@@ -1742,7 +1748,7 @@ window.GameInteriors = (function () {
     bhGroup.add(tippedTable);
 
     // NOVOS ELEMENTOS DA PLANTA DO MENDIGO: Sofá velho, TV CRT c/ chiadeira, Candeeiro de pé & 6 Caixas/Props
-    const bhSofaMat = new THREE.MeshStandardMaterial({ color: 0x4b433b, roughness: 0.94 });
+    const bhSofaMat = window.PS2TextureLib ? window.PS2TextureLib.mat("ps2_fabric_upholstery", { color: 0x62584d, repX: 2, repY: 2 }) : new THREE.MeshStandardMaterial({ color: 0x4b433b, roughness: 0.94 });
     const bhSofaX = BHX + 5.05, bhSofaZ = BHZ - 0.25;
     makeBox(0.88, 0.44, 2.20, bhSofaMat, bhSofaX, floorY + 0.22, bhSofaZ, true, "Sofá Mendigo");
     makeBox(0.22, 0.52, 2.20, bhSofaMat, bhSofaX + 0.34, floorY + 0.62, bhSofaZ, false);
@@ -2188,32 +2194,33 @@ window.GameInteriors = (function () {
     const CX = 222.0, CY = 80.0, CZ = -14.0;
     const floorY = CY + 0.16;
 
-    // Sala de operações média da equipa (10.0 × 8.0 × 3.2 m) — turno abandonado há pouco + meia-luz noturna
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x262a31, roughness: 0.90 });
-    const baseboardMat = new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.72 });
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.76 });
-    const rugMat = new THREE.MeshStandardMaterial({ color: 0x15181e, roughness: 0.96 });
-    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x2d323a, roughness: 0.94 });
+    // Sala de operações média da equipa (10.0 × 8.0 × 3.2 m) — texturas PS2 clássicas + 6 monitores atuais intactos!
+    const L = window.PS2TextureLib;
+    const wallMat = L ? L.mat("ps2_lisbon_plaster", { color: 0x3e4552, repX: 4, repY: 2 }) : new THREE.MeshStandardMaterial({ color: 0x262a31, roughness: 0.90 });
+    const baseboardMat = L ? L.mat("ps2_metal_painted", { color: 0x22262e, repX: 6, repY: 1 }) : new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.72 });
+    const floorMat = L ? L.mat("ps2_office_carpet", { color: 0x2c323e, repX: 5, repY: 4, ground: true }) : new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.76 });
+    const rugMat = L ? L.mat("ps2_fabric_upholstery", { color: 0x1e2430, repX: 2, repY: 2 }) : new THREE.MeshStandardMaterial({ color: 0x15181e, roughness: 0.96 });
+    const ceilMat = L ? L.mat("ps2_ceiling_tiles", { color: 0x3c4350, repX: 5, repY: 4 }) : new THREE.MeshStandardMaterial({ color: 0x2d323a, roughness: 0.94 });
     const panelLightMat = new THREE.MeshBasicMaterial({ color: 0xc8dcfa });
-    const deskMat = new THREE.MeshStandardMaterial({ color: 0x2a231e, roughness: 0.56 });
-    const breakWoodMat = new THREE.MeshStandardMaterial({ color: 0x3b2f24, roughness: 0.62 });
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0x1a1d22, roughness: 0.42, metalness: 0.65 });
-    const serverMat = new THREE.MeshStandardMaterial({ color: 0x14171c, roughness: 0.45, metalness: 0.72 });
-    const cabinetMat = new THREE.MeshStandardMaterial({ color: 0x323740, roughness: 0.58, metalness: 0.42 });
-    const bezelMat = new THREE.MeshStandardMaterial({ color: 0x0e1013, roughness: 0.48, metalness: 0.35 });
-    const steelMat = new THREE.MeshStandardMaterial({ color: 0x3f454f, roughness: 0.42, metalness: 0.70 });
-    const fabricMat = new THREE.MeshStandardMaterial({ color: 0x1c1f26, roughness: 0.88 });
-    const mugDarkMat = new THREE.MeshStandardMaterial({ color: 0x242830, roughness: 0.38 });
-    const mugWhiteMat = new THREE.MeshStandardMaterial({ color: 0xd9dde2, roughness: 0.36 });
-    const mugWarmMat = new THREE.MeshStandardMaterial({ color: 0x8b4531, roughness: 0.44 });
-    const paperMat = new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.90 });
-    const folderMat = new THREE.MeshStandardMaterial({ color: 0xc5a56d, roughness: 0.82 });
-    const folderBlueMat = new THREE.MeshStandardMaterial({ color: 0x365278, roughness: 0.78 });
-    const folderGreenMat = new THREE.MeshStandardMaterial({ color: 0x355c47, roughness: 0.78 });
+    const deskMat = L ? L.mat("ps2_wood_furniture", { color: 0x4c3a2e, repX: 2, repY: 1 }) : new THREE.MeshStandardMaterial({ color: 0x2a231e, roughness: 0.56 });
+    const breakWoodMat = L ? L.mat("ps2_wood_furniture", { color: 0x5e4936, repX: 2, repY: 1 }) : new THREE.MeshStandardMaterial({ color: 0x3b2f24, roughness: 0.62 });
+    const metalMat = L ? L.mat("ps2_metal_painted", { color: 0x2a2f38 }) : new THREE.MeshStandardMaterial({ color: 0x1a1d22, roughness: 0.42, metalness: 0.65 });
+    const serverMat = L ? L.mat("ps2_metal_painted", { color: 0x222730 }) : new THREE.MeshStandardMaterial({ color: 0x14171c, roughness: 0.45, metalness: 0.72 });
+    const cabinetMat = L ? L.mat("ps2_metal_painted", { color: 0x474e5a }) : new THREE.MeshStandardMaterial({ color: 0x323740, roughness: 0.58, metalness: 0.42 });
+    const bezelMat = L ? L.mat("ps2_metal_painted", { color: 0x1b1f26 }) : new THREE.MeshStandardMaterial({ color: 0x0e1013, roughness: 0.48, metalness: 0.35 });
+    const steelMat = L ? L.mat("ps2_metal_painted", { color: 0x57606e }) : new THREE.MeshStandardMaterial({ color: 0x3f454f, roughness: 0.42, metalness: 0.70 });
+    const fabricMat = L ? L.mat("ps2_fabric_upholstery", { color: 0x282e3a, repX: 2, repY: 2 }) : new THREE.MeshStandardMaterial({ color: 0x1c1f26, roughness: 0.88 });
+    const mugDarkMat = L ? L.mat("ps2_ceramic_gloss", { color: 0x333944 }) : new THREE.MeshStandardMaterial({ color: 0x242830, roughness: 0.38 });
+    const mugWhiteMat = L ? L.mat("ps2_ceramic_gloss", { color: 0xe2e6eb }) : new THREE.MeshStandardMaterial({ color: 0xd9dde2, roughness: 0.36 });
+    const mugWarmMat = L ? L.mat("ps2_ceramic_gloss", { color: 0xa2543d }) : new THREE.MeshStandardMaterial({ color: 0x8b4531, roughness: 0.44 });
+    const paperMat = L ? L.mat("ps2_lisbon_plaster", { color: 0xede9de }) : new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.90 });
+    const folderMat = L ? L.mat("ps2_lisbon_plaster", { color: 0xcfad74 }) : new THREE.MeshStandardMaterial({ color: 0xc5a56d, roughness: 0.82 });
+    const folderBlueMat = L ? L.mat("ps2_lisbon_plaster", { color: 0x456691 }) : new THREE.MeshStandardMaterial({ color: 0x365278, roughness: 0.78 });
+    const folderGreenMat = L ? L.mat("ps2_lisbon_plaster", { color: 0x427058 }) : new THREE.MeshStandardMaterial({ color: 0x355c47, roughness: 0.78 });
     const bottleMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.25, transparent: true, opacity: 0.62 });
-    const capBlueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.42 });
-    const penMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.40 });
-    const plasticWhiteMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.50 });
+    const capBlueMat = L ? L.mat("ps2_ceramic_gloss", { color: 0x1d4ed8 }) : new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.42 });
+    const penMat = L ? L.mat("ps2_ceramic_gloss", { color: 0x1e3a8a }) : new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.40 });
+    const plasticWhiteMat = L ? L.mat("ps2_ceramic_gloss", { color: 0xd8dce2 }) : new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.50 });
     const waterJugMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.22, transparent: true, opacity: 0.56 });
     const ledRedMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
     const ledGreenMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });

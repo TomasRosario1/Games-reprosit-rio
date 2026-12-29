@@ -314,98 +314,125 @@ window.PinkStreetMasterplan = (function () {
   // ============================================================================
   function makeFacadeTexture(THREE, baseHex, hasGarageGround, isNight = false, variant = 0) {
     const c = document.createElement("canvas");
-    c.width = 128; c.height = 128;
+    c.width = 256; c.height = 256;
     const ctx = c.getContext("2d");
     const col = new THREE.Color(baseHex);
     const vMode = ((variant % 4) + 4) % 4;
 
     if (vMode === 0) {
-      // Variante 0: Azulejo geométrico azul & branco clássico de Lisboa
-      ctx.fillStyle = "#dbe4ee";
-      ctx.fillRect(0, 0, 128, 128);
-      for (let ty = 0; ty < 128; ty += 16) {
-        for (let tx = 0; tx < 128; tx += 16) {
-          ctx.fillStyle = ((tx + ty) / 16) % 2 === 0 ? "rgba(38,88,150,0.52)" : "rgba(74,126,184,0.28)";
-          ctx.fillRect(tx + 2, ty + 2, 12, 12);
-          ctx.fillStyle = "#eef4fa";
-          ctx.fillRect(tx + 6, ty + 6, 4, 4);
+      // Variante 0: Azulejo pombalino azul & branco clássico PS2
+      ctx.fillStyle = "#e0e7ef";
+      ctx.fillRect(0, 0, 256, 256);
+      for (let ty = 0; ty < 256; ty += 32) {
+        for (let tx = 0; tx < 256; tx += 32) {
+          const alt = ((tx + ty) / 32) % 2 === 0;
+          ctx.fillStyle = alt ? "rgba(38,88,150,0.58)" : "rgba(74,126,184,0.34)";
+          ctx.beginPath(); ctx.moveTo(tx + 16, ty + 4); ctx.lineTo(tx + 28, ty + 16); ctx.lineTo(tx + 16, ty + 28); ctx.lineTo(tx + 4, ty + 16); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#f1f5fa";
+          ctx.fillRect(tx + 12, ty + 12, 8, 8);
+          ctx.fillStyle = "rgba(30,68,120,0.45)";
+          ctx.fillRect(tx + 2, ty + 2, 5, 5); ctx.fillRect(tx + 25, ty + 2, 5, 5);
+          ctx.fillRect(tx + 2, ty + 25, 5, 5); ctx.fillRect(tx + 25, ty + 25, 5, 5);
+          ctx.strokeStyle = "rgba(0,0,0,0.20)"; ctx.lineWidth = 1; ctx.strokeRect(tx + 0.5, ty + 0.5, 31, 31);
         }
       }
-      ctx.fillStyle = "rgba(0,0,0,0.14)";
-      for (let y = 0; y < 128; y += 16) ctx.fillRect(0, y, 128, 1);
     } else if (vMode === 1) {
       // Variante 1: Azulejo amarelo ocre & verde-azeitona pombalino
-      ctx.fillStyle = "#d8be6a";
-      ctx.fillRect(0, 0, 128, 128);
-      for (let ty = 0; ty < 128; ty += 16) {
-        for (let tx = 0; tx < 128; tx += 16) {
-          ctx.fillStyle = ((tx + ty) / 16) % 2 === 0 ? "rgba(62,98,66,0.45)" : "rgba(182,126,42,0.25)";
-          ctx.fillRect(tx + 3, ty + 3, 10, 10);
+      ctx.fillStyle = "#dcc470";
+      ctx.fillRect(0, 0, 256, 256);
+      for (let ty = 0; ty < 256; ty += 32) {
+        for (let tx = 0; tx < 256; tx += 32) {
+          const alt = ((tx + ty) / 32) % 2 === 0;
+          ctx.fillStyle = alt ? "rgba(56,94,62,0.52)" : "rgba(182,126,42,0.30)";
+          ctx.fillRect(tx + 5, ty + 5, 22, 22);
+          ctx.fillStyle = "rgba(245,238,210,0.35)";
+          ctx.fillRect(tx + 11, ty + 11, 10, 10);
+          ctx.strokeStyle = "rgba(24,30,22,0.22)"; ctx.lineWidth = 1; ctx.strokeRect(tx + 0.5, ty + 0.5, 31, 31);
         }
       }
-      ctx.fillStyle = "rgba(42,58,40,0.26)";
-      ctx.fillRect(0, 62, 128, 4);
+      ctx.fillStyle = "rgba(38,52,36,0.32)";
+      ctx.fillRect(0, 122, 256, 10);
     } else {
-      // Variantes 2 e 3: Reboco pombalino envelhecido com mancha de humidade nos anos 2000
+      // Variantes 2 e 3: Reboco pombalino PS2 com grão, manchas subtis e desgaste
       ctx.fillStyle = `#${col.getHexString()}`;
-      ctx.fillRect(0, 0, 128, 128);
-      for (let y = 0; y < 128; y += 8) {
-        ctx.fillStyle = y % 16 === 0 ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.03)";
-        ctx.fillRect(0, y, 128, 4);
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 8) {
+        ctx.fillStyle = y % 16 === 0 ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.04)";
+        ctx.fillRect(0, y, 256, 4);
       }
-      ctx.fillStyle = "rgba(24,20,16,0.18)";
-      ctx.fillRect(0, 0, 128, 6);
+      for (let i = 0; i < 420; i++) {
+        const px = (i * 73) % 256, py = (i * 41) % 256;
+        ctx.fillStyle = (i % 2 === 0) ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.05)";
+        ctx.fillRect(px, py, 6, 4);
+      }
     }
 
-    // Rodapé em cantaria escura no piso térreo
-    ctx.fillStyle = "rgba(0,0,0,0.26)";
-    ctx.fillRect(0, 118, 128, 10);
+    // Baked AO vertical PS2: sombra de cornija no topo + humidade na base
+    const topAO = ctx.createLinearGradient(0, 0, 0, 32);
+    topAO.addColorStop(0, "rgba(12,10,8,0.42)");
+    topAO.addColorStop(1, "rgba(12,10,8,0)");
+    ctx.fillStyle = topAO; ctx.fillRect(0, 0, 256, 32);
+    const botAO = ctx.createLinearGradient(0, 196, 0, 232);
+    botAO.addColorStop(0, "rgba(12,10,8,0)");
+    botAO.addColorStop(1, "rgba(12,10,8,0.34)");
+    ctx.fillStyle = botAO; ctx.fillRect(0, 196, 256, 36);
+
+    // Soco / rodapé em cantaria de pedra lavrada no piso térreo
+    ctx.fillStyle = "#8a8478";
+    ctx.fillRect(0, 228, 256, 28);
+    ctx.strokeStyle = "rgba(18,16,14,0.45)"; ctx.lineWidth = 2;
+    for (let sx = 0; sx < 256; sx += 42) ctx.strokeRect(sx, 228, 42, 28);
+    ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fillRect(0, 228, 256, 3);
 
     for (let row = 0; row < 2; row++) {
       for (let colIdx = 0; colIdx < 3; colIdx++) {
-        const wx = 12 + colIdx * 40;
-        const wy = 14 + row * 56;
-        ctx.fillStyle = "rgba(235,230,218,0.88)";
-        ctx.fillRect(wx - 3, wy - 3, 26, 36);
+        const wx = 24 + colIdx * 80;
+        const wy = 28 + row * 110;
+        // Sombra pintada da ombreira e peitoril (truque clássico PS2)
+        ctx.fillStyle = "rgba(0,0,0,0.32)";
+        ctx.fillRect(wx - 4, wy + 68, 48, 8);
+        ctx.fillStyle = "rgba(232,226,214,0.92)";
+        ctx.fillRect(wx - 6, wy - 6, 52, 72);
+        ctx.strokeStyle = "rgba(20,18,16,0.48)"; ctx.lineWidth = 2;
+        ctx.strokeRect(wx - 6, wy - 6, 52, 72);
         const lit = ((row * 3 + colIdx + vMode) % 2 === 0);
         ctx.fillStyle = lit ? (isNight ? "#ffd27d" : "#7c94ad") : "#1a2230";
-        ctx.fillRect(wx, wy, 20, 30);
-        ctx.fillStyle = "rgba(220,215,205,0.72)";
-        ctx.fillRect(wx + 9, wy, 2, 30);
-        ctx.fillRect(wx, wy + 14, 20, 2);
+        ctx.fillRect(wx, wy, 40, 60);
+        ctx.fillStyle = "rgba(220,215,205,0.78)";
+        ctx.fillRect(wx + 18, wy, 4, 60);
+        ctx.fillRect(wx, wy + 28, 40, 4);
 
-        // Varandins metálicos escuros no 1.º piso na variante 2
         if (vMode === 2 && row === 0) {
           ctx.fillStyle = "#181a1f";
-          ctx.fillRect(wx - 4, wy + 25, 28, 2);
-          ctx.fillRect(wx - 4, wy + 31, 28, 2);
-          for (let bx = wx - 3; bx <= wx + 22; bx += 4) ctx.fillRect(bx, wy + 25, 1, 7);
+          ctx.fillRect(wx - 8, wy + 50, 56, 4);
+          ctx.fillRect(wx - 8, wy + 62, 56, 4);
+          for (let bx = wx - 6; bx <= wx + 44; bx += 8) ctx.fillRect(bx, wy + 50, 2, 14);
         }
       }
     }
 
     if (hasGarageGround) {
       ctx.fillStyle = "#374151";
-      ctx.fillRect(14, 72, 100, 56);
+      ctx.fillRect(28, 144, 200, 112);
       ctx.strokeStyle = "#111827";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(14, 72, 100, 56);
+      ctx.lineWidth = 5;
+      ctx.strokeRect(28, 144, 200, 112);
       ctx.fillStyle = "#4b5563";
-      for (let gy = 78; gy < 124; gy += 6) ctx.fillRect(18, gy, 92, 3);
+      for (let gy = 156; gy < 248; gy += 12) ctx.fillRect(36, gy, 184, 5);
     } else if (vMode === 3) {
       // Montra de café / taberna anos 2000 no R/C com toldo às riscas
       ctx.fillStyle = "#1f2530";
-      ctx.fillRect(8, 70, 112, 54);
+      ctx.fillRect(16, 140, 224, 108);
       ctx.fillStyle = isNight ? "#eab36b" : "#3a546d";
-      ctx.fillRect(14, 78, 44, 42);
-      ctx.fillRect(66, 78, 48, 42);
+      ctx.fillRect(28, 156, 88, 84);
+      ctx.fillRect(132, 156, 96, 84);
       ctx.fillStyle = "#5a422c";
-      ctx.fillRect(14, 96, 44, 24);
-      for (let sx = 8; sx < 120; sx += 12) {
-        ctx.fillStyle = ((sx / 12) | 0) % 2 === 0 ? "#8e1c24" : "#f1eadb";
-        ctx.fillRect(sx, 64, 6, 10);
+      ctx.fillRect(28, 192, 88, 48);
+      for (let sx = 16; sx < 240; sx += 24) {
+        ctx.fillStyle = ((sx / 24) | 0) % 2 === 0 ? "#8e1c24" : "#f1eadb";
+        ctx.fillRect(sx, 128, 12, 20);
         ctx.fillStyle = "#f1eadb";
-        ctx.fillRect(sx + 6, 64, 6, 10);
+        ctx.fillRect(sx + 12, 128, 12, 20);
       }
     }
 
@@ -438,6 +465,10 @@ window.PinkStreetMasterplan = (function () {
   }
 
   function makeAsphaltTexture(THREE) {
+    if (window.PS2TextureLib) {
+      const t = window.PS2TextureLib.getTex("ps2_asphalt_worn", 0.14, 0.14, { ground: true });
+      if (t) return t;
+    }
     const c = document.createElement("canvas");
     c.width = 128; c.height = 128;
     const ctx = c.getContext("2d");
@@ -464,14 +495,19 @@ window.PinkStreetMasterplan = (function () {
     c.width = W; c.height = H;
     const ctx = c.getContext("2d");
 
-    // 1. Base de asfalto urbano clássico + grão determinístico
-    ctx.fillStyle = "#292d36";
+    // 1. Base de asfalto urbano PS2 clássico (grão contrastado + bandas de rodagem + fissuras subtis)
+    ctx.fillStyle = "#2b2f38";
     ctx.fillRect(0, 0, W, H);
-    for (let i = 0; i < 4800; i++) {
-      const v = 30 + ((i * 37) % 24);
+    for (let i = 0; i < 6200; i++) {
+      const v = 28 + ((i * 37) % 34);
       ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
-      ctx.fillRect((i * 73) % W, (i * 41) % H, 2, 2);
+      ctx.fillRect((i * 73) % W, (i * 41) % H, (i % 4 === 0 ? 3 : 2), 2);
     }
+    ctx.fillStyle = "rgba(10,12,16,0.22)";
+    ctx.fillRect(92, 0, 54, H); ctx.fillRect(366, 0, 54, H);
+    ctx.strokeStyle = "rgba(10,12,16,0.38)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(46, 0); ctx.lineTo(62, 160); ctx.lineTo(38, 320); ctx.lineTo(54, H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(442, 0); ctx.lineTo(426, 210); ctx.lineTo(458, 390); ctx.lineTo(440, H); ctx.stroke();
 
     const drawRoadArrow = (cx, cy, pointUp) => {
       ctx.save();
@@ -796,8 +832,12 @@ window.PinkStreetMasterplan = (function () {
       emissiveMap: isNight ? pTex : null,
       emissiveIntensity: isNight ? 0.55 : 0.0
     });
-    const signEdgeMat = new THREE.MeshStandardMaterial({ color: 0xdbe3ee, roughness: 0.45, metalness: 0.45 });
-    const poleMat = new THREE.MeshStandardMaterial({ color: 0x8b95a5, roughness: 0.42, metalness: 0.72 });
+    const signEdgeMat = window.PS2TextureLib
+      ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0xdbe3ee, repX: 1, repY: 1 })
+      : new THREE.MeshStandardMaterial({ color: 0xdbe3ee, roughness: 0.45, metalness: 0.45 });
+    const poleMat = window.PS2TextureLib
+      ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0x9aa4b4, repX: 1, repY: 3 })
+      : new THREE.MeshStandardMaterial({ color: 0x8b95a5, roughness: 0.42, metalness: 0.72 });
     const signMats = [signEdgeMat, signEdgeMat, signEdgeMat, signEdgeMat, signFaceMat, signFaceMat];
     const plateGeo = new THREE.BoxGeometry(1.18, 1.18, 0.06);
     const poleGeo = new THREE.CylinderGeometry(0.055, 0.065, 3.65, 8);
@@ -854,11 +894,21 @@ window.PinkStreetMasterplan = (function () {
 
   // Muros sólidos perimetrais + ilhas centrais + cancelas automáticas de ENTRADA e SAÍDA nos dois parques (Sul & Oeste!)
   function buildParkingWallsAndBarriers(THREE, root, colliders, isNight) {
-    const wallMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x676b73 : 0x8b8f96, roughness: 0.90 });
-    const capMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x9498a0 : 0xb8bcc2, roughness: 0.80 });
-    const islandMat = new THREE.MeshStandardMaterial({ color: 0x383e48, roughness: 0.85 });
-    const housingMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.42, metalness: 0.25 });
-    const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.45, metalness: 0.70 });
+    const wallMat = window.PS2TextureLib
+      ? window.PS2TextureLib.mat("ps2_concrete_weathered", { color: isNight ? 0x868b94 : 0xa6abb3, repX: 4, repY: 1 })
+      : new THREE.MeshStandardMaterial({ color: isNight ? 0x676b73 : 0x8b8f96, roughness: 0.90 });
+    const capMat = window.PS2TextureLib
+      ? window.PS2TextureLib.mat("ps2_stone_masonry", { color: isNight ? 0xb4b8c0 : 0xcbd0d6, repX: 6, repY: 1 })
+      : new THREE.MeshStandardMaterial({ color: isNight ? 0x9498a0 : 0xb8bcc2, roughness: 0.80 });
+    const islandMat = window.PS2TextureLib
+      ? window.PS2TextureLib.mat("ps2_concrete_weathered", { color: 0x505662, repX: 2, repY: 1 })
+      : new THREE.MeshStandardMaterial({ color: 0x383e48, roughness: 0.85 });
+    const housingMat = window.PS2TextureLib
+      ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0xeab308, repX: 1, repY: 1 })
+      : new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.42, metalness: 0.25 });
+    const darkMetalMat = window.PS2TextureLib
+      ? window.PS2TextureLib.mat("ps2_metal_painted", { color: 0x2d333f, repX: 1, repY: 1 })
+      : new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.45, metalness: 0.70 });
     const stripeMat = new THREE.MeshStandardMaterial({
       map: makeBarrierStripeTexture(THREE),
       roughness: 0.38,
@@ -1409,7 +1459,9 @@ window.PinkStreetMasterplan = (function () {
       emissiveIntensity: isNight ? (opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0.25) : 0.0
     });
 
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xcfc8b8, roughness: 0.86 });
+    const stoneMat = window.PS2TextureLib
+      ? window.PS2TextureLib.mat("ps2_stone_masonry", { color: 0xd6cfc0, repX: 1, repY: 2 })
+      : new THREE.MeshStandardMaterial({ color: 0xcfc8b8, roughness: 0.86 });
     const doorWoodMat  = makeDoorMat("porta_madeira_1.png", { roughness: 0.72, metalness: 0.04, emissive: 0x24190c, emissiveIntensity: 0.28 });
     const doorBlueMat  = makeDoorMat("porta_azul.png",      { roughness: 0.70, metalness: 0.05, emissive: 0x142230, emissiveIntensity: 0.26 });
     const doorGlassMat = makeDoorMat("porta_vidro.png",     { roughness: 0.36, metalness: 0.14, emissive: 0x3b2a14, emissiveIntensity: 0.42 });
@@ -1449,6 +1501,10 @@ window.PinkStreetMasterplan = (function () {
   // LINHAS DE ESTACIONAMENTO PARALELO À FRENTE DAS CASAS (APENAS 3 DRAW CALLS!)
   // ============================================================================
   function makeSidewalkCalcadaTexture(THREE) {
+    if (window.PS2TextureLib) {
+      const t = window.PS2TextureLib.getTex("calcada", 0.34, 0.34, { ground: true });
+      if (t) return t;
+    }
     const c = document.createElement("canvas");
     c.width = 64; c.height = 64;
     const ctx = c.getContext("2d");
@@ -1684,12 +1740,16 @@ window.PinkStreetMasterplan = (function () {
       root.add(m);
     };
 
-    const swMat = new THREE.MeshStandardMaterial({
-      map: makeSidewalkCalcadaTexture(THREE),
-      color: isNight ? 0x9ea0a6 : 0xdad6cc,
-      roughness: 0.88
-    });
-    const curbMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x7a7c82 : 0x9fa1a6, roughness: 0.82 });
+    const swMat = window.PS2TextureLib
+      ? window.PS2TextureLib.mat("calcada", { color: isNight ? 0xbbb6aa : 0xe4dfd4, repX: 0.34, repY: 0.34, ground: true })
+      : new THREE.MeshStandardMaterial({
+          map: makeSidewalkCalcadaTexture(THREE),
+          color: isNight ? 0x9ea0a6 : 0xdad6cc,
+          roughness: 0.88
+        });
+    const curbMat = window.PS2TextureLib
+      ? window.PS2TextureLib.mat("ps2_stone_masonry", { color: isNight ? 0x9e9a92 : 0xbdb7ad, repX: 0.24, repY: 0.24 })
+      : new THREE.MeshStandardMaterial({ color: isNight ? 0x7a7c82 : 0x9fa1a6, roughness: 0.82 });
     const parkLineMat = new THREE.MeshBasicMaterial({ color: 0xeaf0f7 });
 
     buildMerged(swBuf, swMat, "Masterplan_Sidewalks");
@@ -2312,33 +2372,44 @@ window.PinkStreetMasterplan = (function () {
   // PONTE 25 DE ABRIL E CRISTO REI (RECUPERADOS E ADAPTADOS À ESCALA 880×644m!)
   // ============================================================================
   function buildPeninsulaAndTejoHorizon(THREE, root, colliders, boardwalkTex, isNight) {
-    const quayStoneMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x56544f : 0x7b7870, roughness: 0.92 });
-    const parapetMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x7e7b74 : 0x99958c, roughness: 0.86 });
-    const railIronMat = new THREE.MeshStandardMaterial({ color: 0x1a1f28, metalness: 0.78, roughness: 0.34 });
-    const benchWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.80 });
-    const northWallMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x4b4844 : 0x6b6760, roughness: 0.94 });
+    const L = window.PS2TextureLib;
+    const quayStoneMat = L ? L.mat("ps2_stone_masonry", { color: isNight ? 0x7d786e : 0x9e988c, repX: 14, repY: 2 }) : new THREE.MeshStandardMaterial({ color: isNight ? 0x56544f : 0x7b7870, roughness: 0.92 });
+    const parapetMat = L ? L.mat("ps2_stone_masonry", { color: isNight ? 0xa6a094 : 0xc0b9ad, repX: 4, repY: 1 }) : new THREE.MeshStandardMaterial({ color: isNight ? 0x7e7b74 : 0x99958c, roughness: 0.86 });
+    const railIronMat = L ? L.mat("ps2_metal_painted", { color: 0x28303c, repX: 1, repY: 2 }) : new THREE.MeshStandardMaterial({ color: 0x1a1f28, metalness: 0.78, roughness: 0.34 });
+    const benchWoodMat = L ? L.mat("ps2_wood_furniture", { color: 0x7c5232, repX: 2, repY: 1 }) : new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.80 });
+    const northWallMat = L ? L.mat("ps2_concrete_weathered", { color: isNight ? 0x6a6660 : 0x89857d, repX: 48, repY: 1 }) : new THREE.MeshStandardMaterial({ color: isNight ? 0x4b4844 : 0x6b6760, roughness: 0.94 });
 
     // 1. Plataforma urbana exata da Península (X ∈ [-496..+396], Z ∈ [-302..+130.0] — NUNCA tapa o Rio Tejo!)
     const baseGround = new THREE.Mesh(
       new THREE.PlaneGeometry(896, 434),
-      new THREE.MeshStandardMaterial({ color: isNight ? 0x262b36 : 0x3b404c, roughness: 0.94 })
+      L ? L.mat("ps2_asphalt_worn", { color: isNight ? 0x3b414d : 0x545b69, repX: 90, repY: 45, ground: true })
+        : new THREE.MeshStandardMaterial({ color: isNight ? 0x262b36 : 0x3b404c, roughness: 0.94 })
     );
     baseGround.rotation.x = -Math.PI / 2;
     baseGround.position.set(-50.0, -0.05, -87.0);
     baseGround.receiveShadow = true;
     root.add(baseGround);
 
-    // 2. Grande Estuário do Rio Tejo a envolver a Península a Sul, Oeste e Este!
+    // 2. Grande Estuário do Rio Tejo com textura real P1140080E_Water.jpg animada!
+    const waterTex = L ? L.getTex("water", 85, 65, { ground: true }) : null;
     const waterMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(3800, 2800),
-      new THREE.MeshStandardMaterial({
-        color: isNight ? 0x13385d : 0x185080,
-        emissive: isNight ? new THREE.Color(0x0b2442) : new THREE.Color(0x041224),
-        emissiveIntensity: isNight ? 0.62 : 0.15,
-        roughness: 0.24,
-        metalness: 0.45,
-        fog: false
-      })
+      waterTex
+        ? new THREE.MeshLambertMaterial({
+            map: waterTex,
+            color: isNight ? 0x205482 : 0x2b6ea6,
+            emissive: isNight ? new THREE.Color(0x0b2442) : new THREE.Color(0x041224),
+            emissiveIntensity: isNight ? 0.52 : 0.15,
+            fog: false
+          })
+        : new THREE.MeshStandardMaterial({
+            color: isNight ? 0x13385d : 0x185080,
+            emissive: isNight ? new THREE.Color(0x0b2442) : new THREE.Color(0x041224),
+            emissiveIntensity: isNight ? 0.62 : 0.15,
+            roughness: 0.24,
+            metalness: 0.45,
+            fog: false
+          })
     );
     waterMesh.rotation.x = -Math.PI / 2;
     waterMesh.position.set(0, -1.85, 580);
@@ -2374,7 +2445,9 @@ window.PinkStreetMasterplan = (function () {
     };
 
     // 3. Grande Passadiço Ribeirinho (Trapézio exato do PDF sobre o Rio Tejo!)
-    const boardwalkMat = new THREE.MeshStandardMaterial({ map: boardwalkTex, roughness: 0.88 });
+    const boardwalkMat = L
+      ? new THREE.MeshLambertMaterial({ map: boardwalkTex, color: 0xc8a97e })
+      : new THREE.MeshStandardMaterial({ map: boardwalkTex, roughness: 0.88 });
     root.add(createFlatPolygonMesh(THREE, BOARDWALK_POLY, 0.02, boardwalkMat));
 
     // Muralha do Cais Sul (Z = 208.84 — metade do passadiço original!) com Cais das Colunas no centro (X ∈ [-12..+12])!
@@ -2474,25 +2547,42 @@ window.PinkStreetMasterplan = (function () {
     cacilheiroGroup.position.set(-140, -1.7, 315);
     root.add(cacilheiroGroup);
 
-    // 6. PONTE 25 DE ABRIL COMPLETA (MARGEM SUL ALMADA -> TORRES SOBRE O TEJO -> VIADUTO SOBRE OS PRÉDIOS -> ENCOSTA NORTE!)
-    //    Unicamente cénica a y = 34 m (+15 m acima de todos os telhados, 100% inacessível ao jogador mas completa de ponta a ponta!)
-    const bridgeRed = new THREE.MeshStandardMaterial({
-      color: 0x992820,
-      emissive: isNight ? new THREE.Color(0x3a0d0a) : new THREE.Color(0x000000),
-      emissiveIntensity: isNight ? 0.45 : 0.0,
-      metalness: 0.48,
-      roughness: 0.46,
-      fog: false
-    });
-    const bridgeTrussMat = new THREE.MeshStandardMaterial({
-      color: 0x6f1c16,
-      emissive: isNight ? new THREE.Color(0x280806) : new THREE.Color(0x000000),
-      emissiveIntensity: isNight ? 0.35 : 0.0,
-      metalness: 0.55,
-      roughness: 0.52,
-      fog: false
-    });
-    const brPierMat = new THREE.MeshStandardMaterial({ color: 0x6c7078, roughness: 0.90, fog: false });
+    // 6. PONTE 25 DE ABRIL COMPLETA — TEXTURAS PS2 CLÁSSICAS (aço rebitado + treliça «X» + betão + asfalto!)
+    const bridgeRed = L
+      ? L.mat("ps2_bridge_steel", { color: 0xb8382c, repX: 96, repY: 1, emissive: isNight ? 0x3a0d0a : 0x000000, emissiveIntensity: isNight ? 0.42 : 0.0, fog: false })
+      : new THREE.MeshStandardMaterial({
+          color: 0x992820,
+          emissive: isNight ? new THREE.Color(0x3a0d0a) : new THREE.Color(0x000000),
+          emissiveIntensity: isNight ? 0.45 : 0.0,
+          metalness: 0.48,
+          roughness: 0.46,
+          fog: false
+        });
+    const bridgeTowerMat = L
+      ? L.mat("ps2_bridge_steel", { color: 0xbd3a2d, repX: 1.5, repY: 18, emissive: isNight ? 0x3a0d0a : 0x000000, emissiveIntensity: isNight ? 0.42 : 0.0, fog: false })
+      : bridgeRed;
+    const bridgeBarMat = L
+      ? L.mat("ps2_bridge_steel", { color: 0xad3327, repX: 4, repY: 1, emissive: isNight ? 0x350c09 : 0x000000, emissiveIntensity: isNight ? 0.40 : 0.0, fog: false })
+      : bridgeRed;
+    const bridgeCableMat = L
+      ? L.mat("ps2_metal_painted", { color: 0xa62e24, repX: 1, repY: 6, emissive: isNight ? 0x320a08 : 0x000000, emissiveIntensity: isNight ? 0.38 : 0.0, fog: false })
+      : bridgeRed;
+    const bridgeTrussMat = L
+      ? L.mat("ps2_bridge_truss", { color: 0x9c281f, repX: 115, repY: 1, emissive: isNight ? 0x2a0907 : 0x000000, emissiveIntensity: isNight ? 0.35 : 0.0, fog: false })
+      : new THREE.MeshStandardMaterial({
+          color: 0x6f1c16,
+          emissive: isNight ? new THREE.Color(0x280806) : new THREE.Color(0x000000),
+          emissiveIntensity: isNight ? 0.35 : 0.0,
+          metalness: 0.55,
+          roughness: 0.52,
+          fog: false
+        });
+    const brPierMat = L
+      ? L.mat("ps2_concrete_weathered", { color: 0x91969e, repX: 2, repY: 5, fog: false })
+      : new THREE.MeshStandardMaterial({ color: 0x6c7078, roughness: 0.90, fog: false });
+    const brDeckRoadMat = L
+      ? L.mat("ps2_asphalt_worn", { color: 0x565a62, repX: 2, repY: 110, fog: false, ground: true })
+      : null;
     const brLightMat = new THREE.MeshBasicMaterial({ color: 0xffd280, fog: false });
     const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff2233, fog: false });
 
@@ -2508,6 +2598,12 @@ window.PinkStreetMasterplan = (function () {
     const deck = new THREE.Mesh(new THREE.BoxGeometry(16.0, 2.2, deckLen), bridgeRed);
     deck.position.set(0, deckY + 1.1, 0);
     brGroup.add(deck);
+    if (brDeckRoadMat) {
+      const deckRoad = new THREE.Mesh(new THREE.PlaneGeometry(15.2, deckLen), brDeckRoadMat);
+      deckRoad.rotation.x = -Math.PI / 2;
+      deckRoad.position.set(0, deckY + 2.24, 0);
+      brGroup.add(deckRoad);
+    }
     const trussDeck = new THREE.Mesh(new THREE.BoxGeometry(14.2, 3.8, deckLen), bridgeTrussMat);
     trussDeck.position.set(0, deckY - 1.9, 0);
     brGroup.add(trussDeck);
@@ -2533,7 +2629,7 @@ window.PinkStreetMasterplan = (function () {
     const towerTopY = 124.0;
     [tNorthZ, tSouthZ].forEach(tz => {
       [-9.2, 9.2].forEach(tx => {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(3.5, towerTopY + 8, 3.8), bridgeRed);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(3.5, towerTopY + 8, 3.8), bridgeTowerMat);
         leg.position.set(tx, (towerTopY - 6) * 0.5, tz);
         brGroup.add(leg);
         const bc = new THREE.Mesh(new THREE.SphereGeometry(1.6, 8, 8), beaconMat);
@@ -2541,7 +2637,7 @@ window.PinkStreetMasterplan = (function () {
         brGroup.add(bc);
       });
       [54, 86, 118].forEach(ty => {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(21.4, 3.2, 2.8), bridgeRed);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(21.4, 3.2, 2.8), bridgeBarMat);
         bar.position.set(0, ty, tz);
         brGroup.add(bar);
       });
@@ -2569,7 +2665,7 @@ window.PinkStreetMasterplan = (function () {
       const vA = new THREE.Vector3(ax, ay, az), vB = new THREE.Vector3(bx, by, bz);
       const len = vA.distanceTo(vB);
       if (len < 0.2) return;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(r, r, len), bridgeRed);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(r, r, len), bridgeCableMat);
       m.position.copy(vA).add(vB).multiplyScalar(0.5);
       m.lookAt(vB);
       brGroup.add(m);
@@ -2581,7 +2677,7 @@ window.PinkStreetMasterplan = (function () {
         const cy = cableY(z);
         const drop = cy - deckY;
         if (drop > 2.2 && Math.abs(z - tNorthZ) > 9 && Math.abs(z - tSouthZ) > 9) {
-          const susp = new THREE.Mesh(new THREE.BoxGeometry(0.32, drop, 0.32), bridgeRed);
+          const susp = new THREE.Mesh(new THREE.BoxGeometry(0.32, drop, 0.32), bridgeCableMat);
           susp.position.set(side, deckY + drop * 0.5, z);
           brGroup.add(susp);
         }
@@ -2668,6 +2764,10 @@ window.PinkStreetMasterplan = (function () {
       const t = elapsed || 0;
       const pulse = (Math.sin(t * 2.8) > 0.15) ? 0xff2233 : 0x4a0b10;
       beaconMat.color.setHex(pulse);
+      if (waterTex) {
+        waterTex.offset.x = (t * 0.008) % 1;
+        waterTex.offset.y = (t * 0.005) % 1;
+      }
       const cx = Math.sin(t * 0.032) * 320;
       cacilheiroGroup.position.x = cx;
       cacilheiroGroup.position.y = -1.70 + Math.sin(t * 1.5) * 0.10;
@@ -3101,9 +3201,9 @@ window.PinkStreetMasterplan = (function () {
 
     const isNight = !!opts.isNight;
     const asphaltTex = makeAsphaltTexture(THREE);
-    const boardwalkTex = makeCalcadaTexture(THREE, "#b89668");
-    const yellowPedTex = makeCalcadaTexture(THREE, "#c7b670");
-    const pinkTex = makeCalcadaTexture(THREE, "#cc4b89");
+    const boardwalkTex = (window.PS2TextureLib && window.PS2TextureLib.getTex("ps2_boardwalk_planks", 0.24, 0.24, { ground: true })) || makeCalcadaTexture(THREE, "#b89668");
+    const yellowPedTex = (window.PS2TextureLib && window.PS2TextureLib.getTex("calcada", 0.24, 0.24, { ground: true })) || makeCalcadaTexture(THREE, "#c7b670");
+    const pinkTex = (window.PS2TextureLib && window.PS2TextureLib.getTex("pink_paving", 0.24, 0.24, { ground: true })) || makeCalcadaTexture(THREE, "#cc4b89");
 
     const facadeMatCache = new Map();
     const getFacadeMat = (hex, hasGarage, variant = 0) => {
@@ -3131,13 +3231,17 @@ window.PinkStreetMasterplan = (function () {
     buildNortheastForestValley(THREE, root, colliders, isNight);
 
     // 3. Passagens para Pedestres em Calçada (Amarelo — y = 0.026, por baixo da Pink Street e das estradas!)
-    const pedMat = new THREE.MeshStandardMaterial({ map: yellowPedTex, roughness: 0.86 });
+    const pedMat = window.PS2TextureLib
+      ? new THREE.MeshLambertMaterial({ map: yellowPedTex, color: 0xd6c484 })
+      : new THREE.MeshStandardMaterial({ map: yellowPedTex, roughness: 0.86 });
     PED_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.026, pedMat));
 
     // 4. Estradas Principais para Carros (8.80m 2v + 2×1.85m pial = 12.50m; Av. Ribeira = 10.65m 4v + 1.85m pial = 12.50m!)
     const road2Mat = new THREE.MeshStandardMaterial({ map: makeMarkedRoadTexture(THREE, 2), roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     const road4Mat = new THREE.MeshStandardMaterial({ map: makeMarkedRoadTexture(THREE, 4), roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-    const junctionMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.90, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const junctionMat = window.PS2TextureLib
+      ? new THREE.MeshLambertMaterial({ map: asphaltTex, color: 0x5c606a, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+      : new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.90, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     ROAD_STROKES.forEach(s => addMarkedRoadRibbon(THREE, root, s, 0.052, road2Mat, road4Mat));
     // Tampas lisas de asfalto em todos os cruzamentos/curvas reais (raio 4.40m / 5.33m!)
     const jCapGeo = new THREE.CircleGeometry(4.40, 16);
@@ -3160,12 +3264,19 @@ window.PinkStreetMasterplan = (function () {
     }
 
     // 5. PINK STREET para Pedestres (7.50m exatos de fachada a fachada = 3 carros lado a lado, y = 0.034 < estradas 0.042..0.058!)
-    const pinkMat = new THREE.MeshStandardMaterial({
-      map: pinkTex,
-      roughness: 0.78,
-      emissive: isNight ? new THREE.Color(0x3a0f24) : new THREE.Color(0x000000),
-      emissiveIntensity: isNight ? 0.22 : 0
-    });
+    const pinkMat = window.PS2TextureLib
+      ? new THREE.MeshLambertMaterial({
+          map: pinkTex,
+          color: 0xdc5c98,
+          emissive: isNight ? new THREE.Color(0x3a0f24) : new THREE.Color(0x000000),
+          emissiveIntensity: isNight ? 0.22 : 0
+        })
+      : new THREE.MeshStandardMaterial({
+          map: pinkTex,
+          roughness: 0.78,
+          emissive: isNight ? new THREE.Color(0x3a0f24) : new THREE.Color(0x000000),
+          emissiveIntensity: isNight ? 0.22 : 0
+        });
     PINK_STROKES.forEach(s => addStrokeRibbon(THREE, root, s, 0.034, pinkMat));
 
     const umbColors = [0xffd23f, 0x38bdf8, 0xf472b6, 0x4ade80, 0xfb923c, 0xc084fc];

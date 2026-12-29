@@ -300,9 +300,9 @@
     return 1;
   }
 
-  function toLambertMaterial(mat, isSkinned = false, meshName = "") {
+  function toLambertMaterial(mat, isSkinned = false, meshName = "", skipAutoGrain = false) {
     if (!mat) return mat;
-    if (Array.isArray(mat)) return mat.map(m => toLambertMaterial(m, isSkinned, meshName));
+    if (Array.isArray(mat)) return mat.map(m => toLambertMaterial(m, isSkinned, meshName, skipAutoGrain));
     const targetAniso = getTargetAnisoForMat(mat, meshName);
     if (mat.isMeshLambertMaterial || mat.isMeshBasicMaterial || mat.isShaderMaterial || mat.isPointsMaterial || mat.isSpriteMaterial) {
       if (mat.map && mat.map.anisotropy !== targetAniso) { mat.map.anisotropy = targetAniso; mat.map.needsUpdate = true; }
@@ -332,6 +332,9 @@
     };
     const lam = new THREE.MeshLambertMaterial(opts);
     if (mat.name) lam.name = mat.name;
+    if (!skipAutoGrain && !isSkinned && !lam.map && !lam.emissiveMap && window.PS2TextureLib?.applyAutoGrain) {
+      window.PS2TextureLib.applyAutoGrain(lam, meshName);
+    }
     return lam;
   }
 
@@ -1170,7 +1173,7 @@
             m.map.anisotropy = 1;
             m.map.needsUpdate = true;
           }
-          const conv = toLambertMaterial(m, isSk, ch.name);
+          const conv = toLambertMaterial(m, isSk, ch.name, true);
           if (conv.map && conv.map.anisotropy !== 1) conv.map.anisotropy = 1;
           matCache.set(k, conv);
           return conv;
@@ -1274,7 +1277,7 @@
         ch.castShadow = true;
         ch.receiveShadow = true;
         if (ch.material) {
-          ch.material = toLambertMaterial(ch.material.clone(), ch.isSkinnedMesh);
+          ch.material = toLambertMaterial(ch.material.clone(), ch.isSkinnedMesh, "", true);
           if (ch.material.map) {
             ch.material.map.magFilter = THREE.LinearFilter;
             ch.material.map.minFilter = THREE.LinearMipmapLinearFilter;
@@ -1376,7 +1379,7 @@
       if (ch.isMesh) {
         ch.castShadow = true; ch.receiveShadow = true;
         if (ch.material) {
-          ch.material = toLambertMaterial(ch.material.clone(), ch.isSkinnedMesh, ch.name);
+          ch.material = toLambertMaterial(ch.material.clone(), ch.isSkinnedMesh, ch.name, true);
           if (ch.material.map) {
             const maxAniso = renderer?.capabilities?.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4;
             ch.material.map.magFilter = THREE.LinearFilter;
