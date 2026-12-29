@@ -173,7 +173,7 @@ window.GameMissionRuntime = (function () {
       if (ph === "wait_start") return { ...m.startPos, letter: m.startLetter || "T", isStart: true };
       if (ph === "talk_bouncer") return { ...m.bouncerPos, letter: m.bouncerLetter || "E", isStart: false };
       if (ph === "inspect_cctv") {
-        if (ctx.refs.activeLocation === "cctv_room" && m.cctvDeskPos) return { ...m.cctvDeskPos, letter: "C", isStart: false };
+        if (ctx.refs.activeLocation === "cctv_room" && m.cctvMonitorsPos) return { ...m.cctvMonitorsPos, letter: "C", isStart: false };
         if (m.cctvDoorPos) return { ...m.cctvDoorPos, letter: "C", isStart: false };
       }
       return { ...m.targetPos, letter: m.targetLetter || "E", isStart: false };
@@ -657,19 +657,24 @@ window.GameMissionRuntime = (function () {
       return;
     }
 
-    // 4b. Secretária da Sala de Vigilância (CCTV) — revela o plano do Manager e desbloqueia M3!
-    if (refs.activeLocation === "cctv_room" && Math.hypot(p.x - 222.0, p.z - (-14.4)) < 2.8) {
+    // 4b. Conjunto de Monitores CRT da Sala de Vigilância (CCTV) — revela o plano do Manager e desbloqueia M3!
+    if (refs.activeLocation === "cctv_room" && (state.cctvViewMode || Math.hypot(p.x - 222.0, p.z - (-16.05)) < 2.8)) {
+      if (state.cctvViewMode) {
+        state.cctvViewMode = false;
+        window.AudioEngine?.playUiClick?.();
+        return;
+      }
       const m2 = getActiveMission(ctx);
       if (m2 && m2.id === 2 && state.missionPhase === "inspect_cctv") {
         state.cctvDiscovered = true;
         if (m2.cutsceneCctvDesk) {
-          ctx.startCutscene(m2.cutsceneCctvDesk, { x: 222.0, y: 80.16, z: -15.3 }, () => completeCurrentMission(ctx));
+          ctx.startCutscene(m2.cutsceneCctvDesk, { x: 222.0, y: 80.16, z: -17.22 }, () => completeCurrentMission(ctx));
         } else {
           completeCurrentMission(ctx);
         }
       } else {
+        state.cctvViewMode = true;
         window.AudioEngine?.playUiClick?.();
-        window.UIShell.showFeedback("9 TVs de tubo ligadas às câmaras de Lisboa (assets/videos/cctv/cam_01..09.mp4).", "info", false);
       }
       return;
     }
@@ -838,11 +843,14 @@ window.GameMissionRuntime = (function () {
       return;
     }
 
-    if (refs.activeLocation === "cctv_room" && Math.hypot(p.x - 222.0, p.z - (-14.4)) < 2.8) {
-      const isInsp = state.missionId === 2 && state.missionPhase === "inspect_cctv";
+    if (refs.activeLocation === "cctv_room" && state.cctvViewMode) {
+      window.UIShell.setPrompt("[E] Voltar", null);
+      return;
+    }
+    if (refs.activeLocation === "cctv_room" && Math.hypot(p.x - 222.0, p.z - (-16.05)) < 2.8) {
       window.UIShell.setPrompt(
-        isInsp ? "[E] Examinar Secretária e Vídeos de Vigilância" : "[E] Rever Dossiers e Vídeos de Vigilância",
-        projectWorldPrompt(ctx, { x: 222.0, y: 81.25, z: -15.3 })
+        "[E] Ver Conjunto de Monitores",
+        projectWorldPrompt(ctx, { x: 222.0, y: 81.65, z: -17.15 })
       );
       return;
     }
@@ -1043,7 +1051,7 @@ window.GameMissionRuntime = (function () {
         else if (state.missionPhase === "goto_target" && refs.activeLocation === "elecuente") activeMissionMark = m.targetPos;
         else if (state.missionPhase === "inspect_cctv") {
           if (refs.activeLocation === "elecuente" && m.cctvDoorPos) activeMissionMark = m.cctvDoorPos;
-          else if (refs.activeLocation === "cctv_room" && m.cctvDeskPos) activeMissionMark = { x: m.cctvDeskPos.x, y: 80.16, z: -14.1 };
+          else if (refs.activeLocation === "cctv_room" && m.cctvMonitorsPos) activeMissionMark = m.cctvMonitorsPos;
         }
         else if (state.missionPhase === "wait_beggar" && refs.activeLocation === "exterior" && sq) activeMissionMark = sq.initialPos;
       }

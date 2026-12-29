@@ -2223,7 +2223,7 @@ window.GameInteriors = (function () {
     coolLight.position.set(CX, CY + 2.85, CZ - 2.0);
     grp.add(coolLight);
     const deskLampLight = new THREE.PointLight(0xffcb80, 1.20, 6.5, 2.0);
-    deskLampLight.position.set(CX + 0.85, CY + 1.55, CZ - 1.35);
+    deskLampLight.position.set(CX + 0.85, CY + 1.55, CZ - 0.43);
     grp.add(deskLampLight);
 
     // Estante metálica da parede Norte (2 prateleiras para as 8 TVs CRT) + Racks DVR laterais
@@ -2437,8 +2437,8 @@ window.GameInteriors = (function () {
       createCrtTvUnit({ camIdx: ci + 5, x: CX + dx, y: floorY + 2.06, z: CZ - 3.22, rotY: ang, scale: 1.0 });
     });
 
-    // Secretária de Vigilância (centro-norte, virada para a parede de ecrãs)
-    const deskX = CX, deskZ = CZ - 1.48;
+    // Secretária de Vigilância recuada para Sul (abre corredor amplo de 1.75m em frente ao conjunto de monitores CRT!)
+    const deskX = CX, deskZ = CZ - 0.55;
     makeBox(2.65, 0.08, 1.05, deskMat, deskX, floorY + 0.76, deskZ, true, "Secretária de Vigilância");
     makeBox(0.56, 0.74, 0.96, rackMat, deskX + 0.96, floorY + 0.37, deskZ, false);
     makeBox(0.08, 0.74, 0.92, steelMat, deskX - 1.22, floorY + 0.37, deskZ, false);
@@ -2664,6 +2664,7 @@ window.GameInteriors = (function () {
     });
 
     refs.cctvVideoController?.setActive?.(active === "cctv_room");
+    if (active !== "cctv_room" && state.cctvViewMode) state.cctvViewMode = false;
 
     redArrows.forEach(a => {
       a.visible = ((a.userData.locId || "exterior") === active);

@@ -3675,10 +3675,10 @@ window.UIShell = (() => {
       } else if (activeLocation === "cctv_room") {
         drawRect(217.0, -18.0, 227.0, -10.0, "#141820", "#ef4444", 2.0);
         drawRect(218.5, -17.6, 225.5, -16.8, "#1e293b", "#38bdf8", 1.2); // 8 TVs CRT
-        drawRect(220.6, -16.0, 223.4, -14.9, "#3a2a1e", "#f2b705", 1.2); // Secretária
+        drawRect(220.6, -15.1, 223.4, -14.0, "#3a2a1e", "#f2b705", 1.2); // Secretária
         drawDoorDot(222.0, -10.35, "#facc15");
         drawLbl(222.0, -17.2, "TVs CRT", "#7dd3fc");
-        drawLbl(222.0, -15.4, "MESA", "#facc15");
+        drawLbl(222.0, -14.55, "MESA", "#facc15");
         drawLbl(222.0, -11.4, "SAÍDA", "#facc15");
       } else {
         // Fallback genérico centrado (Pensão Amor)

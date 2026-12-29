@@ -105,6 +105,7 @@
     elecuenteCompleted: false,
     cctvRevealSeen: false,
     cctvDiscovered: false,
+    cctvViewMode: false,
     sideBeggarPhase: "idle",
     sideGaragePhase: "idle",
     hasVipBracelet: false,
@@ -1134,7 +1135,7 @@
     createSignifierRing(-12.8,           0.555, -12.2,          0x38bdf8, 0.92, "musicbox");   // Palco Music Box (M1 -> azul após missão)
     const djRingW = elToWorld(1.2, -1.0);
     createSignifierRing(djRingW.x,       5.12,  djRingW.z,      0x38bdf8, 0.95, "elecuente");  // Palco VIP 2.º Piso (Elocuente -> azul após missão)
-    createSignifierRing(222.0,           80.20, -14.1,          0x38bdf8, 0.82, "cctv_room");  // Secretária de Vigilância (azul após descoberta)
+    createSignifierRing(222.0,           80.20, -16.05,         0x38bdf8, 0.90, "cctv_room");  // Conjunto de monitores CCTV (azul após descoberta)
   }
 
   // ---------- CARREGAMENTO DOS 20 MODELOS HUMANOS REAIS (person_00..19.glb) + FROTA 3D ----------
@@ -3627,6 +3628,10 @@
         UIShell.closeQrPoster?.();
         return;
       }
+      if (e.code === "Escape" && state.cctvViewMode) {
+        state.cctvViewMode = false;
+        return;
+      }
       if (e.code === "Escape" && state.started) { UIShell.setPause(!UIShell.isPaused()); return; }
       if (e.code === "F10" && state.started) {
         e.preventDefault();
@@ -3822,7 +3827,8 @@
     const rhythmSetupNow = rhythmActiveNow && !rhythmPlayingNow;
 
     if (justPressed(9) && state.started) {
-      if (rhythmPlayingNow) window.Rhythm5Lane.close(true);
+      if (state.cctvViewMode) state.cctvViewMode = false;
+      else if (rhythmPlayingNow) window.Rhythm5Lane.close(true);
       else if (overlayOpenNow) UIShell.handleGamepadMenu?.("cancel");
       else if (rhythmSetupNow) window.Rhythm5Lane.handleKeyDown("Enter");
       else UIShell.setPause(!pausedNow);
@@ -3878,6 +3884,13 @@
 
     const paused = !!UIShell.isOverlayModalOpen?.();
     if (!state.started || paused) {
+      releaseGamepadHeld();
+      saveBtns();
+      return;
+    }
+
+    if (state.cctvViewMode) {
+      if (justPressed(1) || justPressed(2) || justPressed(3)) state.cctvViewMode = false;
       releaseGamepadHeld();
       saveBtns();
       return;
@@ -4115,6 +4128,10 @@
         }
         camera.position.set(cx, cy, cz);
         camera.lookAt(lx, ly, lz);
+      } else if (activeLocation === "cctv_room" && state.cctvViewMode) {
+        // Vista fixa apenas do conjunto de monitores CRT (8 TVs na parede Norte)
+        camera.position.set(222.0, 81.72, -13.95);
+        camera.lookAt(222.0, 81.68, -17.22);
       } else if (!window.Rhythm5Lane.isActive()) {
         if (!UIShell.isLiveEditor()) {
           const physSteps = Math.max(1, Math.min(5, Math.ceil(realDt / 0.033)));

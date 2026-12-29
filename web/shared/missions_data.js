@@ -288,14 +288,15 @@ window.MissionsData = (() => {
       targetPos: { x: 222.55, y: 5.10, z: -16.15 },
       targetLabel: "Palco VIP · 2.º Piso do «Elocuente»",
       cctvDoorPos: { x: 203.90, y: 4.65, z: -17.60 },
-      cctvDeskPos: { x: 222.0, y: 80.16, z: -15.3 },
+      cctvMonitorsPos: { x: 222.0, y: 80.16, z: -16.05 },
+      cctvDeskPos: { x: 222.0, y: 80.16, z: -16.05 },
       briefing: {
-        resumo: "Para desbloquear o concerto no «Elocuente», precisas primeiro da Pulseira VIP do Mendigo (marca ? ciano). Com a pulseira no pulso, canta com o grupo no 2.º Piso VIP — depois entra pela porta «VIGILÂNCIA · CÂMARAS» no fundo da sala e descobre os vídeos de vigilância!",
+        resumo: "Para desbloquear o concerto no «Elocuente», precisas primeiro da Pulseira VIP do Mendigo (marca ? ciano). Com a pulseira no pulso, canta com o grupo no 2.º Piso VIP — depois entra pela porta «VIGILÂNCIA · CÂMARAS» no fundo da sala e vê o conjunto de monitores!",
         passos: [
           "1. (Obrigatório) Encontra o Mendigo na Pink Street (? ciano) e ajuda-o para receberes a Pulseira VIP.",
           "2. Vai falar outra vez com o Manager dentro da Tasca do Cais (letra T no radar · Tecla E).",
           "3. Entra no «Elocuente» (letra E), sobe ao 2.º Piso VIP e toca com o grupo no palco.",
-          "4. Após o concerto, abre a porta «VIGILÂNCIA · CÂMARAS» no fundo do 2.º Piso VIP e examina a secretária cheia de TVs."
+          "4. Após o concerto, abre a porta «VIGILÂNCIA · CÂMARAS» no fundo do 2.º Piso VIP e interage com o conjunto de monitores."
         ],
         dica: "No 1.º piso do Elocuente tens a entrada; a festa VIP (bebidas €0) e a porta das câmaras ficam lá em cima no 2.º Piso VIP!"
       },
@@ -381,7 +382,7 @@ window.MissionsData = (() => {
             pigFlash: true,
             pigFlashMs: 480,
             speaker: "Nero Dancho · Relâmpago!",
-            text: "Nos ecrãs... aquele gajo de Cabeça de Porco esteve a vigiar-nos o tempo todo! Vou ver o que está em cima da secretária.",
+            text: "Nos ecrãs... aquele gajo de Cabeça de Porco esteve a vigiar-nos o tempo todo! Vou ver o conjunto de monitores de perto.",
             camPos: { x: 224.2, y: 81.85, z: -14.1 },
             lookPos: { x: 222.0, y: 81.65, z: -17.5 }
           }
@@ -393,10 +394,10 @@ window.MissionsData = (() => {
           {
             style: "ref5_fg_depth",
             dur: 4.2,
-            speaker: "Nero Dancho (Secretária de Vigilância)",
-            text: "Cassetes, horários do grupo, gravações das câmaras... Tudo assinado pelo Manager da Noite! Vou juntar o pessoal à porta de casa e apanhá-lo na Tasca do Cais!",
-            camPos: { x: 220.6, y: 81.65, z: -14.2 },
-            lookPos: { x: 222.0, y: 81.05, z: -15.6 }
+            speaker: "Nero Dancho (Conjunto de Monitores CCTV)",
+            text: "Todos estes ecrãs a gravar os nossos passos... foi o Manager da Noite que montou isto tudo! Vou juntar o pessoal à porta de casa e apanhá-lo na Tasca do Cais!",
+            camPos: { x: 222.0, y: 81.72, z: -13.95 },
+            lookPos: { x: 222.0, y: 81.68, z: -17.22 }
           }
         ]
       }
