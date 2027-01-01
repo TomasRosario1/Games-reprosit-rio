@@ -744,6 +744,9 @@ def build_member(manifest_path, head_mode="v3"):
         sys.path.insert(0, SCRIPT_DIR)
     if head_mode == "v2-frozen":
         head_obj, lm = build_head(arm_obj, body_obj, m, manifest_path, reuse_existing_tex=True)
+    elif head_mode == "v5":
+        from build_head_v5 import build_head_v5
+        head_obj, lm = build_head_v5(arm_obj, body_obj, mid, prefix)
     elif head_mode == "v4":
         from build_head_v4 import build_head_v4
         head_obj, lm = build_head_v4(arm_obj, body_obj, mid, prefix)
